@@ -76,6 +76,7 @@ export function UiIcon({ name, label, className }: { name: UiIconId; label?: str
 
 /** Ảnh nền ô trên bàn cờ: ưu tiên ảnh lãnh địa theo region, nếu không thì ảnh theo loại ô; thiếu thì emoji. */
 export function TileArt({ type, regionId, fallback }: { type: TileType; regionId?: string; fallback: string }) {
-  const src = regionId ? territoryArt(regionId) : TILE_ART[type];
+  // Đợt 6: ô lãnh địa dùng nguyên ảnh lãnh địa (ảnh lớn, rõ) thay cho ảnh khung nhỏ trong sheet UI.
+  const src = regionId ? `assets/regions/${regionId}.webp` : TILE_ART[type];
   return <Img src={src} fallback={fallback} className="tile-art" />;
 }

@@ -4,7 +4,10 @@ import { PawnImg } from '../../components/Pawn';
 
 /** Màn hình xếp hạng cuối trận: các hạng lần lượt hiện từ cuối lên đầu. */
 export function GameOverRanking({ game, onHome }: { game: GameView; onHome: () => void }) {
-  const ranking = game.players.slice().sort((a, b) => b.totalVP - a.totalVP || b.coins - a.coins);
+  const active = game.players.slice().sort((a, b) => b.totalVP - a.totalVP || b.coins - a.coins);
+  // Người bỏ cuộc xếp cuối (ai rời sau xếp trên ai rời trước).
+  const out = (game.outPlayers ?? []).slice().reverse().map((o) => ({ id: o.id, name: o.name, color: o.color, characterId: o.characterId, totalVP: 0, coins: 0, out: o.reason }));
+  const ranking: { id: string; name: string; color: string; characterId: string | null; totalVP: number; coins: number; out?: 'leave' | 'disconnect' }[] = [...active, ...out];
   const [shown, setShown] = useState(0);
   const [hidden, setHidden] = useState(false);
   const step = typeof navigator !== 'undefined' && navigator.webdriver ? 60 : 900;
@@ -38,8 +41,14 @@ export function GameOverRanking({ game, onHome }: { game: GameView; onHome: () =
                 <span className="go-rank">{i === 0 ? '👑' : `#${i + 1}`}</span>
                 <span className="go-pawn"><PawnImg characterId={p.characterId} color={p.color} /></span>
                 <span className="go-name">{p.name}</span>
-                <span className="go-vp"><strong>{p.totalVP}</strong> VP</span>
-                <span className="go-coins">{p.coins} 💰</span>
+                {p.out ? (
+                  <span className="go-out">{p.out === 'leave' ? 'Bỏ cuộc' : 'Mất kết nối'} · xử thua</span>
+                ) : (
+                  <>
+                    <span className="go-vp"><strong>{p.totalVP}</strong> VP</span>
+                    <span className="go-coins">{p.coins} 💰</span>
+                  </>
+                )}
               </li>
             );
           })}

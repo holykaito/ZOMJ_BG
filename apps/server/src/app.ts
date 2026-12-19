@@ -21,6 +21,7 @@ export interface AppOptions {
   offlineActionMs?: number;
   botMs?: number;
   pickMs?: number;
+  forfeitMs?: number;
   /** Thư mục gốc repo (chứa assets/ và apps/client/dist). */
   rootDir?: string;
   /** Thư mục lưu ảnh thẻ + manifest (mặc định var/card-art cạnh DB). */
@@ -84,6 +85,7 @@ export function createApp(opts: AppOptions): App {
     offlineActionMs: opts.offlineActionMs,
     botMs: opts.botMs,
     pickMs: opts.pickMs,
+    forfeitMs: opts.forfeitMs,
     onChange: (code) => {
       void broadcastRoom(io, rooms, code);
       hub?.broadcast(code);

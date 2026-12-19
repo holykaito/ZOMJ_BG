@@ -413,12 +413,12 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
   return { slots: recaps, playerWins, bossWins, overall, bonusCoins, frogSlot, blockedSupportSlot: blockSlot, extraSpiders: spiders, mirage: input.mirage ?? null, ledger, trace };
 }
 
-/** Thắng khi ≥2 vị trí; thua khi Boss thắng ≥2 vị trí; còn lại hòa (không thưởng). */
+/** Đợt 6: thắng khi thắng nhiều vị trí hơn thua; ngược lại thua; bằng nhau hòa. */
 export function overallOf(res: readonly SlotResult[]): BossOverall {
-  const need = BOSS_CONFIG.minWinningSlots;
+  // Đợt 6: thắng nhiều vị trí hơn thua là thắng (giống Yêu quái/PvP).
   const w = res.filter((r) => r === 'W').length;
   const l = res.filter((r) => r === 'L').length;
-  return w >= need ? 'WIN' : l >= need ? 'LOSS' : 'DRAW';
+  return w > l ? 'WIN' : l > w ? 'LOSS' : 'DRAW';
 }
 
 /** Thưởng thêm theo kết quả CUỐI (không cộng dồn): core W + đúng 1 guard W = 50; thắng cả 3 = 100. */

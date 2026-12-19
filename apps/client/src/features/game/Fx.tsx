@@ -5,6 +5,7 @@ import { PawnImg } from '../../components/Pawn';
 import { assetUrl } from '../../components/ui';
 import { UiIcon, territoryArt } from '../../assets/registry';
 import { fxMs } from './fxSpeed';
+import { whenFree } from './hold';
 
 /**
  * Lớp hiệu ứng thuần trình diễn (chỉ ở client; không chặn/trì hoãn action của engine/server):
@@ -84,13 +85,13 @@ export function FxLayer({ game, myId, onBusy }: { game: GameView; myId: string; 
         const delay = reduced() ? 0 : wait + 150;
         const gain = now > was;
         const id = ++seq.current;
-        later(() => {
+        later(() => whenFree(() => {
           const to = hudPoint(kind, p.id);
           if (!to) return;
           const from = gain ? tilePoint(p.position) ?? screenCenter() : to;
           setRes((a) => [...a.slice(-7), { id, res: kind, dir: gain ? 'gain' : 'loss', amount: Math.abs(now - was), from, to, color: p.color }]);
           later(() => setRes((a) => a.filter((x) => x.id !== id)), fxMs(gain ? 2100 : 1500));
-        }, delay);
+        }), delay);
       });
     }
   }, [game.players.map((p) => `${p.id}:${p.coins}:${p.totalVP}`).join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -116,10 +117,10 @@ export function FxLayer({ game, myId, onBusy }: { game: GameView; myId: string; 
     lastCardSeq.current = fresh[fresh.length - 1].seq;
     const wait = Math.max(0, rollAt.current - Date.now()) + 300;
     setWaitCards(true);
-    later(() => {
+    later(() => whenFree(() => {
       cardQueue.current.push(...fresh.slice(-4));
       if (!cardBusy.current) runNextCard();
-    }, reduced() ? 0 : wait);
+    }), reduced() ? 0 : wait);
   }, [game.cardFx.length ? game.cardFx[game.cardFx.length - 1].seq : 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Xâm nhập lãnh địa (tuyên chiến): dựa vào dòng nhật ký mới

@@ -331,7 +331,7 @@ function doEndTurn(state: GameState, rules: Rules, rng: Rng) {
 function roundEnd(state: GameState, rules: Rules) {
   state.phase = 'ROUND_END';
   const scores = state.players.map((p) => ({ p, vp: totalVP(state, p.id) }));
-  const reachedTarget = scores.some((s) => s.vp >= targetVPFor(state.players.length, rules));
+  const reachedTarget = scores.some((s) => s.vp >= targetVPFor(state.players.length + (state.out?.length ?? 0), rules));
   if (state.tableRound >= rules.gameEnd.maxTableRounds || reachedTarget) {
     state.winnerIds = decideWinners(state);
     state.phase = 'GAME_OVER';
@@ -778,3 +778,65 @@ eventHooks.forcedPvpTargets = (state, p) => {
   return state.players.filter((o) => o.id !== p.id && usableActive(state, o).length > 0 && !pairUsed(state, p.id, o.id)).sort((x, y) => x.seat - y.seat).map((o) => o.id);
 };
 eventHooks.startForcedPvp = (state, p, targetId) => startBattle(state, 'EVT18', p.id, targetId, null);
+
+/**
+ * Đợt 6: xử thua 1 người chơi (bấm "Thoát trận" hoặc mất kết nối quá hạn). Không qua kiểm tra lượt.
+ * Tài sản: lãnh địa về trạng thái chưa có chủ (cấp 0), thức thần trả về kho chung, linh thạch/VP mất;
+ * nợ giữa người này và người khác được xóa. Người bị loại ra khỏi thứ tự lượt và xếp cuối bảng.
+ * Còn 1 người thì người đó thắng ngay.
+ */
+export function forfeitPlayer(prev: GameState, playerId: string, reason: 'leave' | 'disconnect', rules: Rules = RULES): GameState {
+  if (prev.phase === 'GAME_OVER') return prev;
+  const idx = prev.turnOrder.indexOf(playerId);
+  const pi = prev.players.findIndex((x) => x.id === playerId);
+  if (idx < 0 || pi < 0) return prev;
+  const state = structuredClone(prev);
+  const rng = new Rng(state.rngState);
+  const p = state.players[pi];
+  const wasCurrent = idx === state.currentTurnIndex;
+  log(state, reason === 'leave' ? `🏳️ ${p.name} thoát trận: bị xử thua, rời bàn cờ.` : `🏳️ ${p.name} mất kết nối quá lâu: bị xử thua, rời bàn cờ.`, p.id);
+  for (const t of state.territories) if (t.ownerId === p.id) { t.ownerId = null; t.level = 0; }
+  state.players.splice(pi, 1);
+  for (const o of state.players) o.debts = o.debts.filter((d) => d.creditorId !== p.id);
+  (state.out ??= []).push({ id: p.id, name: p.name, seat: p.seat, color: p.color, characterId: p.characterId, reason, round: state.tableRound });
+  state.statuses = state.statuses.filter((s) => s.targetId !== p.id);
+  state.winnerIds = state.winnerIds?.filter((x) => x !== p.id) ?? state.winnerIds;
+
+  // Tương tác đang chờ có dính tới người này thì hủy (không tính kết quả).
+  const it = state.interrupt;
+  const involved = !!it && (
+    (it.kind === 'challenge' && (it.challengerId === p.id || it.defenderId === p.id)) ||
+    ((it.kind === 'arrange' || it.kind === 'preview') && (it.battle.attackerId === p.id || it.battle.defenderId === p.id)) ||
+    (it.kind === 'trade' && (it.offer.proposerId === p.id || it.offer.targetId === p.id)) ||
+    (it.kind === 'rest' && it.playerId === p.id));
+  if (involved) {
+    state.interrupt = null;
+    state.turnCtx.encounterDone = true;
+  }
+  const pend = state.pending;
+  if (pend?.kind === 'capture' && !state.territories.find((t) => t.regionSlot === pend.territorySlot)?.ownerId) state.pending = null;
+  if (pend?.kind === 'event' && pend.choose === 'PLAYER') {
+    pend.options = pend.options.filter((o) => o !== p.id);
+    if (!pend.options.length) state.pending = null;
+  }
+  if (state.bossEncounter?.playerId === p.id) state.bossEncounter = null;
+
+  state.turnOrder.splice(idx, 1);
+  if (state.turnOrder.length <= 1) {
+    state.winnerIds = state.turnOrder.slice();
+    state.phase = 'GAME_OVER';
+    state.deadline = null;
+    state.interrupt = null;
+    log(state, `Kết thúc trận: chỉ còn ${state.players.map((x) => x.name).join(', ') || 'không ai'} trên bàn.`);
+  } else if (wasCurrent) {
+    state.interrupt = null;
+    state.currentTurnIndex = idx - 1;
+    doEndTurn(state, rules, rng);
+  } else {
+    if (idx < state.currentTurnIndex) state.currentTurnIndex -= 1;
+    settle(state);
+  }
+  state.rngState = rng.state;
+  state.version = prev.version + 1;
+  return state;
+}

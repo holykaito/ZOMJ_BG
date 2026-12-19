@@ -9,7 +9,7 @@ import { Countdown } from './Pvp';
 import { assetUrl } from './ui';
 
 /** Nhãn giai đoạn Boss (enum nội bộ giữ nguyên). */
-export const TIER_LABEL: Record<string, string> = { EARLY: 'Đầu trận', MID: 'Giữa trận', LATE: 'Cuối trận' };
+export const TIER_LABEL: Record<string, string> = { EARLY: 'Dễ · vòng 1–7', MID: 'Trung bình · vòng 8–15', LATE: 'Khó · vòng 16–20' };
 const RES = { W: 'Thắng', L: 'Thua', T: 'Hòa' } as const;
 const OVERALL = { WIN: 'THẮNG', LOSS: 'THUA', DRAW: 'HÒA' } as const;
 
@@ -31,7 +31,7 @@ export function BossInfo({ boss }: { boss: BossView }) {
         Chiến lực: {boss.basePowers[0]} {boss.guardCounts[0] === 2 ? '(2 hộ vệ)' : ''} · <strong>{boss.basePowers[1]}</strong> (Boss) · {boss.basePowers[2]} {boss.guardCounts[1] === 2 ? '(2 hộ vệ)' : ''}
       </p>
       <p>
-        Thưởng: {boss.coins} linh thạch + 2 VP + 1 thẻ SR (thắng ≥2 vị trí). Thắng Boss chính + 1 hộ vệ: +50; thắng cả 3: +100.
+        Thưởng: {boss.coins} linh thạch + 2 VP + 1 thẻ SR (thắng nhiều vị trí hơn thua). Thắng Boss chính + 1 hộ vệ: +50; thắng cả 3: +100.
       </p>
       {boss.state === 'DEFEATED_WAIT' && <p className="tag warn">Đã bị đánh bại — hồi sinh vòng {boss.respawnAtRound}</p>}
     </div>
@@ -138,21 +138,35 @@ export function BossEncounterModal({ game, onFight, onSkip }: { game: GameView; 
 
 /** Recap công khai sau trận. */
 export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () => void }) {
-  const r = game.lastBossBattle!;
+  // Trận chính + các trận người khác bị Boss ép đánh (xem lần lượt từng trận).
+  const all = [game.lastBossBattle!, ...(game.lastBossRaid ?? [])];
+  const [idx, setIdx] = useState(0);
+  const r = all[Math.min(idx, all.length - 1)];
   const def = BOSS_BY_ID.get(r.bossDefinitionId)!;
-  const who = game.players.find((p) => p.id === r.playerId)?.name ?? '?';
+  const nameOf = (id: string) => game.players.find((p) => p.id === id)?.name ?? game.outPlayers?.find((p) => p.id === id)?.name ?? '?';
+  const who = nameOf(r.playerId);
   const labels = ['Cánh trái', 'Boss chính', 'Cánh phải'];
-  const [done, setDone] = useState(false);
+  const [doneIdx, setDoneIdx] = useState(-1);
+  const done = doneIdx === idx;
+  const setDone = (_: boolean) => setDoneIdx(idx);
   const mine = r.playerId === game.myId;
+  const nextOne = idx + 1 < all.length ? all[idx + 1] : null;
   return (
-    <div className="modal-backdrop boss-dark" onClick={onClose}>
+    <div className="modal-backdrop boss-dark">
       <div className="modal panel boss-modal bs-modal boss-tense" role="dialog" aria-modal="true" aria-label="Kết quả giao tranh Boss" onClick={(e) => e.stopPropagation()}>
         <h2>
           {bossArt(def.id) && <img className="boss-art recap-art" src={assetUrl(bossArt(def.id)!)} alt="" aria-hidden />}
           {who} vs {def.name} — {done ? <span className={`overall ${r.overall}`}>{OVERALL[r.overall]}</span> : <span className="overall DRAW">đang giao chiến…</span>}
         </h2>
+        {all.length > 1 && (
+          <p className="raid-banner" role="status">
+            ⚠️ {def.name} kéo mọi người chơi vào trận! Trận {idx + 1}/{all.length}: {idx === 0 ? `${who} khiêu chiến Boss` : `${who} bị ép đánh Boss`}
+            {idx > 0 && r.playerId === game.myId ? ' (bạn)' : ''}
+          </p>
+        )}
         {r.trace && (
           <BattleReplay
+            key={r.battleId}
             trace={r.trace}
             sides={[
               r.slots.map((sl) => ({ defId: sl.playerDefinitionId, name: 'Trống' })),
@@ -223,7 +237,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
         ) : (
           <p className="hint">{r.overall === 'LOSS' ? 'Thua: không mất tiền/VP.' : 'Hòa: không thưởng.'}{r.restCardId ? ' Một thẻ thua phải nghỉ đến hết lượt cá nhân kế tiếp.' : ''}</p>
         )}
-        {game.lastBossRaid && game.lastBossRaid.length > 0 && (
+        {idx === all.length - 1 && game.lastBossRaid && game.lastBossRaid.length > 0 && (
           <div className="raid-list">
             <h3 className="ribbon">Những người bị ép đánh Boss cùng lúc</h3>
             <ul>
@@ -237,9 +251,16 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
           </div>
         )}
         </>}
-        <button className="btn" onClick={onClose} autoFocus>
-          Đóng
-        </button>
+        <div className="modal-actions">
+          {nextOne && (
+            <button className="btn primary" onClick={() => setIdx(idx + 1)} autoFocus>
+              Trận tiếp: {nameOf(nextOne.playerId)} bị ép đánh Boss ▶
+            </button>
+          )}
+          <button className="btn" onClick={onClose} autoFocus={!nextOne}>
+            Đóng
+          </button>
+        </div>
       </div>
     </div>
   );

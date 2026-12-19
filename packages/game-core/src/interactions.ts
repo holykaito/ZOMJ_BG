@@ -295,17 +295,20 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
   const losses = results.filter((r) => r === 'L').length;
   let coins = 0;
   let rested: string | null = null;
-  if (wins >= 2) {
+  // Đợt 6: thắng nhiều vị trí hơn thua là thắng (vd 1 thắng 2 hòa).
+  const won = wins > losses;
+  const lost = losses > wins;
+  if (won) {
     coins = RULES.monster.winCoins;
     credit(state, p.id, coins);
-  } else if (losses >= 2 && state.settings.restEnabled) {
+  } else if (lost && state.settings.restEnabled) {
     const lostSlot = results.map((r, k) => (r === 'L' && order[k] ? k : -1)).find((k) => k >= 0);
     if (lostSlot !== undefined && lostSlot >= 0) {
       rested = order[lostSlot]!;
       elig.get(rested)!.restUntilTurn = p.turnCount + 1;
     }
   }
-  const post = wins >= 2 || losses >= 2 ? pvePostBattle(state, p, order, wins >= 2, rested, (i) => res.sealed[0][i]) : [];
+  const post = won || lost ? pvePostBattle(state, p, order, won, rested, (i) => res.sealed[0][i]) : [];
   state.lastMonsterBattle = {
     battleId: `mb${state.nextBossSeq++}`,
     playerId: p.id,
@@ -317,13 +320,13 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
     }),
     wins,
     losses,
-    outcome: wins >= 2 ? 'WIN' : losses >= 2 ? 'LOSS' : 'DRAW',
+    outcome: won ? 'WIN' : lost ? 'LOSS' : 'DRAW',
     coins,
     restCardId: rested,
     trace: traceFromSkills([side, monster], res),
   };
   state.pending = null;
-  log(state, `${p.name} đánh Yêu quái (${pend.powers.join('/')}): ${results.join('/')} → ${wins >= 2 ? `THẮNG +${coins}` : losses >= 2 ? 'THUA' : 'HÒA'}.${post.length ? ` (${post.join('; ')})` : ''}`, p.id);
+  log(state, `${p.name} đánh Yêu quái (${pend.powers.join('/')}): ${results.join('/')} → ${won ? `THẮNG +${coins}` : lost ? 'THUA' : 'HÒA'}.${post.length ? ` (${post.join('; ')})` : ''}`, p.id);
   return { results, coins };
 }
 

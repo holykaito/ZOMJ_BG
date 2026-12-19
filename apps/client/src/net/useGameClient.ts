@@ -181,6 +181,11 @@ export function useGameClient() {
         const res = report(await call('room:leave'));
         if (res.ok) forget();
       },
+      /** Đợt 6: thoát trận đang chơi = bị xử thua; sau đó về trang chủ. */
+      leaveGame: async () => {
+        const res = report(await call('game:leave'));
+        if (res.ok || res.code === 'ALREADY_OUT' || res.code === 'NOT_PLAYING') forget();
+      },
       /** Rời giao diện phòng đã kết thúc (không cần server). */
       forget,
       setReady: async (ready: boolean) => void report(await call('room:ready', { ready })),

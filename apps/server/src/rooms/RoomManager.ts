@@ -4,6 +4,7 @@ import {
   REGIONS,
   RULES,
   applyAction,
+  forfeitPlayer,
   createGame,
   actorId,
   defaultTurnAction,
@@ -44,6 +45,8 @@ export interface RoomManagerOptions {
   botMs?: number;
   /** Thời gian giành nhân vật (ms). 0 = bỏ qua bước chọn, chia tự động. */
   pickMs?: number;
+  /** Mất kết nối giữa trận quá thời gian này thì bị xử thua (ms). Mặc định 30s. */
+  forfeitMs?: number;
   onChange: (code: string) => void;
 }
 
@@ -60,12 +63,15 @@ export class RoomManager {
   private botMs: number;
   private pickMs: number;
   private pickTimers = new Map<string, Timer>();
+  private forfeitTimers = new Map<string, Timer>();
+  private forfeitMs: number;
 
   constructor(private opts: RoomManagerOptions) {
     this.actionMs = opts.actionMs ?? RULES.maxActionSeconds * 1000;
     this.offlineActionMs = opts.offlineActionMs ?? 5000;
     this.botMs = opts.botMs ?? 900;
     this.pickMs = opts.pickMs ?? 25_000;
+    this.forfeitMs = opts.forfeitMs ?? 30_000;
   }
 
   /** Khôi phục phòng từ snapshot khi khởi động lại server. */
@@ -85,6 +91,7 @@ export class RoomManager {
       if (r.status === 'lobby') r.seats.forEach((s) => this.scheduleLobbyRemoval(r, s.playerId));
       if (r.status === 'picking') this.finalizePick(r);
       else this.scheduleTimeout(r);
+      if (r.status === 'playing') r.seats.forEach((s) => this.scheduleForfeit(r, s.playerId));
     }
     return restored;
   }
@@ -290,6 +297,43 @@ export class RoomManager {
     return { duplicate: false, version: room.game.version };
   }
 
+  /** Đợt 6: nút "Thoát trận" — xử thua ngay. */
+  leaveGame(code: string, playerId: string) {
+    const room = this.getRoom(code);
+    if (room.status !== 'playing' || !room.game) throw new RoomError('NOT_PLAYING', 'Không có trận đang diễn ra');
+    if (!room.game.turnOrder.includes(playerId)) throw new RoomError('ALREADY_OUT', 'Bạn đã rời trận');
+    this.forfeit(room, playerId, 'leave');
+  }
+
+  private forfeit(room: RoomRecord, playerId: string, reason: 'leave' | 'disconnect') {
+    this.clearForfeit(room.code, playerId);
+    if (room.status !== 'playing' || !room.game || !room.game.turnOrder.includes(playerId)) return;
+    room.game = forfeitPlayer(room.game, playerId, reason);
+    if (room.hostId === playerId) this.transferHost(room, true);
+    this.afterGameChange(room);
+  }
+
+  private scheduleForfeit(room: RoomRecord, playerId: string, ms = this.forfeitMs) {
+    const seat = room.seats.find((s) => s.playerId === playerId);
+    if (!seat || seat.bot || room.status !== 'playing' || !room.game?.turnOrder.includes(playerId) || this.isOnline(room.code, playerId)) return;
+    this.clearForfeit(room.code, playerId);
+    const key = `${room.code}:${playerId}`;
+    const t = setTimeout(() => {
+      this.forfeitTimers.delete(key);
+      const r = this.rooms.get(room.code);
+      if (r && !this.isOnline(r.code, playerId)) this.forfeit(r, playerId, 'disconnect');
+    }, Math.max(0, ms));
+    t.unref?.();
+    this.forfeitTimers.set(key, t);
+  }
+
+  private clearForfeit(code: string, playerId: string) {
+    const key = `${code}:${playerId}`;
+    const t = this.forfeitTimers.get(key);
+    if (t) clearTimeout(t);
+    this.forfeitTimers.delete(key);
+  }
+
   private afterGameChange(room: RoomRecord) {
     const g = room.game!;
     if (g.phase === 'GAME_OVER') room.status = 'finished';
@@ -367,6 +411,7 @@ export class RoomManager {
     const seat = room.seats.find((s) => s.playerId === playerId);
     if (seat) seat.disconnectedAt = null;
     this.clearLobbyTimer(code, playerId);
+    this.clearForfeit(code, playerId);
     // Người đang lượt quay lại: cấp lại thời hạn đầy đủ.
     if (room.game && room.status === 'playing') this.scheduleTimeout(room);
     this.changed(room);
@@ -387,7 +432,10 @@ export class RoomManager {
     seat.disconnectedAt = Date.now();
     if (room.hostId === playerId) this.transferHost(room);
     if (room.status === 'lobby') this.scheduleLobbyRemoval(room, playerId);
-    if (room.game && room.status === 'playing') this.scheduleTimeout(room);
+    if (room.game && room.status === 'playing') {
+      this.scheduleTimeout(room);
+      this.scheduleForfeit(room, playerId);
+    }
     this.changed(room);
   }
 
@@ -436,6 +484,7 @@ export class RoomManager {
       else {
         s.disconnectedAt ??= now;
         if (room.status === 'lobby') this.scheduleLobbyRemoval(room, s.playerId, Math.max(0, s.disconnectedAt + this.opts.lobbyGraceMs - now));
+        if (room.status === 'playing') this.scheduleForfeit(room, s.playerId, Math.max(0, s.disconnectedAt + this.forfeitMs - now));
       }
     }
     if (room.status === 'picking') this.schedulePick(room);
@@ -448,6 +497,8 @@ export class RoomManager {
     if (!room) return null;
     const times: number[] = [];
     if (room.status === 'playing' && room.game?.deadline) times.push(room.game.deadline);
+    if (room.status === 'playing' && room.game)
+      for (const s of room.seats) if (!s.bot && s.disconnectedAt !== null && room.game.turnOrder.includes(s.playerId) && !this.isOnline(code, s.playerId)) times.push(s.disconnectedAt + this.forfeitMs);
     if (room.status === 'picking' && room.pick?.deadline) times.push(room.pick.deadline);
     if (room.status === 'lobby')
       for (const s of room.seats) if (!s.bot && s.disconnectedAt !== null && !this.isOnline(code, s.playerId)) times.push(s.disconnectedAt + this.opts.lobbyGraceMs);
@@ -459,6 +510,9 @@ export class RoomManager {
     const room = this.rooms.get(code);
     if (!room) return;
     if (room.status === 'picking' && room.pick?.deadline && now >= room.pick.deadline) return this.finalizePick(room);
+    if (room.status === 'playing' && room.game)
+      for (const s of [...room.seats])
+        if (!s.bot && s.disconnectedAt !== null && room.game?.turnOrder.includes(s.playerId) && !this.isOnline(code, s.playerId) && now >= s.disconnectedAt + this.forfeitMs) this.forfeit(room, s.playerId, 'disconnect');
     if (room.status === 'playing' && room.game?.deadline && now >= room.game.deadline) return this.onTimeout(code, room.game.version);
     if (room.status === 'lobby')
       for (const s of [...room.seats])
@@ -469,7 +523,8 @@ export class RoomManager {
   }
 
   dispose() {
-    for (const t of [...this.timers.values(), ...this.lobbyTimers.values(), ...this.pickTimers.values()]) clearTimeout(t);
+    for (const t of [...this.timers.values(), ...this.lobbyTimers.values(), ...this.pickTimers.values(), ...this.forfeitTimers.values()]) clearTimeout(t);
+    this.forfeitTimers.clear();
     this.pickTimers.clear();
     this.timers.clear();
     this.lobbyTimers.clear();

@@ -61,7 +61,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     body = (
       <>
         <p>
-          Đối thủ là <strong>3 thức thần ngẫu nhiên</strong> — chiến lực được giữ kín tới lúc giao tranh. Thắng ≥2 vị trí: +{RULES.monster.winCoins} linh thạch. Thua không mất phí. Slot trống tự thua. <Countdown deadline={game.deadline} />
+          Đối thủ là <strong>3 thức thần ngẫu nhiên</strong> — chiến lực được giữ kín tới lúc giao tranh. Thắng nhiều vị trí hơn thua: +{RULES.monster.winCoins} linh thạch. Thua không mất phí. Slot trống tự thua. <Countdown deadline={game.deadline} />
         </p>
         <SlotPicker
           order={order}
@@ -91,10 +91,15 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     body = (
       <>
         <p>Mua tối đa 1 thẻ (vào dự bị). Không mất tiền nếu không mua.</p>
-        <div className="offers">
+        <div className="offers merchant-offers">
           {pd.merchantOffers!.map((o, i) => (
             <div key={o.definitionId} className="offer">
-              <Card card={{ id: `offer${i}`, definitionId: o.definitionId, assignment: { kind: 'reserve' }, restUntilTurn: null }} />
+              <ArtCard definitionId={o.definitionId} />
+              <div className="offer-info">
+                <strong>{CARD_BY_ID.get(o.definitionId)?.displayName}</strong>
+                <span className="offer-meta">{CARD_BY_ID.get(o.definitionId)?.rarity} · {CARD_BY_ID.get(o.definitionId)?.elements.join(', ')} · ⚔ {CARD_BY_ID.get(o.definitionId)?.basePower}</span>
+                <p className="offer-effect">{CARD_BY_ID.get(o.definitionId)?.effectText}</p>
+              </div>
               <button className="btn primary" disabled={me.coins < o.price} onClick={() => act({ type: 'merchantBuy', offerIndex: i })}>
                 Mua {o.price} <UiIcon name="currency" label="linh thạch" />
               </button>
@@ -262,7 +267,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
   }
   return (
     <div className="modal-backdrop">
-      <div className="modal panel boss-modal" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`modal panel boss-modal ${pd.kind === 'merchant' ? 'merchant-modal' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <h2>{title}</h2>
         {body}
       </div>
@@ -283,33 +288,32 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
   const garrisonOf = (slot: number) => game.myCards.filter((c) => c.assignment.kind === 'garrison' && c.assignment.territorySlot === slot).sort((a, b) => (a.assignment.kind === 'garrison' && b.assignment.kind === 'garrison' ? a.assignment.slot - b.assignment.slot : 0));
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal panel boss-modal" role="dialog" aria-modal="true" aria-label="Quản lý đội và lãnh địa" onClick={(e) => e.stopPropagation()}>
-        <h2>Quản lý</h2>
-        {onlySlot === undefined && (
-          <>
-            <h3>Đội xuất chiến</h3>
-            <DnDSlots
-              compact
-              order={team}
-              cards={game.myCards.filter((c) => team.includes(c.id) || usable(c))}
-              disabled={!canEdit}
-              noteFor={(c) => cardUsage(game, c)}
-              onChange={(order) => act({ type: 'setTeam', order })}
-            />
-          </>
-        )}
-        {mine.length === 0 && <p className="hint">Bạn chưa có lãnh địa. Dừng ở ô lãnh địa để mua (200).</p>}
+      <div className="modal panel terr-modal" role="dialog" aria-modal="true" aria-label="Quản lý lãnh địa" onClick={(e) => e.stopPropagation()}>
+        <h2>{onlySlot === undefined ? 'Lãnh địa của bạn' : `Đổi trấn thủ · ${regionName(game, onlySlot)}`}</h2>
+        {mine.length === 0 && <p className="hint terr-empty">Bạn chưa có lãnh địa nào. Dừng ở ô lãnh địa chưa có chủ để mua ({RULES.territory.purchasePrice} linh thạch).</p>}
         {mine.map((t) => {
           const g = garrisonOf(t.regionSlot);
+          const region = REGION_BY_ID.get(t.regionId);
           const cost = t.level < 3 ? RULES.territory.upgradeCosts[String(t.level + 1)] : null;
           const ups = cost !== null ? upgradeDiscounts(game, t.regionSlot, cost) : [];
           const pick = ups.find((d) => d.source === upSrc[t.regionSlot]) ?? null;
           const price = pick ? pick.price : cost;
+          const power = g.reduce((a, c) => a + (CARD_BY_ID.get(c.definitionId)?.basePower ?? 0), 0);
+          const here = me.position === t.tileIndex;
           return (
-            <div key={t.regionSlot} className="terr-manage">
-              <h3>
-                {regionName(game, t.regionSlot)} · cấp {t.level} · phí {RULES.territory.tollByLevel[String(t.level)]}
-              </h3>
+            <section key={t.regionSlot} className="terr-card">
+              <header className="terr-head">
+                {region && <img className="terr-thumb" src={assetUrl(region.imagePath)} alt="" />}
+                <div className="terr-meta">
+                  <h3>{region?.name ?? regionName(game, t.regionSlot)}</h3>
+                  <div className="terr-stats">
+                    <span title="Cấp">{'★'.repeat(t.level)}{'☆'.repeat(3 - t.level)}</span>
+                    <span>Hệ {region?.element}</span>
+                    <span>Phí qua đường {RULES.territory.tollByLevel[String(t.level)]}</span>
+                    <span>Trấn thủ {g.length}/3 · ⚔ {power}</span>
+                  </div>
+                </div>
+              </header>
               <DnDSlots
                 compact
                 order={[0, 1, 2].map((k) => g[k]?.id ?? null)}
@@ -319,23 +323,27 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
                 noteFor={(c) => (c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot ? undefined : cardUsage(game, c))}
                 onChange={(order) => act({ type: 'setGarrison', territorySlot: t.regionSlot, cardIds: order.filter((x): x is string => !!x) })}
               />
-              {cost !== null && (
-                <button className="btn" disabled={!canUpgrade || game.currentPlayerId !== game.myId || me.position !== t.tileIndex || me.coins < (price ?? 0)} onClick={() => act(pick ? { type: 'upgrade', territorySlot: t.regionSlot, discount: pick.source } : { type: 'upgrade', territorySlot: t.regionSlot })}>
-                  Nâng cấp lên cấp {t.level + 1} — {price} <UiIcon name="currency" label="linh thạch" />{pick ? ' (giảm giá)' : ''}
-                </button>
+              {cost !== null ? (
+                <div className="terr-up">
+                  <button className="btn primary" disabled={!canUpgrade || game.currentPlayerId !== game.myId || !here || me.coins < (price ?? 0)} onClick={() => act(pick ? { type: 'upgrade', territorySlot: t.regionSlot, discount: pick.source } : { type: 'upgrade', territorySlot: t.regionSlot })}>
+                    Nâng cấp lên cấp {t.level + 1} — {price} <UiIcon name="currency" label="linh thạch" />{pick ? ' (giảm giá)' : ''}
+                  </button>
+                  {ups.length > 0 && (
+                    <select value={upSrc[t.regionSlot] ?? ''} onChange={(e) => setUpSrc((m) => ({ ...m, [t.regionSlot]: e.target.value }))}>
+                      <option value="">Không giảm giá</option>
+                      {ups.map((d) => (
+                        <option key={d.source} value={d.source}>{discountLabel(game, d.source)} → {d.price}</option>
+                      ))}
+                    </select>
+                  )}
+                  {!here && <small className="hint">Phải đứng tại lãnh địa này (sau khi xử lý ô) mới nâng cấp được.</small>}
+                </div>
+              ) : (
+                <p className="hint">Đã đạt cấp tối đa.</p>
               )}
-              {cost !== null && ups.length > 0 && (
-                <select value={upSrc[t.regionSlot] ?? ''} onChange={(e) => setUpSrc((m) => ({ ...m, [t.regionSlot]: e.target.value }))}>
-                  <option value="">Không giảm giá</option>
-                  {ups.map((d) => (
-                    <option key={d.source} value={d.source}>{discountLabel(game, d.source)} → {d.price}</option>
-                  ))}
-                </select>
-              )}
-            </div>
+            </section>
           );
         })}
-        {mine.length > 0 && <p className="hint">Chỉ nâng cấp được khi bạn đang đứng tại lãnh địa đó, ở bước quản lý (sau khi xử lý ô). Mỗi lượt tối đa 1 lần.</p>}
         <div className="modal-actions">
           <button className="btn" onClick={onClose} autoFocus>
             Đóng
@@ -391,7 +399,7 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
   const mine = r.playerId === game.myId;
   const label = { WIN: 'THẮNG', LOSS: 'THUA', DRAW: 'HÒA' }[r.outcome];
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop">
       <div className="modal duel bs-modal" role="dialog" aria-modal="true" aria-label="Kết quả Yêu quái" onClick={(e) => e.stopPropagation()}>
         <BattleReplay
           trace={r.trace}
@@ -416,7 +424,6 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
                   {r.restCardId ? ' Một thẻ thua phải nghỉ.' : ''}
                 </p>
               )}
-              {done && !mine && <AutoClose ms={3500} onClose={onClose} />}
               <div className="modal-actions">
                 <button className="btn" onClick={onClose} autoFocus>
                   Đóng
@@ -430,10 +437,3 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
   );
 }
 
-function AutoClose({ ms, onClose }: { ms: number; onClose: () => void }) {
-  useEffect(() => {
-    const t = setTimeout(onClose, ms);
-    return () => clearTimeout(t);
-  }, [ms, onClose]);
-  return null;
-}
