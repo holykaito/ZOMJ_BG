@@ -1,0 +1,493 @@
+# SHIKIGAMI_SKILLS.md — Đặc tả triển khai 45 thức thần (V0.1.1)
+
+Dành cho Claude Code / Claude Desktop. Đây là phụ lục **thực thi kỹ năng**, không phải code game. Giữ nguyên id, hệ, độ hiếm, basePower và effectKey từ data/shikigami.seed.json đã gửi. Nếu dự án hiện tại khác, đối chiếu theo id, không xóa dữ liệu đang có. Các luật được thiết kế cho board game riêng của người dùng, không sao chép kỹ năng RPG. Không thêm khắc chế hệ, HP, tốc độ hay quỷ hỏa.
+
+## 1. Hợp đồng triển khai
+- Registry typed: 45 effectKey, có thể mỗi effectKey chứa nhiều handler ở các stage khác nhau. Không eval effectText, không dùng AI trong runtime, không hardcode theo tên hiển thị. Lưu runtime theo cardInstance, không sửa definition.
+- Source phải thuộc đội tham gia (active/garrison đúng battle), không nghỉ; đối với skill map, source active trong lượt owner, ngoại lệ garrison kinh tế được nêu riêng. Hậu chiến dùng validity của source tại lúc khóa battle.
+- Target index 0,1,2; opposite cùng index; adjacent là index ±1 hợp lệ; không tính ô trống. Khi cần chọn target trước lật, ghi target instanceId, kiểm tra lại adjacency trên bố trí cuối; nếu không hợp lệ fallback trái trước phải. Không tự buff nếu mô tả chỉ định đồng minh.
+- Tất cả lựa chọn do client gửi intent; server kiểm tra quyền, target, phase, duplicate actionId. Timeout chọn phương án mặc định hoặc bỏ qua nếu optional. Ghi log modifier với sourceId, targetId, effectKey, amount, stage.
+- BasePower là số gốc trong seed; runtimePowerBonus là điểm tích lũy của instance; regionPowerBonus = +2 nếu giao tranh tại lãnh địa đúng hệ, dual-element nhận tối đa +2. Không áp dụng điểm buff ở ô thường. Skill không được tự sửa basePower.
+- Số cuối = max(0, basePower + runtimePowerBonus + regionPowerBonus + tổng modifier skill hợp lệ). Không tính slot rỗng là thẻ; slot có thẻ thắng slot rỗng. Tie lãnh địa: vị trí bằng điểm thuộc defender, hai ô rỗng neutral; PvP trực tiếp/PvE điểm bằng là neutral. Bên thắng nhiều vị trí hơn thắng; nếu bằng số vị trí, defender giữ lãnh địa, PvP trực tiếp/PvE hòa không thưởng. Không làm khác nếu dự án đã chốt rule hòa khác; phải thông báo xung đột để owner quyết định.
+- Một stage, cùng definitionId + effectKey + target chỉ áp dụng một lần; các hiệu ứng khác tên có thể cộng. Các buff từ nhiều bản sao Tọa Phu không cộng lặp; cooldown theo instance nhưng một modifier xúc xắc/lượt. Tất cả các mục điều chỉnh cooldown N dùng lại sớm nhất lượt cá nhân t+N. Bỏ qua không tốn; clamp không đổi bước không tốn trừ reroll đã tung.
+- Một discount mỗi lần mua/nâng cấp; một override rút hoặc chọn event/summon; không cộng hai override thành nhiều thẻ. Nhiều skill đủ điều kiện: UI chọn 1, timeout default hành động không skill. Cộng tiền không âm, trộm cắp chỉ lấy số dư đang có, trả nợ tiền thu theo luật.
+- Hệ thống nghỉ ngơi tùy chọn phòng, mặc định bật V0.1. Thua battle chọn 1 thẻ thua vị trí, nghỉ đến hết lượt cá nhân tiếp theo. Thẻ không bị mất vĩnh viễn. Nếu rule tắt, revival no-op có giải thích. Không nghỉ do từ chối, hòa hoặc bỏ qua battle.
+- EffectText chỉ hiển thị; logic authoritative nằm ở registry. Nếu handler chưa triển khai, mark disabled và ghi rõ, không giả vờ kỹ năng đã chạy.
+
+## 2. Pipeline xử lý 3v3
+1. Khóa 3 slot và lựa chọn target của hai đội, kiểm tra không lộ thông tin.
+2. PREVIEW_REORDER: nếu skill hợp lệ, preview riêng từ snapshot ban đầu; mỗi bên xác nhận tối đa một swap, sau đó lock final. Không hồi tố preview nếu source bị seal ở bước sau.
+3. SEAL: tính tất cả seal từ snapshot final đồng thời; cả hai seal đối diện đều phát. Target bị seal không thực thi các nhánh battle về sau, kể cả hậu chiến. Seal không tác động map.
+4. Tính base, runtime, buff vùng; PROTECT_AND_RESTRICT: tạo trạng thái chặn debuff/hạn chế nhận buff từ đồng minh.
+5. BASE_MODIFIERS: thu ledger từ các source hợp lệ, áp dụng bảo hộ và chặn support; CLEANSE rồi ANTI_BUFF: resolve theo target, không xóa buff vùng. Giải trừ chỉ loại đúng modifier âm.
+6. PRELIMINARY_COMPARE: snapshot chiến lực tạm. PRELIMINARY_TRIGGER: Tỳ Mộc tạo buff một lần. Áp dụng hạn chế support và Trậm cap 3 trên ledger hoàn chỉnh; không tính lại trigger.
+7. FINAL_COMPARE: điểm cuối và kết quả từng vị trí; chốt thắng/thua/hòa không đảo ngược.
+8. POST_RESULT / POST_REWARD: xử lý tiền/VP cơ bản và bonus theo thứ tự ổn định; các bonus trộm cộng dồn giữa tên khác nhau nhưng mỗi lần lấy không quá số dư. Trừ tiền atomic.
+9. (Đợt 5) Không còn trạng thái nghỉ; Đào Hoa Yêu cứu vị trí thua thành hòa ngay sau FINAL_COMPARE. POST_REWARD_MOVE: xử lý bước di chuyển bổ sung nếu có, không kích hoạt ô mới.
+10. Lưu snapshot và broadcast kết quả + log. Mỗi handler idempotent theo battleId/eventId + sourceId + stage.
+
+### Các stage trên bản đồ
+TURN_PREP_BEFORE_ROLL -> ROLL_MODIFIER -> MOVING/PASS_START -> TILE_ACTION [EVENT_DRAW/SUMMON_DRAW/MERCHANT_OFFER/PURCHASE_QUOTE/TOLL_QUOTE] -> ENCOUNTER -> TURN_MANAGE [UPGRADE_QUOTE] -> END_TURN. Dùng phase engine hiện có, không tạo các lượt phụ trùng tiền hoặc trùng rút.
+
+## 3. Đặc tả từng thẻ
+
+### 01. Đào Hoa Yêu — SR | Mộc | Chiến lực 3
+- ID: `dao-hoa-yeu`
+- Registry key: `revive_ally`
+- Vai trò: Hồi sinh
+- Mô tả trên thẻ: Mỗi trận 1 lần: vị trí đồng minh đầu tiên bị thua được hồi sinh, tính là hòa thay vì thua.
+- Stage: `FINAL_COMPARE` (sau so sánh, trước tính thắng/thua)
+- Điều kiện: Mọi giao tranh (PvP, Yêu quái, Boss); source có mặt, không bị phong ấn (Boss: không bị ếch)
+- Logic (đợt 5, không còn cơ chế nghỉ): sau khi so sánh từng vị trí, vị trí có thẻ của phe mình bị thua đầu tiên (slot nhỏ nhất, không phải chính Đào Hoa Yêu) chuyển thành hòa. Một lần mỗi trận. Hoạt ảnh: thẻ ngã, hoa đào nở, thẻ đứng dậy.
+- Kiểm thử: slot 0 thua, Đào Hoa ở slot 2 → slot 0 thành hòa; bị phong ấn → không cứu.
+
+### 02. Tuyết Nữ — SR | Hàn | Chiến lực 4
+- ID: `tuyet-nu`
+- Registry key: `freeze_support`
+- Vai trò: Khống chế
+- Mô tả trên thẻ: Đối thủ đối diện không nhận chiến lực cộng từ kỹ năng đồng minh.
+- Stage: `PROTECT_AND_RESTRICT`
+- Điều kiện: Mọi giao tranh
+- Logic: Đánh dấu đối thủ đối diện không được nhận modifier dương từ kỹ năng của đồng minh khác. Không xóa basePower, runtimePowerBonus, buff lãnh địa, buff tự thân. Áp dụng cả modifier cường hóa ở PRELIMINARY_TRIGGER.
+- Kiểm thử: Đối thủ base 5, +2 từ Huỳnh Thảo, +2 lãnh địa: còn 7 thay vì 9.
+
+### 03. Tam Vỹ Hồ — R | Bách Tướng | Chiến lực 3
+- ID: `tam-vy-ho`
+- Registry key: `ambush_stronger`
+- Vai trò: Phục kích
+- Mô tả trên thẻ: +2 chiến lực nếu đối diện có chiến lực cơ bản cao hơn.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Mọi giao tranh
+- Logic: Nếu ô đối diện có thẻ và basePower nguyên gốc đối thủ lớn hơn basePower của source, source +2. Không so điểm sau buff hoặc điểm tích lũy runtime.
+- Kiểm thử: Tam Vỹ Hồ 3 gặp đối thủ base 5: thành 5 trước modifier khác; gặp base 3: vẫn 3.
+
+### 04. Tọa Phu — R | Hỏa | Chiến lực 2
+- ID: `toa-phu`
+- Registry key: `start_income`
+- Vai trò: Kinh tế
+- Mô tả trên thẻ: +40 linh thạch khi nhận thưởng qua ô xuất phát.
+- Stage: `PASS_START`
+- Điều kiện: Đội xuất chiến, di chuyển thường
+- Logic: Sau khi nhận tiền xuất phát, cộng 40 linh thạch từ hệ thống. Một lần cho mỗi sự kiện qua START, không cộng dồn nhiều bản Tọa Phu. Không nhận khi dịch chuyển hoặc Tu Tá Chi Nam di chuyển hậu chiến.
+- Kiểm thử: Qua START nhận 200: tăng tổng 240 trước trả nợ; teleport không +40.
+
+### 05. Bạch Vô Thường — SR | Ám | Chiến lực 4
+- ID: `bach-vo-thuong`
+- Registry key: `weaken_opposite_2`
+- Vai trò: Suy yếu
+- Mô tả trên thẻ: Giảm 2 chiến lực đối thủ đối diện.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Mọi giao tranh
+- Logic: Thêm modifier -2 lên đối diện nếu có thẻ. Bị bảo hộ chặn, có thể bị Vũ Nữ giải trừ.
+- Kiểm thử: Đối diện 6 -> 4 trước buff khác; ô trống không tạo modifier.
+
+### 06. Hắc Vô Thường — SR | Ám | Chiến lực 6
+- ID: `hac-vo-thuong`
+- Registry key: `dominate_weaker`
+- Vai trò: Chiến đấu
+- Mô tả trên thẻ: +2 chiến lực nếu đối diện có chiến lực cơ bản thấp hơn.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Mọi giao tranh
+- Logic: Nếu đối diện có thẻ và basePower nguyên gốc thấp hơn source, source +2. Không nhận bonus nếu vị trí đối phương trống.
+- Kiểm thử: Hắc Vô Thường 6 gặp base 5 -> 8; gặp base 6 -> 6.
+
+### 07. Đại Thiên Cẩu — SSR | Phong | Chiến lực 7
+- ID: `dai-thien-cau`
+- Registry key: `weaken_all_1`
+- Vai trò: Chiến đấu
+- Mô tả trên thẻ: Giảm 1 chiến lực của mọi đối thủ có mặt.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Mọi giao tranh
+- Logic: Thêm -1 lên từng thẻ đối phương đang tham gia (tối đa 3 target); kiểm tra bảo hộ độc lập trên từng target.
+- Kiểm thử: Đối phương 5/6/7 -> 4/5/6 nếu không có bảo hộ.
+
+### 08. Tửu Thôn Đồng Tử — SSR | Thổ | Chiến lực 7
+- ID: `tuu-thon-dong-tu`
+- Registry key: `victory_growth`
+- Vai trò: Chiến đấu
+- Mô tả trên thẻ: Nếu thắng PvP và thắng vị trí của mình, +1 chiến lực runtime, tối đa +3 trong trận.
+- Stage: `POST_RESULT`
+- Điều kiện: PvP trực tiếp hoặc tranh lãnh địa
+- Logic: Nếu đội source thắng thực sự và source thắng đối diện ở FINAL_COMPARE với đối thủ có mặt, tăng runtimePowerBonus của đúng cardInstance thêm 1, cap +3. Không tính thắng ô trống, hòa, PvE, thua trận hay thắng do đối thủ từ chối. Không sửa basePower hoặc kết quả trận vừa xong.
+- Kiểm thử: Runtime 2, thắng cả trận và vị trí -> runtime 3 cho trận sau. Runtime 3 giữ nguyên.
+
+### 09. Tỳ Mộc Đồng Tử — SSR | Hỏa | Chiến lực 8
+- ID: `ty-moc-dong-tu`
+- Registry key: `overflow_support`
+- Vai trò: Chiến đấu
+- Mô tả trên thẻ: Nếu thắng vị trí sơ bộ chênh ít nhất 3, +1 chiến lực cho mỗi đồng minh liền kề trước so sánh cuối.
+- Stage: `PRELIMINARY_TRIGGER`
+- Điều kiện: Mọi giao tranh
+- Logic: Chụp snapshot điểm sau các modifier và giải trừ. Nếu đối diện có thẻ và source hơn ≥3, +1 cho mỗi đồng minh liền kề có mặt; không cộng cho bản thân. Mỗi source kích hoạt đúng 1 lần, không tính lại snapshot hoặc tạo vòng lặp. Modifier bị freeze_support/anti_buff nếu phù hợp.
+- Kiểm thử: Source 8 gặp 5 tại preliminary, đồng minh 4 và 6 -> 5 và 7 trước final.
+
+### 10. Khuyển Thần — SR | Kim | Chiến lực 5
+- ID: `khuyen-than`
+- Registry key: `guard_ally_2`
+- Vai trò: Trấn thủ
+- Mô tả trên thẻ: Khi trấn thủ, +2 chiến lực cho 1 đồng minh liền kề.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Phòng thủ lãnh địa của owner
+- Logic: Chọn một đồng minh có mặt ở vị trí liền kề trước lật; +2 lên target. Nếu không chọn hoặc target không hợp lệ sau hoán đổi, tự chọn trái trước rồi phải tại vị trí cuối; không tự buff.
+- Kiểm thử: Khuyển Thần ở giữa, chọn slot trái 4 -> 6 khi phòng thủ lãnh địa. PvP trực tiếp không kích hoạt.
+
+### 11. Vũ Nữ — R | Thủy | Chiến lực 2
+- ID: `vu-nu`
+- Registry key: `cleanse_ally`
+- Vai trò: Giải trừ
+- Mô tả trên thẻ: Xóa 1 hiệu ứng giảm chiến lực lớn nhất trên 1 đồng minh liền kề.
+- Stage: `CLEANSE`
+- Điều kiện: Mọi giao tranh
+- Logic: Chọn 1 đồng minh liền kề, xóa đúng 1 modifier âm giảm chiến lực từ kỹ năng đối phương có độ lớn cao nhất. Hòa chọn source slot thấp hơn rồi effectKey. Không xóa phong ấn, hạn chế buff, debuff đã bị bảo hộ chặn hay hiệu ứng lãnh địa.
+- Kiểm thử: Đồng minh nhận -2 và -1: xóa -2, còn -1.
+
+### 12. Hoang Xuyên Chủ — SSR | Thủy | Chiến lực 7
+- ID: `hoang-xuyen-chu`
+- Registry key: `river_domain`
+- Vai trò: Chiến đấu
+- Mô tả trên thẻ: +3 chiến lực tại Sông Hoang Xuyên ngoài buff hệ.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Giao tranh tại Sông Hoang Xuyên
+- Logic: Nếu battle.regionId == song-hoang-xuyen, source +3 ngoài +2 buff đúng hệ. Áp dụng cả tấn công lẫn phòng thủ, không cần sở hữu lãnh địa.
+- Kiểm thử: Base 7 +2 Thủy +3 domain = 12 trước modifier khác; vùng khác không +3.
+
+### 13. Binh Dũng — R | Thổ, Kim | Chiến lực 3
+- ID: `binh-dung`
+- Registry key: `guard_self_2`
+- Vai trò: Trấn thủ
+- Mô tả trên thẻ: +2 chiến lực khi trấn thủ.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Phòng thủ lãnh địa của owner
+- Logic: Source +2 nếu cardInstance thuộc garrison khóa của lãnh địa đang bị tấn công; không cộng trong PvP gặp mặt.
+- Kiểm thử: Base 3 -> 5; nếu lãnh địa Thổ hoặc Kim thì +2 môi trường một lần, thành 7.
+
+### 14. Tiêu Đồ — R | Thủy | Chiến lực 2
+- ID: `tieu-do`
+- Registry key: `middle_link_1`
+- Vai trò: Liên kết
+- Mô tả trên thẻ: Nếu đứng giữa, +1 mỗi đồng minh liền kề.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Mọi giao tranh
+- Logic: Chỉ khi source ở slot index 1, cộng +1 cho từng đồng minh slot 0 và 2 có mặt.
+- Kiểm thử: Đội 3/2/4 -> 4/2/5 nếu Tiêu Đồ ở giữa.
+
+### 15. Sơn Thố — R | Thổ | Chiến lực 2
+- ID: `son-tho`
+- Registry key: `dice_adjust_1`
+- Vai trò: Di chuyển
+- Mô tả trên thẻ: Sau gieo, điều chỉnh -1 hoặc +1 bước, tối thiểu 1; hồi chiêu 2 lượt cá nhân.
+- Stage: `ROLL_MODIFIER`
+- Điều kiện: Đội xuất chiến của người đang lượt
+- Logic: Sau d6, nếu role eligible và cooldown sẵn sàng, chọn -1 hoặc +1; kết quả bước >=1. Có thể bỏ qua (không hồi chiêu). Chỉ tiêu thụ cooldown 2 nếu số bước thực sự đổi và chọn được server xác nhận.
+- Kiểm thử: Gieo 4, chọn -1 -> 3; dùng tại lượt t, lần tiếp theo sớm nhất t+2.
+
+### 16. Huỳnh Thảo — R | Mộc | Chiến lực 2
+- ID: `huynh-thao`
+- Registry key: `boost_ally_2`
+- Vai trò: Cường hóa
+- Mô tả trên thẻ: +2 chiến lực cho 1 đồng minh liền kề chọn trước khi lật.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Mọi giao tranh
+- Logic: +2 cho một đồng minh liền kề đã chọn trước khi lật; fallback trái trước phải sau. Không tự buff.
+- Kiểm thử: Huỳnh Thảo cạnh thẻ 4 -> 6; nếu target bị Tuyết Nữ chặn support thì không +2.
+
+### 17. Cô Hoạch Điểu — SR | Phong | Chiến lực 5
+- ID: `co-hoach-dieu`
+- Registry key: `adjacency_self_boost`
+- Vai trò: Chiến đấu
+- Mô tả trên thẻ: +1 cho bản thân mỗi đồng minh liền kề hiện diện, tối đa +2.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Mọi giao tranh
+- Logic: Đếm thẻ đồng minh có mặt ở vị trí liền kề, source +1 mỗi thẻ, max +2. Ô trống không tính; không yêu cầu đồng minh còn skill.
+- Kiểm thử: Ở giữa có đủ 2 đồng minh: 5+2=7. Ở biên: tối đa 6.
+
+### 18. Quỷ Nữ Hồng Diệp — SR | Mộc, Hỏa | Chiến lực 4
+- ID: `quy-nu-hong-diep`
+- Registry key: `event_choose_2`
+- Vai trò: Tiên Tri
+- Mô tả trên thẻ: Khi vào ô sự kiện, xem 2 thẻ đầu và chọn kích hoạt 1; thẻ còn lại xuống cuối chồng.
+- Stage: `EVENT_DRAW`
+- Điều kiện: Đội xuất chiến người đang lượt, dừng ô sự kiện
+- Logic: Thay thao tác rút thường bằng lấy tối đa 2 lá đầu của deck, tái trộn discard nếu cần. Chỉ người chơi thấy nội dung, chọn 1 để resolve, lá không chọn đặt cuối deck. Timeout chọn lá thứ nhất. Không đổi thứ tự thêm.
+- Kiểm thử: Hai lá +50 và -25: chọn +50, lá -25 xuống cuối. Hai bản Hồng Diệp không rút 4.
+
+### 19. Sơn Đồng — R | Thổ | Chiến lực 3
+- ID: `son-dong`
+- Registry key: `upgrade_discount_40`
+- Vai trò: Xây dựng
+- Mô tả trên thẻ: Giảm 40 linh thạch nâng cấp lãnh địa, tối đa 1 lần mỗi lượt.
+- Stage: `UPGRADE_QUOTE`
+- Điều kiện: Đội xuất chiến, nâng cấp lãnh địa của owner
+- Logic: Cho phép chọn discount -40 lên chi phí gốc; max 1 giảm giá mỗi giao dịch và 1 nâng cấp mỗi lượt. Không cộng với Giác/Linh Lộc. Chỉ trừ tiền khi xác nhận.
+- Kiểm thử: Giá 180, chọn discount -> 140. Không đủ 140 thì từ chối.
+
+### 20. Thanh Oa Từ Khí — R | Thủy | Chiến lực 3
+- ID: `thanh-oa-tu-khi`
+- Registry key: `merchant_refresh`
+- Vai trò: Thương mại
+- Mô tả trên thẻ: Làm mới danh sách thương hội miễn phí 1 lần mỗi ghé.
+- Stage: `MERCHANT_OFFER`
+- Điều kiện: Đội xuất chiến, ô thương hội
+- Logic: Cho phép bấm refresh miễn phí đúng 1 lần/lần ghé, sinh 3 offer hợp lệ mới bằng RNG server. Offer chưa mua cũ bị bỏ; không hoàn tiền hoặc tự mua. Không refresh sau khi đã mua.
+- Kiểm thử: 3 offer cũ biến mất, xuất 3 offer mới; lần refresh thứ hai bị từ chối.
+
+### 21. Giác — R | Lôi | Chiến lực 3
+- ID: `giac`
+- Registry key: `guard_upgrade_discount_30`
+- Vai trò: Xây dựng
+- Mô tả trên thẻ: Giảm 30 phí nâng cấp nếu bản thân đang trấn thủ lãnh địa đó.
+- Stage: `UPGRADE_QUOTE`
+- Điều kiện: Garrison của chính lãnh địa đang nâng cấp
+- Logic: Nếu Giác đang assigned garrison và không nghỉ, cho phép chọn -30 phí. Không cần active; không áp dụng lãnh địa khác, không cộng discount khác.
+- Kiểm thử: 180 -> 150 cho lãnh địa Giác trấn thủ; với lãnh địa khác giá 180.
+
+### 22. Diêm Ma — SSR | Ám | Chiến lực 5
+- ID: `diem-ma`
+- Registry key: `seal_weaken_adjacent_2`
+- Vai trò: Phong Ấn, Khống chế
+- Mô tả trên thẻ: Phán Quyết: phong ấn kỹ năng thức thần đối diện; giảm 2 chiến lực một thức thần đối phương liền kề mục tiêu bị phong ấn (chọn trước khi lật).
+- Stage: `SEAL + BASE_MODIFIERS`
+- Điều kiện: Battle mọi loại. Chỉ battle, không có nhánh bản đồ (đã bỏ hoàn toàn xem/chọn thẻ sự kiện).
+- Logic: (1) SEAL: nếu đối diện có thẻ, tạo seal lên đối diện cùng snapshot seal (đồng thời như các seal khác). (2) Suy yếu: trước khi lật, owner chọn mục tiêu phụ là một thẻ đối phương có mặt, liền kề (index ±1) với thẻ đối diện bị phong ấn. Timeout / không hợp lệ sau reorder: tự chọn trái trước phải. Nếu đối diện trống (không có mục tiêu bị phong ấn) hoặc không có thẻ liền kề hợp lệ thì bỏ qua hiệu ứng suy yếu, không phải lỗi. Mục tiêu phụ nhận modifier -2 ở BASE_MODIFIERS; bị bảo hộ chặn, Vũ Nữ giải trừ được. Nếu chính Diêm Ma bị phong ấn ở bước SEAL thì seal của nó vẫn phát nhưng nhánh suy yếu không thực thi. Không giảm mục tiêu đã bị phong ấn lần hai; mục tiêu phụ không bị phong ấn.
+- Kiểm thử: Đối diện slot 1 bị seal (không +2 tự thân), địch slot 0 -2 khi chọn slot 0, slot 2 không đổi. Đối diện trống -> không seal, không suy yếu. Đối diện ở biên chỉ có 1 liền kề -> mục tiêu duy nhất. Mục tiêu phụ có bảo hộ -> không giảm. Bát Nhã đối diện Diêm Ma: seal hai bên đều phát, nhánh suy yếu của Diêm Ma bị hủy. Không còn handler EVENT_DRAW cho Diêm Ma.
+
+### 23. Phán Quan — SR | Ám | Chiến lực 4
+- ID: `phan-quan`
+- Registry key: `event_preview_1`
+- Vai trò: Tiên Tri
+- Mô tả trên thẻ: Trước khi gieo, được xem thẻ sự kiện kế tiếp mà không đổi thứ tự.
+- Stage: `TURN_PREP_BEFORE_ROLL`
+- Điều kiện: Đội xuất chiến người đang lượt
+- Logic: Cho xem riêng đúng lá sự kiện trên cùng, một lần/lượt. Không rút, shuffle hoặc thay thứ tự. Nếu deck rỗng chuẩn bị lại bằng RNG server trước preview. Không bảo đảm người chơi sẽ đến ô sự kiện.
+- Kiểm thử: Preview lá X, deck không đổi; người chơi khác rút X thì lần rút kế của owner có thể khác.
+
+### 24. Thanh Cơ — SR | Hỏa, Thủy | Chiến lực 4
+- ID: `thanh-co`
+- Registry key: `weaken_two_1`
+- Vai trò: Suy yếu
+- Mô tả trên thẻ: Giảm 1 chiến lực đối diện và 1 đối thủ liền kề đã chọn.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Mọi giao tranh
+- Logic: -1 đối diện có mặt và -1 một thẻ đối phương liền kề với slot đối diện đã chọn (khác target chính). Fallback trái rồi phải. Nếu đối diện trống vẫn có thể chọn target phụ hợp lệ; không cộng hai lần lên một thẻ.
+- Kiểm thử: Thanh Cơ slot 1 làm giảm 1 của địch slot 1 và slot 0, slot 2 không đổi.
+
+### 25. Thiết Thử — R | Bách Tướng | Chiến lực 2
+- ID: `thiet-thu`
+- Registry key: `purchase_discount_40`
+- Vai trò: Thương mại
+- Mô tả trên thẻ: Giảm 40 linh thạch mua lãnh địa chưa có chủ.
+- Stage: `PURCHASE_QUOTE`
+- Điều kiện: Đội xuất chiến, mua lãnh địa chưa chủ
+- Logic: Giảm 40 từ giá mua gốc, chỉ khi chọn mua cấp 1 chưa có chủ. Không dùng trong capture hay nâng cấp.
+- Kiểm thử: Giá 200 -> 160 khi mua; giá capture 100 không đổi.
+
+### 26. Tiểu Lộc Nam — SSR | Mộc | Chiến lực 5
+- ID: `tieu-loc-nam`
+- Registry key: `dice_adjust_2`
+- Vai trò: Di chuyển
+- Mô tả trên thẻ: Sau gieo, điều chỉnh -2 đến +2 bước, tối thiểu 1; hồi chiêu 3 lượt cá nhân.
+- Stage: `ROLL_MODIFIER`
+- Điều kiện: Đội xuất chiến người đang lượt
+- Logic: Sau d6 chọn một số nguyên -2,-1,+1,+2; clamp bước tối thiểu 1; dùng thành công hồi chiêu 3 lượt. Không thêm modifier khác.
+- Kiểm thử: Gieo 5 chọn +2 -> 7, hoặc -2 -> 3.
+
+### 27. Bạch Lang — SR | Bách Tướng | Chiến lực 5
+- ID: `bach-lang`
+- Registry key: `guard_self_3`
+- Vai trò: Trấn thủ
+- Mô tả trên thẻ: +3 chiến lực khi trấn thủ lãnh địa của mình.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Phòng thủ lãnh địa
+- Logic: Source +3 nếu là garrison đang phòng thủ lãnh địa owner; không kích hoạt khi chỉ đi qua lãnh địa hoặc PvP trực tiếp.
+- Kiểm thử: 5 -> 8 trước buff hệ.
+
+### 28. Anh Hoa Yêu — SR | Mộc | Chiến lực 4
+- ID: `anh-hoa-yeu`
+- Registry key: `weaken_revive_reserve`
+- Vai trò: Suy yếu, hồi máu
+- Mô tả trên thẻ: Giảm 1 chiến lực thẻ đối diện và truyền 1 chiến lực đó sang đồng minh yếu nhất của mình.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Mọi giao tranh; có thẻ đối diện
+- Logic (đợt 5): -1 đối diện; +1 cho đồng minh khác có chiến lực gốc thấp nhất (hòa thì slot nhỏ). Không còn hậu chiến.
+- Kiểm thử: đối diện 5 → 4; đồng minh yếu nhất (3) → 4.
+
+### 29. Thanh Hành Đăng — SSR | Hỏa | Chiến lực 5
+- ID: `thanh-hanh-dang`
+- Registry key: `weaken_income`
+- Vai trò: Suy yếu, kinh tế
+- Mô tả trên thẻ: Giảm 2 chiến lực đối diện; thắng PvP trực tiếp nhận thêm 50 linh thạch từ hệ thống.
+- Stage: `BASE_MODIFIERS + POST_REWARD`
+- Điều kiện: Battle mọi loại; thưởng chỉ PvP trực tiếp
+- Logic: -2 đối diện. Nếu đội source thắng PvP trực tiếp đã thực sự đánh, nhận thêm 50 linh thạch từ hệ thống (không lấy từ đối thủ), một lần mỗi card definition.
+- Kiểm thử: Thắng PvP trực tiếp nhận tối đa 100 từ đối thủ +50 từ hệ thống; thắng boss không +50.
+
+### 30. Yêu Đao Cơ — SSR | Kim | Chiến lực 7
+- ID: `yeu-dao-co`
+- Registry key: `ambush_stronger_3`
+- Vai trò: Phục kích
+- Mô tả trên thẻ: +3 chiến lực khi đối diện có chiến lực cơ bản cao hơn.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Mọi giao tranh
+- Logic: Nếu đối diện có basePower nguyên gốc cao hơn source, cộng +3 cho source. Không xét lãnh địa/runtime.
+- Kiểm thử: 7 gặp 8 -> 10; gặp 7 -> 7.
+
+### 31. Bát Nhã — SR | Ám | Chiến lực 3
+- ID: `bat-nha`
+- Registry key: `seal_opposite`
+- Vai trò: Phong Ấn
+- Mô tả trên thẻ: Vô hiệu kỹ năng chiến đấu của đối diện trong cuộc giao tranh.
+- Stage: `SEAL`
+- Điều kiện: Mọi giao tranh
+- Logic: Nếu đối diện có thẻ, tạo seal target. Trong battle hiện tại target không phát sinh modifier, preview sau seal, hậu chiến hoặc kỹ năng chiến đấu khác. Seal đồng thời không bị hủy vì source cũng bị seal. Không chặn base, runtime đã có, buff vùng, kỹ năng map.
+- Kiểm thử: Bát Nhã đối diện Hắc Vô Thường: Hắc không cộng +2; cả hai seal nhau thì cả hai skill bị vô hiệu, seed power giữ nguyên.
+
+### 32. Nhất Mục Liên — SSR | Phong | Chiến lực 5
+- ID: `nhat-muc-lien`
+- Registry key: `protect_adjacent`
+- Vai trò: Bảo hộ, trấn thủ
+- Mô tả trên thẻ: Đồng minh liền kề miễn giảm chiến lực từ kỹ năng đối phương.
+- Stage: `PROTECT_AND_RESTRICT`
+- Điều kiện: Mọi giao tranh
+- Logic: Đánh dấu mỗi đồng minh liền kề có mặt được miễn modifier âm từ kỹ năng địch. Không tự bảo vệ, không chặn phong ấn hoặc hạn chế buff; không xóa buff dương.
+- Kiểm thử: Ở giữa, hai đồng minh không bị Đại Thiên Cẩu -1, bản thân vẫn bị -1.
+
+### 33. Huy Dạ Cơ — SSR | Quang | Chiến lực 5
+- ID: `huy-da-co`
+- Registry key: `guard_toll_boost`
+- Vai trò: Kinh tế, trấn thủ
+- Mô tả trên thẻ: Tăng 25% phí qua đường thực tế ở lãnh địa trấn thủ; +2 chiến lực khi bảo vệ lãnh địa đó.
+- Stage: `TOLL_QUOTE + BASE_MODIFIERS`
+- Điều kiện: Garrison của lãnh địa hiện tại
+- Logic: Kinh tế: mỗi lần thu phí qua đường, nếu source trấn thủ hợp lệ, cộng 0.25 vào multiplier phí; tổng multiplier cap 1.6 sau buff đúng hệ. Không cộng dồn cùng tên. Battle: source +2 khi bảo vệ chính lãnh địa đó.
+- Kiểm thử: Toll cơ bản 80, +30% đúng hệ +25% Huy Dạ = floor(80×1.55)=124. Battle base 5 -> 7 trước buff hệ.
+
+### 34. Hoa Điểu Quyển — SSR | Mộc, Phong | Chiến lực 5
+- ID: `hoa-dieu-quyen`
+- Registry key: `summon_choose_2_protect`
+- Vai trò: Triệu hồi, bảo hộ
+- Mô tả trên thẻ: Tại ô triệu hồi, rút 2 giữ 1; trong giao tranh, một đồng minh liền kề miễn giảm chiến lực.
+- Stage: `SUMMON_DRAW + PROTECT_AND_RESTRICT`
+- Điều kiện: Map active; battle mọi loại
+- Logic: Map: tạo tối đa 2 lựa chọn summon hợp lệ theo RNG, chọn 1 để tạo instance; không tạo instance cho lá bỏ. Timeout lấy đầu. Khi hết thẻ hợp lệ áp dụng fallback rules. Battle: đánh dấu một đồng minh liền kề đã chọn miễn giảm chiến lực, không chặn seal.
+- Kiểm thử: Chọn 1 trong 2 thẻ, collection +1; không cộng draw với hiệu ứng khác.
+
+### 35. Dĩ Tân Chân Thiên — SR | Phong | Chiến lực 4
+- ID: `di-tan-chan-thien`
+- Registry key: `reroll`
+- Vai trò: Di chuyển
+- Mô tả trên thẻ: Gieo lại 1 lần, bắt buộc lấy kết quả mới; hồi chiêu 3 lượt cá nhân.
+- Stage: `ROLL_MODIFIER`
+- Điều kiện: Đội xuất chiến người đang lượt
+- Logic: Sau d6 được yêu cầu server tung lại d6 một lần. Bắt buộc dùng kết quả mới, kể cả thấp hơn hoặc giống cũ. Cooldown 3 lượt ngay khi server thực hiện reroll. Không cộng thêm modifier xúc xắc.
+- Kiểm thử: 4 -> 2: di chuyển 2. 4 -> 4 vẫn tiêu cooldown.
+
+### 36. Trậm — SR | Phong | Chiến lực 4
+- ID: `tram`
+- Registry key: `anti_buff_3`
+- Vai trò: Khắc chế cường hóa
+- Mô tả trên thẻ: Giảm tối đa 3 điểm cộng chiến lực từ kỹ năng cường hóa trên đối diện, không xóa buff lãnh địa.
+- Stage: `ANTI_BUFF + FINAL_POST_MODIFIERS`
+- Điều kiện: Mọi giao tranh
+- Logic: Trừ tối đa 3 tổng điểm dương đến từ skill cường hóa của đồng minh khác cho đối diện (không gồm base/runtime/buff lãnh địa/buff tự thân). Không biến thành điểm âm. Tính trên ledger sau restriction, và cập nhật sau trigger Tỳ Mộc để tổng trừ không quá 3 trong battle; không chạy lại preliminary.
+- Kiểm thử: Đối diện base 5 +2 vùng +4 đồng minh -> 8 sau trừ 3. Nếu chỉ +1 đồng minh -> xóa 1.
+
+### 37. Liêm Dứu — SR | Thổ, Kim | Chiến lực 4
+- ID: `liem-diu`
+- Registry key: `dice_plus_2`
+- Vai trò: Di chuyển
+- Mô tả trên thẻ: Sau gieo, có thể tăng 2 bước; hồi chiêu 3 lượt cá nhân.
+- Stage: `ROLL_MODIFIER`
+- Điều kiện: Đội xuất chiến người đang lượt
+- Logic: Sau d6 chọn tăng đúng 2 bước hoặc bỏ qua; khi dùng hồi chiêu 3 lượt; không cộng modifier khác.
+- Kiểm thử: Gieo 6 -> 8, đi qua START nếu cần.
+
+### 38. Bỉ Ngạn Hoa — SSR | Mộc, Ám | Chiến lực 5
+- ID: `bi-ngan-hoa`
+- Registry key: `preview_swap_steal`
+- Vai trò: Tiên tri, trộm cắp
+- Mô tả trên thẻ: Khi bị thách đấu trực tiếp, xem 1 thẻ đối diện đã khóa rồi đổi 2 thẻ đồng minh nếu muốn; thắng lấy thêm tối đa 40 linh thạch từ đối thủ.
+- Stage: `PREVIEW_REORDER + POST_REWARD`
+- Điều kiện: Chỉ PvP trực tiếp; preview khi là bên bị thách đấu
+- Logic: Sau khi cả hai khóa bố trí ban đầu, cho owner xem riêng 1 thẻ đối diện vị trí hiện tại của Bỉ Ngạn Hoa. Chỉ hiện metadata thẻ đó. Có quyền đổi vị trí đúng 2 slot đồng minh có mặt (có thể gồm bản thân) một lần, hoặc giữ nguyên. Khóa final trước SEAL. Preview đã thực hiện không hồi tố khi bị seal. Hậu chiến: nếu đội source thắng thực sự và source không bị seal, chuyển thêm tối đa 40 linh thạch từ số dư địch sau thưởng PvP cơ bản.
+- Kiểm thử: Thấy thẻ ở slot 1, đổi slot 0/2; địch không thấy thay đổi trước reveal. Địch còn 25 coin sau thưởng -> lấy 25.
+
+### 39. Truy Nguyệt Thần — SR | Quang | Chiến lực 4
+- ID: `truy-nguyet-than`
+- Registry key: `encounter_steal_30`
+- Vai trò: Kinh tế, Trộm cắp
+- Mô tả trên thẻ: Nguyệt Dẫn: khi dừng cùng ô với đối thủ trong lượt của mình, lấy tối đa 30 linh thạch từ một đối thủ; hồi chiêu 2 lượt.
+- Stage: `OPTIONAL_ENCOUNTER` (gặp mặt cùng ô, không phải battle)
+- Điều kiện: Source thuộc đội xuất chiến, không nghỉ; là lượt của owner; owner dừng ĐÚNG ô cuối cùng cùng ô với ít nhất một đối thủ; cooldown sẵn sàng.
+- Logic: Owner chọn 1 đối thủ cùng ô (hoặc bỏ qua). Chuyển min(30, số dư đối thủ) linh thạch từ đối thủ sang owner, atomic, không làm số dư đối thủ âm, không ghi nợ. Không yêu cầu giao tranh; không tiêu hao hạn mức 1 battle/lượt và không ngăn thách đấu/giao dịch sau đó. Hồi chiêu 2 lượt cá nhân chỉ tính khi sử dụng thành công (lấy được > 0); bỏ qua, hoặc đối thủ còn 0 linh thạch thì không tốn hồi chiêu: dùng ở lượt t, lần sau sớm nhất t+2. Không kích hoạt khi chỉ đi ngang, hoặc di chuyển bổ sung (kể cả hậu chiến) không có tương tác ô. Một bản Truy Nguyệt Thần chỉ dùng một lần mỗi lượt; nhiều bản có cooldown riêng theo instance nhưng không lấy từ cùng một đối thủ quá một lần mỗi lượt. Đã bỏ hoàn toàn hiệu ứng lấy 40 linh thạch khi thắng PvP.
+- Kiểm thử: Đối thủ 100 -> lấy 30, cooldown 2 (lượt t+1 không dùng được, t+2 dùng được). Đối thủ còn 20 -> lấy 20, về 0. Đối thủ còn 0 -> không lấy, không tốn cooldown. Đi ngang ô có đối thủ -> không kích hoạt. Thẻ ở dự bị hoặc đang nghỉ -> không kích hoạt. Thắng PvP không còn +40.
+
+### 40. Bất Tri Hỏa — SSR | Hỏa | Chiến lực 5
+- ID: `bat-tri-hoa`
+- Registry key: `middle_boost_2`
+- Vai trò: Cường hóa
+- Mô tả trên thẻ: Đứng giữa: +2 mỗi đồng minh liền kề.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Mọi giao tranh
+- Logic: Chỉ ở slot 1, cộng +2 cho mỗi đồng minh liền kề có mặt; không tự buff.
+- Kiểm thử: 8/5/6 -> 10/5/8. Nếu đặt ở slot biên không kích hoạt.
+
+### 41. Lang Dạ Xoa Cơ — SSR | Quang, Ám | Chiến lực 6
+- ID: `lang-da-xoa-co`
+- Registry key: `guard_seal`
+- Vai trò: Trấn Thủ, Phong ấn
+- Mô tả trên thẻ: Khi trấn thủ, +2 cho bản thân và phong ấn kỹ năng đối diện.
+- Stage: `SEAL + BASE_MODIFIERS`
+- Điều kiện: Phòng thủ lãnh địa
+- Logic: Khi là garrison trong battle phòng thủ: tạo seal đối diện và +2 tự thân nếu source không bị seal; seal vẫn phát đồng thời. Không kích hoạt PvP trực tiếp hoặc tấn công lãnh địa.
+- Kiểm thử: Base 6 phòng thủ -> 8; nếu bị Bát Nhã seal thì base 6, đối diện vẫn bị seal.
+
+### 42. Linh Lộc Ngự Tiền — SSR | Thủy, Kim | Chiến lực 7
+- ID: `linh-loc-ngu-tien`
+- Registry key: `attack_upgrade`
+- Vai trò: Chiến đấu, Xây Dựng
+- Mô tả trên thẻ: +2 khi tấn công lãnh địa; giảm 60 linh thạch nâng cấp lãnh địa.
+- Stage: `BASE_MODIFIERS + UPGRADE_QUOTE`
+- Điều kiện: Tấn công lãnh địa; map active
+- Logic: Trong battle tấn công lãnh địa, source +2. Khi owner nâng cấp một lãnh địa mình sở hữu và source active, cho phép discount 60, không cộng discount khác.
+- Kiểm thử: Base 7 ->9 khi tấn công; giá 300 ->240 khi dùng discount.
+
+### 43. Thiên Chiếu — SSR | Quang | Chiến lực 7
+- ID: `thien-chieu`
+- Registry key: `light_link`
+- Vai trò: Chiến đấu, Liên kết
+- Mô tả trên thẻ: Mỗi đồng minh hệ Quang hiện diện được +1 và bản thân +1, bản thân tối đa +2.
+- Stage: `BASE_MODIFIERS`
+- Điều kiện: Mọi giao tranh
+- Logic: Đếm các đồng minh khác source có element Quang (kể cả đa hệ), không bắt buộc liền kề. Mỗi thẻ đúng hệ +1, bản thân +1 cho mỗi đồng minh, max +2; không đếm source.
+- Kiểm thử: Hai đồng minh Quang -> source 9, mỗi đồng minh +1. Một Quang -> source 8.
+
+### 44. Tu Tá Chi Nam — SSR | Lôi | Chiến lực 8
+- ID: `tu-ta-chi-nam`
+- Registry key: `pvp_move_2`
+- Vai trò: Chiến đấu, Di chuyển
+- Mô tả trên thẻ: Sau thắng PvP trực tiếp, có thể tiến tối đa 2 ô không kích hoạt ô mới hoặc thưởng START, 1 lần/lượt.
+- Stage: `POST_REWARD_MOVE`
+- Điều kiện: PvP trực tiếp thực sự thắng trong lượt của owner
+- Logic: Nếu source không bị seal, sau khi hoàn tất tiền/VP, người đang lượt và thắng có thể chọn tiến 1 hoặc 2 ô (hoặc bỏ qua); mod 28. Không kích hoạt tile, không START, không encounter mới. Bên thắng không phải người đang lượt thì bỏ qua dịch chuyển để tránh sửa state ngoài lượt. Tối đa 1/lượt.
+- Kiểm thử: Đang ô 27, chọn +2 -> ô 1, không nhận START, không summon.
+
+### 45. Lâm Phong Quân — SSR | Hàn | Chiến lực 6
+- ID: `lam-phong-quan`
+- Registry key: `weaken_dice_minus`
+- Vai trò: Di chuyển, Suy yếu
+- Mô tả trên thẻ: Giảm 2 chiến lực đối diện; sau gieo có thể giảm tối đa 2 bước, tối thiểu 1, hồi chiêu 2 lượt cá nhân.
+- Stage: `BASE_MODIFIERS + ROLL_MODIFIER`
+- Điều kiện: Battle mọi loại; map active
+- Logic: Battle -2 đối diện. Map sau d6: có thể giảm 1 hoặc 2 bước, tối thiểu 1; dùng thành công hồi chiêu 2 lượt. Không cộng modifier khác.
+- Kiểm thử: Đối diện 7 ->5; gieo 4 chọn -2 ->2; gieo 1 không sử dụng được.
+
+## 4. Yêu cầu tích hợp và kiểm thử
+1. Đối chiếu toàn bộ 45 ID và effectKey với seed đang dùng. Tạo bảng coverage: effectKey, handler stages, test case, implemented/partial/disabled. Không tạo thêm bản sao definition.
+2. Viết test đơn vị cho từng thẻ ở mục 3. Mỗi thẻ ít nhất một điều kiện kích hoạt và một điều kiện không hợp lệ. Kiểm tra cả map-only và battle-only.
+3. Test kết hợp: Bát Nhã vs Diêm Ma (seal đồng thời, nhánh suy yếu bị hủy); Tuyết Nữ vs Bất Tri Hỏa; Nhất Mục Liên vs Đại Thiên Cẩu; Vũ Nữ xóa -2 còn -1; Trậm không xóa +2 lãnh địa; Tỳ Mộc chỉ tính sơ bộ một lần; dual-element không cộng buff gấp đôi.
+4. Test map: Sơn Thố + Liêm Dứu không stack, reroll dùng kết quả mới; cooldown hết ở lượt đúng; Thiết Thử không giảm capture; Giác chỉ giảm đúng garrison; rút 2 giữ 1; event preview không lấy bài; không đi vượt START hai lần, Tu Tá không kích hoạt ô mới.
+5. Test hậu chiến: Tửu Thôn không tăng sau thắng ô trống; PvP hòa không thưởng; trộm không âm tiền; nghỉ ngơi và phục hồi đúng instance; seal ngăn skill hậu chiến; không có vòng lặp/hành động lặp.
+6. Chạy unit test và integration hiện có, báo số pass/fail và đúng tên effectKey chưa triển khai. Không tuyên bố đủ 45 nếu thiếu handler hoặc test. Chỉ đọc file nguồn liên quan, không tạo lại game, không thay UI ngoài phạm vi. Cập nhật PROJECT_STATE.md.
+
+## 5. Ghi chú cân bằng
+Đây là thông số chơi thử, chưa qua playtest. Các quy ước cụ thể về hồi chiêu, bảo hộ, giải trừ, tie, giới hạn trộm, preview và việc chỉ di chuyển hậu chiến trong lượt owner được bổ sung để tránh mơ hồ khi lập trình. Không tự điều chỉnh chiến lực/hiệu ứng khác. Nếu có xung đột với luật đang chạy, báo tên rule và đề nghị quyết định trước khi sửa rộng.

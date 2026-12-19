@@ -1,0 +1,31 @@
+{
+  // ZOMJ BG — Bách Quỷ Kỳ Trận trên Cloudflare (gói Free được).
+  // Mỗi phòng chơi = 1 Durable Object (GameRoom, lưu SQLite). Ảnh/metadata admin = 1 Durable Object (AdminStore).
+  // Giao diện = static assets (miễn phí, không tính request).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zomj-bg",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/ws/*", "/card-art/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "GameRoom" },
+      { "name": "ADMIN", "class_name": "AdminStore" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "AdminStore"] }],
+  "vars": {
+    "LOBBY_RECONNECT_GRACE_SECONDS": "60"
+  },
+  // Mật khẩu trang /admin: `npx wrangler secret put ADMIN_TOKEN` (không ghi vào file này). Không đặt = tắt admin.
+  "alias": {
+    "@zomj/game-core": "../packages/game-core/src/index.ts"
+  },
+  "observability": { "enabled": true }
+}

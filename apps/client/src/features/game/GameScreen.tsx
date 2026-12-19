@@ -1,0 +1,450 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CARD_BY_ID, CHARACTER_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, TILE_META, type CardView, type GameView, type RoomView } from '@zomj/game-core';
+import type { GameClient } from '../../net/useGameClient';
+import { Board } from '../../board/Board';
+import { ArtCard } from '../../components/ArtCard';
+import { CardDetail } from '../../components/Card';
+import { CollectionModal } from './Collection';
+import { Flash, FlowBanners, useFlow } from './Flow';
+import { FxLayer } from './Fx';
+import { setFxMode, useFxMode } from './fxSpeed';
+import { PawnImg } from '../../components/Pawn';
+import { Dice } from '../../components/Dice';
+import { EncounterModal, InterruptModal, PvpRecapModal } from '../../components/Pvp';
+import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip } from '../../components/Interact';
+import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
+import { assetUrl } from '../../components/ui';
+import { ElIcon, TILE_ART, UiIcon, territoryArt } from '../../assets/registry';
+import { play, setSound, useSound } from '../../audio/sound';
+import { GameOverRanking } from './GameOver';
+
+function useCountdown(deadline: number | null) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!deadline) return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [deadline]);
+  return deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : null;
+}
+
+const PHASE_LABEL: Partial<Record<GameView['phase'], string>> = {
+  WAIT_ROLL: 'Chờ gieo xúc xắc',
+  ROLL_MODIFIER: 'Chỉnh xúc xắc',
+  TILE_ACTION: 'Xử lý ô',
+  OPTIONAL_ENCOUNTER: 'Gặp mặt',
+  TURN_MANAGE: 'Quản lý lượt',
+  GAME_OVER: 'Kết thúc',
+};
+
+export function GameScreen({ client, room, myId }: { client: GameClient; room: RoomView; myId: string }) {
+  const game = room.game!;
+  const me = game.players.find((p) => p.id === myId);
+  const current = game.players.find((p) => p.id === game.currentPlayerId);
+  const myTurn = game.currentPlayerId === myId;
+  const [selected, setSelected] = useState<number | null>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [openCard, setOpenCard] = useState<CardView | null>(null);
+  const [collection, setCollection] = useState<null | 'cards' | 'team'>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const rootRef = useRef<HTMLElement>(null);
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void (rootRef.current ?? document.documentElement).requestFullscreen?.().catch(() => undefined);
+  };
+  const secs = useCountdown(game.deadline);
+  const [manageOpen, setManageOpen] = useState(false);
+  const [manageSlot, setManageSlot] = useState<number | undefined>(undefined);
+  const [recapSeen, setRecapSeen] = useState<string | null>(null);
+  const [pvpSeen, setPvpSeen] = useState<string | null>(null);
+  const mon = game.lastMonsterBattle;
+  const [monSeen, setMonSeen] = useState<string | null>(mon?.battleId ?? null);
+  const showMon = !!mon && monSeen !== mon.battleId && !game.interrupt && !(game.phase === 'TILE_ACTION' && game.pending && game.currentPlayerId === myId);
+  const pvp = game.lastPvpBattle;
+  const showPvp = !!pvp && pvpSeen !== pvp.battleId && !game.interrupt;
+  const recap = game.lastBossBattle;
+  const showRecap = !!recap && recapSeen !== recap.battleId && !(game.bossEncounter && myTurn);
+  const selBoss = selected !== null ? game.bosses.find((b) => b.tileIndex === selected) : undefined;
+
+  useEffect(() => {
+    if (game.lastRoll) setSelected(game.lastRoll.to);
+  }, [game.lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const soundOn = useSound();
+  const fx = useFxMode();
+  useEffect(() => {
+    document.documentElement.classList.toggle('fx-fast', fx === 'fast');
+  }, [fx]);
+  useEffect(() => {
+    if (game.lastRoll) play('roll');
+  }, [game.lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (myTurn && game.phase === 'WAIT_ROLL') play('turn');
+  }, [myTurn, game.currentPlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (pvp) play(pvp.outcome === 'DRAW' ? 'toggle' : (pvp.outcome === 'ATTACKER') === (pvp.attackerId === myId) ? 'win' : 'lose');
+  }, [pvp?.battleId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (recap) play(recap.overall === 'WIN' ? 'win' : 'lose');
+  }, [recap?.battleId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (game.phase === 'GAME_OVER') play('over');
+  }, [game.phase]);
+
+  const ranking = useMemo(() => game.players.slice().sort((a, b) => b.totalVP - a.totalVP || b.coins - a.coins), [game.players]);
+  const sortedCards = useMemo(
+    () => game.myCards.slice().sort((a, b) => (a.assignment.kind === 'active' ? 0 : 1) - (b.assignment.kind === 'active' ? 0 : 1) || (a.assignment.kind === 'active' && b.assignment.kind === 'active' ? a.assignment.slot - b.assignment.slot : 0)),
+    [game.myCards],
+  );
+
+  const selTile = selected !== null ? game.tiles[selected] : null;
+  const selTerr = selTile?.type === 'territory' ? game.territories.find((t) => t.tileIndex === selTile.index) : undefined;
+  const selRegion = selTerr ? REGION_BY_ID.get(selTerr.regionId) : undefined;
+  const selOwner = selTerr?.ownerId ? game.players.find((p) => p.id === selTerr.ownerId) : undefined;
+  const over = game.phase === 'GAME_OVER';
+  const garrison = selOwner && selTerr ? selOwner.garrison.filter((c) => c.assignment.kind === 'garrison' && c.assignment.territorySlot === selTerr.regionSlot).sort((a, b) => (a.assignment.kind === 'garrison' && b.assignment.kind === 'garrison' ? a.assignment.slot - b.assignment.slot : 0)) : [];
+  const garrisonPower = garrison.reduce((a, c) => a + (CARD_BY_ID.get(c.definitionId)?.basePower ?? 0), 0);
+
+  const leader = ranking[0] && ranking[0].totalVP > 0 && (ranking.length < 2 || ranking[0].totalVP > ranking[1].totalVP) ? ranking[0].id : null;
+  const seatOrder = useMemo(() => game.players.slice().sort((a, b) => a.seat - b.seat), [game.players]);
+  const botIds = useMemo(() => new Set(room.seats.filter((x) => x.isBot).map((x) => x.playerId)), [room.seats]);
+  const flow = useFlow(game, botIds);
+  const [fxBusy, setFxBusy] = useState(false);
+  const busy = flow.busy || fxBusy; // hàng đợi tuần tự: xử lý xong popup/hoạt ảnh rồi mới tới hành động kế
+  const [focusTile, setFocusTile] = useState<number | null>(null);
+  const focusPlayer = (pos: number) => {
+    setSelected(pos);
+    setInfoOpen(true);
+    setFocusTile(pos);
+    setTimeout(() => setFocusTile((f) => (f === pos ? null : f)), 1500);
+  };
+  const phaseText = over ? 'Kết thúc' : PHASE_LABEL[game.phase] ?? game.phase;
+  const waitingFor = !myTurn && current ? `Đang chờ ${current.name}${botIds.has(current.id) ? ' (Bot)' : ''}` : null;
+
+  return (
+    <main className="game" ref={rootRef} style={{ ['--zoom' as string]: zoom }}>
+      <header className="game-head">
+        <span className="brand">Bách Quỷ Kỳ Trận</span>
+        <span className="head-info">
+          Phòng: <strong>{room.code}</strong>
+        </span>
+        <span className="head-info">
+          Vòng <strong>{game.tableRound}</strong> / {game.maxTableRounds}
+        </span>
+        <span className="head-info mode">{game.settings.mode === 'casual' ? 'Giải trí' : 'Tranh bá'}</span>
+        <div className="board-tools" role="toolbar" aria-label="Công cụ bàn cờ">
+          <button className="icon-btn" onClick={() => setZoom((z) => Math.max(0.7, +(z - 0.15).toFixed(2)))} disabled={zoom <= 0.7} aria-label="Thu nhỏ bàn cờ" title="Thu nhỏ">
+            <UiIcon name="zoom-out" />
+          </button>
+          <button className="icon-btn zoom-reset" onClick={() => setZoom(1)} disabled={zoom === 1} aria-label="Đặt lại kích thước bàn cờ" title="Đặt lại 100%">
+            {Math.round(zoom * 100)}%
+          </button>
+          <button className="icon-btn" onClick={() => setZoom((z) => Math.min(1.45, +(z + 0.15).toFixed(2)))} disabled={zoom >= 1.45} aria-label="Phóng to bàn cờ" title="Phóng to">
+            <UiIcon name="zoom-in" />
+          </button>
+          <button className="icon-btn" onClick={toggleFullscreen} aria-label="Toàn màn hình" title="Toàn màn hình">
+            <UiIcon name="fullscreen" />
+          </button>
+          <button className="icon-btn" aria-pressed={fx === 'fast'} onClick={() => setFxMode(fx === 'fast' ? 'normal' : 'fast')} aria-label={fx === 'fast' ? 'Hoạt ảnh: nhanh' : 'Hoạt ảnh: chậm'} title={fx === 'fast' ? 'Hoạt ảnh: nhanh (bấm để chạy chậm)' : 'Hoạt ảnh: chậm (bấm để chạy nhanh)'}>
+            <UiIcon name="speed" />
+          </button>
+          <button className="icon-btn" aria-pressed={soundOn} onClick={() => setSound(!soundOn)} aria-label={soundOn ? 'Âm thanh: bật' : 'Âm thanh: tắt'} title={soundOn ? 'Âm thanh: bật' : 'Âm thanh: tắt'}>
+            <UiIcon name={soundOn ? 'sound-on' : 'sound-off'} />
+          </button>
+          <button className="icon-btn" onClick={() => setHelpOpen(true)} aria-label="Trợ giúp" title="Trợ giúp">
+            <UiIcon name="help" />
+          </button>
+        </div>
+      </header>
+
+      <aside className="panel side-left" aria-label="Người chơi">
+        <h2>Người chơi</h2>
+        <ol className="score-list compact">
+          {seatOrder.map((p) => {
+            const isBot = botIds.has(p.id);
+            const ch = CHARACTER_BY_ID.get(p.characterId ?? '');
+            return (
+              <li key={p.id} className={`${p.id === game.currentPlayerId ? 'current' : ''} ${p.id === myId ? 'me' : ''}`} style={{ ['--seat' as string]: p.color }}>
+                <button className="seat-av" onClick={() => focusPlayer(p.position)} aria-label={`${p.name}: xem ô ${p.position}`} title={`${p.name} · ${ch?.name ?? ''} · bấm để xem ô ${p.position}`}>
+                  <PawnImg characterId={p.characterId} color={p.color} />
+                  <span className="seat-no">{p.seat + 1}</span>
+                </button>
+                <span className="p-name" title={p.name}>
+                  {p.id === leader && <UiIcon name="leader" label="Dẫn đầu" className="leader-ico" />}
+                  {p.name}
+                </span>
+                <span className="p-tags">
+                  {p.id === myId && <span className="pill me">Bạn</span>}
+                  {isBot && <span className="pill bot" title="Người chơi máy">Bot</span>}
+                  {p.id === game.currentPlayerId && !over && <span className="pill turn">Lượt</span>}
+                  {!p.online && !isBot && <span className="pill off">Mất kết nối</span>}
+                </span>
+                <span className="p-sub">
+                  <span title="Linh thạch" data-hud="coins" data-pid={p.id}>
+                    <UiIcon name="currency" label="Linh thạch" /> <Flash value={p.coins} />
+                    {p.debtTotal > 0 ? ` (nợ ${p.debtTotal})` : ''}
+                  </span>
+                  <span data-hud="vp" data-pid={p.id} title={`VP: thành tích ${p.achievementVP} + sở hữu ${p.ownershipVP}`}>
+                    <UiIcon name="victory-point" label="VP" /> <Flash value={p.totalVP} />
+                  </span>
+                  <span title="Số thức thần" data-hud="cards" data-pid={p.id}>
+                    <UiIcon name="cards" label="Thức thần" /> <Flash value={p.cardCount} />
+                  </span>
+                  <span title="Vị trí hiện tại">Ô {p.position}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </aside>
+
+      <section className="board-area">
+        <Board game={game} selected={selected} onSelect={(i) => {
+          setSelected(i);
+          setInfoOpen(true);
+          const t = game.territories.find((x) => x.tileIndex === i);
+          if (t && t.ownerId === myId && myTurn && (game.phase === 'WAIT_ROLL' || game.phase === 'TURN_MANAGE') && !busy) { setManageSlot(t.regionSlot); setManageOpen(true); }
+        }} focusTile={focusTile} botIds={botIds} overlay={
+          <>
+        {selTile && infoOpen && (
+          <aside className="drawer tile-drawer" aria-label="Thông tin ô">
+            <div className="tile-detail ctx">
+              <button className="icon-btn ctx-close" onClick={() => setInfoOpen(false)} aria-label="Đóng thông tin ô" title="Đóng">
+                <UiIcon name="close" />
+              </button>
+              {selBoss ? (
+                <BossInfo boss={selBoss} />
+              ) : selRegion ? (
+                <>
+                  <h3 className="banner-title">{selRegion.name}</h3>
+                  <img className="detail-thumb" src={assetUrl(selRegion.imagePath)} alt={selRegion.name} onError={(e) => ((e.currentTarget as HTMLImageElement).src = assetUrl(territoryArt(selRegion.id)))} />
+                  <dl className="info-rows">
+                    <div>
+                      <dt>
+                        <UiIcon name="territory" /> Chủ sở hữu
+                      </dt>
+                      <dd className={selOwner ? '' : 'none'}>
+                        {selOwner ? (
+                          <>
+                            <span className="owner-dot" style={{ background: selOwner.color }} /> {selOwner.name}
+                          </>
+                        ) : (
+                          'Chưa có'
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Hệ</dt>
+                      <dd>
+                        <ElIcon element={selRegion.element} /> {selRegion.element}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{selOwner ? 'Cấp / phí qua đường' : 'Giá mua'}</dt>
+                      <dd>{selOwner ? `${selTerr!.level} / ${RULES.territory.tollByLevel[String(selTerr!.level)]}` : RULES.territory.purchasePrice}</dd>
+                    </div>
+                  </dl>
+                  {selOwner && (
+                    <div className="garrison-view">
+                      <div className="gv-head">
+                        <strong>
+                          <UiIcon name="battle" /> Trấn thủ ({garrison.length}/3) · {garrisonPower}
+                        </strong>
+                        {selOwner.id === game.myId && (
+                          <button className="btn" onClick={() => { setManageSlot(selTerr!.regionSlot); setManageOpen(true); }}>
+                            Đổi trấn thủ
+                          </button>
+                        )}
+                      </div>
+                      <div className="gv-cards">
+                        {[0, 1, 2].map((i) => {
+                          const c = garrison[i];
+                          return c ? <ArtCard key={i} definitionId={c.definitionId} card={c} className="mini" /> : <div key={i} className="art-card empty-slot mini">Trống</div>;
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  {TILE_ART[selTile.type] && <img className="detail-thumb tile" src={assetUrl(TILE_ART[selTile.type])} alt={TILE_META[selTile.type].label} />}
+                  <h3>
+                    {!TILE_ART[selTile.type] && `${TILE_META[selTile.type].icon} `}
+                    {TILE_META[selTile.type].label}
+                  </h3>
+                  <p className="muted">Ô {selTile.index}</p>
+                  <p>{TILE_META[selTile.type].description}</p>
+                </>
+              )}
+            </div>
+          </aside>
+        )}
+        {(
+          <aside className="drawer log-drawer" aria-label="Nhật ký" hidden={!logOpen}>
+            <div className="drawer-head">
+              <strong>
+                <UiIcon name="history" /> Nhật ký
+              </strong>
+              <button className="icon-btn" onClick={() => setLogOpen(false)} aria-label="Đóng nhật ký" title="Đóng">
+                <UiIcon name="close" />
+              </button>
+            </div>
+            <ol className="log" aria-live="polite">
+              {game.log
+                .slice()
+                .reverse()
+                .map((l) => {
+                  const p = l.playerId ? game.players.find((x) => x.id === l.playerId) : undefined;
+                  return (
+                    <li key={l.seq} style={{ ['--seat' as string]: p?.color ?? 'transparent' }}>
+                      {l.text}
+                    </li>
+                  );
+                })}
+            </ol>
+          </aside>
+        )}
+          </>
+        } />
+      </section>
+
+      <aside className="panel side-right" aria-label="Lượt chơi">
+        <div className="actions">
+          <StatusStrip game={game} />
+          <div className={`turn-card ${myTurn ? 'mine' : ''}`} role="status">
+            {over ? (
+              <strong>Thắng: {game.winnerIds?.map((id) => game.players.find((p) => p.id === id)?.name).join(', ')}</strong>
+            ) : (
+              <>
+                <div className="tc-who">
+                  <span className="seat-dot small" style={{ background: current?.color }} />
+                  {myTurn ? <strong>Lượt của bạn</strong> : <strong>Lượt của {current?.name}</strong>}
+                </div>
+                <div className="tc-phase">{waitingFor ? `${waitingFor} · ${phaseText}` : phaseText}</div>
+                {secs !== null && (
+                  <div className={`timer ${secs <= 5 ? 'low' : ''}`}>
+                    <UiIcon name="timer" label="Thời gian còn lại" /> {secs}s
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          {game.eventPreview && game.phase === 'WAIT_ROLL' && myTurn && (
+            <div className="hint" title="Phán Quan">🔮 Sự kiện kế tiếp: <strong>{EVENT_BY_ID.get(game.eventPreview)?.name ?? game.eventPreview}</strong></div>
+          )}
+          <div className="action-row">
+            <Dice value={game.lastRoll?.value ?? null} rollId={game.lastRoll?.rollId ?? 0} />
+            {over ? (
+              <button className="btn primary big" onClick={client.forget}>
+                Về trang chủ
+              </button>
+            ) : game.phase === 'WAIT_ROLL' ? (
+              <button className="btn primary big" disabled={!myTurn || busy} onClick={() => client.act({ type: 'roll' })}>
+                Gieo xúc xắc
+              </button>
+            ) : game.phase === 'ROLL_MODIFIER' ? (
+              <button className="btn primary big" disabled={!myTurn} onClick={() => client.act({ type: 'rollModify', kind: 'none' })}>
+                Giữ nguyên ({game.roll?.value})
+              </button>
+            ) : game.phase === 'TILE_ACTION' ? (
+              <button className="btn primary big" disabled={!myTurn || busy} onClick={() => client.act({ type: 'resolveTile' })}>
+                {game.bossEncounter ? 'Bỏ qua Boss' : game.pending ? 'Bỏ qua' : 'Tiếp tục'}
+              </button>
+            ) : (
+              <button className="btn primary big" disabled={!myTurn || busy || game.phase !== 'TURN_MANAGE'} onClick={() => client.act({ type: 'endTurn' })}>
+                Kết thúc lượt
+              </button>
+            )}
+          </div>
+          {me && (
+            <div className="my-res" title="Tài nguyên của bạn">
+              <span>
+                <UiIcon name="currency" label="Linh thạch" /> <Flash value={me.coins} />
+              </span>
+              <span>
+                <UiIcon name="victory-point" label="VP" /> <Flash value={me.totalVP} />
+              </span>
+            </div>
+          )}
+          <nav className="menu-grid" aria-label="Chức năng">
+            <button className="menu-btn" onClick={() => setCollection('cards')}>
+              <UiIcon name="cards" /> <span>Thức thần (<Flash value={game.myCards.length} />)</span>
+            </button>
+            <button className="menu-btn" onClick={() => setCollection('team')}>
+              <UiIcon name="battle" /> <span>Đội hình</span>
+            </button>
+            <button className="menu-btn" disabled={!(myTurn && (game.phase === 'WAIT_ROLL' || game.phase === 'TURN_MANAGE'))} onClick={() => { setManageSlot(undefined); setManageOpen(true); }}>
+              <UiIcon name="territory" /> <span>Lãnh địa</span>
+            </button>
+            <button className="menu-btn" aria-pressed={logOpen} onClick={() => setLogOpen((o) => !o)}>
+              <UiIcon name="history" /> <span>Nhật ký</span>
+            </button>
+          </nav>
+        </div>
+      </aside>
+
+      {collection && <CollectionModal game={game} act={(a) => client.act(a as never)} myTurn={myTurn} initialTab={collection} onClose={() => setCollection(null)} onOpenCard={setOpenCard} />}
+      {helpOpen && (
+        <div className="modal-backdrop" onClick={() => setHelpOpen(false)}>
+          <div className="modal panel settings" role="dialog" aria-modal="true" aria-label="Trợ giúp" onClick={(e) => e.stopPropagation()}>
+            <h2>Trợ giúp</h2>
+            <ul className="help-list">
+              {(Object.keys(TILE_META) as (keyof typeof TILE_META)[]).map((k) => (
+                <li key={k}>
+                  <strong>{TILE_META[k].label}:</strong> {TILE_META[k].description}
+                </li>
+              ))}
+              <li>Bấm vào ô trên bàn cờ để xem thông tin; dùng nút phóng to/thu nhỏ để xem rõ hơn.</li>
+            </ul>
+            <button className="btn" onClick={() => setHelpOpen(false)} autoFocus>
+              <UiIcon name="confirm" /> Đã hiểu
+            </button>
+          </div>
+        </div>
+      )}
+
+      {game.bossEncounter && myTurn && !busy && (
+        <BossEncounterModal
+          game={game}
+          onFight={(bossInstanceId, order) => client.act({ type: 'bossFight', bossInstanceId, order })}
+          onSkip={() => client.act({ type: 'resolveTile' })}
+        />
+      )}
+      {game.phase === 'OPTIONAL_ENCOUNTER' && myTurn && !busy && !game.interrupt && game.encounter && <EncounterModal key={game.version} game={game} act={(a) => client.act(a as never)} />}
+      {game.interrupt && <InterruptModal key={`${game.interrupt.kind}-${game.version}`} game={game} act={(a) => client.act(a as never)} />}
+      {showMon && <MonsterRecapModal game={game} onClose={() => setMonSeen(mon!.battleId)} />}
+      {showPvp && <PvpRecapModal game={game} onClose={() => setPvpSeen(pvp!.battleId)} />}
+      {game.phase === 'ROLL_MODIFIER' && myTurn && game.roll && (
+        <div className="modal-backdrop">
+          <div className="modal panel boss-modal" role="dialog" aria-modal="true" aria-label="Chỉnh xúc xắc">
+            <h2>🎲 Xúc xắc: {game.roll.value}</h2>
+            <p className="hint">Chọn tối đa 1 kỹ năng chỉnh xúc xắc trong lượt này (hồi chiêu tính theo lượt của bạn).</p>
+            <div className="modal-actions">
+              {game.roll.options.map((o, i) => {
+                const c = game.myCards.find((x) => x.id === o.cardId);
+                const name = c ? CARD_BY_ID.get(c.definitionId)?.displayName : o.cardId;
+                return (
+                  <button key={i} className="btn" onClick={() => client.act(o.kind === 'reroll' ? { type: 'rollModify', kind: 'reroll', cardId: o.cardId } : { type: 'rollModify', kind: 'delta', cardId: o.cardId, delta: o.delta })}>
+                    {name}: {o.kind === 'reroll' ? 'gieo lại' : `${o.delta > 0 ? '+' : ''}${o.delta} → ${Math.max(1, game.roll!.value + o.delta)}`}
+                  </button>
+                );
+              })}
+              <button className="btn primary" onClick={() => client.act({ type: 'rollModify', kind: 'none' })}>
+                Giữ nguyên
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {game.pending && myTurn && !busy && !game.interrupt && !game.bossEncounter && <PendingModal key={`${game.pending.kind}-${game.version}`} game={game} act={(a) => client.act(a as never)} />}
+      {manageOpen && <ManageModal game={game} act={(a) => client.act(a as never)} onlySlot={manageSlot} onClose={() => setManageOpen(false)} />}
+      {showRecap && <BossRecapModal game={game} onClose={() => setRecapSeen(recap!.battleId)} />}
+      {openCard && <CardDetail card={openCard} onClose={() => setOpenCard(null)} />}
+      <FlowBanners items={flow.items} />
+      <FxLayer game={game} myId={myId} onBusy={setFxBusy} />
+      {over && !busy && <GameOverRanking game={game} onHome={client.forget} />}
+    </main>
+  );
+}

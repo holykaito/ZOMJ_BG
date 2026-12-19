@@ -1,0 +1,81 @@
+import { useState, type CSSProperties } from 'react';
+import type { Element, TileType } from '@zomj/game-core';
+import { ELEMENT_ICON, assetUrl } from '../components/ui';
+
+/**
+ * Asset Registry: ánh xạ ID dữ liệu -> ảnh. Component chỉ tra theo ID; thiếu ảnh -> emoji/placeholder, không crash.
+ * File sinh ra từ assets/source/*.png bằng scripts/cut_assets.py (xem ASSET_GUIDE.md).
+ * Chỉ ánh xạ hình; không ảnh hưởng luật chơi.
+ */
+const UI = 'assets/ui';
+
+/** Loại ô (TileType trong game) -> ảnh ô chức năng. Loại ô thiếu ảnh để undefined -> dùng emoji dự phòng. */
+export const TILE_ART: Partial<Record<TileType, string>> = {
+  start: `${UI}/tiles/start.webp`,
+  summon: `${UI}/tiles/summon.webp`,
+  event: `${UI}/tiles/event.webp`,
+  boss: `${UI}/tiles/boss.webp`,
+  teleport: `${UI}/tiles/teleport.webp`,
+  merchant: `${UI}/tiles/shop.webp`,
+  monster: `${UI}/tiles/monster.webp`,
+};
+/** Ảnh minh họa riêng từng Boss theo ID (chưa có asset -> undefined, UI dùng hình chung của ô Boss). */
+const BOSS_ART: Record<string, string> = Object.fromEntries(['01', '02', '03', '04', '05', '06', '07'].map((n) => [`BOSS${n}`, `assets/ui/bosses/BOSS${n}.webp`]));
+export const bossArt = (bossId: string): string | undefined => BOSS_ART[bossId];
+
+/** Ảnh ô dự phòng — game chưa có loại ô tương ứng (không tự thêm cơ chế). */
+export const SPARE_TILE_ART = ['protection', 'healing', 'pvp', 'underworld', 'treasure'].map((n) => `${UI}/tiles/${n}.webp`);
+
+/** ID lãnh địa (data/regions.json) -> ảnh ô lãnh địa 256px. */
+export const territoryArt = (regionId: string): string => `${UI}/territories/${regionId}.webp`;
+
+/** Hệ -> icon. Theo Toàn: ô thứ 11 của sheet hệ (neutral) là icon của hệ Bách Tướng. Đa hệ là dự phòng. */
+export const ELEMENT_ART: Partial<Record<Element, string>> = {
+  'Bách Tướng': 'neutral', Hỏa: 'fire', Thủy: 'water', Mộc: 'wood', Thổ: 'earth', Kim: 'metal', Phong: 'wind', Lôi: 'thunder', Hàn: 'ice', Quang: 'light', Ám: 'dark',
+};
+export const SPARE_ELEMENT_ART = ['multi'];
+
+/** ID chức năng UI -> {file, emoji dự phòng}. */
+export const UI_ICONS = {
+  currency: '💎', 'victory-point': '🏆', cards: '🎴', battle: '⚔️', territory: '⚑', history: '📖', timer: '⏱', settings: '⚙',
+  'sound-on': '🔊', 'sound-off': '🔇', 'zoom-in': '＋', 'zoom-out': '－', fullscreen: '⛶', help: '?', back: '←', next: '→', close: '✕', confirm: '✓', leader: '👑',
+  speed: '⏩',
+} as const;
+export type UiIconId = keyof typeof UI_ICONS;
+/** Icon UI chưa dùng: không còn (speed = nút tốc độ hoạt ảnh). */
+export const SPARE_UI_ICONS: UiIconId[] = [];
+
+function Img({ src, fallback, className, label, style }: { src: string | undefined; fallback: string; className?: string; label?: string; style?: CSSProperties }) {
+  const [bad, setBad] = useState(false);
+  if (!src || bad) {
+    return (
+      <span className={`ico-fb ${className ?? ''}`} style={style} aria-hidden={label ? undefined : true} aria-label={label} role={label ? 'img' : undefined}>
+        {fallback}
+      </span>
+    );
+  }
+  return (
+    <img className={className} style={style} src={assetUrl(src)} alt={label ?? ''} aria-hidden={label ? undefined : true} loading="lazy" draggable={false} onError={() => setBad(true)} />
+  );
+}
+
+/** Icon hệ; tooltip tên hệ khi hover. */
+export function ElIcon({ element, className }: { element: Element; className?: string }) {
+  const f = ELEMENT_ART[element];
+  return (
+    <span className={`el-ico ${className ?? ''}`} title={element}>
+      <Img src={f ? `${UI}/elements/${f}.webp` : undefined} fallback={ELEMENT_ICON[element]} label={undefined} />
+    </span>
+  );
+}
+
+/** Icon UI theo ID chức năng. `label` có thì là hình có nghĩa độc lập (aria-label), không thì trang trí. */
+export function UiIcon({ name, label, className }: { name: UiIconId; label?: string; className?: string }) {
+  return <Img src={`${UI}/icons/${name}.webp`} fallback={UI_ICONS[name]} className={`ui-ico ${className ?? ''}`} label={label} />;
+}
+
+/** Ảnh nền ô trên bàn cờ: ưu tiên ảnh lãnh địa theo region, nếu không thì ảnh theo loại ô; thiếu thì emoji. */
+export function TileArt({ type, regionId, fallback }: { type: TileType; regionId?: string; fallback: string }) {
+  const src = regionId ? territoryArt(regionId) : TILE_ART[type];
+  return <Img src={src} fallback={fallback} className="tile-art" />;
+}

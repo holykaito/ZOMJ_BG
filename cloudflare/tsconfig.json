@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "noEmit": true,
+    "types": ["@cloudflare/workers-types", "node"],
+    "baseUrl": ".",
+    "typeRoots": ["./node_modules/@types", "../node_modules/@types", "./node_modules"],
+    "paths": { "@zomj/game-core": ["../packages/game-core/src/index.ts"], "zod": ["../node_modules/zod"] }
+  },
+  "include": ["src"]
+}

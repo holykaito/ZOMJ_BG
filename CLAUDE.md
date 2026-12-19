@@ -1,0 +1,208 @@
+# ZOMJ BG — Bách Quỷ Kỳ Trận
+## Đặc tả triển khai cho Claude Code | MVP V0.1
+
+Bạn là kỹ sư full-stack và game designer. Hãy xây dựng một **web board game online theo lượt**, giao diện tiếng Việt, có thể chơi thực sự với 2–6 người bạn trên các trình duyệt khác nhau. Không chỉ làm mockup, không giả lập multiplayer bằng localStorage. Đọc toàn bộ tài liệu, `data/shikigami.seed.json`, `data/regions.json`, `data/rules.json` và thư mục `assets/` trước khi sửa mã. Nếu thư mục chưa có dự án, khởi tạo mới. Nếu đã có dự án, kiểm tra cấu trúc, giữ code hữu ích, không xóa dữ liệu người dùng.
+
+## 1. Tầm nhìn và quyết định đã thống nhất
+
+- Bản chất là board game kiểu gieo xúc xắc, thu thập thẻ, mua/chiếm lãnh địa, giao tranh nhanh; KHÔNG phải RPG chiến đấu theo lượt hoặc tactical grid.
+- Tên làm việc: **Bách Quỷ Kỳ Trận**. Phong cách Nhật Bản cổ, cảm hứng thời Heian và thần thoại dân gian, mỹ thuật nguyên bản; không sao chép giao diện, artwork, âm thanh, kỹ năng hay mô hình nhân vật của game thương mại. Các tên thẻ do người dùng cung cấp trong dữ liệu chỉ dùng làm seed nội bộ; placeholder tạm thời, người dùng sẽ import tài sản có quyền sử dụng sau.
+- 28 ô di chuyển vòng ngoài, 4 lãnh địa ngẫu nhiên (không trùng) từ 11 lãnh địa. **Mỗi lãnh địa đúng một ô**, không chia thành 3 địa điểm nhỏ. 4 vùng địa lý tương ứng thể hiện trong phần bên trong board, KHÔNG để trống; người chơi chỉ đi vòng ngoài.
+- 1 xúc xắc 6 mặt. 2–6 người; ưu tiên 4–6. Không cần điều khiển từng thức thần trên bản đồ.
+- 11 hệ: Bách Tướng, Hỏa, Phong, Thủy, Mộc, Thổ, Kim, Lôi, Hàn, Ám, Quang. **Không tương sinh và không tương khắc hệ.**
+- Thức thần dạng thẻ 2D; Âm Dương Sư là quân cờ/token trên board (sau có thể nâng cấp chibi 2.5D). Thức thần trấn thủ hiện bằng token/ảnh nhỏ. Chỉ dùng placeholder trung tính trong phiên bản đầu.
+- Giao tranh 3v3 theo 3 vị trí thẻ đối diện, lật đồng thời, xử lý hiệu ứng rồi so chiến lực. Không sinh lực, tốc độ, phòng thủ RPG, đánh nhiều lượt, quỷ hỏa hay animation đánh nhau dài.
+- Dừng cùng ô có thể thách đấu hoặc giao dịch, không bắt buộc mọi lần.
+- Bỏ ô Linh Đàn và Âm Giới. Giữ 1 ô dịch chuyển.
+- Dữ liệu thẻ ban đầu gồm 45 mẫu: sử dụng vai trò/hệ/độ hiếm do người dùng nhập và chiến lực/hiệu ứng V0.1. Không yêu cầu art riêng cho 45 thẻ ở giai đoạn này.
+
+Các quy tắc số dưới đây là **giá trị mặc định để chơi thử**, không phải cân bằng đã được xác nhận. Đặt vào cấu hình chung, không hardcode rải rác. Không thêm cơ chế mới ngoài phạm vi mà không ghi lại giả định.
+
+## 2. Quy trình thực hiện
+
+1. Tạo README chạy local, mô hình dữ liệu typed, shared engine và test luật.
+2. Làm lobby online, tạo phòng bằng mã, vào phòng, sẵn sàng, kết nối lại, host chọn số người và luật phòng.
+3. Hoàn thiện board 28 ô, rút ngẫu nhiên 4 vùng từ data, render vùng bên trong, âm dương sư token và UI xúc xắc.
+4. Hoàn thiện turn engine, sự kiện ô, thu nhập, triệu hồi, thương hội, mua/nâng cấp lãnh địa, trấn thủ.
+5. Hoàn thiện battle engine 3v3, thách đấu, PvE, boss, tiếp quản lãnh địa và xử lý hòa.
+6. Nạp dữ liệu thẻ, thực thi kỹ năng bằng registry typed, thêm công cụ quản trị/import ảnh và metadata.
+7. Chạy test unit/integration + 2 trình duyệt độc lập + 4/6 người mô phỏng. Sửa lỗi đồng bộ, replay, overflow, phông chữ và ảnh. Không tuyên bố hoàn thành nếu mới có mockup.
+
+## 3. Stack kỹ thuật đề xuất
+
+Monorepo TypeScript, Node.js LTS, React + Vite cho client, Node.js + Express/Fastify và Socket.IO cho server. Dùng CSS/Tailwind (tùy repo), không phụ thuộc UI kit nặng. Shared game engine với pure functions và schema Zod. SQLite cho lưu phòng/trận tại MVP (có thể dùng Postgres khi deploy), hoặc in-memory có snapshot lưu SQLite; không dùng localStorage làm nguồn sự thật. Vitest cho luật, Playwright cho smoke test. Tất cả bản build phải chạy Windows với lệnh npm tiêu chuẩn. Cung cấp `npm install`, `npm run dev`, `npm run test`, `npm run build`, `npm run start`, tệp `.env.example`. Không yêu cầu tài khoản, key AI hoặc dịch vụ trả phí để chơi MVP. Tạo script Windows `start.bat` nếu phù hợp.
+
+Cấu trúc gợi ý:
+
+```
+apps/client/src/{components,features,board,battle,assets,styles}
+apps/server/src/{rooms,sockets,storage,security}
+packages/game-core/src/{types,config,engine,board,battle,effects,rng,validation}
+data/{rules.json,regions.json,shikigami.seed.json}
+assets/{regions,references,placeholders}
+tests/{unit,integration,e2e}
+```
+
+Server authoritative: server quyết định xúc xắc, RNG, giao dịch, rút bài, điểm, chiến lực, kết quả, thời hạn. Client chỉ gửi intent kèm roomId, actionId (idempotency), expectedVersion. Không tin số tiền, điểm, kết quả hoặc role client gửi. Validate mọi action, membership, currentPlayer, phase, quyền sở hữu và target. Snapshot phiên bản, event log, reconnect token ngẫu nhiên + timeout, tránh xử lý lặp. Không gửi thẻ bí mật của đối thủ trong payload public. Rate limit, giới hạn kích thước upload, kiểm tra MIME/conten​t, path traversal, sanitize tên. Không lưu secret trong code.
+
+## 4. Bản đồ và phân bổ 28 ô
+
+Mỗi trận chọn 4/11 vùng **không hoàn lại**, vị trí 0–3 cũng ngẫu nhiên, RNG seed do server giữ. Host có thể chọn 4 vùng thủ công ở custom room. 330 tổ hợp unordered, 7.920 bố trí ordered. Board 8 ô mỗi cạnh tính cả góc, tổng 28 ô unique. Tọa độ index 0–27 theo chiều kim đồng hồ; ô 3, 10, 17, 24 là lãnh địa tương ứng regionSlot 0–3.
+
+| Index | Loại ô |
+|---:|---|
+|0|Xuất phát|
+|1|Triệu hồi|
+|2|Sự kiện|
+|3|Lãnh địa 0|
+|4|Yêu quái|
+|5|Triệu hồi|
+|6|Thương hội|
+|7|Boss|
+|8|Triệu hồi|
+|9|Sự kiện|
+|10|Lãnh địa 1|
+|11|Yêu quái|
+|12|Triệu hồi|
+|13|Sự kiện|
+|14|Thương hội|
+|15|Triệu hồi|
+|16|Yêu quái|
+|17|Lãnh địa 2|
+|18|Sự kiện|
+|19|Triệu hồi|
+|20|Boss|
+|21|Dịch chuyển|
+|22|Triệu hồi|
+|23|Sự kiện|
+|24|Lãnh địa 3|
+|25|Yêu quái|
+|26|Triệu hồi|
+|27|Thương hội|
+
+4 vùng trên bản đồ nội thất được ghép thành 4 khu, mỗi khu có ảnh phong cảnh, tên, icon hệ, công trình chính, cờ sở hữu, cấp và 3 token trấn thủ. Khu nội thất là visual + tương tác mở panel chi tiết, không phải ô di chuyển phụ. Dùng nền sơn thủy Nhật Bản liên kết các khu, có thể clip mỗi vùng thành khu organic; không yêu cầu ảnh ghép seamless hoàn hảo. Tuyệt đối không vẽ vùng bên trong trống hoặc thêm ô lãnh địa. Mỗi ô ngoài có icon, màu, label ngắn; tên địa danh đầy đủ hiện khi chọn.
+
+## 5. Vòng đời trận và tài nguyên
+
+Mỗi người có: playerId, tên, seat, màu/pawn, position, linh thạch, VP thành tích, danh sách owned CardInstance, 3 slot xuất chiến, lãnh địa trấn thủ, cooldown, turnCount. Thẻ instance riêng, id ổn định; bản sao cùng tên có thể có instance khác. Không dùng chỉ số cấp/HP ngoài chiến lực. Bắt đầu 500 linh thạch, 3 thẻ R ngẫu nhiên khác tên nếu khả thi, tự xếp vào 3 slot xuất chiến. Cấu hình: 20 vòng cá nhân mỗi người; 1 vòng bàn là mỗi người còn trong phòng có 1 lượt; mỗi lượt target 20–40s (giao tranh riêng thêm tối đa 15s chọn thẻ). Không loại người chơi khi hết tiền. Quỹ tiền không âm; thu/trả bằng min(số tiền khả dụng, số yêu cầu), thiếu phí bắt buộc ghi nợ chủ lãnh địa, khoản thu sau trả nợ trước; không sinh lãi, không cho tạo nợ để mua tự nguyện.
+
+Thứ tự trạng thái:
+
+```
+LOBBY -> STARTING -> TURN_PREP -> WAIT_ROLL -> ROLL_MODIFIER
+-> MOVING -> TILE_ACTION -> OPTIONAL_ENCOUNTER -> TURN_MANAGE
+-> END_TURN -> ROUND_END / GAME_OVER
+```
+
+- TURN_PREP: clear cooldown hợp lệ; cho đổi đội từ reserve hoặc phân công trấn thủ. Mỗi thẻ chỉ ở một nơi: reserve/active/garrison. Không dùng thẻ đã phân công nơi khác. Một đội tối đa 3 thẻ; slot thiếu coi là trống. Khi người dùng chưa đủ thẻ, giao tranh vẫn 3 vị trí, slot trống tự thua trước slot có thẻ; hai slot trống hòa.
+- WAIT_ROLL: server tung d6, hiện animation client; hiệu ứng di chuyển tối đa một lần mỗi lượt; sửa số bước từ 1 trở lên. Qua hoặc dừng START theo đường di chuyển thường: +200 linh thạch một lần mỗi lần vượt, có thể thêm hiệu ứng đúng điều kiện. Dịch chuyển trực tiếp không nhận thưởng START.
+- TILE_ACTION: xử lý đúng một tương tác của ô. Nếu đã có battle lãnh địa/PvE/boss thì bỏ OPTIONAL_ENCOUNTER để giới hạn tối đa 1 battle mỗi lượt. Nếu còn khả năng gặp mặt, chỉ khi cả hai ở cùng ô cuối cùng; đi ngang không tính.
+- TURN_MANAGE: đổi đội, phân bổ garrison, nâng cấp (CHỈ khi đang đứng tại lãnh địa của mình — xem Đổi luật đợt 3; tối đa 1 nâng cấp mỗi lượt); kết thúc. Không đợi vô hạn: timeout bỏ qua optional; hành động bắt buộc server xử lý theo mặc định. Disconnect có thể giữ vị trí và bot/pass tùy phòng.
+- ROUND_END: tính VP hiện tại, kiểm tra thắng. Không tính lãnh địa thành VP lũy tiến theo vòng.
+- Điểm thắng = VP thành tích (PvP trực tiếp +1 thắng, boss +2 thắng, sự kiện tùy cấu hình) + điểm sở hữu hiện tại (cấp lãnh địa 1/2/3 = 1/2/3 VP). Không ghi PvP VP nhiều hơn một lần cho cùng cặp trong cùng vòng bàn. Sau 20 vòng bàn, hoặc cuối vòng bàn có người đạt 30 VP: người điểm cao nhất thắng. Hòa: nhiều lãnh địa hơn, sau đó nhiều linh thạch hơn, cuối cùng đồng thắng. Hiển thị điểm tách hai thành phần cho dễ hiểu.
+
+## 6. Các loại ô
+
+- Triệu hồi: miễn phí 1 thẻ khi dừng. R/SR/SSR lần lượt 60/30/10%, không SP khi seed chưa có SP. Tăng trọng số x2 nếu hệ thẻ có mặt trong 4 region (chỉ bên trong tier đã quay, không đổi tỷ lệ tier); mọi hệ vẫn có thể rút. R max 8 bản cùng tên, SR 3, SSR/SP 1. Nếu tier hết hợp lệ, thử tier khác còn hợp lệ; nếu tất cả hết, thưởng 50 linh thạch. Không âm thầm xóa thẻ. Hoa Điểu Quyển: 2 lựa chọn hợp lệ, giữ 1; timeout giữ thẻ đầu tiên.
+- Thương hội: 3 thẻ ngẫu nhiên hợp lệ, giá R 80, SR 180, SSR 350; chọn mua tối đa 1/lần ghé; có thể bỏ qua. Refresh tối đa 1 nếu skill cho phép. Seed offer ở server. Không mất tiền nếu không mua.
+- Sự kiện: chồng bài dùng RNG server, 12 hiệu ứng mẫu (25/50/100 linh thạch thưởng hoặc phạt, thêm 1 bước không kích hoạt ô, rút 1 R, giảm 30 phí mua sau, xem trước 1 ô/sự kiện, đổi vị trí với người đồng ý hoặc skip); tất cả effect phải có schema, target hợp lệ và không tạo chuỗi di chuyển vô hạn. Nếu là thẻ tiêu tốn tiền không đủ, khấu trừ số có sẵn. Bộ bài tái trộn khi hết.
+- Yêu quái: PvE 3 thẻ trung lập chiến lực 2/3/4, thắng >=2 vị trí thưởng 80 linh thạch, không mất phí nếu thua. Có thể từ chối.
+- Boss: PvE 3 vị trí chiến lực 5/6/7 (custom difficulty). Thắng +150 linh thạch, +2 VP, rút 1 SR hợp lệ (fallback R); thua không thưởng. Boss không cần mô hình quái cụ thể, dùng 1 icon mask/linh thú placeholder. Có thể từ chối.
+- Dịch chuyển: chọn 1 trong 4 lãnh địa, hoặc bỏ qua. Chuyển trực tiếp tới ô đó, không nhận thưởng START, xử lý lãnh địa đúng một lần. Không tự kích hoạt thêm dịch chuyển hay battle gặp mặt nếu đã có battle.
+- START: phần thưởng nhận trong MOVING, không nhận lần thứ hai khi đứng đó.
+- Lãnh địa và PvP: theo mục tiếp theo.
+
+## 7. Lãnh địa
+
+4 lãnh địa, 1 ô mỗi vùng. Lãnh địa level 0 chưa có chủ. Chi phí mua 200; cấp 1/2/3 phí qua đường 40/80/150. Giá nâng cấp 180 (1->2), 300 (2->3). Garrison tối đa 3 thẻ ở mọi cấp, vì giao tranh luôn 3 vị trí; có thể bỏ trống, không tự sinh thẻ. Nâng cấp tăng kinh tế/VP, không cấp quân miễn phí. Các thẻ hệ phù hợp nhận +2 chiến lực trong trận đánh tại lãnh địa, cho CẢ bên tấn công và phòng thủ. Nếu thẻ 2 hệ, đúng một trong hai vẫn chỉ +2. Garrison mỗi thẻ đúng hệ tăng 10% phí qua đường, tối đa +30%; skill kinh tế khác thêm theo config, khống chế tổng multiplier tối đa 1.6, làm tròn xuống. Không buff lãnh địa trong PvP gặp mặt ngoài lãnh địa.
+
+- Chưa có chủ: người dừng có thể trả đủ giá và mua cấp 1, phân công 0–3 thẻ từ reserve hoặc active (nếu cần). Hiển thị cảnh báo nếu chưa có garrison. Không ép mua, không phá sản.
+- Đến lãnh địa mình: không phí, có thể chỉnh garrison.
+- Đến lãnh địa đối thủ: lựa chọn nộp phí hoặc tuyên chiến không cần chủ đồng ý. Garrison phòng thủ đã khóa; nếu người sở hữu online có thể sắp xếp vị trí các thẻ garrison trước deadline, không được thêm thẻ sau khi đã thách đấu.
+- Thắng: miễn phí qua đường, có quyền chọn tiếp quản ngay, trả chủ cũ 100/150/250 linh thạch theo cấp 1/2/3 (đợt 3); nếu chọn tiếp quản mà không đủ tiền, lãnh địa thành VÔ CHỦ (cấp 0, trấn thủ về dự bị chủ cũ); từ chối thì giữ nguyên chủ. Nếu tiếp quản thành công, trả garrison cũ vào reserve chủ cũ, reset về cấp 1, assign garrison của chủ mới; cập nhật điểm sở hữu atomically. Không lấy thẻ, không mất vĩnh viễn.
+- Thua: trả 2× phí qua đường hiệu lực; nếu thiếu ghi nợ. Không được tiếp quản.
+- Nếu garrison rỗng: thách đấu coi như thắng nếu attacker có ít nhất một thẻ; không cần animation 3vs0. Hòa vị trí thuộc defender, nhưng slot rỗng vs rỗng là hòa trung lập; nếu tổng số vị trí thắng bằng nhau, defender thắng trận.
+- Choice mặc định khi timeout: nộp phí. Cap tổng phạt theo số dư + nợ.
+
+## 8. Gặp mặt người chơi
+
+Chỉ khi dừng cùng ô với một hoặc nhiều đối thủ, không tính đi ngang. Người đang lượt chọn tối đa một đối thủ và hành động: bỏ qua, thách đấu, hoặc đề nghị giao dịch thẻ/linh thạch. Giao dịch yêu cầu hai bên xác nhận cùng nội dung, kiểm tra bản sao/tiền/thẻ reserve không bị khóa, atomic; timeout hủy. Không chuyển thẻ đang trấn thủ hoặc đang chiến đấu. MVP cấm cho không linh thạch qua trade nếu không có đối ứng (giảm boosting).
+- Giải trí: người bị thách đấu có thể từ chối miễn phí.
+- Tranh bá: người bị thách đấu có thể rút lui bằng 30 linh thạch trả người thách đấu (không đủ thì phải đánh). Mặc định phòng Giải trí.
+- Thắng PvP trực tiếp: chuyển tối đa 100 linh thạch từ người thua và +1 VP (cap cùng cặp/vòng). Không lấy thức thần. Hòa trận defender thắng nhưng PvP hòa tổng không chuyển tiền hoặc điểm. Tối đa 1 battle/lượt, cặp đã giao tranh vòng này không được thách đấu lại.
+- Mọi tương tác có timeout, không block vòng chơi.
+
+## 9. Battle engine 3v3
+
+- Khóa 3 slot của mỗi bên. Hai bên có 12 giây bí mật sắp xếp lại thẻ đủ điều kiện từ đội active/garrison đã chọn; không bổ sung thẻ sau khi challenge. Lựa chọn mục tiêu kỹ năng (liền kề/đối thủ liền kề) trước khi lật; timeout lấy thứ tự hiện tại, target trái trước rồi phải. Chỉ gửi public status "đã khóa", không lộ thứ tự. PvE sắp xếp từ server.
+- Lật đồng thời, các thẻ đối diện so chiến lực. Không đánh tuần tự, không HP, không hệ khắc chế. Điểm nguyên tối thiểu 0, slot rỗng đặc biệt tự thua thẻ có mặt. 2/3 vị trí thắng là thắng, nếu 1–1–1 hòa hoặc số thắng bằng nhau áp dụng phòng thủ giữ lãnh địa; PvP trực tiếp hòa không thưởng. Khi một bên thắng nhiều vị trí hơn trong trận có slot rỗng, tính thắng theo số vị trí, không ép phải đủ 2 nếu các vị trí còn lại hòa trung lập.
+- Hiệu ứng: registry typed, không eval text. Xử lý preview/reorder (Bỉ Ngạn chỉ nhìn một thẻ đối diện do server chọn theo vị trí ban đầu, có một cơ hội đổi 2 vị trí đồng minh, nếu cả hai có preview thì cùng nhận snapshot ban đầu và bí mật quyết định), phong ấn đồng thời (hai seal đối diện hủy hiệu ứng kỹ năng khác nhưng bản thân seal đã phát ra), buff môi trường, bảo hộ, cường hóa, suy yếu, giải trừ/anti-buff, preliminary compare, conditional Tỳ Mộc, final compare, hậu chiến. Kỹ năng phong ấn không xóa chiến lực cơ bản hoặc buff lãnh địa. Các hiệu ứng map không bị seal trong battle. Không hồi tố preliminary hoặc lặp trigger. Kỹ năng khác nhau cộng; cùng source card definition + cùng effect + cùng target chỉ áp dụng một lần trong cùng stage. Bảo hộ chặn debuff potency, giải trừ xóa debuff lớn nhất (hòa giải thứ tự ổn định). Trậm giảm tối đa 3 buff từ kỹ năng, không trừ buff môi trường.
+- Trạng thái nghỉ (tùy chọn room, mặc định bật cho seed có Đào Hoa/Hoa Anh): sau khi thua battle, owner chọn 1 thẻ thất bại (timeout chọn slot thấp nhất); không xuất chiến/trấn thủ đến hết lượt cá nhân kế tiếp của owner, sau đó tự phục hồi. Đào Hoa Yêu/Anh Hoa Yêu hồi phục theo skill dù không có HP; hiệu ứng hậu chiến chỉ áp dụng nếu skill không bị seal. Nếu tắt rule, hiệu ứng hồi phục no-op có thông báo; không tự sửa data.
+- Kết quả trả server: từng slot base, modifiers (source + số), finalPower, win/loss/draw; kết quả chung và tiền/VP chuyển; log ngắn. Animation chỉ lật bài, pulse, dấu thắng/thua, 1–3 giây, skip hoặc reduced-motion. Không để client tính thắng.
+
+## 10. Dữ liệu thẻ và import tài sản
+
+`data/shikigami.seed.json` gồm 45 mẫu, đã có id ổn định, displayName, rarity, elements, basePower, roles, effectText và effectKey. Tên/độ hiếm/hệ/vai trò gốc do người dùng cung cấp, hiệu ứng thiết kế V0.1. Không tạo ảnh giả giống các nhân vật gốc, dùng placeholder đồng nhất (silhouette/chữ hệ, không art game thương mại). SP chưa có thẻ seed. Dữ liệu seed phải nhập DB không trùng id; lưu battle runtime riêng, không sửa basePower của thẻ gốc khi tăng điểm trong trận.
+
+- Tạo trang quản lý thẻ riêng cho host/admin local: tìm tên/id, filter hệ/độ hiếm/vai trò; xem preview thẻ; cập nhật metadata và upload image, nút restore placeholder; xuất/import JSON/CSV (validate schema, preview diff, confirm, reject id duplicate/element/rarity invalid); không cho chỉnh config giữa trận.
+- Hỗ trợ import ảnh PNG/WebP/JPEG, tên file theo id hoặc chọn mapping thủ công, không yêu cầu file phải tên tiếng Việt; lưu `assetId/imageUrl` trong manifest/data, không nhúng base64 vào game state. Giới hạn 5 MB/ảnh, 2048px dài nhất, định dạng thực, kiểm tra magic bytes và đường dẫn; alt, fallback khi thiếu. Card art ratios 3:4 và portrait crop từ cùng ảnh, object-fit cover.
+- User sẽ nhập nhân vật về sau. Chỉ dùng file họ sở hữu/có quyền; không scrape artwork, không tải asset từ game thương mại. Id thẻ độc lập với ảnh, giữ cơ chế ổn định khi thay art.
+- Mỗi cardInstance lưu id, definitionId, ownerId, assignment, restUntilTurn, runtimePowerBonus/cooldowns, không copy mô tả đầy đủ qua network nếu đã có definitions.
+- Hiệu ứng map phải có handler thực tế; tối đa 1 modifier xúc xắc, 1 discount mỗi giao dịch, 1 draw/selection override mỗi lần. Hiệu ứng economy cap và tiền không âm. Cooldown N: khi dùng ở turn t, lần sau sớm nhất turn t+N. Kỹ năng chỉ kích hoạt khi assigned đúng vị trí; active trong battle, garrison trong defense, active map trong lượt owner, garrison economic chỉ đúng lãnh địa. Không kích hoạt thẻ reserve trừ phục hồi được nhắm.
+- Kiểm tra tất cả 45 effectKey được register; nếu chưa hoàn thành thì đánh dấu DISABLED rõ ràng và báo trong status, không làm button giả hoặc tuyên bố đã thực hiện.
+
+## 11. Art direction và giao diện
+
+Mỹ thuật **Japanese folklore tabletop**, Nhật Bản cổ thời Heian/Medieval huyền ảo, tranh vẽ tay giàu texture kết hợp sa bàn 2.5D góc nhìn từ trên cao 35–45°. Không dùng thành quách châu Âu/kiến trúc Trung Hoa chung chung, không cyberpunk, không copy IP. Màu chủ đạo nền than chàm, parchment, vàng đồng, tông riêng 11 vùng trong regions.json. Font UI tiếng Việt rõ (system / Noto Sans), tiêu đề có thể serif thanh lịch; đảm bảo dấu tiếng Việt. Texture rất nhẹ phía sau văn bản, không hiệu ứng lấp lánh che số liệu.
+
+- assets/references: ảnh concept atlas/moodboard và UI reference nếu được cung cấp. Ảnh concept không phải thiết kế pixel-perfect hay game engine; không lấy nguyên mockup làm background clickable. Sử dụng các lớp HTML/CSS thực.
+- assets/regions: nếu có ảnh riêng cung cấp, bind theo regionId; nếu chỉ atlas, crop theo mapping trong ASSET_GUIDE.md; với ảnh không seamless, dùng organic clip/mask, đường mòn, mây nước và viền bản đồ để nối. Không tạo 330 ảnh board; ghép runtime 4 ảnh; mỗi zone nhãn và cờ owner render DOM overlay; preserve readability.
+- Placeholder Âm Dương Sư: quân cờ gọn, silhouette đơn giản màu seat và số player, CSS/SVG code-native hoặc token hình tròn; chỉ 1 token/owner, không kéo cả đội 3 thẻ. Chồng người cùng ô thành cluster sắp xếp không tràn; tooltip xem người đứng đó.
+- Placeholder thức thần: card frame có hình silhouette/huy hiệu hệ, tên, rarity R/SR/SSR, chiến lực, 1–2 dòng kỹ năng, click mở full description; không gen riêng hàng chục nhân vật. Dùng màu viền theo rarity; hệ icon riêng, không dùng màu làm tín hiệu độc nhất. Trấn thủ hiển thị token từ cùng art.
+- Bố cục desktop: board chiếm tối đa không gian, 28 tile ngoài + 4 khu trong và token; bên trái player list điểm/tài nguyên; bên phải detail ô và log; dưới card tray và control xúc xắc. Không lấp giao diện bằng heading, badge dư, tutorial dài. Lobby có tạo/tham gia, seed chọn, mode, sẵn sàng. Mobile: board responsive, panel dạng drawer, hand scroll ngang, target >=44px, keyboard focus, aria-label, reduced motion.
+- Sử dụng CSS transitions, không cần 3D real-time. Xúc xắc hình cube đơn giản, kết quả từ server. Bật/tắt âm thanh nếu có audio original (không dùng nhạc có bản quyền). Giao diện tiếng Việt, fallback offline assets; không phụ thuộc remote image.
+- Luồng battle overlay: hiển thị 3 card vs 3 card, 3 cặp trên cùng hàng, số gốc + modifier, timeline 3 giây max, nút skip; không dựng animation RPG.
+- Giao diện collection/import: search/filter, grid card, upload & map ảnh, số lượng bản sao, assignment badge chỉ khi cần.
+- Offline demo vs bot optional; multiplayer thực mới là tiêu chí chính.
+
+## 12. Test bắt buộc và tiêu chí hoàn thành
+
+- Board 28 tile, đúng counts; 4 unique region, duy nhất 4 territory; 11 region có mapping/ảnh fallback; 330 combinations (test sampler).
+- Dice: clamp min, wrap 27->0, qua START đúng một lần, teleport không thưởng START, không recursive tile.
+- Money integer không âm, trade atomic và idempotent, đủ tiền mới mua, nợ phí bắt buộc xử lý, capture reset và trả garrison.
+- Seed 45 unique, đúng 11 R + 16 SR + 18 SSR; schema đúng, dual-element nhận +2 đúng một lần; max copies, no SP nếu không có seed, rank weights legal; từng effectKey có handler hoặc disabled rõ.
+- Combat 3v3: xếp bí mật, timeout, đối diện trống, hòa, defender territory tie, Kỹ năng Bát Nhã vs Diêm Ma, double protect, Tỳ Mộc preliminary, Trậm không xóa buff vùng, Bất Tri Hỏa ở giữa +2 mỗi cạnh, buff không infinite, hiệu ứng map cooldown reset đúng, không dùng garrison ngoài trận phòng thủ, nghỉ & hồi phục.
+- Encounter: không đánh khi đi ngang, max1 battle/turn, same pair per round, refusal/retreat, không cướp card, giao dịch đúng consent.
+- Multiplayer: 2 browser thực + mock 4/6 seats, join/ready/start, host disconnect, reconnect khôi phục private/public, stale/replay action reject, không lộ deck/arrangement before reveal, kết thúc trận có winner. Mở 2 tab và chơi ít nhất 1 vòng; test 6 users bằng integration/script.
+- UI: 1440 desktop, 1024 tablet, 390 mobile; không clipping/log overlap, card text đọc được, tile rõ; fallback ảnh, import ảnh và refresh vẫn giữ dữ liệu. Test upload xấu, .svg không tin cậy, tên path traversal, giới hạn size.
+- README: cài đặt Windows, chạy local, khác máy cùng mạng LAN (bind 0.0.0.0, firewall có thể cần mở port), deploy public cần HTTPS/hosting; không cam kết dịch vụ online nếu chưa deploy.
+- Giao cuối: source code, setup, test report kết quả thực tế, danh sách tính năng Done/Partial/Not started, chi tiết config đã đổi, các lỗi còn lại. Không tuyên bố chạy multiplayer chỉ dựa vào screenshot.
+
+## 13. Chỉ dẫn cho Claude khi bắt đầu
+
+Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. Tự thực hiện các quyết định kỹ thuật có thể đảo ngược. Chỉ hỏi khi thiếu quyền hoặc yêu cầu mâu thuẫn. Sau mỗi bước lớn chạy test. Nếu thời gian hạn chế, ưu tiên game loop thật, 4 lãnh địa, 3v3 và import ảnh trước hiệu ứng mỹ thuật. Giữ tất cả luật "đã thống nhất"; các giá trị mặc định và luật chưa chốt ở file config, ghi rõ để chủ dự án chỉnh sau.
+
+
+## Đổi luật đợt 3 (2026-12-19, theo yêu cầu của chủ dự án; giá trị là mặc định chơi thử, chỉnh trong data/*.json)
+- Tiếp quản: giá theo cấp (rules.territory.capturePriceByLevel 100/150/250). Không đủ tiền -> lãnh địa vô chủ.
+- Nâng cấp lãnh địa chỉ được khi đang đứng tại ô lãnh địa đó (bước TURN_MANAGE, tối đa 1 lần/lượt). Bot cũng theo luật này.
+- Thức thần thua phải nghỉ: UI hiển thị xám + số lượt hồi to (CardView.restTurns, chỉ hiển thị).
+- Linh thạch: qua Xuất phát = 200 + 20 x (vòng bàn - 1), tối đa +300 (starting.passStartRoundBonus/MaxBonus); thắng Yêu quái 120 (trước 80); Boss thưởng 200/300/400 (EARLY/MID/LATE) và bonus 80/150 (trước 100/150/200 và 50/100); Thương hội cho bán thẻ DỰ BỊ giá 50% giá mua (R40/SR90/SSR175), phải giữ tối thiểu 3 thẻ, bán không giới hạn số lần mỗi lần ghé (action merchantSell).
+- Boss: hạ độ khó EARLY boss 6->5, MID 8->7 (LATE giữ 9). Hộ vệ dùng thức thần: EARLY=R, MID=SR, LATE=SSR; thẻ chọn tất định theo (bossInstanceId, vòng) nên không đổi RNG; chiến lực hộ vệ = basePower thẻ + (số hộ vệ-1)x1; chưa áp kỹ năng thẻ hộ vệ.
+- Ô Boss: khi có người chơi đánh Boss (chấp nhận giao chiến), MỌI người chơi khác bị ép đánh Boss ngay trong cùng lúc bằng đội xuất chiến hiện tại (server tự xếp, không có lựa chọn); mỗi người được kết quả/thưởng/nghỉ thẻ riêng; Boss chết nếu ai đó thắng. Kết quả người bị ép ở GameState.lastBossRaid. (Cách hiểu: kích hoạt khi có người đánh Boss, không phải khi chỉ bước vào ô rồi bỏ qua.)
+- Triệu hồi: sau vòng 3, trọng số SR +1.5 và SSR +1 mỗi vòng (tối đa tới vòng 15) so với 60/30/10 (rules.rarityRoundBonus).
+
+## Đổi luật đợt 4 (2026-12-19, theo yêu cầu của chủ dự án; giá trị mặc định chơi thử, chỉnh trong data/*.json)
+- Yêu quái: đối thủ là 3 thức thần R ngẫu nhiên lấy từ kho (chiến lực = basePower thẻ, 2-3), CHIẾN LỰC/THẺ ẨN cho tới lúc giao tranh (pendingView không lộ; MonsterRecap.monsterCardIds lộ sau trận). Thưởng thắng ≥2 vị trí 120 linh thạch như cũ. Quái chưa áp kỹ năng thẻ.
+- Chỉ còn 1 ô Boss: ô 7 (bosses.json tileIndices=[7], 1 Boss tại 1 thời điểm). Ô 20 đổi thành ô Sự kiện (rules.board.tiles). Sự kiện giờ có 6 ô: 2, 9, 13, 18, 20, 23.
+- Về lãnh địa của chính mình: nhận linh thạch theo cấp (rules.territory.ownVisitCoins 40/70/110).
+- Vào lãnh địa đối thủ: TỰ ĐỘNG nộp phí qua đường (ghi nợ nếu thiếu; EVT03 miễn / EVT16 phong tỏa vẫn có hiệu lực) rồi TỰ ĐỘNG tuyên chiến nếu có thẻ xuất chiến hợp lệ và chưa dùng lượt giao tranh (không còn lựa chọn Nộp phí/Tuyên chiến). Thắng: có quyền tiếp quản (giá theo cấp) — không hoàn phí đã nộp. Thua/hòa: nộp THÊM (lossTollMultiplier-1)=1× phí (tổng 2× như cũ). Không có thẻ xuất chiến: chỉ nộp phí.
+- GameState.cardFx / GameView.cardFx: nhật ký hiệu ứng thẻ (triệu hồi/mua/thưởng/đoạt/trao đổi) chỉ để client chiếu hoạt ảnh, không ảnh hưởng luật.
+- Trình diễn (client, không chặn/trì hoãn action server): popup đến ô & sự kiện lớn, thẻ bay về HUD, icon linh thạch/VP bay vào HUD hoặc bung ra khi mất, màn dạo đầu xâm nhập lãnh địa, nền ô/vùng lãnh địa động theo hệ, màn chiến đấu chậm (dạo đầu → từng bước → so sánh → phán quyết), Boss tông đỏ nhịp tim. Nút tốc độ hoạt ảnh (chậm mặc định / nhanh; trình duyệt tự động hóa mặc định nhanh).
+
+## Đổi luật đợt 5 (theo yêu cầu của Toàn)
+- Thức thần bại trận KHÔNG còn phải nghỉ (`restEnabled` luôn false; không còn thẻ xám/đếm nghỉ). Kỹ năng liên quan (Toàn chốt): Đào Hoa Yêu — mỗi trận 1 lần, vị trí đồng minh đầu tiên bị thua được hồi sinh, tính hòa (hoạt ảnh thẻ ngã → hoa đào nở → đứng dậy); Anh Hoa Yêu — giảm 1 chiến lực đối diện và truyền +1 cho đồng minh yếu nhất (base thấp nhất, hòa thì slot nhỏ); EVT07 Thần Điện Ban Ân (`next_battle_loss_draw`) — trận giao tranh kế tiếp mọi vị trí thua của bạn tính hòa.
+- Mỗi lần qua/về điểm xuất phát nhận thêm 1 thức thần ngẫu nhiên: vòng bàn >=14 → SSR, >=7 → SR, còn lại R (thiếu thẻ thì hạ bậc, cuối cùng 50 linh thạch).
+- Boss theo vòng bàn: 1-7 dễ (Boss 4, lính R base 3, [1,1], thưởng 200); 8-15 trung bình (Boss 6, lính SR base 4, [1,1], 300); 16-20 khó (Boss 8, lính SSR base 5, [2,1], 400).
+- Client: tuần tự hóa (nút/hộp thoại chờ popup & hoạt ảnh xong), bấm lãnh địa mình trong lượt để đổi thức thần trấn giữ, hàng ô trên/dưới rộng hơn, bỏ chữ "Xuất chiến", bấm thức thần trong màn chiến đấu hiện popup hiệu ứng, màn hình xếp hạng cuối trận có hoạt ảnh.
+- Admin `/admin` chặn request có header proxy (Cloudflare Tunnel) trừ khi đúng ADMIN_TOKEN.

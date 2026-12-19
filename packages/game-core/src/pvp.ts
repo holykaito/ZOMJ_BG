@@ -1,0 +1,482 @@
+import { CARD_BY_ID, REGION_BY_ID, RULES } from './config';
+import { GameError, fxCard, getPlayer, log } from './ctx';
+import { traceFromSkills } from './trace';
+import { resolveSkills, reviveFirstLoss, type SSide, type SUnit } from './skills';
+import { chargeMandatory, credit, debitAvailable, findStatus, garrisonCards, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, transferAvailable } from './economy';
+
+import { battleEventEntries, consumeBattleStatuses, hasLossDraw } from './events';
+import type { BattleSetup, BattleSource, CardInstance, GameState, Interrupt, InterruptView, PlayerState, PvpRecap, PvpSlotRecap, TradeOffer } from './types';
+
+/**
+ * PvP 3v3 (trực tiếp / tuyên chiến lãnh địa / EVT18), gặp mặt, giao dịch, thẻ nghỉ.
+ * Server tự tính toàn bộ; lineup là bí mật tới khi lật. Kỹ năng thức thần thuộc M4.
+ */
+
+export const INTERRUPT_SECONDS = 15;
+const slotOfActive = (c: CardInstance) => (c.assignment.kind === 'active' ? c.assignment.slot : c.assignment.kind === 'garrison' ? c.assignment.slot : 9);
+const bySlot = (a: CardInstance, b: CardInstance) => slotOfActive(a) - slotOfActive(b);
+
+export const usableActive = (state: GameState, p: PlayerState) => p.cards.filter((c) => c.assignment.kind === 'active' && isUsable(state, c)).sort(bySlot);
+export const usableGarrison = (state: GameState, slot: number, ownerId: string) =>
+  garrisonCards(state, territoryOf(state, slot)).filter((c) => c.ownerId === ownerId && isUsable(state, c)).sort(bySlot);
+
+export const pairKey = (state: GameState, a: string, b: string) => `${state.tableRound}:${[a, b].sort().join('|')}`;
+export const pairUsed = (state: GameState, a: string, b: string) => state.pairLog.includes(pairKey(state, a, b));
+
+const lineupOf = (pool: CardInstance[]): (string | null)[] => [0, 1, 2].map((i) => pool[i]?.id ?? null);
+
+export function awaiting(state: GameState): string[] {
+  const it = state.interrupt;
+  if (!it) return [];
+  switch (it.kind) {
+    case 'challenge': return [it.defenderId];
+    case 'arrange': return [it.battle.attackerId, it.battle.defenderId].filter((id) => !it.battle.locked.includes(id));
+    case 'rest': return [it.playerId];
+    case 'preview': return [it.battle.defenderId];
+    case 'trade': return [it.offer.targetId];
+  }
+}
+
+export const interruptSeconds = (state: GameState) => (state.interrupt?.kind === 'arrange' ? RULES.combat.battleSelectionTimeoutSeconds : INTERRUPT_SECONDS);
+
+// ---------------------------------------------------------------------------
+// Gặp mặt
+// ---------------------------------------------------------------------------
+
+export function encounterTargets(state: GameState, p: PlayerState): { id: string; canChallenge: boolean }[] {
+  if (state.battleUsed || state.turnCtx.displaced || state.turnCtx.encounterDone || state.turnCtx.skipMove) return [];
+  const mine = usableActive(state, p).length > 0;
+  return state.players
+    .filter((o) => o.id !== p.id && o.position === p.position)
+    .map((o) => ({ id: o.id, canChallenge: mine && usableActive(state, o).length > 0 && !pairUsed(state, p.id, o.id) }));
+}
+
+export function doChallenge(state: GameState, p: PlayerState, targetId: string) {
+  const t = encounterTargets(state, p).find((x) => x.id === targetId);
+  if (!t || !t.canChallenge) throw new GameError('BAD_TARGET', 'Không thể thách đấu người này');
+  state.turnCtx.encounterDone = true;
+  state.interrupt = { kind: 'challenge', challengerId: p.id, defenderId: targetId };
+  log(state, `${p.name} thách đấu ${getPlayer(state, targetId).name}.`, p.id);
+}
+
+export function retreatFee() {
+  return RULES.combat.retreatFee;
+}
+
+export function doRespondChallenge(state: GameState, playerId: string, response: 'accept' | 'decline' | 'retreat') {
+  const it = state.interrupt;
+  if (!it || it.kind !== 'challenge') throw new GameError('NO_INTERRUPT', 'Không có lời thách đấu');
+  const ch = getPlayer(state, it.challengerId);
+  const df = getPlayer(state, it.defenderId);
+  const challengeMode = state.settings.mode === 'challenge';
+  if (response === 'accept') {
+    state.interrupt = null;
+    startBattle(state, 'ENCOUNTER', ch.id, df.id, null);
+    return;
+  }
+  if (response === 'decline') {
+    if (challengeMode) throw new GameError('BAD_RESPONSE', 'Phòng Tranh bá: chỉ có thể đánh hoặc rút lui trả phí');
+    state.interrupt = null;
+    log(state, `${df.name} từ chối lời thách đấu.`, df.id);
+    return;
+  }
+  if (!challengeMode) throw new GameError('BAD_RESPONSE', 'Phòng Giải trí: dùng "từ chối" miễn phí');
+  if (df.coins < retreatFee()) throw new GameError('NO_FUNDS', `Không đủ ${retreatFee()} linh thạch để rút lui — phải đánh`);
+  debitAvailable(state, df.id, retreatFee());
+  credit(state, ch.id, retreatFee());
+  state.interrupt = null;
+  log(state, `${df.name} trả ${retreatFee()} linh thạch cho ${ch.name} để rút lui.`, df.id);
+}
+
+export function defaultChallengeResponse(state: GameState): 'accept' | 'decline' | 'retreat' {
+  const it = state.interrupt as Extract<Interrupt, { kind: 'challenge' }>;
+  if (state.settings.mode !== 'challenge') return 'decline';
+  return getPlayer(state, it.defenderId).coins >= retreatFee() ? 'retreat' : 'accept';
+}
+
+// ---------------------------------------------------------------------------
+// Khởi tạo trận, sắp xếp, lật
+// ---------------------------------------------------------------------------
+
+export function startBattle(state: GameState, source: BattleSource, attackerId: string, defenderId: string, territorySlot: number | null) {
+  const a = getPlayer(state, attackerId);
+  const d = getPlayer(state, defenderId);
+  state.battleUsed = true;
+  if (territorySlot === null) state.pairLog.push(pairKey(state, attackerId, defenderId));
+  const aPool = usableActive(state, a);
+  const dPool = territorySlot === null ? usableActive(state, d) : usableGarrison(state, territorySlot, defenderId);
+  const battle: BattleSetup = {
+    battleId: `pb${state.nextBattleSeq++}`,
+    source,
+    attackerId,
+    defenderId,
+    territorySlot,
+    lineups: { [attackerId]: lineupOf(aPool), [defenderId]: lineupOf(dPool) },
+    pools: { [attackerId]: aPool.map((c) => c.id), [defenderId]: dPool.map((c) => c.id) },
+    locked: [],
+    targets: {},
+  };
+  const what = territorySlot !== null ? `tuyên chiến lãnh địa ${REGION_BY_ID.get(territoryOf(state, territorySlot).regionId)!.name} của ${d.name}` : source === 'EVT18' ? `bị ép giao tranh với ${d.name}` : `giao tranh với ${d.name}`;
+  log(state, `${a.name} ${what}.`, a.id);
+  if (dPool.length === 0) {
+    // Garrison rỗng: attacker (có ≥1 thẻ) thắng, không cần animation.
+    state.interrupt = { kind: 'arrange', battle };
+    resolveBattle(state, true);
+    return;
+  }
+  state.interrupt = { kind: 'arrange', battle };
+}
+
+export function doLockLineup(state: GameState, playerId: string, order: (string | null)[], targets?: Record<string, number>) {
+  const it = state.interrupt;
+  if (!it || it.kind !== 'arrange') throw new GameError('NO_INTERRUPT', 'Không có trận đang sắp xếp');
+  const b = it.battle;
+  if (!awaiting(state).includes(playerId)) throw new GameError('NOT_YOUR_TURN', 'Bạn đã khóa hoặc không tham gia');
+  const ids = order.filter((x): x is string => x !== null);
+  if (new Set(ids).size !== ids.length) throw new GameError('BAD_SQUAD', 'Thẻ bị trùng');
+  if (ids.some((id) => !b.pools[playerId].includes(id))) throw new GameError('BAD_SQUAD', 'Thẻ không nằm trong đội đã chốt khi thách đấu');
+  if (ids.length === 0) throw new GameError('EMPTY_SQUAD', 'Cần ít nhất 1 thẻ');
+  for (const [cid, slot] of Object.entries(targets ?? {})) {
+    if (!ids.includes(cid) || !Number.isInteger(slot) || slot < 0 || slot > 2) throw new GameError('BAD_TARGET', 'Mục tiêu kỹ năng không hợp lệ');
+  }
+  b.lineups[playerId] = order.slice();
+  b.targets[playerId] = { ...(targets ?? {}) };
+  b.locked.push(playerId);
+  if (b.locked.length === 2) afterLock(state);
+}
+
+/** Bỉ Ngạn Hoa: bên bị thách đấu trực tiếp được xem 1 thẻ đối diện rồi đổi tối đa 2 đồng minh. */
+function afterLock(state: GameState) {
+  const it = state.interrupt as Extract<Interrupt, { kind: 'arrange' }>;
+  const b = it.battle;
+  if (b.territorySlot === null) {
+    const dp = getPlayer(state, b.defenderId);
+    const slot = b.lineups[b.defenderId].findIndex((id) => id && dp.cards.find((c) => c.id === id)?.definitionId && CARD_BY_ID.get(dp.cards.find((c) => c.id === id)!.definitionId)!.effectKey === 'preview_swap_steal');
+    if (slot >= 0) {
+      const oppId = b.lineups[b.attackerId][slot];
+      const oppDef = oppId ? getPlayer(state, b.attackerId).cards.find((c) => c.id === oppId)!.definitionId : null;
+      state.interrupt = { kind: 'preview', battle: b, slot, previewDefId: oppDef };
+      return;
+    }
+  }
+  resolveBattle(state, false);
+}
+
+export function doPreviewSwap(state: GameState, playerId: string, swap: [number, number] | null) {
+  const it = state.interrupt;
+  if (!it || it.kind !== 'preview' || it.battle.defenderId !== playerId) throw new GameError('NO_INTERRUPT', 'Không có bước xem trước');
+  const b = it.battle;
+  if (swap) {
+    const [x, y] = swap;
+    const l = b.lineups[playerId];
+    if (x === y || ![x, y].every((k) => Number.isInteger(k) && k >= 0 && k <= 2 && l[k])) throw new GameError('BAD_TARGET', 'Chỉ đổi 2 vị trí đều có thẻ');
+    [l[x], l[y]] = [l[y], l[x]];
+    log(state, `${getPlayer(state, playerId).name} sắp xếp lại đội hình trước khi lật.`, playerId);
+  }
+  state.interrupt = { kind: 'arrange', battle: b };
+  resolveBattle(state, false);
+}
+
+/** Mặc định khi hết giờ: giữ thứ tự hiện tại. */
+export function defaultLineup(state: GameState, playerId: string): (string | null)[] {
+  const it = state.interrupt as Extract<Interrupt, { kind: 'arrange' }>;
+  return it.battle.lineups[playerId];
+}
+
+const regionBonusFor = (state: GameState, slot: number | null) => {
+  if (slot === null || hasGlobal(state, 'DISABLE_REGION_BONUS')) return null;
+  return REGION_BY_ID.get(territoryOf(state, slot).regionId)!.element;
+};
+
+export function unitOf(pl: PlayerState, cardId: string): SUnit {
+  const c = pl.cards.find((x) => x.id === cardId)!;
+  const def = CARD_BY_ID.get(c.definitionId)!;
+  return { cardId: c.id, defId: c.definitionId, key: def.effectKey, base: def.basePower, runtime: Math.min(3, c.runtimePowerBonus ?? 0), elements: def.elements as string[] };
+}
+
+export const sideSetup = (state: GameState, pl: PlayerState, ids: (string | null)[], role: SSide['role'], targets: Record<string, number>): SSide => ({
+  units: ids.map((id) => (id ? unitOf(pl, id) : null)),
+  role,
+  targets,
+  extra: battleEventEntries(state, pl.id, ids.map((x) => x !== null)).map((m) => ({ slot: m.targetSlot, amount: m.amount, label: `Sự kiện ${m.effectKey}` })),
+});
+
+function resolveBattle(state: GameState, autoWin: boolean) {
+  const it = state.interrupt as Extract<Interrupt, { kind: 'arrange' }>;
+  const b = it.battle;
+  state.interrupt = null;
+  const A = getPlayer(state, b.attackerId);
+  const D = getPlayer(state, b.defenderId);
+  const war = b.territorySlot !== null;
+  const elem = regionBonusFor(state, b.territorySlot);
+  const sa = sideSetup(state, A, b.lineups[A.id], war ? 'ATTACK' : 'DIRECT', b.targets[A.id] ?? {});
+  const sd = sideSetup(state, D, b.lineups[D.id], war ? 'DEFEND' : 'DIRECT', b.targets[D.id] ?? {});
+  const regionId = war ? territoryOf(state, b.territorySlot!).regionId : null;
+  const res = resolveSkills([sa, sd], { regionId, regionElement: elem, disableGuardBonus: hasGlobal(state, 'DISABLE_GUARD_COMBAT_BONUS') });
+  const lossDraw: [boolean, boolean] = [hasLossDraw(state, A.id), hasLossDraw(state, D.id)];
+  consumeBattleStatuses(state, A.id);
+  consumeBattleStatuses(state, D.id);
+  const names = [A, D];
+  const card = (s: 0 | 1, i: number): PvpSlotRecap['attackerCard'] => {
+    const u = (s === 0 ? sa : sd).units[i];
+    if (!u) return null;
+    const mods: { label: string; amount: number }[] = [];
+    if (res.region[s][i]) mods.push({ label: `Hệ ${elem} (lãnh địa)`, amount: res.region[s][i] });
+    if (u.runtime) mods.push({ label: 'Tích lũy runtime', amount: u.runtime });
+    for (const m of res.mods.filter((x) => x.targetSide === s && x.targetSlot === i)) {
+      const who = m.defId ? CARD_BY_ID.get(m.defId)!.displayName : m.label;
+      mods.push(m.blocked ? { label: `${who} (${m.blocked})`, amount: 0 } : { label: m.defId ? `${who}: ${m.effectKey}` : m.label, amount: m.amount });
+    }
+    return { definitionId: u.defId, base: u.base, mods, final: res.finals[s][i], sealed: res.sealed[s][i] || undefined };
+  };
+  const ac = [0, 1, 2].map((i) => card(0, i));
+  const dc = [0, 1, 2].map((i) => card(1, i));
+  const slots: PvpSlotRecap[] = [0, 1, 2].map((i) => {
+    const x = ac[i];
+    const y = dc[i];
+    let result: 'A' | 'D' | 'T';
+    if (!x && !y) result = 'T';
+    else if (!x) result = 'D';
+    else if (!y) result = 'A';
+    else result = x.final > y.final ? 'A' : x.final < y.final ? 'D' : war ? 'D' : 'T';
+    return { attackerCard: x, defenderCard: y, result } as PvpSlotRecap;
+  });
+  // Cứu vị trí thua → hòa: EVT07 (mọi vị trí thua) rồi Đào Hoa Yêu (1 lần/trận, vị trí thua đầu tiên).
+  for (const s of [0, 1] as const) {
+    const lostRes = s === 0 ? 'D' : 'A';
+    if (lossDraw[s])
+      slots.forEach((sl) => {
+        if (sl.result === lostRes && (s === 0 ? sl.attackerCard : sl.defenderCard)) { sl.result = 'T'; sl.saved = { side: s === 0 ? 'A' : 'D', by: 'event' }; }
+      });
+    const r = reviveFirstLoss(s === 0 ? sa : sd, res.sealed[s], slots.map((sl) => sl.result === lostRes));
+    if (r >= 0) { slots[r].result = 'T'; slots[r].saved = { side: s === 0 ? 'A' : 'D', by: 'revive' }; }
+  }
+  const aW = slots.filter((x) => x.result === 'A').length;
+  const dW = slots.filter((x) => x.result === 'D').length;
+  const outcome: PvpRecap['outcome'] = autoWin ? 'ATTACKER' : aW > dW ? 'ATTACKER' : dW > aW ? 'DEFENDER' : war ? 'DEFENDER' : 'DRAW';
+  const rec: PvpRecap = { trace: traceFromSkills([sa, sd], res, elem ? `Hệ ${elem} (lãnh địa)` : null), battleId: b.battleId, source: b.source, attackerId: A.id, defenderId: D.id, territorySlot: b.territorySlot, tableRound: state.tableRound, slots, attackerWins: aW, defenderWins: dW, outcome, coinsMoved: 0, vp: 0, tollPaid: 0, tollDebt: 0, autoWin };
+  const winner = outcome === 'ATTACKER' ? A : outcome === 'DEFENDER' ? D : null;
+  const loser = outcome === 'ATTACKER' ? D : outcome === 'DEFENDER' ? A : null;
+  const ws: 0 | 1 = outcome === 'ATTACKER' ? 0 : 1;
+  let note = '';
+  if (!war && winner && loser) {
+    rec.coinsMoved = transferAvailable(state, loser.id, winner.id, RULES.combat.pvpDirectReward);
+    rec.vp = RULES.gameEnd.pvpWinVP;
+    winner.achievementVP += rec.vp;
+    note = ` ${winner.name} thắng: +${rec.coinsMoved} linh thạch, +${rec.vp} VP.`;
+  } else if (war && outcome === 'ATTACKER') {
+    state.pending = { kind: 'capture', territorySlot: b.territorySlot! };
+    note = ` ${A.name} thắng, có thể tiếp quản (${RULES.territory.capturePrice}).`;
+  } else if (war) {
+    const t = territoryOf(state, b.territorySlot!);
+    // Phí cơ bản đã tự nộp khi đặt chân tới; thua phải nộp thêm (hệ số-1) lần.
+    const toll = findStatus(state, 'BLOCK_TERRITORY_TOLL', String(t.regionSlot)) ? 0 : tollQuote(state, t) * Math.max(0, RULES.territory.lossTollMultiplier - 1);
+    const r = chargeMandatory(state, A.id, D.id, toll);
+    rec.tollPaid = r.paid;
+    rec.tollDebt = r.debt;
+    note = ` ${A.name} thua, nộp thêm ${toll}${r.debt ? ` (ghi nợ ${r.debt})` : ''}.`;
+  } else note = ' Hòa: không thưởng.';
+
+  // Hậu chiến (POST_RESULT / POST_REWARD): chỉ thẻ có mặt, không bị phong ấn.
+  const lineupSet = (s: 0 | 1) => (s === 0 ? sa : sd);
+  const liveKeys = (s: 0 | 1, key: string) => [0, 1, 2].filter((i) => lineupSet(s).units[i]?.key === key && !res.sealed[s][i]);
+  if (winner && loser) {
+    const won = (i: number) => (ws === 0 ? slots[i].result === 'A' : slots[i].result === 'D');
+    const extra: string[] = [];
+    for (const i of liveKeys(ws, 'victory_growth')) {
+      const opp = (ws === 0 ? slots[i].defenderCard : slots[i].attackerCard);
+      if (won(i) && opp) {
+        const c = winner.cards.find((x) => x.id === lineupSet(ws).units[i]!.cardId)!;
+        c.runtimePowerBonus = Math.min(3, (c.runtimePowerBonus ?? 0) + 1);
+        extra.push('Tửu Thôn +1 runtime');
+      }
+    }
+    if (!war) {
+      const defs = new Set<string>();
+      for (const i of liveKeys(ws, 'weaken_income')) {
+        const d = lineupSet(ws).units[i]!.defId;
+        if (defs.has(d)) continue;
+        defs.add(d);
+        credit(state, winner.id, 50);
+        extra.push('Thanh Hành Đăng +50');
+      }
+      for (const i of liveKeys(ws, 'preview_swap_steal')) {
+        const n = transferAvailable(state, loser.id, winner.id, 40);
+        if (n) extra.push(`Bỉ Ngạn Hoa +${n}`);
+        break;
+      }
+    }
+    for (const sl of slots) if (sl.saved) extra.push(sl.saved.by === 'revive' ? 'Đào Hoa Yêu hồi sinh 1 vị trí → hòa' : 'Thần Điện Ban Ân: vị trí thua → hòa');
+    if (!war && winner.id === A.id && state.turnOrder[state.currentTurnIndex] === A.id && !state.turnCtx.postMoveUsed && liveKeys(0, 'pvp_move_2').length) state.pending = { kind: 'postMove' };
+    if (extra.length) note += ` (${extra.join('; ')})`;
+  }
+  state.lastPvpBattle = rec;
+  log(state, `⚔️ ${A.name} vs ${D.name}: ${slots.map((x) => x.result).join('/')} → ${outcome === 'DRAW' ? 'HÒA' : outcome === 'ATTACKER' ? `${A.name} thắng` : `${D.name} thắng`}.${note}`, A.id);
+  // Thẻ nghỉ: bên thua chọn 1 thẻ thất bại.
+  if (loser && state.settings.restEnabled) {
+    const ls: 0 | 1 = loser.id === A.id ? 0 : 1;
+    const lostSide = loser.id === A.id ? 'D' : 'A';
+    const cands = slots.map((x, i) => (x.result === lostSide && (ls === 0 ? x.attackerCard : x.defenderCard) ? b.lineups[loser.id][i] : null)).filter((x): x is string => !!x);
+    const reviverIds = liveKeys(ls, 'revive_ally').map((i) => lineupSet(ls).units[i]!.cardId);
+    if (cands.length) state.interrupt = { kind: 'rest', playerId: loser.id, candidates: cands, reviverIds };
+  }
+  void names;
+}
+
+export function doChooseRest(state: GameState, playerId: string, cardId: string | null) {
+  const it = state.interrupt;
+  if (!it || it.kind !== 'rest' || it.playerId !== playerId) throw new GameError('NO_INTERRUPT', 'Không có lựa chọn thẻ nghỉ');
+  const pick = cardId ?? it.candidates[0];
+  if (!it.candidates.includes(pick)) throw new GameError('BAD_CARD', 'Thẻ không nằm trong các vị trí thua');
+  const p = getPlayer(state, playerId);
+  const card = p.cards.find((c) => c.id === pick)!;
+  card.restUntilTurn = p.turnCount + 1;
+  state.interrupt = null;
+  if (it.reviverIds.some((id) => id !== pick)) {
+    card.restUntilTurn = null;
+    log(state, `Đào Hoa Yêu phục hồi ngay thức thần vừa nghỉ.`, p.id);
+    return;
+  }
+  log(state, `${p.name} cho 1 thức thần nghỉ đến hết lượt cá nhân kế tiếp.`, p.id);
+}
+
+// ---------------------------------------------------------------------------
+// Tuyên chiến / tiếp quản lãnh địa
+// ---------------------------------------------------------------------------
+
+export function doDeclareWar(state: GameState, p: PlayerState) {
+  const pd = state.pending;
+  if (!pd || pd.kind !== 'toll') throw new GameError('NO_PENDING', 'Không ở lãnh địa đối thủ');
+  if (state.battleUsed) throw new GameError('BATTLE_USED', 'Đã giao tranh trong lượt này');
+  if (usableActive(state, p).length === 0) throw new GameError('EMPTY_SQUAD', 'Cần ít nhất 1 thẻ xuất chiến hợp lệ');
+  const t = territoryOf(state, pd.territorySlot);
+  if (!t.ownerId || t.ownerId === p.id) throw new GameError('BAD_TARGET', 'Lãnh địa không hợp lệ');
+  state.pending = null;
+  startBattle(state, 'WAR', p.id, t.ownerId, t.regionSlot);
+}
+
+/** Giá tiếp quản theo cấp lãnh địa hiện tại (cấp càng cao càng đắt). */
+export const capturePriceOf = (level: number) => RULES.territory.capturePriceByLevel[String(Math.min(3, Math.max(1, level)))] ?? RULES.territory.capturePrice;
+
+export function doCapture(state: GameState, p: PlayerState, take: boolean) {
+  const pd = state.pending;
+  if (!pd || pd.kind !== 'capture') throw new GameError('NO_PENDING', 'Không có quyền tiếp quản');
+  const t = territoryOf(state, pd.territorySlot);
+  if (!take) {
+    state.pending = null;
+    log(state, `${p.name} không tiếp quản.`, p.id);
+    return;
+  }
+  const price = capturePriceOf(t.level);
+  const old = t.ownerId ? getPlayer(state, t.ownerId) : null;
+  if (p.coins < price) {
+    // Không đủ tiền: không chiếm được, lãnh địa thành vô chủ (trấn thủ cũ về dự bị).
+    if (old) for (const c of old.cards) if (c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot) c.assignment = { kind: 'reserve' };
+    t.ownerId = null;
+    t.level = 0;
+    state.pending = null;
+    log(state, `${p.name} không đủ ${price} linh thạch để tiếp quản: ${REGION_BY_ID.get(t.regionId)!.name} trở thành lãnh địa vô chủ.`, p.id);
+    return;
+  }
+  debitAvailable(state, p.id, price);
+  if (old) {
+    credit(state, old.id, price);
+    for (const c of old.cards) if (c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot) c.assignment = { kind: 'reserve' };
+  }
+  t.ownerId = p.id;
+  t.level = 1;
+  state.pending = null;
+  log(state, `${p.name} tiếp quản ${REGION_BY_ID.get(t.regionId)!.name} (trả ${price}), reset về cấp 1.`, p.id);
+}
+
+// ---------------------------------------------------------------------------
+// Giao dịch
+// ---------------------------------------------------------------------------
+
+function checkTrade(state: GameState, o: TradeOffer) {
+  const a = getPlayer(state, o.proposerId);
+  const b = getPlayer(state, o.targetId);
+  if (a.id === b.id) throw new GameError('BAD_TRADE', 'Không thể tự giao dịch');
+  const side = (p: PlayerState, ids: string[], coins: number) => {
+    if (new Set(ids).size !== ids.length) throw new GameError('BAD_TRADE', 'Thẻ bị trùng');
+    for (const id of ids) {
+      const c = p.cards.find((x) => x.id === id);
+      if (!c) throw new GameError('BAD_TRADE', 'Thẻ không thuộc người này');
+      if (c.assignment.kind !== 'reserve') throw new GameError('BAD_TRADE', 'Chỉ giao dịch thẻ dự bị (không trấn thủ/xuất chiến)');
+      if (isLocked(state, c.id)) throw new GameError('BAD_TRADE', 'Thẻ đang bị khóa');
+    }
+    if (coins > p.coins) throw new GameError('NO_FUNDS', `${p.name} không đủ linh thạch`);
+  };
+  side(a, o.giveCardIds, o.giveCoins);
+  side(b, o.wantCardIds, o.wantCoins);
+  if (o.giveCoins + o.giveCardIds.length === 0 || o.wantCoins + o.wantCardIds.length === 0) throw new GameError('BAD_TRADE', 'Giao dịch phải có đối ứng hai phía');
+}
+
+export function doProposeTrade(state: GameState, p: PlayerState, targetId: string, o: Omit<TradeOffer, 'proposerId' | 'targetId'>) {
+  if (!encounterTargets(state, p).some((t) => t.id === targetId)) throw new GameError('BAD_TARGET', 'Người này không cùng ô');
+  const offer: TradeOffer = { proposerId: p.id, targetId, ...o };
+  checkTrade(state, offer);
+  state.turnCtx.encounterDone = true;
+  state.interrupt = { kind: 'trade', offer };
+  log(state, `${p.name} đề nghị giao dịch với ${getPlayer(state, targetId).name}.`, p.id);
+}
+
+export function doRespondTrade(state: GameState, playerId: string, accept: boolean) {
+  const it = state.interrupt;
+  if (!it || it.kind !== 'trade' || it.offer.targetId !== playerId) throw new GameError('NO_INTERRUPT', 'Không có đề nghị giao dịch');
+  const o = it.offer;
+  state.interrupt = null;
+  const a = getPlayer(state, o.proposerId);
+  const b = getPlayer(state, o.targetId);
+  if (!accept) {
+    log(state, `${b.name} từ chối giao dịch.`, b.id);
+    return;
+  }
+  try {
+    checkTrade(state, o); // kiểm tra lại, atomic
+  } catch {
+    log(state, 'Giao dịch bị hủy: điều kiện đã thay đổi.', b.id);
+    return;
+  }
+  const move = (from: PlayerState, to: PlayerState, ids: string[]) => {
+    for (const id of ids) {
+      const c = from.cards.find((x) => x.id === id)!;
+      from.cards = from.cards.filter((x) => x !== c);
+      c.ownerId = to.id;
+      c.assignment = { kind: 'reserve' };
+      c.cooldowns = {};
+      to.cards.push(c);
+      fxCard(state, 'trade', c.definitionId, to.id, from.id);
+    }
+  };
+  move(a, b, o.giveCardIds);
+  move(b, a, o.wantCardIds);
+  if (o.giveCoins) { debitAvailable(state, a.id, o.giveCoins); credit(state, b.id, o.giveCoins); }
+  if (o.wantCoins) { debitAvailable(state, b.id, o.wantCoins); credit(state, a.id, o.wantCoins); }
+  log(state, `🤝 ${a.name} và ${b.name} giao dịch: ${a.name} đưa ${o.giveCardIds.length} thẻ + ${o.giveCoins}, nhận ${o.wantCardIds.length} thẻ + ${o.wantCoins}.`, a.id);
+}
+
+// ---------------------------------------------------------------------------
+// View
+// ---------------------------------------------------------------------------
+
+export function interruptView(state: GameState, viewerId: string | null): InterruptView | null {
+  const it = state.interrupt;
+  if (!it) return null;
+  const base = { kind: it.kind, awaiting: awaiting(state) } as InterruptView;
+  switch (it.kind) {
+    case 'challenge':
+      return { ...base, challengerId: it.challengerId, defenderId: it.defenderId, retreatFee: state.settings.mode === 'challenge' ? retreatFee() : undefined };
+    case 'arrange': {
+      const b = it.battle;
+      const mine = viewerId && b.pools[viewerId] ? { myPool: b.pools[viewerId], myLineup: b.lineups[viewerId] } : {};
+      return { ...base, source: b.source, attackerId: b.attackerId, defenderId: b.defenderId, territorySlot: b.territorySlot, locked: b.locked, ...mine };
+    }
+    case 'preview':
+      return { ...base, attackerId: it.battle.attackerId, defenderId: it.battle.defenderId, ...(viewerId === it.battle.defenderId ? { previewDefinitionId: it.previewDefId, previewSlot: it.slot, myLineup: it.battle.lineups[viewerId] } : {}) };
+    case 'rest':
+      return { ...base, restPlayerId: it.playerId, ...(viewerId === it.playerId ? { restCandidates: it.candidates } : {}) };
+    case 'trade':
+      return { ...base, ...(viewerId === it.offer.proposerId || viewerId === it.offer.targetId ? { trade: it.offer } : {}) };
+  }
+}

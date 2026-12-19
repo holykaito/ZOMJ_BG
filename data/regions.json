@@ -1,0 +1,123 @@
+[
+  {
+    "id": "binh-an-kinh",
+    "name": "Bình An Kinh",
+    "element": "Bách Tướng",
+    "color": "#A88A60",
+    "icon": "🏯",
+    "artBrief": "Đô thành Heian, cung điện shinden-zukuri, đường đèn lồng và hoa anh đào",
+    "atlas": "a",
+    "panelIndex": 0,
+    "imagePath": "assets/regions/binh-an-kinh.webp"
+  },
+  {
+    "id": "dai-giang-son",
+    "name": "Đại Giang Sơn",
+    "element": "Hỏa",
+    "color": "#B95141",
+    "icon": "🌋",
+    "artBrief": "Thành trì gỗ Nhật Bản trên núi lửa, cổng torii, rừng phong đỏ",
+    "atlas": "a",
+    "panelIndex": 1,
+    "imagePath": "assets/regions/dai-giang-son.webp"
+  },
+  {
+    "id": "hac-da-son",
+    "name": "Hắc Dạ Sơn",
+    "element": "Phong",
+    "color": "#58897C",
+    "icon": "🌪️",
+    "artBrief": "Vách núi, đền cổ, tuyết tùng, cờ bay và sương",
+    "atlas": "a",
+    "panelIndex": 2,
+    "imagePath": "assets/regions/hac-da-son.webp"
+  },
+  {
+    "id": "song-hoang-xuyen",
+    "name": "Sông Hoang Xuyên",
+    "element": "Thủy",
+    "color": "#437DA2",
+    "icon": "🌊",
+    "artBrief": "Sông thiêng, cầu gỗ, thác nước và thủy đình",
+    "atlas": "a",
+    "panelIndex": 3,
+    "imagePath": "assets/regions/song-hoang-xuyen.webp"
+  },
+  {
+    "id": "that-giac-son",
+    "name": "Thất Giác Sơn",
+    "element": "Mộc",
+    "color": "#628B50",
+    "icon": "🌳",
+    "artBrief": "Rừng cổ thụ shinboku, shimenawa, đèn đá phủ rêu",
+    "atlas": "a",
+    "panelIndex": 4,
+    "imagePath": "assets/regions/that-giac-son.webp"
+  },
+  {
+    "id": "phung-ma-chi-nguyen",
+    "name": "Phùng Ma Chi Nguyên",
+    "element": "Thổ",
+    "color": "#94754F",
+    "icon": "⛰️",
+    "artBrief": "Đồng hoang, mộ kofun, tượng Jizo và torii vỡ",
+    "atlas": "a",
+    "panelIndex": 5,
+    "imagePath": "assets/regions/phung-ma-chi-nguyen.webp"
+  },
+  {
+    "id": "nhat-luan-thanh",
+    "name": "Nhật Luân Thành",
+    "element": "Kim",
+    "color": "#B79D52",
+    "icon": "☀️",
+    "artBrief": "Cung điện gỗ mái vàng, gương đồng nghi lễ, karakuri",
+    "atlas": "b",
+    "panelIndex": 0,
+    "imagePath": "assets/regions/nhat-luan-thanh.webp"
+  },
+  {
+    "id": "linh-loc-son",
+    "name": "Linh Lộc Sơn",
+    "element": "Lôi",
+    "color": "#9275B3",
+    "icon": "⚡",
+    "artBrief": "Núi thiêng, đền thờ, trống Taiko, sấm tím",
+    "atlas": "b",
+    "panelIndex": 1,
+    "imagePath": "assets/regions/linh-loc-son.webp"
+  },
+  {
+    "id": "tuyet-vuc",
+    "name": "Tuyết Vực",
+    "element": "Hàn",
+    "color": "#72A5BF",
+    "icon": "❄️",
+    "artBrief": "Làng phủ tuyết, torii đỏ, hồ đóng băng",
+    "atlas": "b",
+    "panelIndex": 2,
+    "imagePath": "assets/regions/tuyet-vuc.webp"
+  },
+  {
+    "id": "minh-phu",
+    "name": "Minh Phủ",
+    "element": "Ám",
+    "color": "#695276",
+    "icon": "🌙",
+    "artBrief": "Sông Yomi, cầu gỗ, hoa bỉ ngạn, đèn hồn",
+    "atlas": "b",
+    "panelIndex": 3,
+    "imagePath": "assets/regions/minh-phu.webp"
+  },
+  {
+    "id": "cao-thien-nguyen",
+    "name": "Cao Thiên Nguyên",
+    "element": "Quang",
+    "color": "#C8B36E",
+    "icon": "☀️",
+    "artBrief": "Thần xã trắng trên mây, torii, ánh kim",
+    "atlas": "b",
+    "panelIndex": 4,
+    "imagePath": "assets/regions/cao-thien-nguyen.webp"
+  }
+]

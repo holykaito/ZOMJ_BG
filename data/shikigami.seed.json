@@ -1,0 +1,698 @@
+[
+  {
+    "id": "dao-hoa-yeu",
+    "displayName": "Đào Hoa Yêu",
+    "rarity": "SR",
+    "elements": [
+      "Mộc"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Hồi sinh"
+    ],
+    "effectKey": "revive_ally",
+    "effectText": "Mỗi trận 1 lần: vị trí đồng minh đầu tiên bị thua được hồi sinh, tính là hòa thay vì thua.",
+    "imageUrl": "assets/cards/dao-hoa-yeu.webp"
+  },
+  {
+    "id": "tuyet-nu",
+    "displayName": "Tuyết Nữ",
+    "rarity": "SR",
+    "elements": [
+      "Hàn"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Khống chế"
+    ],
+    "effectKey": "freeze_support",
+    "effectText": "Đối thủ đối diện không nhận chiến lực cộng từ kỹ năng đồng minh.",
+    "imageUrl": "assets/cards/tuyet-nu.webp"
+  },
+  {
+    "id": "tam-vy-ho",
+    "displayName": "Tam Vỹ Hồ",
+    "rarity": "R",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Phục kích"
+    ],
+    "effectKey": "ambush_stronger",
+    "effectText": "+2 chiến lực nếu đối diện có chiến lực cơ bản cao hơn.",
+    "imageUrl": "assets/cards/tam-vy-ho.webp"
+  },
+  {
+    "id": "toa-phu",
+    "displayName": "Tọa Phu",
+    "rarity": "R",
+    "elements": [
+      "Hỏa"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Kinh tế"
+    ],
+    "effectKey": "start_income",
+    "effectText": "+40 linh thạch khi nhận thưởng qua ô xuất phát.",
+    "imageUrl": "assets/cards/toa-phu.webp"
+  },
+  {
+    "id": "bach-vo-thuong",
+    "displayName": "Bạch Vô Thường",
+    "rarity": "SR",
+    "elements": [
+      "Ám"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Suy yếu"
+    ],
+    "effectKey": "weaken_opposite_2",
+    "effectText": "Giảm 2 chiến lực đối thủ đối diện.",
+    "imageUrl": "assets/cards/bach-vo-thuong.webp"
+  },
+  {
+    "id": "hac-vo-thuong",
+    "displayName": "Hắc Vô Thường",
+    "rarity": "SR",
+    "elements": [
+      "Ám"
+    ],
+    "basePower": 6,
+    "roles": [
+      "Chiến đấu"
+    ],
+    "effectKey": "dominate_weaker",
+    "effectText": "+2 chiến lực nếu đối diện có chiến lực cơ bản thấp hơn.",
+    "imageUrl": "assets/cards/hac-vo-thuong.webp"
+  },
+  {
+    "id": "dai-thien-cau",
+    "displayName": "Đại Thiên Cẩu",
+    "rarity": "SSR",
+    "elements": [
+      "Phong"
+    ],
+    "basePower": 7,
+    "roles": [
+      "Chiến đấu"
+    ],
+    "effectKey": "weaken_all_1",
+    "effectText": "Giảm 1 chiến lực của mọi đối thủ có mặt.",
+    "imageUrl": "assets/cards/dai-thien-cau.webp"
+  },
+  {
+    "id": "tuu-thon-dong-tu",
+    "displayName": "Tửu Thôn Đồng Tử",
+    "rarity": "SSR",
+    "elements": [
+      "Thổ"
+    ],
+    "basePower": 7,
+    "roles": [
+      "Chiến đấu"
+    ],
+    "effectKey": "victory_growth",
+    "effectText": "Nếu thắng PvP và thắng vị trí của mình, +1 chiến lực runtime, tối đa +3 trong trận.",
+    "imageUrl": "assets/cards/tuu-thon-dong-tu.webp"
+  },
+  {
+    "id": "ty-moc-dong-tu",
+    "displayName": "Tỳ Mộc Đồng Tử",
+    "rarity": "SSR",
+    "elements": [
+      "Hỏa"
+    ],
+    "basePower": 8,
+    "roles": [
+      "Chiến đấu"
+    ],
+    "effectKey": "overflow_support",
+    "effectText": "Nếu thắng vị trí sơ bộ chênh ít nhất 3, +1 chiến lực cho mỗi đồng minh liền kề trước so sánh cuối.",
+    "imageUrl": "assets/cards/ty-moc-dong-tu.webp"
+  },
+  {
+    "id": "khuyen-than",
+    "displayName": "Khuyển Thần",
+    "rarity": "SR",
+    "elements": [
+      "Kim"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Trấn thủ"
+    ],
+    "effectKey": "guard_ally_2",
+    "effectText": "Khi trấn thủ, +2 chiến lực cho 1 đồng minh liền kề.",
+    "imageUrl": "assets/cards/khuyen-than.webp"
+  },
+  {
+    "id": "vu-nu",
+    "displayName": "Vũ Nữ",
+    "rarity": "R",
+    "elements": [
+      "Thủy"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Giải trừ"
+    ],
+    "effectKey": "cleanse_ally",
+    "effectText": "Xóa 1 hiệu ứng giảm chiến lực lớn nhất trên 1 đồng minh liền kề.",
+    "imageUrl": "assets/cards/vu-nu.webp"
+  },
+  {
+    "id": "hoang-xuyen-chu",
+    "displayName": "Hoang Xuyên Chủ",
+    "rarity": "SSR",
+    "elements": [
+      "Thủy"
+    ],
+    "basePower": 7,
+    "roles": [
+      "Chiến đấu"
+    ],
+    "effectKey": "river_domain",
+    "effectText": "+3 chiến lực tại Sông Hoang Xuyên ngoài buff hệ.",
+    "imageUrl": "assets/cards/hoang-xuyen-chu.webp"
+  },
+  {
+    "id": "binh-dung",
+    "displayName": "Binh Dũng",
+    "rarity": "R",
+    "elements": [
+      "Thổ",
+      "Kim"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Trấn thủ"
+    ],
+    "effectKey": "guard_self_2",
+    "effectText": "+2 chiến lực khi trấn thủ.",
+    "imageUrl": "assets/cards/binh-dung.webp"
+  },
+  {
+    "id": "tieu-do",
+    "displayName": "Tiêu Đồ",
+    "rarity": "R",
+    "elements": [
+      "Thủy"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Liên kết"
+    ],
+    "effectKey": "middle_link_1",
+    "effectText": "Nếu đứng giữa, +1 mỗi đồng minh liền kề.",
+    "imageUrl": "assets/cards/tieu-do.webp"
+  },
+  {
+    "id": "son-tho",
+    "displayName": "Sơn Thố",
+    "rarity": "R",
+    "elements": [
+      "Thổ"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Di chuyển"
+    ],
+    "effectKey": "dice_adjust_1",
+    "effectText": "Sau gieo, điều chỉnh -1 hoặc +1 bước, tối thiểu 1; hồi chiêu 2 lượt cá nhân.",
+    "imageUrl": "assets/cards/son-tho.webp"
+  },
+  {
+    "id": "huynh-thao",
+    "displayName": "Huỳnh Thảo",
+    "rarity": "R",
+    "elements": [
+      "Mộc"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Cường hóa"
+    ],
+    "effectKey": "boost_ally_2",
+    "effectText": "+2 chiến lực cho 1 đồng minh liền kề chọn trước khi lật.",
+    "imageUrl": "assets/cards/huynh-thao.webp"
+  },
+  {
+    "id": "co-hoach-dieu",
+    "displayName": "Cô Hoạch Điểu",
+    "rarity": "SR",
+    "elements": [
+      "Phong"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Chiến đấu"
+    ],
+    "effectKey": "adjacency_self_boost",
+    "effectText": "+1 cho bản thân mỗi đồng minh liền kề hiện diện, tối đa +2.",
+    "imageUrl": "assets/cards/co-hoach-dieu.webp"
+  },
+  {
+    "id": "quy-nu-hong-diep",
+    "displayName": "Quỷ Nữ Hồng Diệp",
+    "rarity": "SR",
+    "elements": [
+      "Mộc",
+      "Hỏa"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Tiên Tri"
+    ],
+    "effectKey": "event_choose_2",
+    "effectText": "Khi vào ô sự kiện, xem 2 thẻ đầu và chọn kích hoạt 1; thẻ còn lại xuống cuối chồng.",
+    "imageUrl": "assets/cards/quy-nu-hong-diep.webp"
+  },
+  {
+    "id": "son-dong",
+    "displayName": "Sơn Đồng",
+    "rarity": "R",
+    "elements": [
+      "Thổ"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Xây dựng"
+    ],
+    "effectKey": "upgrade_discount_40",
+    "effectText": "Giảm 40 linh thạch nâng cấp lãnh địa, tối đa 1 lần mỗi lượt.",
+    "imageUrl": "assets/cards/son-dong.webp"
+  },
+  {
+    "id": "thanh-oa-tu-khi",
+    "displayName": "Thanh Oa Từ Khí",
+    "rarity": "R",
+    "elements": [
+      "Thủy"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Thương mại"
+    ],
+    "effectKey": "merchant_refresh",
+    "effectText": "Làm mới danh sách thương hội miễn phí 1 lần mỗi ghé.",
+    "imageUrl": "assets/cards/thanh-oa-tu-khi.webp"
+  },
+  {
+    "id": "giac",
+    "displayName": "Giác",
+    "rarity": "R",
+    "elements": [
+      "Lôi"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Xây dựng"
+    ],
+    "effectKey": "guard_upgrade_discount_30",
+    "effectText": "Giảm 30 phí nâng cấp nếu bản thân đang trấn thủ lãnh địa đó.",
+    "imageUrl": "assets/cards/giac.webp"
+  },
+  {
+    "id": "diem-ma",
+    "displayName": "Diêm Ma",
+    "rarity": "SSR",
+    "elements": [
+      "Ám"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Phong Ấn",
+      "Khống chế"
+    ],
+    "effectKey": "seal_weaken_adjacent_2",
+    "effectText": "Phán Quyết: phong ấn kỹ năng thức thần đối diện; giảm 2 chiến lực một thức thần đối phương liền kề mục tiêu bị phong ấn (chọn trước khi lật).",
+    "imageUrl": "assets/cards/diem-ma.webp"
+  },
+  {
+    "id": "phan-quan",
+    "displayName": "Phán Quan",
+    "rarity": "SR",
+    "elements": [
+      "Ám"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Tiên Tri"
+    ],
+    "effectKey": "event_preview_1",
+    "effectText": "Trước khi gieo, được xem thẻ sự kiện kế tiếp mà không đổi thứ tự.",
+    "imageUrl": "assets/cards/phan-quan.webp"
+  },
+  {
+    "id": "thanh-co",
+    "displayName": "Thanh Cơ",
+    "rarity": "SR",
+    "elements": [
+      "Hỏa",
+      "Thủy"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Suy yếu"
+    ],
+    "effectKey": "weaken_two_1",
+    "effectText": "Giảm 1 chiến lực đối diện và 1 đối thủ liền kề đã chọn.",
+    "imageUrl": "assets/cards/thanh-co.webp"
+  },
+  {
+    "id": "thiet-thu",
+    "displayName": "Thiết Thử",
+    "rarity": "R",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Thương mại"
+    ],
+    "effectKey": "purchase_discount_40",
+    "effectText": "Giảm 40 linh thạch mua lãnh địa chưa có chủ.",
+    "imageUrl": "assets/cards/thiet-thu.webp"
+  },
+  {
+    "id": "tieu-loc-nam",
+    "displayName": "Tiểu Lộc Nam",
+    "rarity": "SSR",
+    "elements": [
+      "Mộc"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Di chuyển"
+    ],
+    "effectKey": "dice_adjust_2",
+    "effectText": "Sau gieo, điều chỉnh -2 đến +2 bước, tối thiểu 1; hồi chiêu 3 lượt cá nhân.",
+    "imageUrl": "assets/cards/tieu-loc-nam.webp"
+  },
+  {
+    "id": "bach-lang",
+    "displayName": "Bạch Lang",
+    "rarity": "SR",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Trấn thủ"
+    ],
+    "effectKey": "guard_self_3",
+    "effectText": "+3 chiến lực khi trấn thủ lãnh địa của mình.",
+    "imageUrl": "assets/cards/bach-lang.webp"
+  },
+  {
+    "id": "anh-hoa-yeu",
+    "displayName": "Anh Hoa Yêu",
+    "rarity": "SR",
+    "elements": [
+      "Mộc"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Suy yếu",
+      "hồi máu"
+    ],
+    "effectKey": "weaken_revive_reserve",
+    "effectText": "Giảm 1 chiến lực thẻ đối diện và truyền 1 chiến lực đó sang đồng minh yếu nhất của mình.",
+    "imageUrl": "assets/cards/anh-hoa-yeu.webp"
+  },
+  {
+    "id": "thanh-hanh-dang",
+    "displayName": "Thanh Hành Đăng",
+    "rarity": "SSR",
+    "elements": [
+      "Hỏa"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Suy yếu",
+      "kinh tế"
+    ],
+    "effectKey": "weaken_income",
+    "effectText": "Giảm 2 chiến lực đối diện; thắng PvP trực tiếp nhận thêm 50 linh thạch từ hệ thống.",
+    "imageUrl": "assets/cards/thanh-hanh-dang.webp"
+  },
+  {
+    "id": "yeu-dao-co",
+    "displayName": "Yêu Đao Cơ",
+    "rarity": "SSR",
+    "elements": [
+      "Kim"
+    ],
+    "basePower": 7,
+    "roles": [
+      "Phục kích"
+    ],
+    "effectKey": "ambush_stronger_3",
+    "effectText": "+3 chiến lực khi đối diện có chiến lực cơ bản cao hơn.",
+    "imageUrl": "assets/cards/yeu-dao-co.webp"
+  },
+  {
+    "id": "bat-nha",
+    "displayName": "Bát Nhã",
+    "rarity": "SR",
+    "elements": [
+      "Ám"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Phong Ấn"
+    ],
+    "effectKey": "seal_opposite",
+    "effectText": "Vô hiệu kỹ năng chiến đấu của đối diện trong cuộc giao tranh.",
+    "imageUrl": "assets/cards/bat-nha.webp"
+  },
+  {
+    "id": "nhat-muc-lien",
+    "displayName": "Nhất Mục Liên",
+    "rarity": "SSR",
+    "elements": [
+      "Phong"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Bảo hộ",
+      "trấn thủ"
+    ],
+    "effectKey": "protect_adjacent",
+    "effectText": "Đồng minh liền kề miễn giảm chiến lực từ kỹ năng đối phương.",
+    "imageUrl": "assets/cards/nhat-muc-lien.webp"
+  },
+  {
+    "id": "huy-da-co",
+    "displayName": "Huy Dạ Cơ",
+    "rarity": "SSR",
+    "elements": [
+      "Quang"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Kinh tế",
+      "trấn thủ"
+    ],
+    "effectKey": "guard_toll_boost",
+    "effectText": "Tăng 25% phí qua đường thực tế ở lãnh địa trấn thủ; +2 chiến lực khi bảo vệ lãnh địa đó.",
+    "imageUrl": "assets/cards/huy-da-co.webp"
+  },
+  {
+    "id": "hoa-dieu-quyen",
+    "displayName": "Hoa Điểu Quyển",
+    "rarity": "SSR",
+    "elements": [
+      "Mộc",
+      "Phong"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Triệu hồi",
+      "bảo hộ"
+    ],
+    "effectKey": "summon_choose_2_protect",
+    "effectText": "Tại ô triệu hồi, rút 2 giữ 1; trong giao tranh, một đồng minh liền kề miễn giảm chiến lực.",
+    "imageUrl": "assets/cards/hoa-dieu-quyen.webp"
+  },
+  {
+    "id": "di-tan-chan-thien",
+    "displayName": "Dĩ Tân Chân Thiên",
+    "rarity": "SR",
+    "elements": [
+      "Phong"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Di chuyển"
+    ],
+    "effectKey": "reroll",
+    "effectText": "Gieo lại 1 lần, bắt buộc lấy kết quả mới; hồi chiêu 3 lượt cá nhân.",
+    "imageUrl": "assets/cards/di-tan-chan-thien.webp"
+  },
+  {
+    "id": "tram",
+    "displayName": "Trậm",
+    "rarity": "SR",
+    "elements": [
+      "Phong"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Khắc chế cường hóa"
+    ],
+    "effectKey": "anti_buff_3",
+    "effectText": "Giảm tối đa 3 điểm cộng chiến lực từ kỹ năng cường hóa trên đối diện, không xóa buff lãnh địa.",
+    "imageUrl": "assets/cards/tram.webp"
+  },
+  {
+    "id": "liem-diu",
+    "displayName": "Liêm Dứu",
+    "rarity": "SR",
+    "elements": [
+      "Thổ",
+      "Kim"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Di chuyển"
+    ],
+    "effectKey": "dice_plus_2",
+    "effectText": "Sau gieo, có thể tăng 2 bước; hồi chiêu 3 lượt cá nhân.",
+    "imageUrl": "assets/cards/liem-diu.webp"
+  },
+  {
+    "id": "bi-ngan-hoa",
+    "displayName": "Bỉ Ngạn Hoa",
+    "rarity": "SSR",
+    "elements": [
+      "Mộc",
+      "Ám"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Tiên tri",
+      "trộm cắp"
+    ],
+    "effectKey": "preview_swap_steal",
+    "effectText": "Khi bị thách đấu trực tiếp, xem 1 thẻ đối diện đã khóa rồi đổi 2 thẻ đồng minh nếu muốn; thắng lấy thêm tối đa 40 linh thạch từ đối thủ.",
+    "imageUrl": "assets/cards/bi-ngan-hoa.webp"
+  },
+  {
+    "id": "truy-nguyet-than",
+    "displayName": "Truy Nguyệt Thần",
+    "rarity": "SR",
+    "elements": [
+      "Quang"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Kinh tế",
+      "Trộm cắp"
+    ],
+    "effectKey": "encounter_steal_30",
+    "effectText": "Nguyệt Dẫn: khi dừng cùng ô với đối thủ trong lượt của mình, lấy tối đa 30 linh thạch từ một đối thủ; hồi chiêu 2 lượt.",
+    "imageUrl": "assets/cards/truy-nguyet-than.webp"
+  },
+  {
+    "id": "bat-tri-hoa",
+    "displayName": "Bất Tri Hỏa",
+    "rarity": "SSR",
+    "elements": [
+      "Hỏa"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Cường hóa"
+    ],
+    "effectKey": "middle_boost_2",
+    "effectText": "Đứng giữa: +2 mỗi đồng minh liền kề.",
+    "imageUrl": "assets/cards/bat-tri-hoa.webp"
+  },
+  {
+    "id": "lang-da-xoa-co",
+    "displayName": "Lang Dạ Xoa Cơ",
+    "rarity": "SSR",
+    "elements": [
+      "Quang",
+      "Ám"
+    ],
+    "basePower": 6,
+    "roles": [
+      "Trấn Thủ",
+      "Phong ấn"
+    ],
+    "effectKey": "guard_seal",
+    "effectText": "Khi trấn thủ, +2 cho bản thân và phong ấn kỹ năng đối diện.",
+    "imageUrl": "assets/cards/lang-da-xoa-co.webp"
+  },
+  {
+    "id": "linh-loc-ngu-tien",
+    "displayName": "Linh Lộc Ngự Tiền",
+    "rarity": "SSR",
+    "elements": [
+      "Thủy",
+      "Kim"
+    ],
+    "basePower": 7,
+    "roles": [
+      "Chiến đấu",
+      "Xây Dựng"
+    ],
+    "effectKey": "attack_upgrade",
+    "effectText": "+2 khi tấn công lãnh địa; giảm 60 linh thạch nâng cấp lãnh địa.",
+    "imageUrl": "assets/cards/linh-loc-ngu-tien.webp"
+  },
+  {
+    "id": "thien-chieu",
+    "displayName": "Thiên Chiếu",
+    "rarity": "SSR",
+    "elements": [
+      "Quang"
+    ],
+    "basePower": 7,
+    "roles": [
+      "Chiến đấu",
+      "Liên kết"
+    ],
+    "effectKey": "light_link",
+    "effectText": "Mỗi đồng minh hệ Quang hiện diện được +1 và bản thân +1, bản thân tối đa +2.",
+    "imageUrl": "assets/cards/thien-chieu.webp"
+  },
+  {
+    "id": "tu-ta-chi-nam",
+    "displayName": "Tu Tá Chi Nam",
+    "rarity": "SSR",
+    "elements": [
+      "Lôi"
+    ],
+    "basePower": 8,
+    "roles": [
+      "Chiến đấu",
+      "Di chuyển"
+    ],
+    "effectKey": "pvp_move_2",
+    "effectText": "Sau thắng PvP trực tiếp, có thể tiến tối đa 2 ô không kích hoạt ô mới hoặc thưởng START, 1 lần/lượt.",
+    "imageUrl": "assets/cards/tu-ta-chi-nam.webp"
+  },
+  {
+    "id": "lam-phong-quan",
+    "displayName": "Lâm Phong Quân",
+    "rarity": "SSR",
+    "elements": [
+      "Hàn"
+    ],
+    "basePower": 6,
+    "roles": [
+      "Di chuyển",
+      "Suy yếu"
+    ],
+    "effectKey": "weaken_dice_minus",
+    "effectText": "Giảm 2 chiến lực đối diện; sau gieo có thể giảm tối đa 2 bước, tối thiểu 1, hồi chiêu 2 lượt cá nhân.",
+    "imageUrl": "assets/cards/lam-phong-quan.webp"
+  }
+]

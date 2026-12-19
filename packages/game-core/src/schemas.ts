@@ -1,0 +1,148 @@
+import { z } from 'zod';
+
+/** 11 hệ. Không có tương sinh / tương khắc (CLAUDE.md §1). */
+export const ELEMENTS = ['Bách Tướng', 'Hỏa', 'Phong', 'Thủy', 'Mộc', 'Thổ', 'Kim', 'Lôi', 'Hàn', 'Ám', 'Quang'] as const;
+export const ElementSchema = z.enum(ELEMENTS);
+export type Element = z.infer<typeof ElementSchema>;
+
+export const RARITIES = ['R', 'SR', 'SSR', 'SP'] as const;
+export const RaritySchema = z.enum(RARITIES);
+export type Rarity = z.infer<typeof RaritySchema>;
+
+export const TILE_TYPES = ['start', 'summon', 'event', 'territory', 'monster', 'merchant', 'boss', 'teleport'] as const;
+export const TileTypeSchema = z.enum(TILE_TYPES);
+export type TileType = z.infer<typeof TileTypeSchema>;
+
+const rarityRecord = <T extends z.ZodTypeAny>(v: T) => z.object({ R: v, SR: v, SSR: v, SP: v });
+
+export const RulesSchema = z.object({
+  version: z.string(),
+  status: z.string(),
+  players: z.object({ min: z.number().int().min(2), max: z.number().int().max(8), default: z.number().int() }),
+  board: z.object({
+    tileCount: z.number().int(),
+    regionsPerGame: z.number().int(),
+    diceSides: z.number().int().min(2),
+    tiles: z.array(z.object({ index: z.number().int(), type: TileTypeSchema, regionSlot: z.number().int().optional() })),
+  }),
+  starting: z.object({ coins: z.number().int().nonnegative(), distinctR: z.number().int(), passStartReward: z.number().int(), passStartRoundBonus: z.number().int().nonnegative(), passStartMaxBonus: z.number().int().nonnegative() }),
+  combat: z.object({
+    slots: z.number().int(),
+    regionPowerBonus: z.number().int(),
+    restEnabledDefault: z.boolean(),
+    restPersonalTurns: z.number().int(),
+    battleSelectionTimeoutSeconds: z.number().int(),
+    animationMaxSeconds: z.number(),
+    pvpDirectReward: z.number().int(),
+    retreatFee: z.number().int(),
+    maxBattlesPerTurn: z.number().int(),
+  }),
+  gameEnd: z.object({ maxTableRounds: z.number().int(), targetVP: z.number().int(), smallTable: z.object({ maxPlayers: z.number().int(), targetVP: z.number().int() }), pvpWinVP: z.number().int(), bossWinVP: z.number().int() }),
+  rarityWeights: rarityRecord(z.number().nonnegative()),
+  rarityRoundBonus: z.object({ startRound: z.number().int(), maxRound: z.number().int(), perRound: z.object({ SR: z.number().nonnegative(), SSR: z.number().nonnegative() }) }),
+  maxCopiesPerName: rarityRecord(z.number().int().nonnegative()),
+  matchingRegionWeightMultiplier: z.number(),
+  merchant: z.object({
+    offerCount: z.number().int(),
+    maxPurchasesPerVisit: z.number().int(),
+    prices: z.object({ R: z.number().int(), SR: z.number().int(), SSR: z.number().int() }),
+    sellRatio: z.number().min(0).max(1),
+    minCardsAfterSell: z.number().int().nonnegative(),
+  }),
+  territory: z.object({
+    purchasePrice: z.number().int(),
+    capturePrice: z.number().int(),
+    capturePriceByLevel: z.record(z.string(), z.number().int()),
+    garrisonSlots: z.number().int(),
+    upgradeCosts: z.record(z.string(), z.number().int()),
+    tollByLevel: z.record(z.string(), z.number().int()),
+    ownVisitCoins: z.record(z.string(), z.number().int()),
+    matchingGarrisonTollBonus: z.number(),
+    maxTollMultiplier: z.number(),
+    lossTollMultiplier: z.number(),
+  }),
+  monster: z.object({ powers: z.array(z.number().int()), winCoins: z.number().int() }),
+  roomModes: z.array(z.enum(['casual', 'challenge'])),
+  defaultRoomMode: z.enum(['casual', 'challenge']),
+  maxActionSeconds: z.number().int().positive(),
+});
+export type Rules = z.infer<typeof RulesSchema>;
+
+export const RegionSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  name: z.string().min(1),
+  element: ElementSchema,
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  icon: z.string(),
+  artBrief: z.string(),
+  atlas: z.string(),
+  panelIndex: z.number().int(),
+  imagePath: z.string(),
+});
+export type Region = z.infer<typeof RegionSchema>;
+
+export const CardDefinitionSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  displayName: z.string().min(1),
+  rarity: RaritySchema,
+  elements: z.array(ElementSchema).min(1).max(2),
+  basePower: z.number().int().nonnegative(),
+  roles: z.array(z.string()),
+  effectKey: z.string().min(1),
+  effectText: z.string(),
+  imageUrl: z.string().nullable(),
+});
+export type CardDefinition = z.infer<typeof CardDefinitionSchema>;
+
+export const BossTierSchema = z.object({
+  id: z.enum(['EARLY', 'MID', 'LATE']),
+  startRound: z.number().int().min(1),
+  bossBasePower: z.number().int(),
+  guardBasePower: z.number().int(),
+  guards: z.tuple([z.number().int().min(1).max(2), z.number().int().min(1).max(2)]),
+  coins: z.number().int(),
+});
+export const BossDefinitionSchema = z.object({
+  id: z.string().regex(/^BOSS0[1-7]$/),
+  name: z.string(),
+  element: ElementSchema,
+  guardName: z.string(),
+  effectKey: z.string(),
+  traitName: z.string(),
+  description: z.string(),
+  params: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])),
+});
+export const BossConfigSchema = z.object({
+  bossSystemVersion: z.number().int(),
+  tileIndices: z.array(z.number().int()).min(1),
+  tiers: z.array(BossTierSchema).min(1),
+  extraGuardPower: z.number().int(),
+  guardRarityByTier: z.record(z.enum(['EARLY', 'MID', 'LATE']), RaritySchema),
+  fallbackRarity: RaritySchema,
+  fallbackCoins: z.number().int(),
+  bonusCorePlusOneGuard: z.number().int(),
+  bonusSweep: z.number().int(),
+  minWinningSlots: z.number().int(),
+  bossSelectionTimeoutSeconds: z.number().int(),
+  respawnPolicy: z.literal('NEXT_TABLE_ROUND'),
+  bosses: z.array(BossDefinitionSchema).length(7),
+});
+export type BossTier = z.infer<typeof BossTierSchema>;
+export type BossDefinition = z.infer<typeof BossDefinitionSchema>;
+export type BossConfig = z.infer<typeof BossConfigSchema>;
+
+export const EVENT_CATEGORIES = ['BENEFICIAL', 'NEGATIVE', 'INTERACTION', 'GLOBAL'] as const;
+export const EventDefinitionSchema = z.object({
+  id: z.string().regex(/^EVT\d{2}$/),
+  category: z.enum(EVENT_CATEGORIES),
+  name: z.string(),
+  effectKey: z.string(),
+  targetType: z.enum(['SELF', 'OPPONENT', 'OPPONENT_TERRITORY', 'ALL', 'VP_GROUP']),
+  duration: z.enum(['INSTANT', 'UNTIL_USE', 'NEXT_BATTLE', 'NEXT_OWN_TURN', 'TWO_OWN_TURNS', 'ONE_TABLE_CYCLE']),
+  params: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])),
+  description: z.string(),
+  /** implemented | partial (hiệu lực đầy đủ khi có battle PvP/kỹ năng) | disabled (không vào bộ bài). */
+  status: z.enum(['implemented', 'partial', 'disabled']),
+});
+export const EventConfigSchema = z.object({ eventDeckVersion: z.number().int(), events: z.array(EventDefinitionSchema).length(25) });
+export type EventDefinition = z.infer<typeof EventDefinitionSchema>;

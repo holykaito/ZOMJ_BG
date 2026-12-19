@@ -1,0 +1,69 @@
+import { CARD_BY_ID, PLACEHOLDER_SHIKIGAMI_IMAGE, type CardView } from '@zomj/game-core';
+import { assetUrl } from './ui';
+import { ElIcon, UiIcon } from '../assets/registry';
+
+/** Thẻ "art-first" (ảnh nhân vật chiếm toàn thẻ; tên + chiến lực ở thanh dưới). Mọi số liệu lấy từ định nghĩa/trạng thái thật. */
+export function ArtCard({
+  definitionId,
+  card,
+  power,
+  onOpen,
+  selected,
+  className,
+  note,
+}: {
+  definitionId: string;
+  card?: CardView;
+  /** Chiến lực hiển thị (mặc định basePower; recap truyền giá trị cuối). */
+  power?: number;
+  onOpen?: () => void;
+  selected?: boolean;
+  className?: string;
+  note?: string;
+}) {
+  const def = CARD_BY_ID.get(definitionId);
+  if (!def) return <div className="art-card missing">?</div>;
+  const resting = card && card.restUntilTurn !== null;
+  const body = (
+    <>
+      <img
+        className="ac-art"
+        src={assetUrl(def.imageUrl ?? PLACEHOLDER_SHIKIGAMI_IMAGE)}
+        alt=""
+        loading="lazy"
+        draggable={false}
+        onError={(e) => ((e.currentTarget as HTMLImageElement).src = assetUrl(PLACEHOLDER_SHIKIGAMI_IMAGE))}
+      />
+      <span className="ac-rarity">{def.rarity}</span>
+      <span className="ac-elements">
+        {def.elements.map((e) => (
+          <ElIcon key={e} element={e} />
+        ))}
+      </span>
+      {resting && (
+        <span className="ac-rest" title="Thức thần bị đánh bại: đang hồi phục">
+          <b>{card!.restTurns ?? 1}</b>
+          <small>lượt hồi</small>
+        </span>
+      )}
+      {(resting || note) && <span className="ac-badge">{resting ? 'Nghỉ' : note}</span>}
+      <span className="ac-plate">
+        <span className="ac-name">{def.displayName}</span>
+        <span className="ac-power" title="Chiến lực">
+          <UiIcon name="battle" /> {power ?? def.basePower}
+        </span>
+      </span>
+    </>
+  );
+  const cls = `card art-card rarity-${def.rarity} ${selected ? 'selected' : ''} ${resting ? 'resting' : ''} ${className ?? ''}`;
+  const aria = `${def.displayName}, ${def.rarity}, chiến lực ${power ?? def.basePower}`;
+  return onOpen ? (
+    <button className={cls} onClick={onOpen} aria-label={aria} title={def.effectText}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls} role="group" aria-label={aria} title={def.effectText}>
+      {body}
+    </div>
+  );
+}

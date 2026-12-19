@@ -1,0 +1,18 @@
+{
+  "name": "zomj-cloudflare",
+  "private": true,
+  "type": "module",
+  "description": "Bản Cloudflare Workers + Durable Objects của ZOMJ BG (không thuộc workspace npm gốc để máy chạy start.bat không phải cài wrangler).",
+  "scripts": {
+    "assets": "node scripts/prepare-assets.mjs",
+    "build:client": "npm --prefix .. run build -w @zomj/client",
+    "dev": "npm run build:client && npm run assets && wrangler dev",
+    "deploy": "npm run build:client && npm run assets && wrangler deploy",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^5.7.0",
+    "wrangler": "^4.17.0"
+  }
+}

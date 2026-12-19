@@ -1,0 +1,146 @@
+{
+  "bossSystemVersion": 3,
+  "tileIndices": [
+    7
+  ],
+  "tiers": [
+    {
+      "id": "EARLY",
+      "startRound": 1,
+      "bossBasePower": 4,
+      "guardBasePower": 3,
+      "guards": [
+        1,
+        1
+      ],
+      "coins": 200
+    },
+    {
+      "id": "MID",
+      "startRound": 8,
+      "bossBasePower": 6,
+      "guardBasePower": 4,
+      "guards": [
+        1,
+        1
+      ],
+      "coins": 300
+    },
+    {
+      "id": "LATE",
+      "startRound": 16,
+      "bossBasePower": 8,
+      "guardBasePower": 5,
+      "guards": [
+        2,
+        1
+      ],
+      "coins": 400
+    }
+  ],
+  "extraGuardPower": 1,
+  "fallbackRarity": "R",
+  "fallbackCoins": 50,
+  "bonusCorePlusOneGuard": 80,
+  "bonusSweep": 150,
+  "minWinningSlots": 2,
+  "bossSelectionTimeoutSeconds": 12,
+  "respawnPolicy": "NEXT_TABLE_ROUND",
+  "bosses": [
+    {
+      "id": "BOSS01",
+      "name": "Hoang Cốt Lâu",
+      "element": "Ám",
+      "guardName": "Cốt binh",
+      "effectKey": "smoke_suppress",
+      "traitName": "Tử Vụ Bao Phủ",
+      "description": "Cả đội -1; lá có basePower cao nhất không nhận buff từ đồng minh.",
+      "params": {
+        "allPlayerPowerDelta": -1
+      }
+    },
+    {
+      "id": "BOSS02",
+      "name": "Địa Thổ Chu",
+      "element": "Thổ",
+      "guardName": "Độc chu",
+      "effectKey": "venom_spawn",
+      "traitName": "Độc Sào Sinh Sôi",
+      "description": "Lá basePower thấp nhất -2; mỗi vị trí hộ vệ đang thua sơ bộ được +1 nhờ một nhện bổ sung.",
+      "params": {
+        "poisonPowerDelta": -2,
+        "reinforcePerLosingGuard": 1,
+        "maxExtraSpiders": 2
+      }
+    },
+    {
+      "id": "BOSS03",
+      "name": "Lung Xa",
+      "element": "Mộc",
+      "guardName": "Oa yêu",
+      "effectKey": "frog_transform",
+      "traitName": "Oa Hóa Chi Thuật",
+      "description": "Biến ngẫu nhiên một thức thần thành ếch: khóa skill battle, -1 chiến lực.",
+      "params": {
+        "randomTargets": 1,
+        "powerDelta": -1
+      }
+    },
+    {
+      "id": "BOSS04",
+      "name": "Thận Khí Lâu",
+      "element": "Thủy",
+      "guardName": "Hải linh ảo ảnh",
+      "effectKey": "mirage_guard",
+      "traitName": "Hải Thị Huyễn Cảnh",
+      "description": "Ẩn bonus ngẫu nhiên 0–2 của một vị trí hộ vệ đến lúc khóa đội hình.",
+      "params": {
+        "extraPowerMin": 0,
+        "extraPowerMax": 2
+      }
+    },
+    {
+      "id": "BOSS05",
+      "name": "Địa Chấn Niêm",
+      "element": "Thổ",
+      "guardName": "Nham linh",
+      "effectKey": "quake_crush",
+      "traitName": "Địa Mạch Chấn Động",
+      "description": "Boss chính +2; lá basePower cao nhất phía người chơi -3.",
+      "params": {
+        "selfPowerBonus": 2,
+        "targetPowerDelta": -3
+      }
+    },
+    {
+      "id": "BOSS06",
+      "name": "Quỷ Linh Ca Kỹ",
+      "element": "Phong",
+      "guardName": "Âm linh nhạc công",
+      "effectKey": "chorus_protect",
+      "traitName": "Hộ Hồn Linh Khúc",
+      "description": "Hai vị trí hộ vệ +1 và miễn giảm chiến lực từ skill đối phương.",
+      "params": {
+        "guardPowerBonus": 1
+      }
+    },
+    {
+      "id": "BOSS07",
+      "name": "Dạ Hoang Thần",
+      "element": "Quang",
+      "guardName": "Thiên âm linh",
+      "effectKey": "echo_support",
+      "traitName": "Thiên Âm Phản Chấn",
+      "description": "Mỗi nguồn buff đồng minh hợp lệ lên một thức thần làm vị trí Boss đối diện +1, tối đa +2/vị trí.",
+      "params": {
+        "perAppliedAllySkillBuff": 1,
+        "maxPerBossSlot": 2
+      }
+    }
+  ],
+  "guardRarityByTier": {
+    "EARLY": "R",
+    "MID": "SR",
+    "LATE": "SSR"
+  }
+}

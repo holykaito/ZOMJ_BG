@@ -1,0 +1,31 @@
+import type { GameState, PlayerState } from './types';
+
+export class GameError extends Error {
+  constructor(public code: string, message: string) {
+    super(message);
+  }
+}
+
+const MAX_LOG = 200;
+
+export function log(state: GameState, text: string, playerId?: string) {
+  state.log.push({ seq: state.logSeq++, round: state.tableRound, text, playerId });
+  if (state.log.length > MAX_LOG) state.log.splice(0, state.log.length - MAX_LOG);
+}
+
+/** Ghi nhận 1 lần thẻ đổi chủ/triệu hồi để client chiếu hoạt ảnh (không ảnh hưởng luật). */
+export function fxCard(state: GameState, kind: 'summon' | 'steal' | 'trade' | 'buy' | 'reward', definitionId: string, toId: string, fromId: string | null = null) {
+  state.cardFx.push({ seq: state.cardFxSeq++, kind, definitionId, toId, fromId });
+  if (state.cardFx.length > 8) state.cardFx.splice(0, state.cardFx.length - 8);
+}
+
+export function getPlayer(state: GameState, id: string): PlayerState {
+  const p = state.players.find((x) => x.id === id);
+  if (!p) throw new GameError('NO_PLAYER', 'Người chơi không tồn tại');
+  return p;
+}
+
+export function activePlayerId(state: GameState): string | null {
+  if (state.phase === 'GAME_OVER' || state.phase === 'LOBBY') return null;
+  return state.turnOrder[state.currentTurnIndex] ?? null;
+}

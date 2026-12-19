@@ -1,0 +1,39 @@
+{
+  "name": "zomj-bg",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Bách Quỷ Kỳ Trận — web board game multiplayer theo lượt",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "concurrently -n server,client -c yellow,cyan \"npm run dev -w @zomj/server\" \"npm run dev -w @zomj/client\"",
+    "build": "npm run typecheck && npm run build -w @zomj/client && npm run build -w @zomj/server",
+    "start": "node apps/server/dist/server.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/smoke.mjs",
+    "test:e2e:boss": "tsx tests/e2e/boss.mjs",
+    "test:e2e:m2": "node tests/e2e/m2.mjs",
+    "test:e2e:m3": "node tests/e2e/m3.mjs",
+    "test:e2e:m5": "node tests/e2e/m5.mjs",
+    "test:e2e:m6": "node tests/e2e/m6.mjs",
+    "test:e2e:m7": "node tests/e2e/m7.mjs",
+    "test:e2e:m8": "node tests/e2e/m8.mjs",
+    "test:e2e:m4": "node tests/e2e/m4.mjs",
+    "cf:dev": "npm --prefix cloudflare run dev",
+    "cf:deploy": "npm --prefix cloudflare run deploy"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0",
+    "playwright-core": "^1.49.0"
+  }
+}

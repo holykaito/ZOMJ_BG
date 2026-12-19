@@ -1,0 +1,354 @@
+{
+  "eventDeckVersion": 2,
+  "events": [
+    {
+      "id": "EVT01",
+      "category": "BENEFICIAL",
+      "name": "Thần Tài Ban Phúc",
+      "effectKey": "grant_coins",
+      "targetType": "SELF",
+      "duration": "INSTANT",
+      "params": {
+        "amount": 100
+      },
+      "description": "Nhận 100 Linh Ngọc.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT02",
+      "category": "BENEFICIAL",
+      "name": "Linh Khế Kỳ Duyên",
+      "effectKey": "grant_sr",
+      "targetType": "SELF",
+      "duration": "INSTANT",
+      "params": {
+        "rarity": "SR",
+        "count": 1,
+        "fallbackRarity": "R",
+        "fallbackCoins": 50
+      },
+      "description": "Nhận 1 thức thần SR hợp lệ ngẫu nhiên.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT03",
+      "category": "BENEFICIAL",
+      "name": "Thần Linh Bảo Hộ",
+      "effectKey": "waive_next_toll",
+      "targetType": "SELF",
+      "duration": "UNTIL_USE",
+      "params": {
+        "charges": 1,
+        "statusKey": "WAIVE_TOLL"
+      },
+      "description": "Miễn một lần phí qua đường thông thường ở lãnh địa đối thủ.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT04",
+      "category": "BENEFICIAL",
+      "name": "Thiên Thời Địa Lợi",
+      "effectKey": "territory_discount_half",
+      "targetType": "SELF",
+      "duration": "UNTIL_USE",
+      "params": {
+        "charges": 1,
+        "discountPercent": 50,
+        "statusKey": "TERRITORY_DISCOUNT"
+      },
+      "description": "Giảm 50% giá mua lãnh địa vô chủ hoặc nâng cấp lần tới khi sử dụng ưu đãi.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT05",
+      "category": "BENEFICIAL",
+      "name": "Thần Hành Chi Thuật",
+      "effectKey": "advance_activate",
+      "targetType": "SELF",
+      "duration": "INSTANT",
+      "params": {
+        "minSteps": 1,
+        "maxSteps": 6
+      },
+      "description": "Chọn tiến 1–6 ô, xử lý ô đích trong giới hạn chống chuỗi.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT06",
+      "category": "BENEFICIAL",
+      "name": "Bách Quỷ Tụ Linh",
+      "effectKey": "next_battle_boost",
+      "targetType": "SELF",
+      "duration": "NEXT_BATTLE",
+      "params": {
+        "amount": 1,
+        "charges": 1,
+        "statusKey": "NEXT_BATTLE_EVENT_BUFF"
+      },
+      "description": "Mỗi lá tham chiến của mình +1 chiến lực trong trận thực sự tiếp theo.",
+      "status": "partial"
+    },
+    {
+      "id": "EVT07",
+      "category": "BENEFICIAL",
+      "name": "Thần Điện Ban Ân",
+      "effectKey": "next_battle_loss_draw",
+      "targetType": "SELF",
+      "duration": "INSTANT",
+      "params": {},
+      "description": "Lượt giao tranh kế tiếp, mọi vị trí thua của bạn tính là hòa.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT08",
+      "category": "NEGATIVE",
+      "name": "Bách Quỷ Dạ Hành",
+      "effectKey": "lose_coins",
+      "targetType": "SELF",
+      "duration": "INSTANT",
+      "params": {
+        "amount": 100
+      },
+      "description": "Mất tối đa 100 Linh Ngọc.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT09",
+      "category": "NEGATIVE",
+      "name": "Âm Giới Triệu Hồi",
+      "effectKey": "skip_next_movement",
+      "targetType": "SELF",
+      "duration": "NEXT_OWN_TURN",
+      "params": {
+        "statusKey": "SKIP_MOVE"
+      },
+      "description": "Bỏ giai đoạn gieo và di chuyển ở lượt cá nhân kế tiếp.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT10",
+      "category": "NEGATIVE",
+      "name": "Linh Lực Suy Kiệt",
+      "effectKey": "next_battle_weaken",
+      "targetType": "SELF",
+      "duration": "NEXT_BATTLE",
+      "params": {
+        "amount": -1,
+        "charges": 1,
+        "statusKey": "NEXT_BATTLE_EVENT_WEAKEN"
+      },
+      "description": "Mỗi lá tham chiến của mình -1 chiến lực trong trận thực sự tiếp theo.",
+      "status": "partial"
+    },
+    {
+      "id": "EVT11",
+      "category": "NEGATIVE",
+      "name": "Phong Ấn Linh Khế",
+      "effectKey": "lock_random_card",
+      "targetType": "SELF",
+      "duration": "TWO_OWN_TURNS",
+      "params": {
+        "count": 1,
+        "statusKey": "EVENT_CARD_LOCK"
+      },
+      "description": "Khóa 1 thức thần ngẫu nhiên đến hết 2 lượt cá nhân tiếp theo.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT12",
+      "category": "NEGATIVE",
+      "name": "Lãnh Địa Suy Vong",
+      "effectKey": "downgrade_territory",
+      "targetType": "SELF",
+      "duration": "INSTANT",
+      "params": {
+        "levelDelta": -1,
+        "minLevel": 1,
+        "fallbackLoss": 50
+      },
+      "description": "Giảm 1 cấp lãnh địa cấp cao nhất; nếu không có cấp ≥2, mất tối đa 50 Linh Ngọc.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT13",
+      "category": "INTERACTION",
+      "name": "Yêu Hồ Đạo Bảo",
+      "effectKey": "steal_coins",
+      "targetType": "OPPONENT",
+      "duration": "INSTANT",
+      "params": {
+        "amount": 100
+      },
+      "description": "Lấy tối đa 100 Linh Ngọc từ một đối thủ được chọn.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT14",
+      "category": "INTERACTION",
+      "name": "Không Gian Đảo Chuyển",
+      "effectKey": "swap_positions",
+      "targetType": "OPPONENT",
+      "duration": "INSTANT",
+      "params": {},
+      "description": "Hoán đổi vị trí với một đối thủ được chọn.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT15",
+      "category": "INTERACTION",
+      "name": "Oán Linh Nguyền Rủa",
+      "effectKey": "curse_next_battle",
+      "targetType": "OPPONENT",
+      "duration": "NEXT_BATTLE",
+      "params": {
+        "amount": -2,
+        "charges": 1,
+        "statusKey": "NEXT_BATTLE_EVENT_CURSE"
+      },
+      "description": "Đối thủ được chọn bị -2 chiến lực mỗi lá trong trận thực sự tiếp theo.",
+      "status": "partial"
+    },
+    {
+      "id": "EVT16",
+      "category": "INTERACTION",
+      "name": "Kết Giới Phong Tỏa",
+      "effectKey": "block_territory_toll",
+      "targetType": "OPPONENT_TERRITORY",
+      "duration": "ONE_TABLE_CYCLE",
+      "params": {
+        "statusKey": "BLOCK_TERRITORY_TOLL"
+      },
+      "description": "Chọn 1 lãnh địa đối thủ; vô hiệu thu phí trong 1 vòng.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT17",
+      "category": "INTERACTION",
+      "name": "Linh Khế Đoạt Hồn",
+      "effectKey": "steal_reserve_r",
+      "targetType": "OPPONENT",
+      "duration": "INSTANT",
+      "params": {
+        "rarity": "R",
+        "count": 1,
+        "reserveOnly": true
+      },
+      "description": "Lấy ngẫu nhiên 1 thức thần R dự bị hợp lệ của đối thủ được chọn.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT18",
+      "category": "INTERACTION",
+      "name": "Bách Quỷ Khiêu Chiến",
+      "effectKey": "force_direct_pvp",
+      "targetType": "OPPONENT",
+      "duration": "INSTANT",
+      "params": {
+        "battleType": "DIRECT_PVP",
+        "forced": true,
+        "requiresSameTile": false
+      },
+      "description": "Chọn 1 đối thủ đủ điều kiện ở bất kỳ ô nào để giao tranh 3v3 ngay.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT19",
+      "category": "GLOBAL",
+      "name": "Bách Quỷ Đại Náo",
+      "effectKey": "tax_owned_territories",
+      "targetType": "ALL",
+      "duration": "INSTANT",
+      "params": {
+        "amountPerOwnedTerritory": 50
+      },
+      "description": "Mỗi người mất 50 Linh Ngọc cho mỗi lãnh địa mình sở hữu.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT20",
+      "category": "GLOBAL",
+      "name": "Thiên Địa Dị Biến",
+      "effectKey": "disable_region_bonus",
+      "targetType": "ALL",
+      "duration": "ONE_TABLE_CYCLE",
+      "params": {
+        "statusKey": "DISABLE_REGION_BONUS"
+      },
+      "description": "Tắt buff +2 theo hệ của mọi lãnh địa trong 1 vòng.",
+      "status": "partial"
+    },
+    {
+      "id": "EVT21",
+      "category": "GLOBAL",
+      "name": "Bình An Đại Hội",
+      "effectKey": "grant_all_coins_r",
+      "targetType": "ALL",
+      "duration": "INSTANT",
+      "params": {
+        "coins": 100,
+        "rarity": "R",
+        "count": 1,
+        "fallbackCoins": 50
+      },
+      "description": "Mỗi người nhận 100 Linh Ngọc và 1 thức thần R hợp lệ ngẫu nhiên.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT22",
+      "category": "GLOBAL",
+      "name": "Âm Dương Đảo Loạn",
+      "effectKey": "teleport_all_random",
+      "targetType": "ALL",
+      "duration": "INSTANT",
+      "params": {
+        "excludeCurrentTile": true,
+        "activateDestination": false
+      },
+      "description": "Mỗi người đến một ô ngẫu nhiên khác ô hiện tại; không kích hoạt ô.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT23",
+      "category": "GLOBAL",
+      "name": "Bách Thương Hội Tụ",
+      "effectKey": "merchant_discount_half",
+      "targetType": "ALL",
+      "duration": "ONE_TABLE_CYCLE",
+      "params": {
+        "statusKey": "MERCHANT_DISCOUNT",
+        "discountPercent": 50
+      },
+      "description": "Giảm 50% giá mua thức thần tại thương hội cho mọi người trong 1 vòng.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT24",
+      "category": "GLOBAL",
+      "name": "Loạn Thế Tranh Hùng",
+      "effectKey": "disable_guard_bonuses",
+      "targetType": "ALL",
+      "duration": "ONE_TABLE_CYCLE",
+      "params": {
+        "statusKey": "DISABLE_GUARD_COMBAT_BONUS"
+      },
+      "description": "Tắt buff chiến lực do kỹ năng có điều kiện phòng thủ lãnh địa trong 1 vòng.",
+      "status": "partial"
+    },
+    {
+      "id": "EVT25",
+      "category": "GLOBAL",
+      "name": "Thiên Thần Phán Quyết",
+      "effectKey": "balance_by_vp",
+      "targetType": "VP_GROUP",
+      "duration": "INSTANT",
+      "params": {
+        "lowCoins": 150,
+        "lowRarity": "SR",
+        "lowCount": 1,
+        "highLoss": 100
+      },
+      "description": "Nhóm VP thấp nhất nhận 150 Linh Ngọc và 1 SR; nhóm VP cao nhất mất tối đa 100. Nếu mọi người bằng VP, không xử lý thưởng/phạt.",
+      "status": "implemented"
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "version": "0.1",
+  "status": "playtest-defaults",
+  "players": {
+    "min": 2,
+    "max": 8,
+    "default": 4
+  },
+  "board": {
+    "tileCount": 28,
+    "regionsPerGame": 4,
+    "diceSides": 6,
+    "tiles": [
+      {
+        "index": 0,
+        "type": "start"
+      },
+      {
+        "index": 1,
+        "type": "summon"
+      },
+      {
+        "index": 2,
+        "type": "event"
+      },
+      {
+        "index": 3,
+        "type": "territory",
+        "regionSlot": 0
+      },
+      {
+        "index": 4,
+        "type": "monster"
+      },
+      {
+        "index": 5,
+        "type": "summon"
+      },
+      {
+        "index": 6,
+        "type": "merchant"
+      },
+      {
+        "index": 7,
+        "type": "boss"
+      },
+      {
+        "index": 8,
+        "type": "summon"
+      },
+      {
+        "index": 9,
+        "type": "event"
+      },
+      {
+        "index": 10,
+        "type": "territory",
+        "regionSlot": 1
+      },
+      {
+        "index": 11,
+        "type": "monster"
+      },
+      {
+        "index": 12,
+        "type": "summon"
+      },
+      {
+        "index": 13,
+        "type": "event"
+      },
+      {
+        "index": 14,
+        "type": "merchant"
+      },
+      {
+        "index": 15,
+        "type": "summon"
+      },
+      {
+        "index": 16,
+        "type": "monster"
+      },
+      {
+        "index": 17,
+        "type": "territory",
+        "regionSlot": 2
+      },
+      {
+        "index": 18,
+        "type": "event"
+      },
+      {
+        "index": 19,
+        "type": "summon"
+      },
+      {
+        "index": 20,
+        "type": "event"
+      },
+      {
+        "index": 21,
+        "type": "teleport"
+      },
+      {
+        "index": 22,
+        "type": "summon"
+      },
+      {
+        "index": 23,
+        "type": "event"
+      },
+      {
+        "index": 24,
+        "type": "territory",
+        "regionSlot": 3
+      },
+      {
+        "index": 25,
+        "type": "monster"
+      },
+      {
+        "index": 26,
+        "type": "summon"
+      },
+      {
+        "index": 27,
+        "type": "merchant"
+      }
+    ]
+  },
+  "starting": {
+    "coins": 500,
+    "distinctR": 3,
+    "passStartReward": 200,
+    "passStartRoundBonus": 20,
+    "passStartMaxBonus": 300
+  },
+  "combat": {
+    "slots": 3,
+    "regionPowerBonus": 2,
+    "restEnabledDefault": false,
+    "restPersonalTurns": 1,
+    "battleSelectionTimeoutSeconds": 12,
+    "animationMaxSeconds": 3,
+    "pvpDirectReward": 100,
+    "retreatFee": 30,
+    "maxBattlesPerTurn": 1
+  },
+  "gameEnd": {
+    "maxTableRounds": 20,
+    "targetVP": 20,
+    "pvpWinVP": 1,
+    "bossWinVP": 2,
+    "smallTable": {
+      "maxPlayers": 3,
+      "targetVP": 15
+    }
+  },
+  "rarityWeights": {
+    "R": 60,
+    "SR": 30,
+    "SSR": 10,
+    "SP": 0
+  },
+  "maxCopiesPerName": {
+    "R": 8,
+    "SR": 3,
+    "SSR": 1,
+    "SP": 1
+  },
+  "matchingRegionWeightMultiplier": 2,
+  "merchant": {
+    "offerCount": 3,
+    "maxPurchasesPerVisit": 1,
+    "prices": {
+      "R": 80,
+      "SR": 180,
+      "SSR": 350
+    },
+    "sellRatio": 0.5,
+    "minCardsAfterSell": 3
+  },
+  "territory": {
+    "purchasePrice": 200,
+    "capturePrice": 100,
+    "garrisonSlots": 3,
+    "upgradeCosts": {
+      "2": 180,
+      "3": 300
+    },
+    "ownVisitCoins": {
+      "1": 40,
+      "2": 70,
+      "3": 110
+    },
+    "tollByLevel": {
+      "1": 40,
+      "2": 80,
+      "3": 150
+    },
+    "matchingGarrisonTollBonus": 0.1,
+    "maxTollMultiplier": 1.6,
+    "lossTollMultiplier": 2,
+    "capturePriceByLevel": {
+      "1": 100,
+      "2": 150,
+      "3": 250
+    }
+  },
+  "monster": {
+    "powers": [
+      2,
+      3,
+      4
+    ],
+    "winCoins": 120
+  },
+  "roomModes": [
+    "casual",
+    "challenge"
+  ],
+  "defaultRoomMode": "casual",
+  "maxActionSeconds": 30,
+  "rarityRoundBonus": {
+    "startRound": 3,
+    "maxRound": 15,
+    "perRound": {
+      "SR": 1.5,
+      "SSR": 1
+    }
+  }
+}

@@ -1,0 +1,173 @@
+import { useEffect, useRef, useState } from 'react';
+import { BOSS_BY_ID, EVENT_BY_ID, REGION_BY_ID, TILE_META, type GameView } from '@zomj/game-core';
+import { assetUrl } from '../../components/ui';
+import { TILE_ART, bossArt, territoryArt } from '../../assets/registry';
+import { fxMs } from './fxSpeed';
+
+/**
+ * Lớp trình diễn luồng lượt (chỉ ở client, không chặn/trì hoãn action của engine/server):
+ * đến lượt → gieo xúc xắc → (di chuyển) → ô đích → xử lý ô. Mọi người chơi đều thấy.
+ */
+export interface FlowItem {
+  id: number;
+  kind: 'turn' | 'roll' | 'arrive' | 'note' | 'event';
+  title: string;
+  sub?: string;
+  color?: string;
+  /** Ảnh nền popup lớn (arrive/event). */
+  art?: string;
+  desc?: string;
+  tag?: string;
+  ms?: number;
+}
+
+const STEP_MS = 260; // phải khớp nhịp bước của Board
+const ARRIVE_MS = 3400; // popup 'đến ô' kéo dài
+const ARRIVE_GATE_MS = 1700; // hộp thoại xử lý ô chỉ hiện sau khoảng này để popup kịp đọc
+const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const SKIP_LOG = /gieo|xúc xắc|đến lượt|bắt đầu lượt|di chuyển/i;
+const EVENT_MS = 5200;
+
+export function useFlow(game: GameView, botIds: Set<string>) {
+  const [items, setItems] = useState<FlowItem[]>([]);
+  const [busy, setBusy] = useState(false);
+  const seq = useRef(0);
+  const lastTurn = useRef<string | null>(game.currentPlayerId);
+  const lastRoll = useRef<number>(game.lastRoll?.rollId ?? 0);
+  const lastLog = useRef<number>(game.log.length ? game.log[game.log.length - 1].seq : 0);
+  const timers = useRef<number[]>([]);
+  const nameOf = (id: string | null | undefined) => {
+    const p = game.players.find((x) => x.id === id);
+    return p ? `${p.name}${botIds.has(p.id) ? ' (Bot)' : ''}` : '';
+  };
+  const colorOf = (id: string | null | undefined) => game.players.find((x) => x.id === id)?.color;
+  const stageEnd = useRef(0); // popup lớn xếp hàng nối đuôi nhau (không đè lên nhau)
+  const push = (it: Omit<FlowItem, 'id'>, ms0: number, delay0 = 0) => {
+    const ms = fxMs(ms0);
+    const delay = delay0;
+    const id = ++seq.current;
+    const big = it.kind === 'arrive' || it.kind === 'event';
+    let start = Date.now() + delay;
+    if (big) start = Math.max(start, stageEnd.current);
+    if (big) stageEnd.current = start + ms + 150;
+    const show = () => {
+      setItems((a) => [...a.filter((x) => (x.kind === 'arrive' || x.kind === 'event') === big).slice(-2), ...a.filter((x) => (x.kind === 'arrive' || x.kind === 'event') !== big), { ...it, id, ms }]);
+      timers.current.push(window.setTimeout(() => setItems((a) => a.filter((x) => x.id !== id)), ms));
+    };
+    const wait = start - Date.now();
+    if (wait <= 0) show();
+    else timers.current.push(window.setTimeout(show, wait));
+    return start + ms;
+  };
+  const busyUntil = useRef(0);
+  const holdBusy = (until: number) => {
+    busyUntil.current = Math.max(busyUntil.current, until);
+    setBusy(true);
+    timers.current.push(window.setTimeout(() => { if (Date.now() >= busyUntil.current - 5) setBusy(false); }, Math.max(0, until - Date.now()) + 20));
+  };
+  const lastEventSerial = useRef(game.lastEvent?.serial ?? 0);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  useEffect(() => {
+    if (game.currentPlayerId && game.currentPlayerId !== lastTurn.current && game.phase !== 'GAME_OVER') {
+      push({ kind: 'turn', title: `Đến lượt ${nameOf(game.currentPlayerId)}`, sub: game.currentPlayerId === game.myId ? 'Hãy gieo xúc xắc!' : undefined, color: colorOf(game.currentPlayerId) }, 2400);
+    }
+    lastTurn.current = game.currentPlayerId;
+  }, [game.currentPlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const r = game.lastRoll;
+    if (!r || r.rollId === lastRoll.current) return;
+    lastRoll.current = r.rollId;
+    const name = nameOf(r.playerId);
+    push({ kind: 'roll', title: `${name} gieo được ${r.value}`, sub: r.passedStart ? 'Sẽ đi qua ô Xuất phát' : undefined, color: colorOf(r.playerId) }, 2100);
+    const tile = game.tiles[r.to];
+    const terr = game.territories.find((t) => t.tileIndex === r.to);
+    const region = terr ? REGION_BY_ID.get(terr.regionId) : undefined;
+    const boss = game.bosses.find((b) => b.tileIndex === r.to);
+    const label = region ? `Lãnh địa ${region.name}` : boss ? `Boss ${BOSS_BY_ID.get(boss.definitionId)?.name ?? ''}` : TILE_META[tile.type].label;
+    const owner = terr?.ownerId ? game.players.find((p) => p.id === terr.ownerId) : undefined;
+    const mine = !!terr && terr.ownerId === r.playerId;
+    const art = region ? territoryArt(region.id) : boss ? bossArt(boss.definitionId) ?? TILE_ART.boss : TILE_ART[tile.type];
+    const desc = !terr ? TILE_META[tile.type].description : mine ? 'Về lãnh địa của mình — nhận linh thạch.' : owner ? 'Lãnh địa của đối thủ: tự nộp phí qua đường rồi giao tranh!' : 'Lãnh địa chưa có chủ — có thể mua.';
+    const arrivalAt = reduced() ? 0 : r.value * STEP_MS + 450;
+    holdBusy(Date.now() + arrivalAt + fxMs(ARRIVE_GATE_MS));
+    push({ kind: 'arrive', title: label, sub: owner ? `Chủ: ${owner.name}` : undefined, desc, art, tag: `${name} đến ô ${r.to}`, color: colorOf(r.playerId) }, ARRIVE_MS, arrivalAt);
+  }, [game.lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Popup sự kiện lớn
+  useEffect(() => {
+    const e = game.lastEvent;
+    if (!e || e.serial === lastEventSerial.current) return;
+    lastEventSerial.current = e.serial;
+    const def = EVENT_BY_ID.get(e.eventId);
+    const rollWait = reduced() || !game.lastRoll ? 0 : game.lastRoll.value * STEP_MS + 450;
+    const end = push({ kind: 'event', title: def?.name ?? e.eventId, desc: def?.description, sub: e.note, tag: `Sự kiện · ${nameOf(e.playerId)}`, art: TILE_ART.event, color: colorOf(e.playerId) }, EVENT_MS, rollWait + fxMs(ARRIVE_MS) * 0.8);
+    // Hộp thoại chọn của sự kiện chỉ hiện sau khi popup đọc xong
+    holdBusy(end - 600);
+  }, [game.lastEvent?.serial]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Thông báo hiệu ứng/kết quả (dòng nhật ký mới) cho mọi người chơi
+  useEffect(() => {
+    const fresh = game.log.filter((l) => l.seq > lastLog.current);
+    if (fresh.length) lastLog.current = fresh[fresh.length - 1].seq;
+    for (const l of fresh.slice(-1)) {
+      if (SKIP_LOG.test(l.text)) continue;
+      push({ kind: 'note', title: l.text, color: colorOf(l.playerId) }, 4200, reduced() ? 0 : 400);
+    }
+  }, [game.log.length ? game.log[game.log.length - 1].seq : 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { items, busy };
+}
+
+export function FlowBanners({ items }: { items: FlowItem[] }) {
+  const small = items.filter((i) => i.kind !== 'arrive' && i.kind !== 'event');
+  const big = items.filter((i) => i.kind === 'arrive' || i.kind === 'event');
+  return (
+    <>
+      <div className="flow-banners" aria-live="polite">
+        {small.map((it) => (
+          <div key={it.id} className={`flow-banner ${it.kind}`} style={it.color ? { ['--seat' as string]: it.color } : undefined}>
+            <strong>{it.title}</strong>
+            {it.sub && <span>{it.sub}</span>}
+          </div>
+        ))}
+      </div>
+      <div className="flow-stage" aria-live="polite">
+        {big.map((it) => (
+          <div key={it.id} className={`flow-pop ${it.kind}`} style={{ ...(it.color ? { ['--seat' as string]: it.color } : {}), ['--out' as string]: `${Math.max(0, (it.ms ?? 3000) - 450)}ms` }} role="status">
+            {it.art && <div className="fp-bg" style={{ backgroundImage: `url(${assetUrl(it.art)})` }} />}
+            <div className="fp-shine" />
+            {it.art && <img className="fp-art" src={assetUrl(it.art)} alt="" draggable={false} />}
+            <div className="fp-text">
+              {it.tag && <small className="fp-tag">{it.tag}</small>}
+              <h2>{it.title}</h2>
+              {it.sub && <p className="fp-sub">{it.sub}</p>}
+              {it.desc && <p className="fp-desc">{it.desc}</p>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** Nháy sáng khi giá trị đổi (linh thạch, VP, số thức thần): xanh khi tăng, đỏ khi giảm. */
+export function Flash({ value, children }: { value: number; children?: React.ReactNode }) {
+  const prev = useRef(value);
+  const [dir, setDir] = useState<'up' | 'down' | null>(null);
+  const [k, setK] = useState(0);
+  useEffect(() => {
+    if (prev.current === value) return;
+    setDir(value > prev.current ? 'up' : 'down');
+    setK((x) => x + 1);
+    prev.current = value;
+    const t = window.setTimeout(() => setDir(null), 1500);
+    return () => clearTimeout(t);
+  }, [value]);
+  return (
+    <span key={k} className={`flash ${dir ? `flash-${dir}` : ''}`}>
+      {children ?? value}
+    </span>
+  );
+}
