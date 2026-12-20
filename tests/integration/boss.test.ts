@@ -68,7 +68,7 @@ describe('Boss qua Socket.IO thật', () => {
     // người khác thấy recap công khai, bonus ảo ảnh đã lộ sau khóa
     const seen = await others[0].waitFor((x) => !!x.game!.lastBossBattle);
     expect(seen.game!.lastBossBattle!.mirage).not.toBeNull();
-    expect(seen.game!.bossEncounter).toBeNull();
+    expect(seen.game!.bossEncounter?.forced ?? true).toBe(true); // người bị ép đánh (đợt 8c) có thể đang xếp đội
     // stale bossInstance / đánh lại: bị từ chối
     expect(await cur.act({ type: 'bossFight', bossInstanceId: bossId, order: mine })).toMatchObject({ ok: false });
   });
@@ -117,6 +117,7 @@ describe('Boss qua Socket.IO thật', () => {
     const cur = clients.find((c) => c.session!.playerId === pid)!;
     await cur.act({ type: 'roll' });
     await host.waitFor((v) => !!v.game!.lastBossBattle, 5000);
+    await host.waitFor((v) => (v.game!.lastBossRaid?.length ?? 0) >= 1 && !v.game!.interrupt, 5000);
     const g = s.app.rooms.getGame(code)!;
     expect(g.lastBossBattle!.playerId).toBe(pid);
     expect(g.lastBossRaid?.length ?? 0).toBe(1);

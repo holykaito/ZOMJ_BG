@@ -251,7 +251,9 @@ Xem "Đổi luật đợt 7b" cuối CLAUDE.md. Code: engine.ts (`doResolveTile`
 - Đợt 7e: Chuỗi xử lý dễ đọc trên nền ảnh lãnh địa (round7.css).
 - Đợt 7f: tranh Boss dọc mới (assets/ui/bosses + thumb), ô Boss trên bàn cờ hiện tranh Boss hiện tại.
 - Đợt 7g: nền giao tranh riêng từng Boss (assets/ui/bosses/bg).
-- Đợt 8 (Boss): thẻ hỗ trợ vị trí thứ 4 (dự bị, cộng vào vị trí giữa), sàn chiến lực 1 trước nội tại Boss, Tử Vụ/Ca Kỹ/Địa Chấn dịu lại, Boss 5/8/9 + hộ vệ khó [1,1]; mô phỏng scripts/boss_sim.ts. Test: tests/unit/round8.test.ts.
+- Đợt 8 (Boss): thẻ hỗ trợ vị trí thứ 4 (dự bị, cộng vào vị trí giữa), sàn chiến lực 1 trước nội tại Boss, Tử Vụ/Ca Kỹ/Địa Chấn dịu lại, Boss 5/8/9 (8c: 6/9/12) + hộ vệ khó [1,1]; mô phỏng scripts/boss_sim.ts. Test: tests/unit/round8.test.ts.
 - Đợt 8b: đội Boss 4 vị trí chọn tự do (xuất chiến + dự bị) ở màn gặp Boss.
 
 - Đợt 8c: Boss chính đối đầu 2 thẻ giữa; người bị ép đánh không có thẻ thứ hai; bỏ text thừa; nhãn vị trí luôn hiện.
+
+- Đợt 8c (Toàn): chiến lực Boss chính 6 / 9 / 12 (Dễ / Trung bình / Khó). Người bị ép đánh Boss có màn xếp đội riêng như người chủ động (lần lượt từng người, bắt buộc đánh; hết giờ tự xếp: đội xuất chiến + thẻ mạnh nhất còn lại ở vị trí 4). Engine: interrupt `bossRaid`, action `bossRaidFight`.

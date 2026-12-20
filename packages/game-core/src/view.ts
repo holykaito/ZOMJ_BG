@@ -81,7 +81,16 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
           tierId: state.bossEncounter.tierId,
           maskedGuardSlot: state.bossEncounter.hiddenMirage?.slot ?? null,
         }
-      : null,
+      : state.interrupt?.kind === 'bossRaid' && viewerId === state.interrupt.queue[0]
+        ? {
+            encounterId: 'raid',
+            bossInstanceId: state.interrupt.bossInstanceId,
+            playerId: viewerId,
+            tierId: tierFor(state.tableRound).id,
+            maskedGuardSlot: state.interrupt.mirage?.slot ?? null,
+            forced: true,
+          }
+        : null,
     lastBossBattle: state.lastBossBattle,
     lastBossRaid: state.lastBossRaid,
     lastMonsterBattle: state.lastMonsterBattle,

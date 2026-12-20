@@ -34,10 +34,11 @@ export function awaiting(state: GameState): string[] {
     case 'rest': return [it.playerId];
     case 'preview': return [it.battle.defenderId];
     case 'trade': return [it.offer.targetId];
+    case 'bossRaid': return it.queue.slice(0, 1);
   }
 }
 
-export const interruptSeconds = (state: GameState) => (state.interrupt?.kind === 'arrange' ? RULES.combat.battleSelectionTimeoutSeconds : INTERRUPT_SECONDS);
+export const interruptSeconds = (state: GameState) => (state.interrupt?.kind === 'arrange' || state.interrupt?.kind === 'bossRaid' ? RULES.combat.battleSelectionTimeoutSeconds : INTERRUPT_SECONDS);
 
 // ---------------------------------------------------------------------------
 // Gặp mặt
@@ -485,6 +486,8 @@ export function interruptView(state: GameState, viewerId: string | null): Interr
       return { ...base, attackerId: it.battle.attackerId, defenderId: it.battle.defenderId, ...(viewerId === it.battle.defenderId ? { previewDefinitionId: it.previewDefId, previewSlot: it.slot, myLineup: it.battle.lineups[viewerId] } : {}) };
     case 'rest':
       return { ...base, restPlayerId: it.playerId, ...(viewerId === it.playerId ? { restCandidates: it.candidates } : {}) };
+    case 'bossRaid':
+      return { ...base, bossInstanceId: it.bossInstanceId, bossRaidQueue: it.queue };
     case 'trade':
       return { ...base, ...(viewerId === it.offer.proposerId || viewerId === it.offer.targetId ? { trade: it.offer } : {}) };
   }

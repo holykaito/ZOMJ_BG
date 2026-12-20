@@ -1,3 +1,4 @@
+import { settleRaid } from './_raid';
 import { rollSkip } from './_roll';
 import { legacyTier } from './_tiers';
 import { describe, expect, it } from 'vitest';
@@ -52,9 +53,9 @@ describe('A. Tier, guard, spawn', () => {
   });
   it('A02: tier tuyệt đối theo vòng bàn, base slot [trái, chính, phải]', () => {
     const base = (r: number) => bossUnits(tierFor(r)).map((u) => u.basePower);
-    for (const r of [1, 7]) expect(base(r)).toEqual([3, 5, 3]); // dễ (vòng 1-7); đợt 8: Boss 5
-    for (const r of [8, 15]) expect(base(r)).toEqual([4, 8, 4]); // trung bình (8-15)
-    for (const r of [16, 20, 25]) expect(base(r)).toEqual([5, 9, 5]); // đợt 8: hộ vệ [1,1] // khó (16-20)
+    for (const r of [1, 7]) expect(base(r)).toEqual([3, 6, 3]); // dễ (vòng 1-7); đợt 8: Boss 5
+    for (const r of [8, 15]) expect(base(r)).toEqual([4, 9, 4]); // trung bình (8-15)
+    for (const r of [16, 20, 25]) expect(base(r)).toEqual([5, 12, 5]); // đợt 8: hộ vệ [1,1] // khó (16-20)
     expect([1, 7, 8, 15, 16, 20].map((r) => tierFor(r).id)).toEqual(['EARLY', 'EARLY', 'MID', 'MID', 'LATE', 'LATE']);
   });
   it('A03: luôn 3 unit; guard = base + (n-1)*1; số hộ vệ 2/3/4', () => {
@@ -243,7 +244,7 @@ describe('C. Kết quả & thưởng', () => {
     expect(s.bossEncounter).not.toBeNull();
     const p = cur(s);
     const coins0 = p.coins, cards0 = p.cards.length;
-    const w = applyAction(s, p.id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: ids });
+    const w = settleRaid(applyAction(s, p.id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: ids }));
     const rec = w.lastBossBattle!;
     const after = w.players.find((x) => x.id === p.id)!;
     expect(rec.overall).toBe('WIN');
@@ -259,7 +260,7 @@ describe('C. Kết quả & thưởng', () => {
   it('C02: thắng chắc (thẻ mạnh vs EARLY) nhận đúng thưởng, không cộng dồn bonus', () => {
     const { s, ids } = fightSetup(1, 'BOSS06', [8, 8, 8]);
     const p = cur(s);
-    const w = applyAction(s, p.id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: ids });
+    const w = settleRaid(applyAction(s, p.id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: ids }));
     const rec = w.lastBossBattle!;
     expect(rec.overall).toBe('WIN');
     const results = rec.slots.map((x) => x.result);
@@ -276,7 +277,7 @@ describe('C. Kết quả & thưởng', () => {
         const cap = RULES.maxCopiesPerName[d.rarity];
         if (d.rarity === 'SR' || (mode === 'none' && d.rarity === 'R')) for (let i = 0; i < cap; i++) other.cards.push({ id: `x${d.id}${i}`, definitionId: d.id, ownerId: other.id, assignment: { kind: 'reserve' }, restUntilTurn: null, cooldowns: {} });
       }
-      const w = applyAction(s, p.id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: ids });
+      const w = settleRaid(applyAction(s, p.id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: ids }));
       const r = w.lastBossBattle!.reward!;
       if (mode === 'noSR') { expect(r.cardRarity).toBe('R'); expect(r.fallbackCoins).toBe(0); }
       else { expect(r.cardDefinitionId).toBeNull(); expect(r.fallbackCoins).toBe(50); expect(r.coins).toBe(tierFor(1).coins + r.bonusCoins + 50); }
@@ -291,7 +292,7 @@ describe('C. Kết quả & thưởng', () => {
       const ids = setSquad(s0, [2, 2, 2]);
       const s = landOn(s0, 7);
       const p = cur(s);
-      const w = applyAction(s, p.id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: ids });
+      const w = settleRaid(applyAction(s, p.id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: ids }));
       expect(w.lastBossBattle!.overall).toBe('LOSS');
       const after = w.players.find((x) => x.id === p.id)!;
       expect(after.coins).toBe(RULES.starting.coins - BOSS_CONFIG.lossCoins); // đợt 7b: thua Boss mất linh thạch
@@ -309,7 +310,7 @@ describe('C. Kết quả & thưởng', () => {
     const [first] = setSquad(s0, [8, 2, 2]);
     const s = landOn(s0, 7);
     const p = cur(s);
-    const w = applyAction(s, p.id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: [null, first, null] });
+    const w = settleRaid(applyAction(s, p.id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: [null, first, null] }));
     expect(w.lastBossBattle!.slots[0].result).toBe('L');
     expect(w.lastBossBattle!.slots[2].result).toBe('L');
     expect(w.lastBossBattle!.overall).toBe('LOSS');
@@ -327,7 +328,7 @@ describe('A04–A06. Luồng encounter, respawn', () => {
     expect(passed.bossEncounter).toBeNull();
     const s = landOn(mk(3, 21), 7);
     expect(s.bossEncounter).not.toBeNull();
-    const forced = applyAction(s, cur(s).id, { type: 'resolveTile' });
+    const forced = settleRaid(applyAction(s, cur(s).id, { type: 'resolveTile' }));
     expect(forced.bossEncounter).toBeNull();
     expect(forced.phase).toBe('TURN_MANAGE');
     expect(forced.battleUsed).toBe(true);
@@ -341,7 +342,7 @@ describe('A04–A06. Luồng encounter, respawn', () => {
     // đội yếu: chỉ 1 thẻ -> gần như chắc thua
     const ids = cur(s).cards.filter((c) => c.assignment.kind === 'active').map((c) => c.id);
     const before = Object.fromEntries(s.players.map((p) => [p.id, p.coins]));
-    const r = applyAction(s, me, { type: 'bossFight', bossInstanceId: s.bossEncounter!.bossInstanceId, order: [ids[0], null, null] });
+    const r = settleRaid(applyAction(s, me, { type: 'bossFight', bossInstanceId: s.bossEncounter!.bossInstanceId, order: [ids[0], null, null] }));
     const all = [r.lastBossBattle!, ...(r.lastBossRaid ?? [])];
     for (const rec of all) {
       const p = r.players.find((x) => x.id === rec.playerId)!;
@@ -367,7 +368,7 @@ describe('A04–A06. Luồng encounter, respawn', () => {
     const bad = e.players[0].cards[0].id;
     expect(() => applyAction(e, cur(e).id, { type: 'bossFight', bossInstanceId: bossAt(e, 7).bossInstanceId, order: [bad, null, null] })).toThrow(/không hợp lệ/);
     const ok = e.players[0].cards[2].id;
-    const w = applyAction(e, cur(e).id, { type: 'bossFight', bossInstanceId: bossAt(e, 7).bossInstanceId, order: [null, null, ok] });
+    const w = settleRaid(applyAction(e, cur(e).id, { type: 'bossFight', bossInstanceId: bossAt(e, 7).bossInstanceId, order: [null, null, ok] }));
     expect(w.lastBossBattle).not.toBeNull();
   });
   it('validate: sai Boss/stale instance, squad rỗng/trùng/thẻ người khác, client không gửi được tier/coins', () => {
@@ -382,7 +383,7 @@ describe('A04–A06. Luồng encounter, respawn', () => {
     expect(() => applyAction(s, p.id, { type: 'bossFight', bossInstanceId: id, order: [theirs, null, null] })).toThrow();
     expect(() => applyAction(s, p.id, { type: 'bossFight', bossInstanceId: id, order: mine, tier: 'EARLY', coins: 9999, vp: 5 } as never)).toThrow();
     expect(() => applyAction(s, s.players.find((x) => x.id !== p.id)!.id, { type: 'bossFight', bossInstanceId: id, order: mine })).toThrow(/lượt/);
-    const w = applyAction(s, p.id, { type: 'bossFight', bossInstanceId: id, order: mine });
+    const w = settleRaid(applyAction(s, p.id, { type: 'bossFight', bossInstanceId: id, order: mine }));
     expect(() => applyAction(w, p.id, { type: 'bossFight', bossInstanceId: id, order: mine })).toThrow();
   });
   it('A04: thắng -> người khác tới ô không đánh được trong cùng vòng; vòng sau hồi sinh Boss KHÁC cả hai Boss cũ', () => {
@@ -392,7 +393,7 @@ describe('A04–A06. Luồng encounter, respawn', () => {
     const before = s.bosses.map((b) => b.definitionId);
     const ids = setSquad(s, [8, 8, 8]);
     s = landOn(s, 7);
-    s = applyAction(s, cur(s).id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: ids });
+    s = settleRaid(applyAction(s, cur(s).id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: ids }));
     expect(bossAt(s, 7).state).toBe('DEFEATED_WAIT');
     s = applyAction(s, cur(s).id, { type: 'endTurn' });
     s = landOn(s, 7); // người kế tiếp cùng vòng

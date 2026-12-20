@@ -1,3 +1,4 @@
+import { settleRaid } from './_raid';
 import { describe, expect, it } from 'vitest';
 import { rollSkip } from './_roll';
 import {
@@ -40,16 +41,16 @@ describe('Đợt 8: thẻ hỗ trợ Boss chính', () => {
     expect(bossDefaultSupport(s, p, order)).toBe(`${p.id}-r4`);
     expect(bossDefaultSupport(s, p, [order[0], null, order[2]])).toBeNull();
   });
-  it('đánh với thẻ hỗ trợ: vị trí giữa = thẻ + hỗ trợ; người bị ép dùng đội xuất chiến, không thẻ thứ hai', () => {
+  it('đánh với thẻ hỗ trợ: vị trí giữa = thẻ + hỗ trợ; người bị ép (hết giờ) tự xếp mặc định', () => {
     const s = setup();
     const p = cur(s);
     const order = p.cards.filter((c) => c.assignment.kind === 'active').map((c) => c.id);
-    const w = applyAction(s, p.id, { type: 'bossFight', bossInstanceId: s.bossEncounter!.bossInstanceId, order, support: `${p.id}-r2` });
+    const w = settleRaid(applyAction(s, p.id, { type: 'bossFight', bossInstanceId: s.bossEncounter!.bossInstanceId, order, support: `${p.id}-r2` }));
     const mid = w.lastBossBattle!.slots[1];
     expect(mid.supportCardId).toBe(`${p.id}-r2`);
     expect(mid.playerFinal).toBe(5);
     const raid = w.lastBossRaid![0].slots[1];
-    expect(raid.supportBase).toBeUndefined();
+    expect(raid.supportBase).toBe(4); // hết giờ: người bị ép tự xếp, thẻ mạnh nhất còn lại ở vị trí 4
     // thẻ hỗ trợ vẫn ở dự bị sau trận
     expect(w.players.find((x) => x.id === p.id)!.cards.find((c) => c.id === `${p.id}-r2`)!.assignment.kind).toBe('reserve');
   });
@@ -57,7 +58,7 @@ describe('Đợt 8: thẻ hỗ trợ Boss chính', () => {
     const s = setup();
     const p = cur(s);
     const act = p.cards.filter((c) => c.assignment.kind === 'active').map((c) => c.id);
-    const w = applyAction(s, p.id, { type: 'bossFight', bossInstanceId: s.bossEncounter!.bossInstanceId, order: [act[0], `${p.id}-r4`, act[2]], support: act[1] });
+    const w = settleRaid(applyAction(s, p.id, { type: 'bossFight', bossInstanceId: s.bossEncounter!.bossInstanceId, order: [act[0], `${p.id}-r4`, act[2]], support: act[1] }));
     expect(w.lastBossBattle!.slots[1].playerFinal).toBe(7);
     expect(w.lastBossBattle!.slots[1].supportCardId).toBe(act[1]);
   });
@@ -78,7 +79,7 @@ describe('Đợt 8: thẻ hỗ trợ Boss chính', () => {
     const s = setup();
     const p = cur(s);
     const order = p.cards.filter((c) => c.assignment.kind === 'active').map((c) => c.id);
-    const w = applyAction(s, p.id, { type: 'bossFight', bossInstanceId: s.bossEncounter!.bossInstanceId, order });
+    const w = settleRaid(applyAction(s, p.id, { type: 'bossFight', bossInstanceId: s.bossEncounter!.bossInstanceId, order }));
     expect(w.lastBossBattle!.slots[1].supportCardId).toBeUndefined();
     expect(w.lastBossBattle!.slots[1].playerFinal).toBe(3);
   });

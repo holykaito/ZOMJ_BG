@@ -71,7 +71,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const pvp = game.lastPvpBattle;
   const showPvp = !!pvp && pvpSeen !== pvp.battleId && !game.interrupt;
   const recap = game.lastBossBattle;
-  const showRecap = !!recap && recapSeen !== recap.battleId && !(game.bossEncounter && myTurn);
+  const showRecap = !!recap && recapSeen !== recap.battleId && !(game.bossEncounter && myTurn) && game.interrupt?.kind !== 'bossRaid';
   const selBoss = selected !== null ? game.bosses.find((b) => b.tileIndex === selected) : undefined;
 
   useEffect(() => {
@@ -449,10 +449,11 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
       )}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
 
-      {game.bossEncounter && myTurn && !busy && (
+      {game.bossEncounter && (myTurn || game.bossEncounter.forced) && !busy && (
         <BossEncounterModal
+          key={`${game.bossEncounter.encounterId}-${game.version}`}
           game={game}
-          onFight={(bossInstanceId, order, support) => client.act({ type: 'bossFight', bossInstanceId, order, support })}
+          onFight={(bossInstanceId, order, support) => client.act(game.bossEncounter?.forced ? { type: 'bossRaidFight', order, support } : { type: 'bossFight', bossInstanceId, order, support })}
         />
       )}
       {game.phase === 'OPTIONAL_ENCOUNTER' && myTurn && !busy && !game.interrupt && game.encounter && <EncounterModal key={game.version} game={game} act={(a) => client.act(a as never)} />}

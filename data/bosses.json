@@ -7,7 +7,7 @@
     {
       "id": "EARLY",
       "startRound": 1,
-      "bossBasePower": 5,
+      "bossBasePower": 6,
       "guardBasePower": 3,
       "guards": [
         1,
@@ -18,7 +18,7 @@
     {
       "id": "MID",
       "startRound": 8,
-      "bossBasePower": 8,
+      "bossBasePower": 9,
       "guardBasePower": 4,
       "guards": [
         1,
@@ -29,7 +29,7 @@
     {
       "id": "LATE",
       "startRound": 16,
-      "bossBasePower": 9,
+      "bossBasePower": 12,
       "guardBasePower": 5,
       "guards": [
         1,

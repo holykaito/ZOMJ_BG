@@ -224,7 +224,6 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
             saved={r.slots.map((sl) => (sl.saved ? { side: 0 as const, by: sl.saved } : null))}
           />
         )}
-        {!done && r.trace && <p className="hint">Hoạt ảnh đang chạy… (có thể bấm “Bỏ qua hoạt ảnh”)</p>}
         {(done || !r.trace) && <>
         <table className="recap">
           <thead>

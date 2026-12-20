@@ -1,3 +1,4 @@
+import { settleRaid } from './_raid';
 import { rollSkip } from './_roll';
 import { describe, expect, it } from 'vitest';
 import {
@@ -86,11 +87,11 @@ describe('Đổi luật đợt 3', () => {
   });
 
   it('độ khó Boss tier 1-2 đã hạ; thưởng Boss tăng', () => {
-    expect(tierFor(1)).toMatchObject({ bossBasePower: 5, coins: 200 });
+    expect(tierFor(1)).toMatchObject({ bossBasePower: 6, coins: 200 });
     expect(tierFor(7)).toMatchObject({ id: 'EARLY' });
-    expect(tierFor(8)).toMatchObject({ bossBasePower: 8, coins: 300 });
+    expect(tierFor(8)).toMatchObject({ bossBasePower: 9, coins: 300 });
     expect(tierFor(15)).toMatchObject({ id: 'MID' });
-    expect(tierFor(16)).toMatchObject({ bossBasePower: 9, coins: 400 });
+    expect(tierFor(16)).toMatchObject({ bossBasePower: 12, coins: 400 });
   });
 
   it('tỉ lệ triệu hồi hiếm tăng ở vòng sau', () => {
@@ -116,7 +117,7 @@ describe('Đổi luật đợt 3', () => {
     const ids = p.cards.map((c) => c.id);
     s = landOn(s, 7);
     expect(s.bossEncounter).not.toBeNull();
-    const w = act(s, { type: 'bossFight', bossInstanceId: boss.bossInstanceId, order: ids as never });
+    const w = settleRaid(act(s, { type: 'bossFight', bossInstanceId: boss.bossInstanceId, order: ids as never }));
     expect(w.lastBossRaid).toHaveLength(3);
     expect(new Set(w.lastBossRaid!.map((r) => r.playerId)).size).toBe(3);
     expect(w.lastBossRaid!.every((r) => r.playerId !== p.id)).toBe(true);
@@ -147,7 +148,7 @@ describe('Đổi luật đợt 3', () => {
     cur(b).cards.forEach((c, i) => { c.definitionId = defOfPower([8, 8, 8][i]); });
     const bids = cur(b).cards.map((c) => c.id);
     b = landOn(b, 7);
-    const bw = act(b, { type: 'bossFight', bossInstanceId: b.bosses.find((x) => x.tileIndex === 7)!.bossInstanceId, order: bids as never });
+    const bw = settleRaid(act(b, { type: 'bossFight', bossInstanceId: b.bosses.find((x) => x.tileIndex === 7)!.bossInstanceId, order: bids as never }));
     const tr = bw.lastBossBattle!.trace!;
     expect(replay(tr)).toEqual(tr.finals);
     expect(tr.steps.some((x) => x.stage === 'BOSS')).toBe(true);

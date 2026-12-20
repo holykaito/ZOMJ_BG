@@ -251,7 +251,7 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
           <div className={`bs-row ${pair ? 'four' : ''}`}>
             {pair ? [unitCell(0, 0), unitCell(0, 1), supportCell(), unitCell(0, 2)] : [0, 1, 2].map((i) => unitCell(0, i))}
           </div>
-          {pair && <div className="bs-pairsum" role="status">Đấu Boss chính: {ownMid} + {supPower} = <b>{ownMid + supPower}</b></div>}
+          {pair && <div className="bs-pairsum" role="status">{ownMid} + {supPower} = <b>{ownMid + supPower}</b></div>}
         </div>
         <div className="bs-vs">VS</div>
         <div className="bs-side">
