@@ -179,8 +179,9 @@ export class RoomManager {
     this.requireHost(room, playerId);
     if (room.status !== 'lobby') throw new RoomError('IN_PROGRESS', 'Trận đã bắt đầu');
     if (room.seats.length >= room.settings.maxPlayers) throw new RoomError('ROOM_FULL', 'Phòng đã đủ người');
-    const names = ['Bot Seimei', 'Bot Hiromasa', 'Bot Yoshitsune', 'Bot Benkei', 'Bot Raikō', 'Bot Shuten', 'Bot Tamamo', 'Bot Abe'];
-    const name = names.find((n) => !room.seats.some((s) => s.name === n)) ?? `Bot ${room.seats.length + 1}`;
+    let n = 1;
+    while (room.seats.some((x) => x.name === `Bot ${n}`)) n++;
+    const name = `Bot ${n}`;
     const s = this.addSeat(room, name);
     const seat = room.seats.find((x) => x.playerId === s.playerId)!;
     seat.bot = true;

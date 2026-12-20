@@ -170,12 +170,11 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
                 {here.map((p) => (
                   <span
                     key={p.id}
-                    className={`pawn ${game.currentPlayerId === p.id ? 'active' : ''} ${moving === p.id ? 'moving' : ''} ${p.online || botIds?.has(p.id) ? '' : 'offline'}`}
+                    className={`pawn pawn-round ${game.currentPlayerId === p.id ? 'active' : ''} ${moving === p.id ? 'moving' : ''} ${p.online || botIds?.has(p.id) ? '' : 'offline'}`}
                     style={{ ['--seat' as string]: p.color }}
                     title={p.name}
                   >
                     <PawnImg characterId={p.characterId} color={p.color} />
-                    <span className="pawn-num">{p.seat + 1}</span>
                   </span>
                 ))}
                 {here.length > 3 && <span className="pawn-count">{here.length}</span>}

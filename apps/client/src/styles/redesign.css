@@ -83,7 +83,7 @@ h1, h2, h3, .panel h2, .banner-title, .boss-nameplate h2, .brand { font-family: 
 
 /* quân cờ lớn, có viền tách nền, đế màu, số nhận diện */
 .tile .pawns { position: absolute; z-index: 4; left: 0; right: 0; bottom: 18%; top: auto; inset: auto 0 18% 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; align-content: flex-end; gap: 0; pointer-events: none; padding: 0 2px; }
-.pawn { position: relative; width: auto; height: 62cqh; aspect-ratio: 100 / 112; flex: none; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 2px 2px #000b); transition: transform 0.15s; }
+.pawn { position: relative; width: auto; height: 62cqh; aspect-ratio: 1; flex: none; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 2px 2px #000b); transition: transform 0.15s; }
 .pawn::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -4%; height: 14%; border-radius: 50%; background: var(--seat); border: 1px solid #fff; z-index: 0; }
 .pawn .pawn-img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; display: block; }
 .pawn-num { position: absolute; z-index: 2; right: -8%; top: -4%; left: auto; width: 1.5em; height: 1.5em; line-height: 1.5em; border-radius: 50%; background: var(--seat); color: #fff; border: 1px solid #fff; font-size: clamp(8px, 9cqh, 12px); font-weight: 700; text-align: center; text-shadow: 0 1px 1px #0008; }
@@ -389,3 +389,31 @@ button.art-card.empty-slot:hover { border-color: var(--gold-2); color: var(--tex
 .boss-screen .effect-box { max-height: 130px; }
 .boss-screen .team-total { padding: 4px 8px; } .boss-screen .team-total small { display: none; }
 .boss-screen .boss-side .hint { margin: 2px 0; font-size: 0.75rem; }
+
+/* BẢN THỬ: token tròn thay quân cờ, viền màu theo người chơi */
+.pawn.pawn-round { height: auto; width: 44cqh; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--seat); box-shadow: 0 0 0 2px #fff, 0 2px 4px #000b; filter: none; background: #e6cfa6; }
+.pawn.pawn-round::before { display: none; }
+.pawn.pawn-round .pawn-img { border-radius: 50%; object-fit: cover; }
+.pawns.n2 .pawn-round { width: 36cqh; height: auto; }
+.pawns.n3 .pawn-round, .pawns.n4 .pawn-round { width: 28cqh; height: auto; margin: 0 -1cqw; }
+.pawns.n5 .pawn-round, .pawns.n6 .pawn-round { width: 24cqh; height: auto; margin: 0 -2cqw; }
+.pawns.n7 .pawn-round, .pawns.n8 .pawn-round { width: 20cqh; height: auto; margin: 0 -3cqw; }
+.pawn.pawn-round.active { box-shadow: 0 0 0 2px #fff, 0 0 8px 3px var(--gold-2); }
+
+/* Token: không số ghế; to hơn trên điện thoại */
+.pawn.pawn-round { border-width: 4px; }
+@media (max-width: 700px) {
+  .tile .pawns { bottom: 4%; }
+  .pawn.pawn-round { width: 82cqw; border-width: 3px; }
+  .pawns.n2 .pawn-round { width: 60cqw; }
+  .pawns.n3 .pawn-round, .pawns.n4 .pawn-round { width: 50cqw; margin: 0 -4cqw; }
+  .pawns.n5 .pawn-round, .pawns.n6 .pawn-round { width: 44cqw; margin: 0 -6cqw; }
+}
+
+/* 12 token tròn: ảnh đã tròn sẵn, hiển thị đầy khung ở mọi nơi */
+.score-list.compact .seat-av .pawn-img, .seat-av .pawn-img { position: static; transform: none; left: auto; bottom: auto; width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 50%; }
+.score-list.compact .seat-av { overflow: hidden; }
+.pick-char .pawn-img { border-radius: 50%; }
+.fx-war-intruder .pawn-img, .go-pawn img { border-radius: 50%; object-fit: cover; }
+.pick-card .pick-grid { max-height: none; overflow: visible; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 760px) { .pick-card .pick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
