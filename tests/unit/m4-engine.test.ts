@@ -132,26 +132,15 @@ describe('M4-G. Thương hội / sự kiện / triệu hồi', () => {
     const d = act(s, { type: 'resolveTile' });
     expect(d.eventDeck.drawPile.at(-1)).toBe(e1);
   });
-  it('Phán Quan: chỉ người đang lượt thấy lá trên cùng ở WAIT_ROLL, không rút/xáo', () => {
-    const s = mk(3, 6);
-    const pid = cur(s).id;
-    keys(s, pid, ['event_preview_1', FILL, FILL]);
-    const pile = s.eventDeck.drawPile.slice();
-    expect(toGameView(s, pid, new Set()).eventPreview).toBe(pile[0]);
-    expect(toGameView(s, s.players.find((p) => p.id !== pid)!.id, new Set()).eventPreview).toBeNull();
-    expect(s.eventDeck.drawPile).toEqual(pile);
-    keys(s, pid, [FILL, FILL, FILL]);
-    expect(toGameView(s, pid, new Set()).eventPreview).toBeNull();
-  });
 });
 
 describe('M4-H. Hậu chiến PvP', () => {
-  it('Tửu Thôn +1 runtime (cap 3), Bỉ Ngạn trộm thêm ≤40, Tu Tá mở di chuyển 0–2 không kích hoạt ô', () => {
-    let s = duel(['victory_growth', 'pvp_move_2', 'preview_swap_steal'], [FILL, FILL, FILL], (x) => { by(x, 'p1').coins = 500; });
+  it('Tửu Thôn +1 runtime (cap 3), Tu Tá mở di chuyển 0–2 không kích hoạt ô', () => {
+    let s = duel(['victory_growth', 'pvp_move_2', 'victory_growth'], [FILL, FILL, FILL], (x) => { by(x, 'p1').coins = 500; });
     expect(s.lastPvpBattle!.outcome).toBe('ATTACKER');
     const tt = by(s, 'p0').cards.find((c) => c.definitionId === defOfKey('victory_growth'))!;
     expect(tt.runtimePowerBonus).toBe(1);
-    expect(by(s, 'p1').coins).toBe(500 - 100 - 40);
+    expect(by(s, 'p1').coins).toBe(500 - 100);
     expect(s.pending?.kind).toBe('postMove');
     if (s.interrupt?.kind === 'rest') s = act(s, { type: 'chooseRest', cardId: s.interrupt.candidates[0] }, 'p1');
     const pos = by(s, 'p0').position;

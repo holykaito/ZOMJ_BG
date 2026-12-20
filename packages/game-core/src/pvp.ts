@@ -32,7 +32,6 @@ export function awaiting(state: GameState): string[] {
     case 'challenge': return [it.defenderId];
     case 'arrange': return [it.battle.attackerId, it.battle.defenderId].filter((id) => !it.battle.locked.includes(id));
     case 'rest': return [it.playerId];
-    case 'preview': return [it.battle.defenderId];
     case 'trade': return [it.offer.targetId];
     case 'bossRaid': return it.queue.slice(0, 1);
   }
@@ -146,35 +145,7 @@ export function doLockLineup(state: GameState, playerId: string, order: (string 
   if (b.locked.length === 2) afterLock(state);
 }
 
-/** Bỉ Ngạn Hoa: bên bị thách đấu trực tiếp được xem 1 thẻ đối diện rồi đổi tối đa 2 đồng minh. */
 function afterLock(state: GameState) {
-  const it = state.interrupt as Extract<Interrupt, { kind: 'arrange' }>;
-  const b = it.battle;
-  if (b.territorySlot === null) {
-    const dp = getPlayer(state, b.defenderId);
-    const slot = b.lineups[b.defenderId].findIndex((id) => id && dp.cards.find((c) => c.id === id)?.definitionId && CARD_BY_ID.get(dp.cards.find((c) => c.id === id)!.definitionId)!.effectKey === 'preview_swap_steal');
-    if (slot >= 0) {
-      const oppId = b.lineups[b.attackerId][slot];
-      const oppDef = oppId ? getPlayer(state, b.attackerId).cards.find((c) => c.id === oppId)!.definitionId : null;
-      state.interrupt = { kind: 'preview', battle: b, slot, previewDefId: oppDef };
-      return;
-    }
-  }
-  resolveBattle(state, false);
-}
-
-export function doPreviewSwap(state: GameState, playerId: string, swap: [number, number] | null) {
-  const it = state.interrupt;
-  if (!it || it.kind !== 'preview' || it.battle.defenderId !== playerId) throw new GameError('NO_INTERRUPT', 'Không có bước xem trước');
-  const b = it.battle;
-  if (swap) {
-    const [x, y] = swap;
-    const l = b.lineups[playerId];
-    if (x === y || ![x, y].every((k) => Number.isInteger(k) && k >= 0 && k <= 2 && l[k])) throw new GameError('BAD_TARGET', 'Chỉ đổi 2 vị trí đều có thẻ');
-    [l[x], l[y]] = [l[y], l[x]];
-    log(state, `${getPlayer(state, playerId).name} sắp xếp lại đội hình trước khi lật.`, playerId);
-  }
-  state.interrupt = { kind: 'arrange', battle: b };
   resolveBattle(state, false);
 }
 
@@ -309,11 +280,6 @@ function resolveBattle(state: GameState, autoWin: boolean) {
         defs.add(d);
         credit(state, winner.id, 50);
         extra.push('Thanh Hành Đăng +50');
-      }
-      for (const i of liveKeys(ws, 'preview_swap_steal')) {
-        const n = transferAvailable(state, loser.id, winner.id, 40);
-        if (n) extra.push(`Bỉ Ngạn Hoa +${n}`);
-        break;
       }
     }
     for (const sl of slots) if (sl.saved) extra.push(sl.saved.by === 'revive' ? 'Đào Hoa Yêu hồi sinh 1 vị trí → hòa' : 'Thần Điện Ban Ân: vị trí thua → hòa');
@@ -482,8 +448,6 @@ export function interruptView(state: GameState, viewerId: string | null): Interr
       const mine = viewerId && b.pools[viewerId] ? { myPool: b.pools[viewerId], myLineup: b.lineups[viewerId] } : {};
       return { ...base, source: b.source, attackerId: b.attackerId, defenderId: b.defenderId, territorySlot: b.territorySlot, locked: b.locked, ...mine };
     }
-    case 'preview':
-      return { ...base, attackerId: it.battle.attackerId, defenderId: it.battle.defenderId, ...(viewerId === it.battle.defenderId ? { previewDefinitionId: it.previewDefId, previewSlot: it.slot, myLineup: it.battle.lineups[viewerId] } : {}) };
     case 'rest':
       return { ...base, restPlayerId: it.playerId, ...(viewerId === it.playerId ? { restCandidates: it.candidates } : {}) };
     case 'bossRaid':

@@ -380,9 +380,6 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
               </>
             )}
           </div>
-          {game.eventPreview && game.phase === 'WAIT_ROLL' && myTurn && (
-            <div className="hint" title="Phán Quan">🔮 Sự kiện kế tiếp: <strong>{EVENT_BY_ID.get(game.eventPreview)?.name ?? game.eventPreview}</strong></div>
-          )}
           <div className="action-row">
             <Dice value={game.lastRoll?.value ?? null} rollId={game.lastRoll?.rollId ?? 0} />
             {over ? (

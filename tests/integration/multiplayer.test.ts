@@ -28,7 +28,6 @@ async function drainInterrupts(clients: TestClient[]) {
     const before = who.state!.game!.version;
     const a =
       mine.kind === 'arrange' ? { type: 'lockLineup', order: mine.myLineup! }
-      : mine.kind === 'preview' ? { type: 'previewSwap', swap: null }
       : mine.kind === 'rest' ? { type: 'chooseRest', cardId: mine.restCandidates![0] }
       : mine.kind === 'bossRaid' ? { type: 'bossRaidFight', order: [0, 1, 2].map((i) => who.state!.game!.myCards.find((c) => c.assignment.kind === 'active' && c.assignment.slot === i)?.id ?? null) }
       : mine.kind === 'challenge' ? { type: 'respondChallenge', response: 'accept' }

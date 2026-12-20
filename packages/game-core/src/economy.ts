@@ -156,16 +156,15 @@ export function garrisonCards(state: GameState, t: TerritoryState): CardInstance
 
 /**
  * Phí qua đường: cấp -> +10%/thẻ trấn thủ đúng hệ (tối đa +30%) -> trần multiplier -> làm tròn xuống.
- * Thẻ bị khóa sự kiện không tính (EVENT §4.2). Kỹ năng kinh tế (Huy Dạ Cơ...) sẽ cộng ở M4.
+ * Thẻ bị khóa sự kiện không tính (EVENT §4.2). extraMultiplier: hiệu ứng khác (sự kiện).
  */
 export function tollQuote(state: GameState, t: TerritoryState, extraMultiplier = 0): number {
   if (!t.ownerId || t.level < 1) return 0;
   const R = RULES.territory;
   const region = REGION_BY_ID.get(t.regionId)!;
   const matches = garrisonCards(state, t).filter((c) => isUsable(state, c) && CARD_BY_ID.get(c.definitionId)!.elements.some((e) => e === region.element)).length;
-  // Huy Dạ Cơ: +25% khi là trấn thủ hợp lệ (không cộng dồn cùng tên).
-  const huy = garrisonCards(state, t).some((c) => isUsable(state, c) && CARD_BY_ID.get(c.definitionId)!.effectKey === 'guard_toll_boost') ? 0.25 : 0;
-  const mult = Math.min(R.maxTollMultiplier, 1 + Math.min(matches, 3) * R.matchingGarrisonTollBonus + huy + extraMultiplier);
+  // Đợt 9: Huy Dạ Cơ không còn tăng phí qua đường (đổi sang linh thạch theo bước đi, xem engine.movePlayer).
+  const mult = Math.min(R.maxTollMultiplier, 1 + Math.min(matches, 3) * R.matchingGarrisonTollBonus + extraMultiplier);
   return Math.floor(R.tollByLevel[String(t.level)] * mult);
 }
 

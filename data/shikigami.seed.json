@@ -56,7 +56,7 @@
       "Kinh tế"
     ],
     "effectKey": "start_income",
-    "effectText": "+40 linh thạch khi nhận thưởng qua ô xuất phát.",
+    "effectText": "+100 linh thạch khi nhận thưởng qua ô xuất phát.",
     "imageUrl": "assets/cards/toa-phu.webp"
   },
   {
@@ -251,8 +251,8 @@
     "roles": [
       "Chiến đấu"
     ],
-    "effectKey": "adjacency_self_boost",
-    "effectText": "+1 cho bản thân mỗi đồng minh liền kề hiện diện, tối đa +2.",
+    "effectKey": "ally_skill_growth",
+    "effectText": "+1 chiến lực cho bản thân với mỗi đồng minh khác kích hoạt kỹ năng thành công trong giao tranh, tối đa +3.",
     "imageUrl": "assets/cards/co-hoach-dieu.webp"
   },
   {
@@ -343,8 +343,8 @@
     "roles": [
       "Tiên Tri"
     ],
-    "effectKey": "event_preview_1",
-    "effectText": "Trước khi gieo, được xem thẻ sự kiện kế tiếp mà không đổi thứ tự.",
+    "effectKey": "judge_skill_user_3",
+    "effectText": "Trước khi lật, chọn 1 vị trí đối phương: nếu thức thần ở đó kích hoạt kỹ năng trong giao tranh, nó bị -3 chiến lực.",
     "imageUrl": "assets/cards/phan-quan.webp"
   },
   {
@@ -498,8 +498,8 @@
       "Kinh tế",
       "trấn thủ"
     ],
-    "effectKey": "guard_toll_boost",
-    "effectText": "Tăng 25% phí qua đường thực tế ở lãnh địa trấn thủ; +2 chiến lực khi bảo vệ lãnh địa đó.",
+    "effectKey": "step_coin_chance",
+    "effectText": "Mỗi ô đi qua khi gieo xúc xắc di chuyển có 25% nhận 10 linh thạch (xuất chiến hoặc trấn thủ); +2 chiến lực khi bảo vệ lãnh địa trấn thủ.",
     "imageUrl": "assets/cards/huy-da-co.webp"
   },
   {
@@ -578,8 +578,8 @@
       "Tiên tri",
       "trộm cắp"
     ],
-    "effectKey": "preview_swap_steal",
-    "effectText": "Khi bị thách đấu trực tiếp, xem 1 thẻ đối diện đã khóa rồi đổi 2 thẻ đồng minh nếu muốn; thắng lấy thêm tối đa 40 linh thạch từ đối thủ.",
+    "effectKey": "mark_tile_vp",
+    "effectText": "Khi được triển khai (xuất chiến/trấn thủ), đánh dấu ô đang đứng. Đối thủ đầu tiên dừng tại ô đó mất 1 VP.",
     "imageUrl": "assets/cards/bi-ngan-hoa.webp"
   },
   {
@@ -594,8 +594,8 @@
       "Kinh tế",
       "Trộm cắp"
     ],
-    "effectKey": "encounter_steal_30",
-    "effectText": "Nguyệt Dẫn: khi dừng cùng ô với đối thủ trong lượt của mình, lấy tối đa 30 linh thạch từ một đối thủ; hồi chiêu 2 lượt.",
+    "effectKey": "dice_face_coins",
+    "effectText": "Nguyệt Dẫn: mỗi lần lắc xúc xắc ra 1 hoặc 6 trong lượt của mình, nhận 50 linh thạch.",
     "imageUrl": "assets/cards/truy-nguyet-than.webp"
   },
   {
@@ -676,7 +676,7 @@
       "Di chuyển"
     ],
     "effectKey": "pvp_move_2",
-    "effectText": "Sau thắng PvP trực tiếp, có thể tiến tối đa 2 ô không kích hoạt ô mới hoặc thưởng START, 1 lần/lượt.",
+    "effectText": "Sau thắng PvP trực tiếp, có thể tiến tối đa 2 ô (không kích hoạt ô mới nhưng vẫn nhận thưởng Xuất phát nếu đi qua), 1 lần/lượt.",
     "imageUrl": "assets/cards/tu-ta-chi-nam.webp"
   },
   {

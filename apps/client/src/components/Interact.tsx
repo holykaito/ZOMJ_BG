@@ -235,7 +235,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     title = '👣 Tu Tá Chi Nam — di chuyển sau thắng';
     body = (
       <>
-        <p className="hint">Tiến 0–2 ô, không kích hoạt ô và không thưởng Xuất phát. Chỉ 1 lần/lượt.</p>
+        <p className="hint">Tiến 0–2 ô, không kích hoạt ô mới nhưng vẫn nhận thưởng Xuất phát nếu đi qua. Chỉ 1 lần/lượt.</p>
         <div className="modal-actions">
           {[1, 2].map((n) => (
             <button key={n} className="btn primary" onClick={() => act({ type: 'postMove', steps: n })}>

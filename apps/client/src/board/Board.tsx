@@ -125,6 +125,8 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
         const isCorner = (row === 0 || row === GRID - 1) && (col === 0 || col === GRID - 1);
         const label = region ? region.name : bossName ? `${bossName}${boss!.state === 'DEFEATED_WAIT' ? ' ✝' : ''}` : meta.label;
         const activeHere = here.some((p) => p.id === game.currentPlayerId);
+        const mark = (game.tileMarks ?? []).find((m) => m.tile === tile.index);
+        const markOwner = mark ? playerById.get(mark.ownerId) : undefined;
         return (
           <button
             key={tile.index}
@@ -152,6 +154,11 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
               </span>
             ) : (
               <span className="tile-name">{label}</span>
+            )}
+            {mark && (
+              <span className="tile-mark" style={{ ['--seat' as string]: markOwner?.color }} title={`Bỉ Ngạn Hoa của ${markOwner?.name ?? '?'}: đối thủ đầu tiên dừng ở đây mất 1 VP`} aria-label="Ô bị Bỉ Ngạn Hoa đánh dấu">
+                🌺
+              </span>
             )}
             {owner && (
               <span className="tile-owner" style={{ background: owner.color }} title={`Chủ: ${owner.name}`}>

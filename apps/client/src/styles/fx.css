@@ -306,3 +306,19 @@
 .go-out { grid-column: span 2; color: #ff9b8a; font-weight: 600; text-align: right; }
 .go-row.in:has(.go-out) { opacity: 0.75; }
 .leave-btn { padding: 4px 10px; border-color: #a3291c; }
+
+/* Đợt 9: dấu Bỉ Ngạn Hoa trên ô */
+.tile .tile-mark {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px;
+  border-radius: 50%;
+  background: rgba(20, 10, 14, 0.75);
+  box-shadow: 0 0 0 2px var(--seat, #c0392b), 0 0 8px rgba(220, 40, 60, 0.7);
+  pointer-events: none;
+}

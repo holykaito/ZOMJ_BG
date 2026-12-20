@@ -3,6 +3,8 @@
  * Dùng chung cho PvP, Yêu quái và Boss (phía người chơi). Không eval text: chỉ registry typed theo effectKey.
  */
 
+import { RULES } from './config';
+
 export interface SUnit {
   cardId: string;
   defId: string;
@@ -54,7 +56,7 @@ export interface SResult {
 }
 
 const SEALERS = new Set(['seal_opposite', 'seal_weaken_adjacent_2', 'guard_seal']);
-const GUARD_BUFF_KEYS = new Set(['guard_ally_2', 'guard_self_2', 'guard_self_3', 'guard_toll_boost', 'guard_seal']);
+const GUARD_BUFF_KEYS = new Set(['guard_ally_2', 'guard_self_2', 'guard_self_3', 'step_coin_chance', 'guard_seal']);
 
 const adj = (i: number) => [i - 1, i + 1].filter((x) => x >= 0 && x <= 2);
 
@@ -91,6 +93,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
   const restricted: [Set<number>, Set<number>] = [new Set(), new Set()];
   const protections: SResult['protections'] = [];
   const cleanses: SResult['cleanses'] = [];
+  const cleansed = new Set<string>();
   const add = (s: 0 | 1, srcSlot: number, ts: 0 | 1, tSlot: number, amount: number, kind: ModKind, label?: string) => {
     const u = U(s, srcSlot)!;
     mods.push({ side: s, srcSlot, targetSide: ts, targetSlot: tSlot, defId: u.defId, effectKey: u.key, amount, kind, label: label ?? u.key });
@@ -161,7 +164,6 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
         }
         case 'middle_link_1': if (i === 1) for (const j of allyAdj(s, i)) ally(j, 1); break;
         case 'middle_boost_2': if (i === 1) for (const j of allyAdj(s, i)) ally(j, 2); break;
-        case 'adjacency_self_boost': { const n = Math.min(2, allyAdj(s, i).length); if (n) self(n); break; }
         case 'light_link': {
           const quang = [0, 1, 2].filter((j) => j !== i && U(s, j) && U(s, j)!.elements.includes('Quang'));
           for (const j of quang) ally(j, 1);
@@ -171,7 +173,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
         case 'river_domain': if (info.regionId === 'song-hoang-xuyen') self(3); break;
         case 'guard_self_2': if (role === 'DEFEND' && !guardOff(u.key)) self(2); break;
         case 'guard_self_3': if (role === 'DEFEND' && !guardOff(u.key)) self(3); break;
-        case 'guard_toll_boost': if (role === 'DEFEND' && !guardOff(u.key)) self(2); break;
+        case 'step_coin_chance': if (role === 'DEFEND' && !guardOff(u.key)) self(2); break;
         case 'guard_seal': if (role === 'DEFEND' && !guardOff(u.key)) self(2); break;
         case 'attack_upgrade': if (role === 'ATTACK') self(2); break;
         default: break;
@@ -212,7 +214,10 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
       const c = mods
         .filter((m) => m.targetSide === s && m.targetSlot === t && m.kind === 'ENEMY_DEBUFF' && m.amount < 0 && !m.blocked)
         .sort((a, b) => a.amount - b.amount || a.srcSlot - b.srcSlot || a.effectKey.localeCompare(b.effectKey))[0];
-      if (c) c.blocked = 'Vũ Nữ giải trừ';
+      if (c) {
+        c.blocked = 'Vũ Nữ giải trừ';
+        cleansed.add(`${s}|${i}`);
+      }
     }
 
   // Tổng tạm.
@@ -255,6 +260,44 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
       const r = Math.min(3, sum);
       if (r > 0) add(s, i, t, i, -r, 'ANTI');
     }
+
+  // 7) Đợt 9 — "kích hoạt kỹ năng" = kỹ năng trong trận đã tạo hiệu ứng thật ở các bước trên:
+  // phát phong ấn, cho bảo hộ, chặn hỗ trợ (Tuyết Nữ), giải trừ được 1 debuff, hoặc có modifier không bị chặn.
+  // Kỹ năng bản đồ/kinh tế/hậu chiến không tính.
+  const fired = (s: 0 | 1, i: number): boolean => {
+    const u = U(s, i);
+    if (!u || !u.key) return false;
+    const o = opp(s);
+    if (SEALERS.has(u.key) && !(u.key === 'guard_seal' && sides[s].role !== 'DEFEND') && U(o, i) && sealed[o][i]) return true;
+    if (sealed[s][i]) return false;
+    if (protections.some((x) => x.side === s && x.srcSlot === i)) return true;
+    if (u.key === 'freeze_support' && U(o, i)) return true;
+    if (cleansed.has(`${s}|${i}`)) return true;
+    return mods.some((m) => m.side === s && m.srcSlot === i && m.defId && m.kind !== 'EXTRA' && !m.blocked);
+  };
+  // 7a) Cô Hoạch Điểu: +1 mỗi đồng minh khác đã kích hoạt kỹ năng, tối đa +3.
+  const growth: { s: 0 | 1; i: number; n: number }[] = [];
+  for (const s of [0, 1] as const)
+    for (let i = 0; i < 3; i++) {
+      const u = live(s, i);
+      if (!u || u.key !== 'ally_skill_growth') continue;
+      const n = Math.min(RULES.skills.allySkillGrowthMax, [0, 1, 2].filter((j) => j !== i && fired(s, j)).length);
+      if (n) growth.push({ s, i, n });
+    }
+  for (const g of growth) add(g.s, g.i, g.s, g.i, g.n, 'SELF');
+  // 7b) Phán Quan: vị trí đối phương đã chọn trước khi lật (mặc định: đối diện); nếu thẻ đó kích hoạt kỹ năng -> -3.
+  const judged: { s: 0 | 1; i: number; t: number }[] = [];
+  for (const s of [0, 1] as const)
+    for (let i = 0; i < 3; i++) {
+      const u = live(s, i);
+      if (!u || u.key !== 'judge_skill_user_3') continue;
+      const want = sides[s].targets[u.cardId];
+      const t = want !== undefined && Number.isInteger(want) && want >= 0 && want <= 2 ? want : i;
+      if (U(opp(s), t) && fired(opp(s), t)) judged.push({ s, i, t });
+    }
+  for (const j of judged) add(j.s, j.i, opp(j.s), j.t, -RULES.skills.judgePenalty, 'ENEMY_DEBUFF');
+  dedupe();
+  restrict();
 
   return { mods, sealed, protectedSlots, restricted, region, finals: totals(), protections, cleanses };
 }
