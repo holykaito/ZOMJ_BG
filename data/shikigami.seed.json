@@ -252,7 +252,7 @@
       "Chiến đấu"
     ],
     "effectKey": "ally_skill_growth",
-    "effectText": "+1 chiến lực cho bản thân với mỗi đồng minh khác kích hoạt kỹ năng thành công trong giao tranh, tối đa +3.",
+    "effectText": "+1 chiến lực cho bản thân với mỗi đồng minh khác kích hoạt kỹ năng thành công trong giao tranh (trận Boss tính cả thẻ vị trí 4), tối đa +3.",
     "imageUrl": "assets/cards/co-hoach-dieu.webp"
   },
   {
@@ -499,7 +499,7 @@
       "trấn thủ"
     ],
     "effectKey": "step_coin_chance",
-    "effectText": "Mỗi ô đi qua khi gieo xúc xắc di chuyển có 25% nhận 10 linh thạch (xuất chiến hoặc trấn thủ); +2 chiến lực khi bảo vệ lãnh địa trấn thủ.",
+    "effectText": "Khi xuất chiến: mỗi ô đi qua khi gieo xúc xắc di chuyển có 25% nhận 10 linh thạch. Khi trấn thủ: +2 chiến lực khi bảo vệ lãnh địa đó.",
     "imageUrl": "assets/cards/huy-da-co.webp"
   },
   {
@@ -579,7 +579,7 @@
       "trộm cắp"
     ],
     "effectKey": "mark_tile_vp",
-    "effectText": "Khi được triển khai (xuất chiến/trấn thủ), đánh dấu ô đang đứng. Đối thủ đầu tiên dừng tại ô đó mất 1 VP.",
+    "effectText": "Khi được đưa vào đội xuất chiến, đánh dấu ô đang đứng. Đối thủ đầu tiên dừng tại ô đó mất 1 VP (dấu mất khi rời đội xuất chiến).",
     "imageUrl": "assets/cards/bi-ngan-hoa.webp"
   },
   {

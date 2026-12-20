@@ -195,10 +195,10 @@ TURN_PREP_BEFORE_ROLL -> ROLL_MODIFIER -> MOVING/PASS_START -> TILE_ACTION [EVEN
 - ID: `co-hoach-dieu`
 - Registry key: `ally_skill_growth` (đợt 9; trước là `adjacency_self_boost`)
 - Vai trò: Chiến đấu
-- Mô tả trên thẻ: +1 chiến lực cho bản thân với mỗi đồng minh khác kích hoạt kỹ năng thành công trong giao tranh, tối đa +3.
+- Mô tả trên thẻ: +1 chiến lực cho bản thân với mỗi đồng minh khác kích hoạt kỹ năng thành công trong giao tranh (trận Boss tính cả thẻ vị trí 4), tối đa +3.
 - Stage: `SKILL_REACTION` (bước 7a, sau Trậm, trước Phán Quan)
 - Điều kiện: Mọi giao tranh; source không bị phong ấn
-- Logic: Đếm đồng minh khác (không cần liền kề) đã "kích hoạt kỹ năng" ở các bước trước: phát phong ấn, cho bảo hộ, chặn hỗ trợ (Tuyết Nữ), giải trừ được 1 debuff, hoặc có ít nhất 1 modifier không bị chặn. Kỹ năng bản đồ/kinh tế/hậu chiến (Đào Hoa, Tửu Thôn...) và thẻ hỗ trợ Boss không tính. Mỗi thẻ +1, tối đa +3 (`rules.skills.allySkillGrowthMax`); trong 3 vị trí thực tế tối đa +2. Kiểu SELF nên Trậm không trừ.
+- Logic: Đếm đồng minh khác (không cần liền kề) đã "kích hoạt kỹ năng" ở các bước trước: phát phong ấn, cho bảo hộ, chặn hỗ trợ (Tuyết Nữ), giải trừ được 1 debuff, hoặc có ít nhất 1 modifier không bị chặn. Kỹ năng bản đồ/kinh tế/hậu chiến (Đào Hoa, Tửu Thôn...) và thẻ hỗ trợ Boss không tính. Mỗi thẻ +1, tối đa +3 (`rules.skills.allySkillGrowthMax`). Trận Boss (đợt 9b, Toàn chốt): thẻ hỗ trợ vị trí 4 luôn tính là 1 đồng minh đã kích hoạt (nó góp chiến lực gốc, không có kỹ năng riêng), nên đạt được +3; trận thường 3 vị trí tối đa +2. Kiểu SELF nên Trậm không trừ.
 - Kiểm thử: 0/1/2 đồng minh kích hoạt -> 5/6/7. Đồng minh bị phong ấn hoặc debuff bị bảo hộ chặn -> không tính.
 
 ### 18. Quỷ Nữ Hồng Diệp — SR | Mộc, Hỏa | Chiến lực 4
@@ -355,9 +355,9 @@ TURN_PREP_BEFORE_ROLL -> ROLL_MODIFIER -> MOVING/PASS_START -> TILE_ACTION [EVEN
 - ID: `huy-da-co`
 - Registry key: `step_coin_chance` (đợt 9; trước là `guard_toll_boost`)
 - Vai trò: Kinh tế, trấn thủ
-- Mô tả trên thẻ: Mỗi ô đi qua khi gieo xúc xắc di chuyển có 25% nhận 10 linh thạch (xuất chiến hoặc trấn thủ); +2 chiến lực khi bảo vệ lãnh địa trấn thủ.
+- Mô tả trên thẻ: Khi xuất chiến: mỗi ô đi qua khi gieo xúc xắc di chuyển có 25% nhận 10 linh thạch. Khi trấn thủ: +2 chiến lực khi bảo vệ lãnh địa đó.
 - Stage: `MOVING` + `BASE_MODIFIERS`
-- Điều kiện: Kinh tế: thẻ đang xuất chiến hoặc trấn thủ (không dự bị), lượt của owner, di chuyển bằng xúc xắc. Battle: garrison khi phòng thủ.
+- Điều kiện: Kinh tế: CHỈ khi thẻ trong đội xuất chiến (Toàn chốt đợt 9b), lượt của owner, di chuyển bằng xúc xắc. Battle: garrison khi phòng thủ.
 - Logic: Đã bỏ +25% phí qua đường. Mỗi bước của lần di chuyển bằng xúc xắc (tính cả ô dừng; số bước sau chỉnh xúc xắc) quay RNG server: 25% nhận 10 linh thạch (`rules.skills.stepCoinChance/stepCoinAmount`). Dịch chuyển, sự kiện đổi vị trí và bước tiến Tu Tá Chi Nam không tính. Một bản duy nhất (SSR). Battle giữ nguyên: +2 khi bảo vệ lãnh địa.
 - Kiểm thử: RNG cố định 0.1 với 4 bước -> +40; 0.3 -> 0; dự bị -> 0. Phí qua đường không đổi khi có Huy Dạ Cơ trấn thủ.
 
@@ -405,11 +405,11 @@ TURN_PREP_BEFORE_ROLL -> ROLL_MODIFIER -> MOVING/PASS_START -> TILE_ACTION [EVEN
 - ID: `bi-ngan-hoa`
 - Registry key: `mark_tile_vp` (đợt 9; trước là `preview_swap_steal`, đã bỏ xem/đổi chỗ và lấy 40)
 - Vai trò: Tiên tri, trộm cắp
-- Mô tả trên thẻ: Khi được triển khai (xuất chiến/trấn thủ), đánh dấu ô đang đứng. Đối thủ đầu tiên dừng tại ô đó mất 1 VP.
+- Mô tả trên thẻ: Khi được đưa vào đội xuất chiến, đánh dấu ô đang đứng. Đối thủ đầu tiên dừng tại ô đó mất 1 VP (dấu mất khi rời đội xuất chiến).
 - Stage: `ASSIGN` (đổi đội / trấn thủ) + `LAND` (khi dừng ô)
-- Điều kiện: "Triển khai" = thẻ chuyển vào đội xuất chiến hoặc trấn thủ từ nơi khác (dự bị, hoặc xuất chiến <-> trấn thủ). Đổi slot trong cùng đội không tính.
-- Logic: Đánh dấu ô chủ thẻ đang đứng lúc triển khai. Mỗi thẻ 1 dấu; triển khai lại thì dời dấu. Dấu công khai trên bàn cờ (🌺). Dấu tồn tại cho tới khi đối thủ đầu tiên DỪNG tại ô đó (gieo xúc xắc, dịch chuyển, sự kiện di chuyển; đi ngang không tính; chủ thẻ không bị) -> đối thủ mất 1 VP thành tích (`rules.skills.markTileVpLoss`, tối thiểu 0; VP lãnh địa không bị trừ), dấu biến mất. Dấu tự hủy nếu thẻ rời chủ (bán, giao dịch, bỏ cuộc). Dấu không phụ thuộc thẻ còn đang triển khai.
-- Kiểm thử: Triển khai ở ô 9 -> dấu ô 9; đổi slot không dời; trấn thủ ở ô 12 -> dời sang 12. Chủ thẻ dừng không mất; đối thủ VP 2 -> 1, dấu mất; VP 0 giữ 0.
+- Điều kiện: CHỈ hoạt động trong đội xuất chiến (Toàn chốt đợt 9b). "Triển khai" = thẻ được đưa vào đội xuất chiến từ dự bị/trấn thủ. Đổi slot trong đội không tính.
+- Logic: Đánh dấu ô chủ thẻ đang đứng lúc triển khai. Mỗi thẻ 1 dấu; triển khai lại thì dời dấu. Dấu công khai trên bàn cờ (🌺). Dấu tồn tại cho tới khi đối thủ đầu tiên DỪNG tại ô đó (gieo xúc xắc, dịch chuyển, sự kiện di chuyển; đi ngang không tính; chủ thẻ không bị) -> đối thủ mất 1 VP thành tích (`rules.skills.markTileVpLoss`, tối thiểu 0; VP lãnh địa không bị trừ), dấu biến mất. Dấu mất khi thẻ rời đội xuất chiến (về dự bị/trấn thủ) hoặc rời chủ (bán, giao dịch, bỏ cuộc); lúc đối thủ dừng mà thẻ không còn xuất chiến thì dấu không kích hoạt và bị bỏ.
+- Kiểm thử: Vào đội ở ô 9 -> dấu ô 9; đổi slot không dời; chuyển sang trấn thủ -> mất dấu; vào lại đội ở ô 12 -> dấu ô 12. Chủ thẻ dừng không mất; đối thủ VP 2 -> 1, dấu mất; VP 0 giữ 0.
 
 ### 39. Truy Nguyệt Thần — SR | Quang | Chiến lực 4
 - ID: `truy-nguyet-than`

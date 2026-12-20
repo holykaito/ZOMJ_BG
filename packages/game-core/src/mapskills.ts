@@ -63,9 +63,9 @@ export function diceFaceCoins(state: GameState, p: PlayerState, face: number) {
   log(state, `${p.name} lắc ra ${face}: Truy Nguyệt Thần +${RULES.skills.diceFaceCoins} linh thạch${n < RULES.skills.diceFaceCoins ? ' (một phần trả nợ)' : ''}.`, p.id);
 }
 
-/** Huy Dạ Cơ (đợt 9): xuất chiến hoặc trấn thủ; mỗi ô đi qua bằng xúc xắc có 25% nhận 10 (RNG server). */
+/** Huy Dạ Cơ (đợt 9b): chỉ khi trong đội xuất chiến; mỗi ô đi qua bằng xúc xắc có 25% nhận 10 (RNG server). */
 export function stepCoins(state: GameState, p: PlayerState, rng: Rng, steps: number) {
-  if (!p.cards.some((c) => (c.assignment.kind === 'active' || c.assignment.kind === 'garrison') && isUsable(state, c) && keyOf(c) === 'step_coin_chance')) return;
+  if (!activeSkillCards(state, p, 'step_coin_chance').length) return;
   let hits = 0;
   for (let i = 0; i < steps; i++) if (rng.next() < RULES.skills.stepCoinChance) hits++;
   if (!hits) return;
@@ -74,9 +74,9 @@ export function stepCoins(state: GameState, p: PlayerState, rng: Rng, steps: num
 }
 
 /**
- * Bỉ Ngạn Hoa (đợt 9): khi thẻ được triển khai (chuyển vào xuất chiến hoặc trấn thủ từ nơi khác) đánh dấu ô chủ thẻ đang đứng.
- * Mỗi thẻ 1 dấu: triển khai lại thì dời dấu. Dấu tồn tại tới khi đối thủ đầu tiên dừng tại ô đó (mất 1 VP thành tích, tối thiểu 0)
- * hoặc thẻ không còn thuộc chủ (bán/giao dịch/bỏ cuộc).
+ * Bỉ Ngạn Hoa (đợt 9b): chỉ hoạt động trong đội xuất chiến. Khi thẻ được đưa vào đội xuất chiến (từ dự bị/trấn thủ) đánh dấu ô chủ thẻ đang đứng.
+ * Mỗi thẻ 1 dấu: triển khai lại thì dời dấu. Dấu tồn tại tới khi đối thủ đầu tiên dừng tại ô đó (mất 1 VP thành tích, tối thiểu 0);
+ * thẻ rời đội xuất chiến (về dự bị/trấn thủ, bán, giao dịch, bỏ cuộc) thì dấu mất.
  */
 export const MARK_KEY = 'mark_tile_vp';
 export function markOnDeploy(state: GameState, p: PlayerState, before: Map<string, string>) {
@@ -84,7 +84,11 @@ export function markOnDeploy(state: GameState, p: PlayerState, before: Map<strin
     if (keyOf(c) !== MARK_KEY) continue;
     const was = before.get(c.id) ?? 'reserve';
     const now = c.assignment.kind;
-    if (was === now || (now !== 'active' && now !== 'garrison')) continue;
+    if (now !== 'active') {
+      if (state.tileMarks?.length) state.tileMarks = state.tileMarks.filter((m) => m.cardId !== c.id);
+      continue;
+    }
+    if (was === 'active') continue;
     state.tileMarks = (state.tileMarks ?? []).filter((m) => m.cardId !== c.id);
     state.tileMarks.push({ tile: p.position, ownerId: p.id, cardId: c.id, definitionId: c.definitionId });
     log(state, `${p.name} triển khai Bỉ Ngạn Hoa: đánh dấu ô ${p.position}.`, p.id);
@@ -98,7 +102,7 @@ export function triggerMarks(state: GameState, p: PlayerState) {
   const keep: TileMark[] = [];
   for (const m of state.tileMarks) {
     const owner = state.players.find((x) => x.id === m.ownerId);
-    if (!owner || !owner.cards.some((c) => c.id === m.cardId)) continue; // thẻ đã rời chủ -> bỏ dấu
+    if (!owner || !owner.cards.some((c) => c.id === m.cardId && c.assignment.kind === 'active')) continue; // thẻ rời đội xuất chiến/rời chủ -> bỏ dấu
     if (m.tile !== p.position || m.ownerId === p.id) {
       keep.push(m);
       continue;

@@ -53,7 +53,7 @@ describe('Huy Dạ Cơ — linh thạch theo bước đi', () => {
     c.definitionId = same.id;
     expect(withHuy).toBe(tollQuote(s, t));
   });
-  it('mỗi ô 25% nhận 10; cần xuất chiến hoặc trấn thủ', () => {
+  it('mỗi ô 25% nhận 10; chỉ khi trong đội xuất chiến (trấn thủ/dự bị không)', () => {
     const s = mk();
     const p = by(s, 'p0');
     const c = p.cards[0];
@@ -65,10 +65,10 @@ describe('Huy Dạ Cơ — linh thạch theo bước đi', () => {
     expect(p.coins).toBe(c0 + 40);
     c.assignment = { kind: 'garrison', territorySlot: 0, slot: 0 };
     stepCoins(s, p, fixedRng(0.2), 2);
-    expect(p.coins).toBe(c0 + 60);
+    expect(p.coins).toBe(c0 + 40);
     c.assignment = { kind: 'reserve' };
     stepCoins(s, p, fixedRng(0.1), 6);
-    expect(p.coins).toBe(c0 + 60);
+    expect(p.coins).toBe(c0 + 40);
   });
   it('gieo xúc xắc thật: thưởng là bội của 10, tối đa 10 × số bước', () => {
     let s = mk(3, 5);
@@ -214,6 +214,15 @@ describe('Cô Hoạch Điểu — +1 mỗi đồng minh khác kích hoạt kỹ 
     expect(run(side([ch, u('weaken_opposite_2', 4), null]), side([plain(1), u('seal_opposite', 1), null])).finals[0][0]).toBe(5);
     expect(run(side([ch, u('weaken_opposite_2', 4), null]), side([plain(1), plain(5), u('protect_adjacent', 1)])).finals[0][0]).toBe(5);
   });
+  it('trận Boss: thẻ hỗ trợ vị trí 4 tính là 1 đồng minh -> đạt được +3', () => {
+    const sides = (extra: number): [SSide, SSide] => [
+      { units: [ch, u('weaken_opposite_2', 4), u('weaken_all_1', 4)], role: 'PVE', targets: {}, extraAllyActivations: extra },
+      { units: [plain(1), plain(5), plain(5)], role: 'PVE', targets: {}, sealImmune: true },
+    ];
+    const info = { regionId: null, regionElement: null, disableGuardBonus: false };
+    expect(resolveSkills(sides(0), info).finals[0][0]).toBe(7);
+    expect(resolveSkills(sides(1), info).finals[0][0]).toBe(8);
+  });
   it('trần +3 đọc từ cấu hình và Phán Quan đối phương phạt Cô Hoạch Điểu đã tăng', () => {
     expect(RULES.skills.allySkillGrowthMax).toBe(3);
     const r = run(side([ch, u('weaken_opposite_2', 4), u('weaken_all_1', 4)]), side([u('judge_skill_user_3', 4, 'pq'), plain(1), plain(1)]));
@@ -231,7 +240,7 @@ describe('Bỉ Ngạn Hoa — đánh dấu ô khi triển khai, đối thủ đ�
     p.position = 9;
     return { s, p, c };
   }
-  it('triển khai từ dự bị -> đánh dấu ô đang đứng; đổi slot trong đội không đánh dấu lại', () => {
+  it('vào đội xuất chiến -> đánh dấu ô đang đứng; đổi slot không đánh dấu lại; trấn thủ/dự bị -> mất dấu', () => {
     const { s, p, c } = setup();
     const before = assignmentsOf(p);
     c.assignment = { kind: 'active', slot: 0 };
@@ -242,13 +251,17 @@ describe('Bỉ Ngạn Hoa — đánh dấu ô khi triển khai, đối thủ đ�
     c.assignment = { kind: 'active', slot: 1 };
     markOnDeploy(s, p, b2);
     expect(s.tileMarks![0].tile).toBe(9);
-    // Trấn thủ = triển khai mới -> dời dấu.
+    expect(toGameView(s, 'p1', new Set()).tileMarks).toHaveLength(1);
+    // Chuyển sang trấn thủ: không đánh dấu, dấu cũ mất.
     const b3 = assignmentsOf(p);
     c.assignment = { kind: 'garrison', territorySlot: 0, slot: 0 };
     markOnDeploy(s, p, b3);
-    expect(s.tileMarks).toHaveLength(1);
+    expect(s.tileMarks).toHaveLength(0);
+    // Từ trấn thủ vào lại đội xuất chiến -> dấu mới ở ô hiện tại.
+    const b4 = assignmentsOf(p);
+    c.assignment = { kind: 'active', slot: 0 };
+    markOnDeploy(s, p, b4);
     expect(s.tileMarks![0].tile).toBe(12);
-    expect(toGameView(s, 'p1', new Set()).tileMarks).toHaveLength(1);
   });
   it('chủ thẻ không bị; đối thủ đầu tiên mất 1 VP (không âm), dấu biến mất', () => {
     const { s, p, c } = setup();
@@ -278,6 +291,16 @@ describe('Bỉ Ngạn Hoa — đánh dấu ô khi triển khai, đối thủ đ�
     q.achievementVP = 0;
     triggerMarks(s, q);
     expect(q.achievementVP).toBe(0);
+    // Rời đội xuất chiến mà không qua đổi đội (vd sự kiện) -> dấu không kích hoạt và bị bỏ.
+    markOnDeploy(s, p, new Map([[c.id, 'reserve']]));
+    c.assignment = { kind: 'reserve' };
+    const r = by(s, 'p2');
+    r.position = 9;
+    r.achievementVP = 2;
+    triggerMarks(s, r);
+    expect(r.achievementVP).toBe(2);
+    expect(s.tileMarks).toHaveLength(0);
+    c.assignment = { kind: 'active', slot: 0 };
     markOnDeploy(s, p, new Map([[c.id, 'reserve']]));
     p.cards = p.cards.filter((x) => x.id !== c.id);
     triggerMarks(s, by(s, 'p2'));

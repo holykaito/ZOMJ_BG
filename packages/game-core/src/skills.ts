@@ -23,6 +23,8 @@ export interface SSide {
   extra?: { slot: number; amount: number; label: string }[];
   /** Phía không có kỹ năng thẻ (Yêu quái/Boss): miễn phong ấn (BOSS_SYSTEM_7 §6.1). */
   sealImmune?: boolean;
+  /** Trận Boss: thẻ hỗ trợ (vị trí 4) tính là 1 đồng minh đã kích hoạt cho Cô Hoạch Điểu (đợt 9b). */
+  extraAllyActivations?: number;
 }
 export interface SInfo {
   regionId: string | null;
@@ -281,7 +283,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
     for (let i = 0; i < 3; i++) {
       const u = live(s, i);
       if (!u || u.key !== 'ally_skill_growth') continue;
-      const n = Math.min(RULES.skills.allySkillGrowthMax, [0, 1, 2].filter((j) => j !== i && fired(s, j)).length);
+      const n = Math.min(RULES.skills.allySkillGrowthMax, [0, 1, 2].filter((j) => j !== i && fired(s, j)).length + (sides[s].extraAllyActivations ?? 0));
       if (n) growth.push({ s, i, n });
     }
   for (const g of growth) add(g.s, g.i, g.s, g.i, g.n, 'SELF');

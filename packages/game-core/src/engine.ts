@@ -703,7 +703,7 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
   const bu = bossUnits(tier, guardSeed);
   const bossSide = { units: bu.map((u) => ({ cardId: `boss${u.slot}`, defId: '', key: '', base: u.basePower, runtime: 0, elements: [] as string[] })), role: 'PVE' as const, targets: {}, sealImmune: true };
   const playerSide = sideSetup(state, p, order, 'PVE', {});
-  const sk = resolveSkills([{ ...playerSide, extra: undefined }, bossSide], { regionId: null, regionElement: null, disableGuardBonus: false });
+  const sk = resolveSkills([{ ...playerSide, extra: undefined, extraAllyActivations: support ? 1 : 0 }, bossSide], { regionId: null, regionElement: null, disableGuardBonus: false });
   const playerSkillEntries: LedgerEntry[] = sk.mods
     .filter((m) => m.side === 0 && (m.kind === 'SELF' || m.kind === 'ALLY_BUFF' || m.kind === 'ENEMY_DEBUFF') && !m.blocked)
     .map((m, i) => ({ id: `S${i}`, sourceSide: 'PLAYER' as const, sourceKind: 'SKILL' as const, sourceId: m.defId, sourceSlot: m.srcSlot, effectKey: m.effectKey, targetSide: (m.targetSide === 0 ? 'PLAYER' : 'BOSS') as 'PLAYER' | 'BOSS', targetSlot: m.targetSlot, amount: m.amount, stage: 'BASE_MODIFIERS' as const }));
