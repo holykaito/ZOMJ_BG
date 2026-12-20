@@ -31,6 +31,9 @@ export const bossBg = (bossId: string): string | undefined => (BOSS_IDS.has(boss
 export const SPARE_TILE_ART = ['protection', 'healing', 'pvp', 'underworld', 'treasure'].map((n) => `${UI}/tiles/${n}.webp`);
 
 /** ID lãnh địa (data/regions.json) -> ảnh ô lãnh địa 256px. */
+/** Mặt sau thẻ thức thần khi chưa lật (ảnh của Toàn, nguồn assets/source/card-back.png). */
+export const CARD_BACK = { full: `${UI}/card-back.webp`, thumb: `${UI}/card-back-thumb.webp` } as const;
+
 export const territoryArt = (regionId: string): string => `${UI}/territories/${regionId}.webp`;
 /** Đợt 7d: ảnh nền lãnh địa do Toàn cung cấp (1920×1080). full = nền giao tranh/màn lớn; md = 960×540 cho vùng trong bàn cờ; thumb = 480×270 cho ô nhỏ. */
 export const regionArt = (regionId: string, size: 'full' | 'md' | 'thumb' = 'full'): string => (size === 'full' ? `assets/regions/${regionId}.webp` : `assets/regions/${size}/${regionId}.webp`);

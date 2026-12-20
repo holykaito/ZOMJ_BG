@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BOSS_BY_ID, CARD_BY_ID, type BattleTrace, type TraceStage, type TraceStep } from '@zomj/game-core';
-import { ArtCard } from './ArtCard';
+import { ArtCard, CardBack } from './ArtCard';
 import { assetUrl } from './ui';
 import { fxMs } from '../features/game/fxSpeed';
 
@@ -73,6 +73,8 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
   const [pinned, setPinned] = useState<string | null>(null); // bấm thẻ để xem hiệu ứng
   const done = tick >= N + 3;
   const cur = tick >= 1 && tick <= N ? tick - 1 : -1;
+  /** Trước bước đầu tiên: thẻ úp (mặt sau), rồi lật đồng thời. Chỉ trình diễn. */
+  const faceDown = tick === 0;
   const chainRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -163,8 +165,10 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
     const shown = side === 0 && i === 1 && pair ? ownMid : totals[side][i];
     const delta = isTgt && step && step.amount && !step.blocked ? step.amount : 0;
     return (
-      <div key={`${side}${i}`} role="button" tabIndex={0} aria-label={`Xem hiệu ứng ${u?.name ?? 'thẻ'}`} onClick={() => setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} onKeyDown={(e) => e.key === 'Enter' && setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} className={`bs-cell clickable ${isSrc ? 'src-flash' : ''} ${isTgt ? 'tgt-flash' : ''} ${isSealTgt ? 'seal-flash' : ''} ${sealed.has(`${side}:${i}`) ? 'is-sealed' : ''} ${state} ${clash} ${sv ? `saved-${sv.by}` : ''}`}>
-        {u?.defId ? (
+      <div key={`${side}${i}`} role="button" tabIndex={0} aria-label={faceDown ? 'Thẻ chưa lật' : `Xem hiệu ứng ${u?.name ?? 'thẻ'}`} onClick={() => !faceDown && setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} onKeyDown={(e) => e.key === 'Enter' && !faceDown && setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} className={`bs-cell clickable ${faceDown ? 'face-down' : tick === 1 ? 'flip-in' : ''} ${isSrc ? 'src-flash' : ''} ${isTgt ? 'tgt-flash' : ''} ${isSealTgt ? 'seal-flash' : ''} ${sealed.has(`${side}:${i}`) ? 'is-sealed' : ''} ${state} ${clash} ${sv ? `saved-${sv.by}` : ''}`}>
+        {faceDown && (u?.defId || u?.image) ? (
+          <CardBack />
+        ) : u?.defId ? (
           <ArtCard definitionId={u.defId} power={shown} note={sealed.has(`${side}:${i}`) ? 'Phong ấn' : u.note} />
         ) : u?.image ? (
           <div className="art-card foe-art" role="group" aria-label={u.name}>

@@ -4,7 +4,7 @@ import { BattleReplay } from './BattleReplay';
 import { CARD_BY_ID, REGION_BY_ID, RULES, type CardView, type GameView, type PvpRecap } from '@zomj/game-core';
 import { UiIcon, regionArt } from '../assets/registry';
 import { assetUrl } from './ui';
-import { ArtCard } from './ArtCard';
+import { ArtCard, CardBack } from './ArtCard';
 import { SlotPicker } from './SlotPicker';
 import { cardUsage } from './usage';
 
@@ -400,7 +400,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
         </h2>
         <div className="duel-side atk">
           <span className="duel-name">{a}</span>
-          <div className="duel-row">{r.slots.map((s, i) => <div key={i} className={shown(i) ? 'reveal' : 'facedown'}>{shown(i) ? cell(s.attackerCard) : <div className="art-card empty-slot">?</div>}</div>)}</div>
+          <div className="duel-row">{r.slots.map((s, i) => <div key={i} className={shown(i) ? 'reveal' : 'facedown'}>{shown(i) ? cell(s.attackerCard) : <CardBack />}</div>)}</div>
         </div>
         <div className="duel-vs" role="group" aria-label="Tổng chiến lực">
           <span className="score atk">{sum('attackerCard')}</span>
@@ -409,7 +409,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
         </div>
         <div className="duel-side def">
           <span className="duel-name">{d}</span>
-          <div className="duel-row">{r.slots.map((s, i) => <div key={i} className={shown(i) ? 'reveal' : 'facedown'}>{shown(i) ? cell(s.defenderCard) : <div className="art-card empty-slot">?</div>}</div>)}</div>
+          <div className="duel-row">{r.slots.map((s, i) => <div key={i} className={shown(i) ? 'reveal' : 'facedown'}>{shown(i) ? cell(s.defenderCard) : <CardBack />}</div>)}</div>
         </div>
         <ol className="slot-results" aria-label="Kết quả từng vị trí">
           {r.slots.map((s, i) => shown(i) && (

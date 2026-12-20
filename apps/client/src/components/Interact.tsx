@@ -6,11 +6,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { BattleReplay } from './BattleReplay';
 import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, sellPrice, type CardView, type GameView } from '@zomj/game-core';
 import { Card } from './Card';
-import { ArtCard } from './ArtCard';
-import { ElIcon, TILE_ART, UiIcon } from '../assets/registry';
+import { ArtCard, CardBack } from './ArtCard';
+import { ElIcon, UiIcon } from '../assets/registry';
 import { SlotPicker } from './SlotPicker';
 import { Countdown } from './Pvp';
-import { assetUrl } from './ui';
 
 type Act = (a: Record<string, unknown>) => void;
 
@@ -71,9 +70,8 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
           onSet={setSlot}
           usage={(o) => (o.card ? cardUsage(game, o.card) : undefined)}
           top={[0, 1, 2].map((i) => (
-            <div key={i} className="foe-tile">
-              <img src={assetUrl(TILE_ART.monster)} alt="" aria-hidden />
-              <strong>?</strong>
+            <div key={i} className="foe-tile hidden-foe">
+              <CardBack label="Thức thần ẩn" size="thumb" />
               <small>Thức thần ẩn</small>
             </div>
           ))}

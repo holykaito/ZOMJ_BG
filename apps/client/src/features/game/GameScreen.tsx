@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CARD_BY_ID, CHARACTER_BY_ID, REGION_BY_ID, RULES, TILE_META, type CardView, type GameView, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
 import { Board, LevelCrest } from '../../board/Board';
-import { ArtCard } from '../../components/ArtCard';
+import { ArtCard, CardBack } from '../../components/ArtCard';
 import { CardDetail } from '../../components/Card';
 import { CollectionModal } from './Collection';
 import { Flash, FlowBanners, useFlow } from './Flow';
@@ -321,9 +321,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                             })
                           : [0, 1, 2].map((i) =>
                               i < hiddenGarrison ? (
-                                <div key={i} className="art-card hidden-garrison mini" aria-label="Thức thần trấn thủ (ẩn)">
-                                  ?
-                                </div>
+                                <CardBack key={i} className="hidden-garrison mini" label="Thức thần trấn thủ (ẩn)" size="thumb" />
                               ) : (
                                 <div key={i} className="art-card empty-slot mini">Trống</div>
                               ),
