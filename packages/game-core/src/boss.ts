@@ -50,6 +50,8 @@ export interface BossBattleRecapPublic {
   trace?: BattleTrace;
   reward: { coins: number; baseCoins: number; bonusCoins: number; fallbackCoins: number; vp: number; cardDefinitionId: string | null; cardRarity: string | null } | null;
   restCardId: string | null;
+  /** Đợt 7b: linh thạch bị mất khi thua Boss (0 nếu không thua/không có tiền). */
+  lossCoins?: number;
 }
 
 export interface BossUnitInfo {

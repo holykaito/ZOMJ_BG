@@ -15,7 +15,7 @@ export interface SlotOption {
 /** Màn chuẩn bị chiến đấu không cần nhãn "Xuất chiến" (chỉ giữ nhãn Trấn thủ để khỏi đổi nhầm). */
 const noWar = (t?: string) => (t?.startsWith('Xuất chiến') ? undefined : t);
 
-export function SlotPicker({ order, options, onSet, top, labels, usage, reorderOnly = true }: { reorderOnly?: boolean; order: (string | null)[]; options: SlotOption[]; onSet: (i: number, id: string | null) => void; top?: ReactNode[]; labels?: string[]; usage?: (o: SlotOption) => string | undefined }) {
+export function SlotPicker({ order, options, onSet, top, middle, labels, usage, reorderOnly = true }: { reorderOnly?: boolean; middle?: ReactNode; order: (string | null)[]; options: SlotOption[]; onSet: (i: number, id: string | null) => void; top?: ReactNode[]; labels?: string[]; usage?: (o: SlotOption) => string | undefined }) {
   const [open, setOpen] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const byId = new Map(options.map((o) => [o.id, o]));
@@ -71,6 +71,7 @@ export function SlotPicker({ order, options, onSet, top, labels, usage, reorderO
             {t}
           </div>
         ))}
+        {middle && <div className="bg-mid">{middle}</div>}
         {order.map((id, i) => {
           const o = id ? byId.get(id) : undefined;
           const name = o ? CARD_BY_ID.get(o.definitionId)?.displayName : null;

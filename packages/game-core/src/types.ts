@@ -322,8 +322,10 @@ export interface PlayerPublicView {
   totalVP: number;
   turnCount: number;
   cardCount: number;
-  /** Garrison là công khai (token trấn thủ hiện trên bản đồ). */
+  /** Đợt 7b: thẻ trấn thủ chỉ gửi cho chính chủ (người khác nhận mảng rỗng). */
   garrison: CardView[];
+  /** Vị trí trấn thủ có quân (công khai, không lộ thẻ). */
+  garrisonSlots: { territorySlot: number; slot: number }[];
   online: boolean;
   debtTotal: number;
 }

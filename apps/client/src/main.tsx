@@ -4,6 +4,7 @@ import { App } from './App';
 import './styles/global.css';
 import './styles/redesign.css';
 import './styles/fx.css';
+import './styles/round7.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

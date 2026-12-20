@@ -122,6 +122,8 @@ export const BossConfigSchema = z.object({
   guardRarityByTier: z.record(z.enum(['EARLY', 'MID', 'LATE']), RaritySchema),
   fallbackRarity: RaritySchema,
   fallbackCoins: z.number().int(),
+  /** Đợt 7b: thua Boss mất tối đa chừng này linh thạch (không nợ). */
+  lossCoins: z.number().int().min(0),
   bonusCorePlusOneGuard: z.number().int(),
   bonusSweep: z.number().int(),
   minWinningSlots: z.number().int(),

@@ -271,7 +271,7 @@ describe('C. Kết quả & thưởng', () => {
       const w = applyAction(s, p.id, { type: 'bossFight', bossInstanceId: bossAt(s, 7).bossInstanceId, order: ids });
       expect(w.lastBossBattle!.overall).toBe('LOSS');
       const after = w.players.find((x) => x.id === p.id)!;
-      expect(after.coins).toBe(RULES.starting.coins);
+      expect(after.coins).toBe(RULES.starting.coins - BOSS_CONFIG.lossCoins); // đợt 7b: thua Boss mất linh thạch
       expect(after.achievementVP).toBe(0);
       expect(after.cards).toHaveLength(3);
       expect(bossAt(w, 7).state).toBe('AVAILABLE');
@@ -294,7 +294,7 @@ describe('C. Kết quả & thưởng', () => {
 });
 
 describe('A04–A06. Luồng encounter, respawn', () => {
-  it('chỉ mở encounter khi DỪNG ở ô Boss; bỏ qua (resolveTile) không tốn gì; đi ngang không mở', () => {
+  it('chỉ mở encounter khi DỪNG ở ô Boss; resolveTile = bắt buộc đánh bằng đội hiện tại; đi ngang không mở', () => {
     const s0 = mk(3, 21);
     const pid = s0.turnOrder[0];
     const die = new Rng(s0.rngState).die(6);
@@ -304,11 +304,31 @@ describe('A04–A06. Luồng encounter, respawn', () => {
     expect(passed.bossEncounter).toBeNull();
     const s = landOn(mk(3, 21), 7);
     expect(s.bossEncounter).not.toBeNull();
-    const skipped = applyAction(s, cur(s).id, { type: 'resolveTile' });
-    expect(skipped.bossEncounter).toBeNull();
-    expect(skipped.phase).toBe('TURN_MANAGE');
-    expect(skipped.battleUsed).toBe(false);
-    expect(skipped.players.every((p) => p.cards.every((c) => c.restUntilTurn === null))).toBe(true);
+    const forced = applyAction(s, cur(s).id, { type: 'resolveTile' });
+    expect(forced.bossEncounter).toBeNull();
+    expect(forced.phase).toBe('TURN_MANAGE');
+    expect(forced.battleUsed).toBe(true);
+    expect(forced.lastBossBattle!.playerId).toBe(cur(s).id);
+    // mọi người khác bị ép đánh
+    expect(forced.lastBossRaid!.map((r) => r.playerId).sort()).toEqual(s.turnOrder.filter((x) => x !== cur(s).id).sort());
+  });
+  it('đợt 7b: thua Boss mất BOSS_CONFIG.lossCoins linh thạch (tối đa số dư, không nợ)', () => {
+    const s = landOn(mk(3, 21), 7);
+    const me = cur(s).id;
+    // đội yếu: chỉ 1 thẻ -> gần như chắc thua
+    const ids = cur(s).cards.filter((c) => c.assignment.kind === 'active').map((c) => c.id);
+    const before = Object.fromEntries(s.players.map((p) => [p.id, p.coins]));
+    const r = applyAction(s, me, { type: 'bossFight', bossInstanceId: s.bossEncounter!.bossInstanceId, order: [ids[0], null, null] });
+    const all = [r.lastBossBattle!, ...(r.lastBossRaid ?? [])];
+    for (const rec of all) {
+      const p = r.players.find((x) => x.id === rec.playerId)!;
+      if (rec.overall === 'LOSS') {
+        expect(rec.lossCoins).toBe(Math.min(BOSS_CONFIG.lossCoins, before[p.id]));
+        expect(p.coins).toBe(before[p.id] - rec.lossCoins!);
+      } else expect(rec.lossCoins ?? 0).toBe(0);
+    }
+    expect(r.lastBossBattle!.overall).toBe('LOSS');
+    expect(BOSS_CONFIG.lossCoins).toBeGreaterThan(0);
   });
   it('A06: thẻ nghỉ/dự bị/trấn thủ không đủ điều kiện; 1 thẻ hợp lệ vẫn đánh được; 0 thẻ -> không có encounter', () => {
     const s0 = mk(3, 21);

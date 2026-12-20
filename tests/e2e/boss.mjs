@@ -57,7 +57,11 @@ try {
   await page.screenshot({ path: OUT + 'boss-recap-1440.png' });
   await other.screenshot({ path: OUT + 'boss-recap-390.png', fullPage: true });
   for (const p of [A, B]) { const o = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (o > 1) throw new Error(`Tràn ngang ${o}px`); }
-  await page.getByRole('button', { name: 'Đóng', exact: true }).click(); await other.getByRole('button', { name: 'Đóng', exact: true }).click();
+  // Đợt 7b: màn kết quả tự đóng sau khi trình diễn xong -> bấm Đóng nếu còn, rồi chờ đóng hẳn.
+  for (const p of [page, other]) {
+    await p.getByRole('button', { name: 'Đóng', exact: true }).click({ timeout: 1500 }).catch(() => {});
+    await p.getByRole('dialog', { name: /Kết quả giao tranh Boss/ }).waitFor({ state: 'detached', timeout: 20000 });
+  }
 
   step('Chọn ô Boss để xem thông tin; kết thúc lượt');
   await page.locator('.tile-boss').first().click();

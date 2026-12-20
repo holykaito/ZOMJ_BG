@@ -243,3 +243,7 @@ Xem "Đổi luật đợt 6" cuối CLAUDE.md. Code mới: game-core `forfeitPla
 
 ## Đợt 7 (2026-12-20)
 Xem "Đổi luật đợt 7" cuối CLAUDE.md. Code: pvp.ts `resolveBattle` (nhánh hạ cấp), schemas.ts + data/rules.json (`territory.warLossDowngradeFromLevel`), types.ts (`PvpRecap.downgraded`), client Pvp.tsx (dòng kết quả). Test: m3.test.ts (hạ cấp 3→2/2→1, hòa số vị trí → phòng thủ thắng), m2/m3 cập nhật ca tiếp quản sang cấp 1. Vitest 220 PASS; build PASS; không chạy E2E (thay đổi engine nhỏ).
+
+## Đợt 7b (2026-12-20)
+Xem "Đổi luật đợt 7b" cuối CLAUDE.md. Code: engine.ts (`doResolveTile` gặp Boss = `doBossFight` với `bossDefaultLineup`; `fightBossCore` trừ `BOSS_CONFIG.lossCoins` khi thua), schemas.ts + data/bosses.json (`lossCoins` 40), boss.ts (`BossBattleRecap.lossCoins`), view.ts/types.ts (`garrison` chỉ cho chủ, `garrisonSlots` công khai), board.ts (mô tả ô). Client: components/AutoClose.tsx (đếm ngược tự đóng, dùng ở Pvp/Interact/Boss recap), Boss.tsx (BossEncounterModal mới, không còn onSkip), SlotPicker `middle`, GameScreen (popup ô tự ẩn `INFO_AUTOHIDE_MS`, trấn thủ ẩn "?", bỏ ảnh lãnh địa), features/game/Help.tsx, Board.tsx (bảng tên ô lãnh địa), styles/round7.css, data/regions.json (màu). Test: round7b.test.ts (trấn thủ không lộ trong payload; mặc định hết giờ), boss.test.ts/m2.test.ts/integration boss.test.ts cập nhật sang luật bắt buộc + mất linh thạch; E2E lib chọn "Đánh Boss", boss.mjs chịu được màn tự đóng. Vitest 223 PASS; build PASS; E2E smoke, m2, boss PASS.
+

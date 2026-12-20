@@ -7,7 +7,7 @@ import { drawStartingDefinitions, newCardInstance } from './cards';
 import { Rng } from './rng';
 import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
-import { credit, grantCard, isUsable, transferAvailable } from './economy';
+import { credit, debitAvailable, grantCard, isUsable, transferAvailable } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, ensureDeck, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
 import { STEAL_KEY, activeSkillCards, cdReady, diceOptions, pvePostBattle, startCooldown } from './mapskills';
 import { resolveSkills, type SSide } from './skills';
@@ -296,8 +296,9 @@ function doResolveTile(state: GameState, rng: Rng) {
   // Lặp vì mặc định của sự kiện có thể sinh tương tác mới (EVT05); tối đa vài lần.
   for (let guard = 0; guard < 4 && (state.bossEncounter || state.pending); guard++) {
     if (state.bossEncounter) {
-      log(state, `${p.name} bỏ qua Boss.`, p.id);
-      state.bossEncounter = null;
+      // Đợt 7b: Boss bắt buộc đánh, không có bỏ qua -> hết giờ/bấm tiếp tục = đánh bằng đội xuất chiến hiện tại.
+      doBossFight(state, state.bossEncounter.bossInstanceId, bossDefaultLineup(state, p), rng);
+      break;
     }
     const pend = state.pending;
     if (!pend) break;
@@ -560,7 +561,7 @@ function maybeStartBossEncounter(state: GameState, p: PlayerState, tileIndex: nu
     enc.hiddenMirage = { slot: rng.int(2) === 0 ? 0 : 2, amount: (d.extraPowerMin as number) + rng.int((d.extraPowerMax as number) - (d.extraPowerMin as number) + 1) };
   }
   state.bossEncounter = enc;
-  log(state, `${p.name} gặp Boss ${BOSS_BY_ID.get(boss.definitionId)!.name} (${tier.id}). Có thể đánh hoặc bỏ qua.`, p.id);
+  log(state, `${p.name} gặp Boss ${BOSS_BY_ID.get(boss.definitionId)!.name} (${tier.id}). Bắt buộc giao chiến.`, p.id);
 }
 
 function pickRewardCard(state: GameState, rng: Rng) {
@@ -575,6 +576,12 @@ function pickRewardCard(state: GameState, rng: Rng) {
 const RULES_BOSS_CARD_RARITY = 'SR';
 
 const sideUnits = <T,>(u: (T | null)[]) => u;
+
+/** Đội xuất chiến hiện tại theo slot (dùng cho người bị ép đánh Boss và mặc định khi hết giờ). */
+export function bossDefaultLineup(state: GameState, p: PlayerState): (string | null)[] {
+  const elig = eligibleBossCards(p, state);
+  return [0, 1, 2].map((i) => elig.find((x) => x.assignment.kind === 'active' && x.assignment.slot === i)?.id ?? null);
+}
 
 function doBossFight(state: GameState, bossInstanceId: string, order: (string | null)[], rng: Rng) {
   const p = player(state, currentPlayerId(state)!);
@@ -605,10 +612,7 @@ function doBossFight(state: GameState, bossInstanceId: string, order: (string | 
   const start = state.turnOrder.indexOf(p.id);
   for (let k = 1; k < state.turnOrder.length; k++) {
     const other = player(state, state.turnOrder[(start + k) % state.turnOrder.length]);
-    const lineup = [0, 1, 2].map((i) => {
-      const c = eligibleBossCards(other, state).find((x) => x.assignment.kind === 'active' && x.assignment.slot === i);
-      return c ? c.id : null;
-    });
+    const lineup = bossDefaultLineup(state, other);
     if (lineup.every((x) => x === null)) {
       log(state, `${other.name} bị ép đánh Boss nhưng không có thẻ xuất chiến hợp lệ.`, other.id);
       continue;
@@ -667,6 +671,8 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
 
   let reward: NonNullable<GameState['lastBossBattle']>['reward'] = null;
   let restCardId: string | null = null;
+  let lossCoins = 0;
+  if (res.overall === 'LOSS' && BOSS_CONFIG.lossCoins > 0) lossCoins = debitAvailable(state, p.id, BOSS_CONFIG.lossCoins);
   if (res.overall === 'WIN') {
     const rewardCard = pickRewardCard(state, rng);
     const fallbackCoins = rewardCard ? 0 : BOSS_CONFIG.fallbackCoins;
@@ -708,9 +714,10 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
     trace: res.trace,
     reward,
     restCardId,
+    lossCoins,
   };
   const label = { WIN: 'THẮNG', LOSS: 'THUA', DRAW: 'HÒA' }[res.overall];
-  log(state, `${p.name} đánh ${def.name}: ${res.slots.map((s) => s.result).join('/')} → ${label}.${reward ? ` +${reward.coins} linh thạch, +${reward.vp} VP${reward.cardDefinitionId ? `, nhận thẻ ${CARD_BY_ID.get(reward.cardDefinitionId)!.displayName}` : ''}.` : ''}`, p.id);
+  log(state, `${p.name} đánh ${def.name}: ${res.slots.map((s) => s.result).join('/')} → ${label}.${reward ? ` +${reward.coins} linh thạch, +${reward.vp} VP${reward.cardDefinitionId ? `, nhận thẻ ${CARD_BY_ID.get(reward.cardDefinitionId)!.displayName}` : ''}.` : ''}${lossCoins ? ` Mất ${lossCoins} linh thạch.` : ''}`, p.id);
   return { res, recap };
 }
 

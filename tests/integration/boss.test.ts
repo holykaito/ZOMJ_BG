@@ -104,7 +104,7 @@ describe('Boss qua Socket.IO thật', () => {
     expect(res.ok).toBe(true);
   });
 
-  it('timeout quyết định = bỏ qua Boss (không tốn thẻ/tiền), vòng chơi không bị chặn', async () => {
+  it('đợt 7b: timeout = tự đánh Boss bằng đội xuất chiến (không có bỏ qua), vòng chơi không bị chặn', async () => {
     const s = await startServer({ actionMs: 200, offlineActionMs: 100 });
     cleanup.push(() => s.app.close());
     const { clients, host, code } = await setupRoom(s.url, 2);
@@ -116,9 +116,9 @@ describe('Boss qua Socket.IO thật', () => {
     const pid = game.turnOrder[game.currentTurnIndex];
     const cur = clients.find((c) => c.session!.playerId === pid)!;
     await cur.act({ type: 'roll' });
-    await host.waitFor((v) => v.game!.log.some((l) => l.text.includes('bỏ qua Boss')), 5000);
+    await host.waitFor((v) => !!v.game!.lastBossBattle, 5000);
     const g = s.app.rooms.getGame(code)!;
-    expect(g.battleUsed).toBe(false);
-    expect(g.players.every((p) => p.coins >= RULES.starting.coins && p.cards.length === 3)).toBe(true);
+    expect(g.lastBossBattle!.playerId).toBe(pid);
+    expect(g.lastBossRaid?.length ?? 0).toBe(1);
   });
 });

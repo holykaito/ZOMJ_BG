@@ -1,3 +1,4 @@
+import { AutoCloseButton } from './AutoClose';
 import { DnDSlots } from './DnDSlots';
 import { cardUsage } from './usage';
 import { useEffect, useMemo, useState } from 'react';
@@ -425,9 +426,7 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
                 </p>
               )}
               <div className="modal-actions">
-                <button className="btn" onClick={onClose} autoFocus>
-                  Đóng
-                </button>
+                <AutoCloseButton done={done} onClose={onClose} autoFocus />
               </div>
             </div>
           )}

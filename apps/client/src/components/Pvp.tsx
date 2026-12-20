@@ -1,3 +1,4 @@
+import { AutoCloseButton } from './AutoClose';
 import { useEffect, useState } from 'react';
 import { BattleReplay } from './BattleReplay';
 import { CARD_BY_ID, REGION_BY_ID, RULES, type CardView, type GameView, type PvpRecap } from '@zomj/game-core';
@@ -370,9 +371,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
                 </h2>
                 {done && summary}
                 <div className="modal-actions">
-                  <button className="btn" onClick={onClose} autoFocus>
-                    Đóng
-                  </button>
+                  <AutoCloseButton done={done} onClose={onClose} autoFocus />
                 </div>
               </div>
             )}
@@ -415,9 +414,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
           {r.autoWin && '(Không có trấn thủ.)'}
         </p>}
         <div className="modal-actions">
-          <button className="btn" onClick={onClose} autoFocus>
-            Đóng
-          </button>
+          <AutoCloseButton done={done} onClose={onClose} autoFocus />
         </div>
       </div>
     </div>

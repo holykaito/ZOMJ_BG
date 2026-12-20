@@ -41,6 +41,7 @@
   "extraGuardPower": 1,
   "fallbackRarity": "R",
   "fallbackCoins": 50,
+  "lossCoins": 40,
   "bonusCorePlusOneGuard": 80,
   "bonusSweep": 150,
   "minWinningSlots": 2,

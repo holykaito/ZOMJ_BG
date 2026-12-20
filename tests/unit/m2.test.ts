@@ -490,11 +490,12 @@ describe('M2-F. Tích hợp Boss + sự kiện', () => {
     expect(rec.slots.some((x) => x.playerFinal !== undefined)).toBe(true);
     expect(s.statuses.some((x) => x.statusKey === 'NEXT_BATTLE_EVENT_BUFF')).toBe(false);
   });
-  it('bỏ qua Boss không tiêu trạng thái', () => {
+  it('đợt 7b: không bỏ qua được Boss — resolveTile = tự đánh, tiêu trạng thái', () => {
     let s = mk(3, 112);
     s.statuses.push({ statusKey: 'NEXT_BATTLE_EVENT_BUFF', sourceEventId: 'EVT06', scope: 'PLAYER', targetId: cur(s).id, charges: 1, appliedTurnSerial: 0 });
     s = act(landOn(s, 7), { type: 'resolveTile' });
-    expect(s.statuses.some((x) => x.statusKey === 'NEXT_BATTLE_EVENT_BUFF')).toBe(true);
+    expect(s.lastBossBattle).not.toBeNull();
+    expect(s.statuses.some((x) => x.statusKey === 'NEXT_BATTLE_EVENT_BUFF')).toBe(false);
   });
 });
 

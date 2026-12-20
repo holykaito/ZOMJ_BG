@@ -7,6 +7,7 @@ import { SlotPicker } from './SlotPicker';
 import { cardUsage } from './usage';
 import { Countdown } from './Pvp';
 import { assetUrl } from './ui';
+import { AutoCloseButton } from './AutoClose';
 
 /** Nhãn giai đoạn Boss (enum nội bộ giữ nguyên). */
 export const TIER_LABEL: Record<string, string> = { EARLY: 'Dễ · vòng 1–7', MID: 'Trung bình · vòng 8–15', LATE: 'Khó · vòng 16–20' };
@@ -31,15 +32,15 @@ export function BossInfo({ boss }: { boss: BossView }) {
         Chiến lực: {boss.basePowers[0]} {boss.guardCounts[0] === 2 ? '(2 hộ vệ)' : ''} · <strong>{boss.basePowers[1]}</strong> (Boss) · {boss.basePowers[2]} {boss.guardCounts[1] === 2 ? '(2 hộ vệ)' : ''}
       </p>
       <p>
-        Thưởng: {boss.coins} linh thạch + 2 VP + 1 thẻ SR (thắng nhiều vị trí hơn thua). Thắng Boss chính + 1 hộ vệ: +50; thắng cả 3: +100.
+        Thưởng: {boss.coins} linh thạch + 2 VP + 1 thẻ SR (thắng nhiều vị trí hơn thua). Thắng Boss chính + 1 hộ vệ: +{BOSS_CONFIG.bonusCorePlusOneGuard}; thắng cả 3: +{BOSS_CONFIG.bonusSweep}. Thua: mất {BOSS_CONFIG.lossCoins} linh thạch. Ai dừng ở ô Boss bắt buộc đánh, mọi người khác bị ép đánh cùng lúc.
       </p>
       {boss.state === 'DEFEATED_WAIT' && <p className="tag warn">Đã bị đánh bại — hồi sinh vòng {boss.respawnAtRound}</p>}
     </div>
   );
 }
 
-/** Hộp thoại gặp Boss: xếp 3 slot từ đội xuất chiến, đánh hoặc bỏ qua. */
-export function BossEncounterModal({ game, onFight, onSkip }: { game: GameView; onFight: (bossId: string, order: (string | null)[]) => void; onSkip: () => void }) {
+/** Hộp thoại gặp Boss (đợt 7b: BẮT BUỘC đánh, không có nút bỏ qua). Xếp 3 vị trí từ đội xuất chiến rồi đánh. */
+export function BossEncounterModal({ game, onFight }: { game: GameView; onFight: (bossId: string, order: (string | null)[]) => void }) {
   const enc = game.bossEncounter!;
   const boss = game.bosses.find((b) => b.bossInstanceId === enc.bossInstanceId)!;
   const def = BOSS_BY_ID.get(boss.definitionId)!;
@@ -55,19 +56,43 @@ export function BossEncounterModal({ game, onFight, onSkip }: { game: GameView; 
       n[i] = id;
       return n;
     });
-  const nameOf = (id: string | null) => (id ? CARD_BY_ID.get(game.myCards.find((c) => c.id === id)!.definitionId)!.displayName : '— trống (tự thua) —');
   const powerOf = (id: string | null) => (id ? CARD_BY_ID.get(game.myCards.find((c) => c.id === id)!.definitionId)!.basePower : 0);
-  const labels = ['Cánh trái', 'Boss chính', 'Cánh phải'];
   const count = order.filter(Boolean).length;
-
   const bossTotal = boss.basePowers[0] + boss.basePowers[1] + boss.basePowers[2];
   const teamTotal = order.reduce((acc, id) => acc + powerOf(id), 0);
   const art = bossArt(def.id) ?? TILE_ART.boss;
-  const slotNames = ['Cánh trái', 'Boss chính', 'Cánh phải'];
-  const guardLabel = (i: number) => (i === 1 ? def.name : `${boss.guardCounts[i === 0 ? 0 : 1]}× ${def.guardName}`);
+  const foe = (i: number) => {
+    const masked = enc.maskedGuardSlot === i;
+    if (i === 1)
+      return (
+        <div className="foe-card core">
+          <div className="art-card foe-boss" role="group" aria-label={`Boss ${def.name}, chiến lực ${boss.basePowers[1]}`}>
+            <img className="ac-art" src={assetUrl(art)} alt="" aria-hidden />
+            <span className="foe-ribbon">BOSS</span>
+            <span className="ac-plate">
+              <span className="ac-name">{def.name}</span>
+              <span className="ac-power" title="Chiến lực">
+                <UiIcon name="battle" /> {boss.basePowers[1]}
+              </span>
+            </span>
+          </div>
+        </div>
+      );
+    const g = i === 0 ? 0 : 1;
+    return (
+      <div className="foe-card">
+        <ArtCard definitionId={boss.guardCards[g]} power={boss.basePowers[i]} note={boss.guardCounts[g] > 1 ? `${boss.guardCounts[g]} hộ vệ` : undefined} />
+        {masked && (
+          <span className="tag warn foe-mask" title="Hải Thị Huyễn Cảnh: vị trí này có thể được cộng thêm 0–2 chiến lực bí mật">
+            +0–2 ẩn
+          </span>
+        )}
+      </div>
+    );
+  };
   return (
     <div className="modal-backdrop boss-dark">
-      <div className="modal boss-screen boss-tense" role="dialog" aria-modal="true" aria-label={`Gặp Boss ${def.name}`}>
+      <div className="modal boss-screen boss-tense boss-v7" role="dialog" aria-modal="true" aria-label={`Gặp Boss ${def.name}`}>
         <section className="boss-hero">
           <img className="boss-art" src={assetUrl(art)} alt="" aria-hidden />
           <div className="boss-nameplate">
@@ -77,58 +102,52 @@ export function BossEncounterModal({ game, onFight, onSkip }: { game: GameView; 
               <span>
                 Hệ <ElIcon element={def.element} /> {def.element}
               </span>
-              <span>Hộ vệ: {def.guardName} ({boss.guardCards.map((id) => CARD_BY_ID.get(id)?.displayName).join(', ')})</span>
-              <Countdown deadline={game.deadline} />
+              <span>Hộ vệ: {def.guardName}</span>
             </div>
           </div>
-          <div className="boss-power" title="Tổng chiến lực cơ bản của Boss">
-            Chiến lực cơ bản <strong>{bossTotal}</strong>
-          </div>
+          <Countdown deadline={game.deadline} />
         </section>
         <section className="boss-battle">
           <SlotPicker
             order={order}
-            labels={slotNames}
+            labels={['Vị trí 1', 'Vị trí 2', 'Vị trí 3']}
             options={eligible.map((c: CardView) => ({ id: c.id, definitionId: c.definitionId, card: c }))}
             onSet={set}
             usage={(o) => (o.card ? cardUsage(game, o.card) : undefined)}
-            top={[0, 1, 2].map((i) => (
-              <div key={i} className={`foe-tile ${i === 1 ? 'core' : ''}`}>
-                <span className="bt-label">{slotNames[i]}</span>
-                {i !== 1 && <ArtCard definitionId={boss.guardCards[i === 0 ? 0 : 1]} power={boss.basePowers[i]} className="mini guard-art" />}
-                <strong>{boss.basePowers[i]}</strong>
-                {enc.maskedGuardSlot === i && <span className="tag warn" title="Hải Thị Huyễn Cảnh">+0–2 ẩn</span>}
-                <small>{guardLabel(i)}</small>
+            top={[0, 1, 2].map((i) => <div key={i}>{foe(i)}</div>)}
+            middle={
+              <div className="boss-vs" role="status" aria-label={`Chiến lực cơ bản: Boss ${bossTotal}, đội bạn ${teamTotal}`}>
+                <span className="bv-side boss">
+                  <small>Boss</small> <strong>{bossTotal}</strong>
+                </span>
+                <span className="bv-mid">VS</span>
+                <span className="bv-side me">
+                  <strong>{teamTotal}</strong> <small>Đội bạn</small>
+                </span>
               </div>
-            ))}
+            }
           />
         </section>
-        <section className="boss-info-grid">
+        <section className="boss-foot">
           <div className="effect-box">
-            <h3 className="ribbon">Hiệu ứng Boss</h3>
-            <p>
-              <strong>{def.traitName}.</strong> {def.description}
-            </p>
-            <h3 className="ribbon">Điều kiện thắng và phần thưởng</h3>
-            <p className="muted">
-              Thắng từ 2 vị trí trở lên: {boss.coins} linh thạch + 2 VP + 1 thẻ SR. Thắng Boss chính và 1 hộ vệ: +{BOSS_CONFIG.bonusCorePlusOneGuard} linh thạch; thắng cả 3 vị trí: +{BOSS_CONFIG.bonusSweep}. Khi bạn đánh Boss, mọi người chơi khác bị ép đánh Boss cùng lúc (tự dùng đội xuất chiến).
-            </p>
+            <h3 className="ribbon">{def.traitName}</h3>
+            <p>{def.description}</p>
+            <h3 className="ribbon">Thắng / thua</h3>
+            <ul className="boss-rules">
+              <li>
+                Thắng nhiều vị trí hơn thua: <strong>{boss.coins}</strong> linh thạch + 2 VP + 1 thẻ SR. Thắng Boss và 1 hộ vệ: +{BOSS_CONFIG.bonusCorePlusOneGuard}; thắng cả 3: +{BOSS_CONFIG.bonusSweep}.
+              </li>
+              <li>
+                Thua: mất <strong>{BOSS_CONFIG.lossCoins}</strong> linh thạch (không ghi nợ). Hòa: không thưởng, không mất.
+              </li>
+              <li>Mọi người chơi khác cũng bị ép đánh Boss ngay lúc này bằng đội xuất chiến của họ.</li>
+            </ul>
           </div>
-          <div className="boss-side">
-            <div className="team-total" role="status">
-              <span>Chiến lực đội (cơ bản)</span>
-              <strong>{teamTotal}</strong>
-              <small>Chưa dự báo hiệu ứng, chỉ cộng chiến lực cơ bản</small>
-            </div>
-            <p className="hint">Vị trí trống tự thua. Quá giờ = bỏ qua Boss. Hộ vệ dùng thức thần độ hiếm theo độ khó (R / SR / SSR).</p>
-            <div className="modal-actions">
-              <button className="btn primary big" disabled={count === 0} onClick={() => onFight(boss.bossInstanceId, order)}>
-                <UiIcon name="battle" /> Đánh Boss
-              </button>
-              <button className="btn" onClick={onSkip}>
-                Bỏ qua
-              </button>
-            </div>
+          <div className="boss-cta">
+            <button className="btn primary big" disabled={count === 0} onClick={() => onFight(boss.bossInstanceId, order)}>
+              <UiIcon name="battle" /> Đánh Boss
+            </button>
+            <p className="hint">Bắt buộc giao chiến. Hết giờ sẽ tự đánh với thứ tự hiện tại. Vị trí trống tự thua.</p>
           </div>
         </section>
       </div>
@@ -177,7 +196,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
             theme="boss"
             onDone={() => setDone(true)}
             intro={{ kicker: `Boss ${def.traitName}`, sub: def.name, art: bossArt(def.id) ?? TILE_ART.boss }}
-            verdict={{ text: r.overall === 'WIN' ? (mine ? 'HẠ GỤC BOSS!' : `${who} HẠ BOSS`) : r.overall === 'LOSS' ? (mine ? 'BOSS QUÁ MẠNH…' : `${who} BẠI TRẬN`) : 'HÒA', sub: r.overall === 'WIN' && r.reward ? `+${r.reward.coins} linh thạch · +${r.reward.vp} VP` : undefined, tone: r.overall === 'DRAW' ? 'draw' : mine ? (r.overall === 'WIN' ? 'win' : 'lose') : 'draw' }}
+            verdict={{ text: r.overall === 'WIN' ? (mine ? 'HẠ GỤC BOSS!' : `${who} HẠ BOSS`) : r.overall === 'LOSS' ? (mine ? 'BOSS QUÁ MẠNH…' : `${who} BẠI TRẬN`) : 'HÒA', sub: r.overall === 'WIN' && r.reward ? `+${r.reward.coins} linh thạch · +${r.reward.vp} VP` : r.overall === 'LOSS' && r.lossCoins ? `−${r.lossCoins} linh thạch` : undefined, tone: r.overall === 'DRAW' ? 'draw' : mine ? (r.overall === 'WIN' ? 'win' : 'lose') : 'draw' }}
             results={r.slots.map((sl) => (sl.result === 'W' ? '0' : sl.result === 'L' ? '1' : 'T'))}
             saved={r.slots.map((sl) => (sl.saved ? { side: 0 as const, by: sl.saved } : null))}
           />
@@ -235,7 +254,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
             {r.reward.cardDefinitionId ? `, thẻ ${CARD_BY_ID.get(r.reward.cardDefinitionId)!.displayName} (${r.reward.cardRarity})` : ''}.
           </p>
         ) : (
-          <p className="hint">{r.overall === 'LOSS' ? 'Thua: không mất tiền/VP.' : 'Hòa: không thưởng.'}{r.restCardId ? ' Một thẻ thua phải nghỉ đến hết lượt cá nhân kế tiếp.' : ''}</p>
+          <p className="hint">{r.overall === 'LOSS' ? `Thua: mất ${r.lossCoins ?? 0} linh thạch.` : 'Hòa: không thưởng, không mất.'}{r.restCardId ? ' Một thẻ thua phải nghỉ đến hết lượt cá nhân kế tiếp.' : ''}</p>
         )}
         {idx === all.length - 1 && game.lastBossRaid && game.lastBossRaid.length > 0 && (
           <div className="raid-list">
@@ -245,6 +264,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
                 <li key={x.battleId} className={`res-${x.overall === 'WIN' ? 'W' : x.overall === 'LOSS' ? 'L' : 'T'}`}>
                   <strong>{game.players.find((p) => p.id === x.playerId)?.name ?? '?'}</strong>: {x.slots.map((sl) => sl.result).join('/')} → {OVERALL[x.overall]}
                   {x.reward ? ` (+${x.reward.coins} linh thạch, +${x.reward.vp} VP${x.reward.cardDefinitionId ? `, thẻ ${CARD_BY_ID.get(x.reward.cardDefinitionId)!.displayName}` : ''})` : ''}
+                  {x.lossCoins ? ` (−${x.lossCoins} linh thạch)` : ''}
                 </li>
               ))}
             </ul>
@@ -253,13 +273,15 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
         </>}
         <div className="modal-actions">
           {nextOne && (
-            <button className="btn primary" onClick={() => setIdx(idx + 1)} autoFocus>
-              Trận tiếp: {nameOf(nextOne.playerId)} bị ép đánh Boss ▶
-            </button>
+            <AutoCloseButton key={`next-${idx}`} done={done || !r.trace} onClose={() => setIdx(idx + 1)} className="btn primary" label={`Trận tiếp: ${nameOf(nextOne.playerId)} bị ép đánh Boss ▶`} autoFocus />
           )}
-          <button className="btn" onClick={onClose} autoFocus={!nextOne}>
-            Đóng
-          </button>
+          {nextOne ? (
+            <button className="btn" onClick={onClose}>
+              Đóng
+            </button>
+          ) : (
+            <AutoCloseButton key={`close-${idx}`} done={done || !r.trace} onClose={onClose} autoFocus />
+          )}
         </div>
       </div>
     </div>
