@@ -45,11 +45,6 @@ export function EncounterModal({ game, act }: { game: GameView; act: Act }) {
               <button className="btn" onClick={() => setTrade(t.id)}>
                 Giao dịch
               </button>
-              {(game.encounter!.stealCards ?? []).length > 0 && (
-                <button className="btn" onClick={() => act({ type: 'encounterSteal', targetId: t.id, cardId: game.encounter!.stealCards![0] })}>
-                  Nguyệt Dẫn (lấy tối đa 30)
-                </button>
-              )}
             </div>
             {!t.canChallenge && <p className="hint">Không thể thách đấu (thiếu thẻ xuất chiến hoặc đã giao tranh với người này vòng này).</p>}
           </div>
@@ -155,10 +150,6 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
     );
   }
   if (it.kind === 'arrange') return <Arrange game={game} act={act} />;
-  if (it.kind === 'preview') {
-    if (!mineWait) return waiting('Người bị thách đấu đang dùng Bỉ Ngạn Hoa…');
-    return <PreviewSwap game={game} act={act} />;
-  }
   if (it.kind === 'rest') {
     if (it.restPlayerId !== me) return waiting(`${nm(game, it.restPlayerId!)} chọn thẻ cho nghỉ…`);
     return (
@@ -204,43 +195,8 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
 }
 
 const TARGET_KEYS = new Set(['weaken_two_1', 'seal_weaken_adjacent_2', 'guard_ally_2', 'boost_ally_2', 'cleanse_ally', 'summon_choose_2_protect']);
-
-/** Bỉ Ngạn Hoa: xem 1 thẻ đối diện, đổi chỗ 2 đồng minh (tùy chọn). */
-function PreviewSwap({ game, act }: { game: GameView; act: Act }) {
-  const it = game.interrupt!;
-  const lineup = it.myLineup ?? [null, null, null];
-  const [a, setA] = useState(0);
-  const [b, setB] = useState(1);
-  const def = it.previewDefinitionId ? CARD_BY_ID.get(it.previewDefinitionId) : null;
-  return (
-    <div className="modal-backdrop">
-      <div className="modal panel boss-modal" role="dialog" aria-modal="true" aria-label="Bỉ Ngạn Hoa">
-        <h2>🌸 Bỉ Ngạn Hoa</h2>
-        <p>
-          Vị trí {(it.previewSlot ?? 0) + 1} của đối thủ: <strong>{def ? `${def.displayName} (${def.basePower})` : 'trống'}</strong>. Bạn có thể đổi chỗ 2 thẻ của mình. <Countdown deadline={game.deadline} />
-        </p>
-        <div className="boss-pairs">
-          {[a, b].map((v, k) => (
-            <label key={k} className="pair-player">
-              <span className="pair-label">Đổi vị trí {k + 1}</span>
-              <select value={v} onChange={(e) => (k === 0 ? setA : setB)(Number(e.target.value))}>
-                {lineup.map((id, i) => <option key={i} value={i}>Vị trí {i + 1}{id ? ` — ${myCard(game, id) ? cname(myCard(game, id)!.definitionId) : ''}` : ' (trống)'}</option>)}
-              </select>
-            </label>
-          ))}
-        </div>
-        <div className="modal-actions">
-          <button className="btn primary" disabled={a === b} onClick={() => act({ type: 'previewSwap', swap: [a, b] })}>
-            Đổi chỗ
-          </button>
-          <button className="btn" onClick={() => act({ type: 'previewSwap', swap: null })}>
-            Giữ nguyên
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
+/** Phán Quan (đợt 9): chọn 1 vị trí bất kỳ của đối phương; mặc định = đối diện. */
+const ENEMY_ANY_KEYS = new Set(['judge_skill_user_3']);
 
 function Arrange({ game, act }: { game: GameView; act: Act }) {
   const it = game.interrupt!;
@@ -283,13 +239,15 @@ function Arrange({ game, act }: { game: GameView; act: Act }) {
         <SlotPicker order={order} options={pool.flatMap((id) => { const c = myCard(game, id); return c ? [{ id, definitionId: c.definitionId, card: c }] : []; })} onSet={set} usage={(o) => (o.card ? cardUsage(game, o.card) : undefined)} />
         {order.map((id, i) => {
           const c = myCard(game, id);
-          if (!c || !TARGET_KEYS.has(CARD_BY_ID.get(c.definitionId)!.effectKey)) return null;
+          const key = c ? CARD_BY_ID.get(c.definitionId)!.effectKey : '';
+          const anyEnemy = ENEMY_ANY_KEYS.has(key);
+          if (!c || (!TARGET_KEYS.has(key) && !anyEnemy)) return null;
           return (
             <label key={id} className="pair-player">
-              <span className="pair-label">{CARD_BY_ID.get(c.definitionId)!.displayName}: mục tiêu liền kề</span>
+              <span className="pair-label">{CARD_BY_ID.get(c.definitionId)!.displayName}: {anyEnemy ? 'vị trí đối phương' : 'mục tiêu liền kề'}</span>
               <select value={targets[id!] ?? ''} onChange={(e) => setTargets((t) => { const n = { ...t }; if (e.target.value === '') delete n[id!]; else n[id!] = Number(e.target.value); return n; })}>
-                <option value="">Mặc định (trái trước)</option>
-                {[i - 1, i + 1].filter((x) => x >= 0 && x <= 2).map((x) => <option key={x} value={x}>Vị trí {x + 1}</option>)}
+                <option value="">{anyEnemy ? `Mặc định (đối diện, vị trí ${i + 1})` : 'Mặc định (trái trước)'}</option>
+                {(anyEnemy ? [0, 1, 2] : [i - 1, i + 1].filter((x) => x >= 0 && x <= 2)).map((x) => <option key={x} value={x}>Vị trí {x + 1}</option>)}
               </select>
             </label>
           );

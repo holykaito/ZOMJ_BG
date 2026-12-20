@@ -3,7 +3,7 @@ import { GameError, fxCard, getPlayer, log } from './ctx';
 import { TILE_META } from './board';
 import { newCardInstance } from './cards';
 import { canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, upgradeCost, validDefinitions } from './economy';
-import { SUMMON_PICK_KEY, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
+import { SUMMON_PICK_KEY, assignmentsOf, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
 import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './events';
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
 import { resolveSkills, reviveFirstLoss, type SSide } from './skills';
@@ -52,6 +52,7 @@ export const purchaseQuote = (state: GameState, playerId: string, base: number) 
 /** Gọi sau khi người chơi dừng ở 1 ô (gieo xúc xắc, EVT05, dịch chuyển). Không xử lý Boss (engine lo). */
 export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEvent?: boolean } = {}) {
   const tile = state.tiles[p.position];
+  triggerMarks(state, p);
   switch (tile.type) {
     case 'summon': {
       const pick = pickDefinition(state, rng);
@@ -151,14 +152,18 @@ export function doSummonChoose(state: GameState, p: PlayerState, index: number) 
   log(state, `${p.name} chọn triệu hồi ${CARD_BY_ID.get(defId)!.displayName} (${CARD_BY_ID.get(defId)!.rarity}).`, p.id);
 }
 
-export function doPostMove(state: GameState, p: PlayerState, steps: number) {
+/** Tu Tá Chi Nam: tiến 0–2 ô, không kích hoạt ô mới. Trả về số lần qua/dừng Xuất phát (engine trao thưởng START, đợt 9). */
+export function doPostMove(state: GameState, p: PlayerState, steps: number): number {
   needPending(state, 'postMove');
   state.pending = null;
   if (steps > 0 && !state.turnCtx.postMoveUsed) {
-    p.position = (p.position + steps) % state.tiles.length; // không START, không kích hoạt ô
+    const raw = p.position + steps;
+    p.position = raw % state.tiles.length; // không kích hoạt ô
     state.turnCtx.postMoveUsed = true;
     log(state, `${p.name} tiến thêm ${steps} ô sau chiến thắng (không kích hoạt ô).`, p.id);
+    return Math.floor(raw / state.tiles.length);
   }
+  return 0;
 }
 
 /** Chọn giá theo nguồn giảm giá (tối đa 1). source undefined = không giảm. */
@@ -365,10 +370,12 @@ export function doSetTeam(state: GameState, p: PlayerState, order: (string | nul
     if (c.assignment.kind !== 'active' && !isUsable(state, c)) throw new GameError('BAD_CARD', 'Thẻ đang nghỉ hoặc bị khóa');
     if (isLocked(state, c.id) && c.assignment.kind !== 'active') throw new GameError('BAD_CARD', 'Thẻ bị khóa');
   }
+  const before = assignmentsOf(p);
   for (const c of p.cards) if (c.assignment.kind === 'active' && !ids.includes(c.id)) c.assignment = { kind: 'reserve' };
   order.forEach((id, slot) => {
     if (id) ownCards(p, [id])[0].assignment = { kind: 'active', slot };
   });
+  markOnDeploy(state, p, before);
 }
 
 export function doSetGarrison(state: GameState, p: PlayerState, slot: number, cardIds: string[]) {
@@ -380,8 +387,10 @@ export function doSetGarrison(state: GameState, p: PlayerState, slot: number, ca
     const here = c.assignment.kind === 'garrison' && c.assignment.territorySlot === slot;
     if (!here && !isUsable(state, c)) throw new GameError('BAD_CARD', 'Thẻ đang nghỉ hoặc bị khóa');
   }
+  const before = assignmentsOf(p);
   for (const c of p.cards) if (c.assignment.kind === 'garrison' && c.assignment.territorySlot === slot && !cardIds.includes(c.id)) c.assignment = { kind: 'reserve' };
   cards.forEach((c, i) => (c.assignment = { kind: 'garrison', territorySlot: slot, slot: i }));
+  markOnDeploy(state, p, before);
 }
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,5 @@
-// E2E M4: kỹ năng bản đồ qua UI thật. Server phải chạy với E2E_START_KEYS=dice_plus_2,merchant_refresh,event_preview_1
-// (Liêm Dứu, Thanh Oa, Phán Quan cho mọi người chơi).
+// E2E M4: kỹ năng bản đồ qua UI thật. Server phải chạy với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins
+// (Liêm Dứu, Thanh Oa, Truy Nguyệt Thần cho mọi người chơi).
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -39,14 +39,14 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (overflow > 1) throw new Error(`Tràn ngang ${overflow}px trong hộp "${label}"`);
   };
-  step('Chơi tới khi dùng được chỉnh xúc xắc, thấy gợi ý Phán Quan và làm mới Thương hội (Thanh Oa)');
+  step('Chơi tới khi dùng được chỉnh xúc xắc, thấy Truy Nguyệt Thần +50 và làm mới Thương hội (Thanh Oa)');
   for (let i = 0; i < 120; i++) {
     await playTurnUI(A, B, { prefer: true, onDialog, stats, useSkills: true });
-    if ((stats.diceSkill ?? 0) >= 1 && (stats.preview ?? 0) >= 1 && (stats.refresh ?? 0) >= 1) break;
+    if ((stats.diceSkill ?? 0) >= 1 && (stats.face ?? 0) >= 1 && (stats.refresh ?? 0) >= 1) break;
     if ((await A.locator('.log li').first().textContent())?.includes('Kết thúc trận')) break;
   }
   step('Thống kê: ' + JSON.stringify({ ...stats, OUT: undefined }));
-  for (const k of ['diceSkill', 'preview', 'refresh']) if (!stats[k]) throw new Error(`Chưa kích hoạt được kỹ năng UI: ${k}`);
+  for (const k of ['diceSkill', 'face', 'refresh']) if (!stats[k]) throw new Error(`Chưa kích hoạt được kỹ năng UI: ${k}`);
   const logText = (await A.locator('.log').textContent()) ?? '';
   if (!/làm mới danh sách thương hội/.test(logText)) throw new Error('Không thấy log Thanh Oa');
   await A.screenshot({ path: OUT + 'm4-game-1440.png' });

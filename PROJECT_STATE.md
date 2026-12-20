@@ -12,8 +12,12 @@ npm run start   # http://localhost:3001
 E2E_URL=http://localhost:3001 CHROME_PATH=<chrome> npm run test:e2e      # smoke
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m2                         # ô tương tác M2
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
-# M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,event_preview_1 rồi npm run test:e2e:m4
+# M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
+
+## Đổi kỹ năng đợt 9 (2026-12-20)
+
+7 thức thần đổi theo Toàn (chi tiết: cuối `CLAUDE.md`, từng mục trong `SHIKIGAMI_SKILLS.md`; số liệu `rules.json skills`): Huy Dạ Cơ `step_coin_chance`, Tọa Phu 100, Truy Nguyệt Thần `dice_face_coins`, Tu Tá Chi Nam nhận thưởng START, Phán Quan `judge_skill_user_3`, Bỉ Ngạn Hoa `mark_tile_vp` (state `tileMarks`), Cô Hoạch Điểu `ally_skill_growth`. Đã gỡ: action `encounterSteal`, `previewSwap`, interrupt `preview`, `GameView.eventPreview`, `encounter.stealCards`. Test: `tests/unit/skills-round9.test.ts`. E2E m4 dùng `E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins`.
 
 ## Thay đổi luật theo chủ dự án (2026-12-19)
 
@@ -96,7 +100,7 @@ Quy ước ghi chú theo spec: Boss dùng ngưỡng thắng ≥2 vị trí (khá
 - **Registry:** 45/45 `implemented` (5 key trước là partial nay có ghi chú phạm vi Boss đúng ma trận §7 BOSS_SYSTEM_7).
 - **Test mới** `tests/unit/m4-engine.test.ts` (15): giảm giá Thiết Thử/Sơn Đồng/Giác/Linh Lộc (1 nguồn, thiếu tiền, Giác sai lãnh địa/đang nghỉ), Thanh Oa, Hồng Diệp (lá bỏ xuống cuối, timeout lá đầu), Phán Quan (chỉ người đang lượt thấy, không rút), hậu chiến PvP (Tửu Thôn cap 3, Bỉ Ngạn +40, Tu Tá 0–2 không kích hoạt ô/START, Thanh Hành Đăng 1 lần/definition, Anh Hoa + bị phong ấn, Đào Hoa), PvE Anh Hoa/Đào Hoa, Boss Vũ Nữ/ếch/bảo hộ, Bát Nhã + Diêm Ma vs Boss, chống cộng lặp.
 - **Flaky đã sửa (test-only):** integration Boss roll vào ROLL_MODIFIER khi tay khởi đầu có thẻ xúc xắc (khóa hồi chiêu trong `arrange`); multiplayer bot kẹt khi EVT18 tạo interrupt (thêm `drainInterrupts`); `waitFor` 4s → 10s.
-- **E2E M4** `npm run test:e2e:m4` — server phải chạy với `E2E_START_KEYS=dice_plus_2,merchant_refresh,event_preview_1` (biến môi trường chỉ cho test, gán effectKey cho 3 thẻ khởi đầu; `RoomManager.applyE2EStartKeys`). Kiểm: chỉnh xúc xắc qua modal, gợi ý Phán Quan, làm mới Thương hội, PvP, không tràn ngang/lỗi console (1440 + 390).
+- **E2E M4** `npm run test:e2e:m4` — server phải chạy với `E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins` (biến môi trường chỉ cho test, gán effectKey cho 3 thẻ khởi đầu; `RoomManager.applyE2EStartKeys`). Kiểm: chỉnh xúc xắc qua modal, Truy Nguyệt Thần +50 (mặt 1/6), làm mới Thương hội, PvP, không tràn ngang/lỗi console (1440 + 390).
 - **Kết quả:** vitest 166/166 (153 unit + 13 integration), chạy lặp 5 lần không flaky; build sạch; E2E smoke + m3 + m4 PASS.
 - **Giả định còn lại (đổi được):** Anh Hoa tự chọn thẻ dự bị đang nghỉ đầu tiên (chưa có UI chọn); Trậm (ANTI) không bị bảo hộ Nhất Mục Liên/Hoa Điểu chặn (coi là hủy buff, không phải debuff).
 

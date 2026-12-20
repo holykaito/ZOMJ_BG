@@ -67,6 +67,19 @@ export const RulesSchema = z.object({
   roomModes: z.array(z.enum(['casual', 'challenge'])),
   defaultRoomMode: z.enum(['casual', 'challenge']),
   maxActionSeconds: z.number().int().positive(),
+  /** Số liệu kỹ năng thức thần chỉnh theo yêu cầu chủ dự án (đợt 9, 2026-12-20). */
+  skills: z
+    .object({
+      startIncomeCoins: z.number().int().nonnegative(),
+      stepCoinChance: z.number().min(0).max(1),
+      stepCoinAmount: z.number().int().nonnegative(),
+      diceFaceCoinFaces: z.array(z.number().int().min(1)),
+      diceFaceCoins: z.number().int().nonnegative(),
+      judgePenalty: z.number().int().nonnegative(),
+      allySkillGrowthMax: z.number().int().nonnegative(),
+      markTileVpLoss: z.number().int().nonnegative(),
+    })
+    .default({ startIncomeCoins: 100, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoinFaces: [1, 6], diceFaceCoins: 50, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1 }),
 });
 export type Rules = z.infer<typeof RulesSchema>;
 

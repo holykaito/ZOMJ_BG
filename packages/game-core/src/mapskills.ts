@@ -1,6 +1,8 @@
 import { CARD_BY_ID, RULES } from './config';
+import { log } from './ctx';
 import { credit, isUsable, territoryOf, findStatus } from './economy';
-import type { CardInstance, DiceOption, GameState, PlayerState } from './types';
+import type { Rng } from './rng';
+import type { CardInstance, DiceOption, GameState, PlayerState, TileMark } from './types';
 
 /** Kỹ năng trên bản đồ (xúc xắc, giảm giá, thương hội, trộm gặp mặt...). Mọi số đọc từ bảng typed, không từ effectText. */
 
@@ -9,7 +11,7 @@ const keyOf = (c: CardInstance) => CARD_BY_ID.get(c.definitionId)!.effectKey;
 /** Thẻ xuất chiến hợp lệ (không nghỉ/khóa) có effectKey. */
 export const activeSkillCards = (state: GameState, p: PlayerState, key: string) => p.cards.filter((c) => c.assignment.kind === 'active' && isUsable(state, c) && keyOf(c) === key);
 
-export const COOLDOWNS: Record<string, number> = { dice_adjust_1: 2, dice_adjust_2: 3, dice_plus_2: 3, weaken_dice_minus: 2, reroll: 3, encounter_steal_30: 2 };
+export const COOLDOWNS: Record<string, number> = { dice_adjust_1: 2, dice_adjust_2: 3, dice_plus_2: 3, weaken_dice_minus: 2, reroll: 3 };
 export const cdReady = (c: CardInstance, p: PlayerState) => (c.cooldowns[keyOf(c)] ?? 0) <= p.turnCount;
 export const startCooldown = (c: CardInstance, p: PlayerState) => {
   c.cooldowns[keyOf(c)] = p.turnCount + COOLDOWNS[keyOf(c)];
@@ -52,9 +54,65 @@ export function discountOptions(state: GameState, p: PlayerState, kind: 'buy' | 
 export const hasMerchantRefresh = (state: GameState, p: PlayerState) => activeSkillCards(state, p, 'merchant_refresh').length > 0;
 export const EVENT_PICK_KEY = 'event_choose_2';
 export const SUMMON_PICK_KEY = 'summon_choose_2_protect';
-export const STEAL_KEY = 'encounter_steal_30';
 export const MOVE_KEY = 'pvp_move_2';
-void RULES;
+
+/** Truy Nguyệt Thần (đợt 9): mỗi lần lắc d6 trong lượt mình ra mặt 1/6 -> +50 (nhiều bản không cộng dồn). */
+export function diceFaceCoins(state: GameState, p: PlayerState, face: number) {
+  if (!RULES.skills.diceFaceCoinFaces.includes(face) || !activeSkillCards(state, p, 'dice_face_coins').length) return;
+  const n = credit(state, p.id, RULES.skills.diceFaceCoins);
+  log(state, `${p.name} lắc ra ${face}: Truy Nguyệt Thần +${RULES.skills.diceFaceCoins} linh thạch${n < RULES.skills.diceFaceCoins ? ' (một phần trả nợ)' : ''}.`, p.id);
+}
+
+/** Huy Dạ Cơ (đợt 9b): chỉ khi trong đội xuất chiến; mỗi ô đi qua bằng xúc xắc có 25% nhận 10 (RNG server). */
+export function stepCoins(state: GameState, p: PlayerState, rng: Rng, steps: number) {
+  if (!activeSkillCards(state, p, 'step_coin_chance').length) return;
+  let hits = 0;
+  for (let i = 0; i < steps; i++) if (rng.next() < RULES.skills.stepCoinChance) hits++;
+  if (!hits) return;
+  credit(state, p.id, hits * RULES.skills.stepCoinAmount);
+  log(state, `${p.name}: Huy Dạ Cơ +${hits * RULES.skills.stepCoinAmount} linh thạch (${hits}/${steps} ô).`, p.id);
+}
+
+/**
+ * Bỉ Ngạn Hoa (đợt 9b): chỉ hoạt động trong đội xuất chiến. Khi thẻ được đưa vào đội xuất chiến (từ dự bị/trấn thủ) đánh dấu ô chủ thẻ đang đứng.
+ * Mỗi thẻ 1 dấu: triển khai lại thì dời dấu. Dấu tồn tại tới khi đối thủ đầu tiên dừng tại ô đó (mất 1 VP thành tích, tối thiểu 0);
+ * thẻ rời đội xuất chiến (về dự bị/trấn thủ, bán, giao dịch, bỏ cuộc) thì dấu mất.
+ */
+export const MARK_KEY = 'mark_tile_vp';
+export function markOnDeploy(state: GameState, p: PlayerState, before: Map<string, string>) {
+  for (const c of p.cards) {
+    if (keyOf(c) !== MARK_KEY) continue;
+    const was = before.get(c.id) ?? 'reserve';
+    const now = c.assignment.kind;
+    if (now !== 'active') {
+      if (state.tileMarks?.length) state.tileMarks = state.tileMarks.filter((m) => m.cardId !== c.id);
+      continue;
+    }
+    if (was === 'active') continue;
+    state.tileMarks = (state.tileMarks ?? []).filter((m) => m.cardId !== c.id);
+    state.tileMarks.push({ tile: p.position, ownerId: p.id, cardId: c.id, definitionId: c.definitionId });
+    log(state, `${p.name} triển khai Bỉ Ngạn Hoa: đánh dấu ô ${p.position}.`, p.id);
+  }
+}
+export const assignmentsOf = (p: PlayerState) => new Map(p.cards.map((c) => [c.id, c.assignment.kind]));
+
+/** Gọi khi người chơi dừng tại 1 ô (landOn). Dấu của đối thủ tại ô này kích hoạt (mỗi dấu 1 lần). */
+export function triggerMarks(state: GameState, p: PlayerState) {
+  if (!state.tileMarks?.length) return;
+  const keep: TileMark[] = [];
+  for (const m of state.tileMarks) {
+    const owner = state.players.find((x) => x.id === m.ownerId);
+    if (!owner || !owner.cards.some((c) => c.id === m.cardId && c.assignment.kind === 'active')) continue; // thẻ rời đội xuất chiến/rời chủ -> bỏ dấu
+    if (m.tile !== p.position || m.ownerId === p.id) {
+      keep.push(m);
+      continue;
+    }
+    const lost = Math.min(p.achievementVP, RULES.skills.markTileVpLoss);
+    p.achievementVP -= lost;
+    log(state, `${p.name} dừng tại ô bị Bỉ Ngạn Hoa của ${owner.name} đánh dấu: ${lost ? `mất ${lost} VP` : 'không còn VP để mất'}.`, p.id);
+  }
+  state.tileMarks = keep;
+}
 
 /**
  * Hậu chiến PvE (Yêu quái/Boss): Anh Hoa Yêu hồi 1 thẻ dự bị đang nghỉ khi thắng; Đào Hoa Yêu hồi đồng minh vừa nghỉ khi thua.

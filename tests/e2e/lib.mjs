@@ -84,7 +84,7 @@ export async function playTurnUI(A, B, { prefer = true, onDialog, stats, useSkil
       await page.waitForTimeout(80);
       continue;
     }
-    if (useSkills && stats && (await page.locator('.hint[title="Phán Quan"]').count())) stats.preview = (stats.preview ?? 0) + 1;
+    if (useSkills && stats && ((await page.locator('.log').textContent()) ?? '').includes('Truy Nguyệt Thần +')) stats.face = (stats.face ?? 0) + 1;
     if (await roll.count() && (await roll.isEnabled())) { await roll.click(); await page.waitForTimeout(150); continue; }
     if (await end.count() && (await end.isEnabled())) { await end.click(); break; }
     if (await cont.count() && (await cont.first().isEnabled())) { await cont.first().click({ timeout: 2000 }).catch(() => {}); continue; }

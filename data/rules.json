@@ -230,5 +230,15 @@
       "SR": 1.5,
       "SSR": 1
     }
+  },
+  "skills": {
+    "startIncomeCoins": 100,
+    "stepCoinChance": 0.25,
+    "stepCoinAmount": 10,
+    "diceFaceCoinFaces": [1, 6],
+    "diceFaceCoins": 50,
+    "judgePenalty": 3,
+    "allySkillGrowthMax": 3,
+    "markTileVpLoss": 1
   }
 }

@@ -7,12 +7,12 @@ import { drawStartingDefinitions, newCardInstance } from './cards';
 import { Rng } from './rng';
 import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
-import { credit, debitAvailable, grantCard, isUsable, transferAvailable } from './economy';
-import { battleEventEntries, consumeBattleStatuses, hasLossDraw, ensureDeck, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
-import { STEAL_KEY, activeSkillCards, cdReady, diceOptions, pvePostBattle, startCooldown } from './mapskills';
+import { credit, debitAvailable, grantCard, isUsable } from './economy';
+import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
+import { activeSkillCards, diceOptions, diceFaceCoins, pvePostBattle, startCooldown, stepCoins } from './mapskills';
 import { resolveSkills, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
-import { doPreviewSwap, sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
+import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
 import type { GameState, Phase, PlayerState, RoomSettings } from './types';
 
 export { GameError };
@@ -37,8 +37,6 @@ export const GameActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('merchantRefresh') }).strict(),
   z.object({ type: z.literal('merchantSell'), cardId: z.string().max(40) }).strict(),
   z.object({ type: z.literal('postMove'), steps: z.number().int().min(0).max(2) }).strict(),
-  z.object({ type: z.literal('encounterSteal'), targetId: z.string().max(40), cardId: z.string().max(40) }).strict(),
-  z.object({ type: z.literal('previewSwap'), swap: z.tuple([z.number().int().min(0).max(2), z.number().int().min(0).max(2)]).nullable() }).strict(),
   z.object({ type: z.literal('declareWar') }).strict(),
   z.object({ type: z.literal('captureTerritory'), take: z.boolean() }).strict(),
   z.object({ type: z.literal('encounterSkip') }).strict(),
@@ -61,7 +59,7 @@ export const GameActionSchema = z.discriminatedUnion('type', [
 export type GameAction = z.infer<typeof GameActionSchema>;
 
 /** Hành động do người bị chặn (không nhất thiết là người đang lượt) thực hiện trong interrupt. */
-const INTERRUPT_ACTIONS = new Set<string>(['respondChallenge', 'lockLineup', 'chooseRest', 'respondTrade', 'previewSwap', 'bossRaidFight']);
+const INTERRUPT_ACTIONS = new Set<string>(['respondChallenge', 'lockLineup', 'chooseRest', 'respondTrade', 'bossRaidFight']);
 
 export interface NewPlayer {
   id: string;
@@ -207,13 +205,13 @@ function beginTurn(state: GameState, rng?: Rng) {
     state.phase = 'TURN_MANAGE';
     return;
   }
-  if (rng && activeSkillCards(state, p, 'event_preview_1').length) ensureDeck(state, rng);
   state.phase = 'WAIT_ROLL';
 }
 
 function doRoll(state: GameState, rules: Rules, rng: Rng) {
   const p = player(state, currentPlayerId(state)!);
   const value = rng.die(rules.board.diceSides);
+  diceFaceCoins(state, p, value);
   const options = diceOptions(state, p, value);
   if (options.length) {
     state.rollCtx = { value, options };
@@ -239,6 +237,7 @@ function doRollModify(state: GameState, rules: Rules, rng: Rng, a: Extract<GameA
     if (opt.kind === 'reroll') {
       value = rng.die(rules.board.diceSides);
       log(state, `${p.name} gieo lại: ${ctx.value} → ${value}.`, p.id);
+      diceFaceCoins(state, p, value);
     } else {
       value = Math.max(1, ctx.value + opt.delta);
       log(state, `${p.name} chỉnh xúc xắc ${ctx.value} → ${value}.`, p.id);
@@ -253,25 +252,35 @@ function movePlayer(state: GameState, rules: Rules, rng: Rng, value: number) {
   const from = p.position;
   const mv = moveForward(from, value, rules.board.tileCount);
   p.position = mv.to;
-  // Qua Xuất phát: thưởng tăng dần theo vòng bàn (có trần).
-  const passBonus = Math.min(rules.starting.passStartMaxBonus, rules.starting.passStartRoundBonus * (state.tableRound - 1));
-  let reward = mv.startPasses * (rules.starting.passStartReward + passBonus);
-  // Tọa Phu: +40 mỗi lần qua START bình thường (không cộng dồn nhiều bản).
-  if (mv.startPasses > 0 && activeSkillCards(state, p, 'start_income').length) reward += mv.startPasses * 40;
-  if (reward > 0) credit(state, p.id, reward);
-  // Mỗi lần về Xuất phát: 1 thức thần ngẫu nhiên (vòng >=14 SSR, >=7 SR, còn lại R).
-  const startRar = state.tableRound >= 14 ? 'SSR' : state.tableRound >= 7 ? 'SR' : 'R';
-  const startFallback = startRar === 'SSR' ? 'SR' : startRar === 'SR' ? 'R' : null;
-  const startCards: string[] = [];
-  for (let i = 0; i < mv.startPasses; i++) {
-    const g = grantCard(state, p.id, rng, startRar, startFallback, 50);
-    if (g.card) startCards.push(CARD_BY_ID.get(g.card.definitionId)!.displayName);
-  }
+  const { reward, startCards } = grantStartPasses(state, rules, rng, p, mv.startPasses);
+  // Huy Dạ Cơ: mỗi ô đi qua có cơ hội nhận linh thạch (chỉ di chuyển bằng xúc xắc).
+  stepCoins(state, p, rng, Math.max(1, Math.floor(value)));
   state.lastRoll = { playerId: p.id, value, from, to: mv.to, passedStart: mv.startPasses > 0, rollId: (state.lastRoll?.rollId ?? 0) + 1 };
   const tile = state.tiles[mv.to];
   log(state, `${p.name} gieo ${value}, tới ô ${mv.to} (${TILE_META[tile.type].label}).${reward ? ` Qua Xuất phát +${reward} linh thạch.` : ''}${startCards.length ? ` Nhận thức thần ${startCards.join(', ')}.` : ''}`, p.id);
   state.phase = 'TILE_ACTION';
   enterTile(state, p, rng);
+}
+
+/**
+ * Thưởng qua Xuất phát (di chuyển thường và bước tiến của Tu Tá Chi Nam): linh thạch tăng theo vòng bàn (có trần),
+ * Tọa Phu +RULES.skills.startIncomeCoins mỗi lần (không cộng dồn nhiều bản), và 1 thức thần ngẫu nhiên mỗi lần.
+ */
+function grantStartPasses(state: GameState, rules: Rules, rng: Rng, p: PlayerState, passes: number): { reward: number; startCards: string[] } {
+  if (passes <= 0) return { reward: 0, startCards: [] };
+  const passBonus = Math.min(rules.starting.passStartMaxBonus, rules.starting.passStartRoundBonus * (state.tableRound - 1));
+  let reward = passes * (rules.starting.passStartReward + passBonus);
+  if (activeSkillCards(state, p, 'start_income').length) reward += passes * rules.skills.startIncomeCoins;
+  if (reward > 0) credit(state, p.id, reward);
+  // Mỗi lần về Xuất phát: 1 thức thần ngẫu nhiên (vòng >=14 SSR, >=7 SR, còn lại R).
+  const startRar = state.tableRound >= 14 ? 'SSR' : state.tableRound >= 7 ? 'SR' : 'R';
+  const startFallback = startRar === 'SSR' ? 'SR' : startRar === 'SR' ? 'R' : null;
+  const startCards: string[] = [];
+  for (let i = 0; i < passes; i++) {
+    const g = grantCard(state, p.id, rng, startRar, startFallback, 50);
+    if (g.card) startCards.push(CARD_BY_ID.get(g.card.definitionId)!.displayName);
+  }
+  return { reward, startCards };
 }
 
 /** Xử lý ô đang đứng (Boss + tương tác ô); nếu không còn gì chờ thì sang TURN_MANAGE. */
@@ -416,28 +425,15 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
       break;
     case 'postMove':
       if (state.phase !== 'TILE_ACTION' && state.phase !== 'OPTIONAL_ENCOUNTER') throw new GameError('BAD_PHASE', 'Không thể di chuyển lúc này');
-      doPostMove(state, me(), a.steps);
+      {
+        const p = me();
+        const passes = doPostMove(state, p, a.steps);
+        // Đợt 9: bước tiến của Tu Tá Chi Nam vẫn kích hoạt hiệu ứng ô Xuất phát nếu đi qua/dừng tại START.
+        const { reward, startCards } = grantStartPasses(state, rules, rng, p, passes);
+        if (passes) log(state, `${p.name} qua Xuất phát nhờ Tu Tá Chi Nam: +${reward} linh thạch${startCards.length ? `, nhận thức thần ${startCards.join(', ')}` : ''}.`, p.id);
+      }
       settle(state);
       break;
-    case 'previewSwap':
-      doPreviewSwap(state, playerId, a.swap);
-      break;
-    case 'encounterSteal': {
-      if (state.phase !== 'OPTIONAL_ENCOUNTER') throw new GameError('BAD_PHASE', 'Không có gặp mặt');
-      const p = me();
-      const card = activeSkillCards(state, p, STEAL_KEY).find((c) => c.id === a.cardId);
-      if (!card || !cdReady(card, p)) throw new GameError('NO_SKILL', 'Truy Nguyệt Thần không sẵn sàng');
-      if (state.turnCtx.stealUsed.includes(card.id) || state.turnCtx.stolenFrom.includes(a.targetId)) throw new GameError('ALREADY_USED', 'Đã dùng trong lượt này');
-      if (!encounterTargets(state, p).some((t) => t.id === a.targetId)) throw new GameError('BAD_TARGET', 'Người này không cùng ô');
-      const taken = transferAvailable(state, a.targetId, p.id, 30);
-      if (taken > 0) {
-        startCooldown(card, p);
-        state.turnCtx.stealUsed.push(card.id);
-        state.turnCtx.stolenFrom.push(a.targetId);
-        log(state, `${p.name} dùng Nguyệt Dẫn lấy ${taken} linh thạch từ ${player(state, a.targetId).name}.`, p.id);
-      } else log(state, `${player(state, a.targetId).name} không còn linh thạch để lấy.`, p.id);
-      break;
-    }
     case 'resolveTile':
       // "Tiếp tục": nếu ô đã tự xử lý xong (TURN_MANAGE) thì là no-op vô hại.
       if (state.phase === 'OPTIONAL_ENCOUNTER') {
@@ -707,7 +703,7 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
   const bu = bossUnits(tier, guardSeed);
   const bossSide = { units: bu.map((u) => ({ cardId: `boss${u.slot}`, defId: '', key: '', base: u.basePower, runtime: 0, elements: [] as string[] })), role: 'PVE' as const, targets: {}, sealImmune: true };
   const playerSide = sideSetup(state, p, order, 'PVE', {});
-  const sk = resolveSkills([{ ...playerSide, extra: undefined }, bossSide], { regionId: null, regionElement: null, disableGuardBonus: false });
+  const sk = resolveSkills([{ ...playerSide, extra: undefined, extraAllyActivations: support ? 1 : 0 }, bossSide], { regionId: null, regionElement: null, disableGuardBonus: false });
   const playerSkillEntries: LedgerEntry[] = sk.mods
     .filter((m) => m.side === 0 && (m.kind === 'SELF' || m.kind === 'ALLY_BUFF' || m.kind === 'ENEMY_DEBUFF') && !m.blocked)
     .map((m, i) => ({ id: `S${i}`, sourceSide: 'PLAYER' as const, sourceKind: 'SKILL' as const, sourceId: m.defId, sourceSlot: m.srcSlot, effectKey: m.effectKey, targetSide: (m.targetSide === 0 ? 'PLAYER' : 'BOSS') as 'PLAYER' | 'BOSS', targetSlot: m.targetSlot, amount: m.amount, stage: 'BASE_MODIFIERS' as const }));
@@ -831,7 +827,6 @@ export function defaultTurnAction(state: GameState): { playerId: string; action:
       case 'arrange': return { playerId: pid, action: { type: 'lockLineup', order: defaultLineup(state, pid) }, seconds };
       case 'rest': return { playerId: pid, action: { type: 'chooseRest', cardId: it.candidates[0] }, seconds };
       case 'trade': return { playerId: pid, action: { type: 'respondTrade', accept: false }, seconds };
-      case 'preview': return { playerId: pid, action: { type: 'previewSwap', swap: null }, seconds };
       case 'bossRaid': { const pl = player(state, pid); const order = bossDefaultLineup(state, pl); return { playerId: pid, action: { type: 'bossRaidFight', order, support: bossDefaultSupport(state, pl, order) }, seconds }; }
     }
   }
@@ -875,7 +870,7 @@ export function forfeitPlayer(prev: GameState, playerId: string, reason: 'leave'
   const it = state.interrupt;
   const involved = !!it && (
     (it.kind === 'challenge' && (it.challengerId === p.id || it.defenderId === p.id)) ||
-    ((it.kind === 'arrange' || it.kind === 'preview') && (it.battle.attackerId === p.id || it.battle.defenderId === p.id)) ||
+    (it.kind === 'arrange' && (it.battle.attackerId === p.id || it.battle.defenderId === p.id)) ||
     (it.kind === 'trade' && (it.offer.proposerId === p.id || it.offer.targetId === p.id)) ||
     (it.kind === 'rest' && it.playerId === p.id));
   if (involved) {

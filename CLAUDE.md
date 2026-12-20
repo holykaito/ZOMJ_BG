@@ -237,3 +237,13 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Đợt 8c (Toàn): ở trận Boss, Boss chính đối đầu 2 thẻ giữa (vị trí 2 và 3 trong hàng 4 thẻ; hàng Boss = hộ vệ / Boss chiếm 2 cột / hộ vệ). Người bị ép đánh dùng đội xuất chiến bình thường, KHÔNG có thẻ thứ hai (thay cho dòng 8/8b về thẻ mạnh nhất ở vị trí 4). Bỏ chữ thừa ở màn Boss/khay chọn; thẻ trong khay luôn ghi nhãn "Vị trí N".
 
 - Đợt 8c (Toàn): chiến lực Boss chính 6 / 9 / 12 (Dễ / Trung bình / Khó). Người bị ép đánh Boss có màn xếp đội riêng như người chủ động (lần lượt từng người, bắt buộc đánh; hết giờ tự xếp: đội xuất chiến + thẻ mạnh nhất còn lại ở vị trí 4). Engine: interrupt `bossRaid`, action `bossRaidFight`.
+
+## Đổi kỹ năng đợt 9 (2026-12-20, theo yêu cầu của Toàn; số liệu ở `rules.json skills`)
+- Huy Dạ Cơ (`step_coin_chance`): bỏ +25% phí qua đường. CHỈ khi trong đội xuất chiến (9b), mỗi ô đi qua bằng xúc xắc (tính cả ô dừng) có 25% nhận 10 linh thạch (RNG server). Giữ +2 khi bảo vệ lãnh địa.
+- Tọa Phu (`start_income`): +100 (trước 40) mỗi lần qua Xuất phát.
+- Truy Nguyệt Thần (`dice_face_coins`): bỏ lấy 30 khi gặp mặt. Mỗi lần server lắc d6 trong lượt của chủ (cả lần gieo lại) ra 1 hoặc 6 -> +50. Chỉnh +/- bước không tính; nhiều bản không cộng dồn.
+- Tu Tá Chi Nam (`pvp_move_2`): bước tiến 0–2 ô sau thắng PvP vẫn nhận đủ hiệu ứng ô Xuất phát (linh thạch, Tọa Phu, 1 thức thần) nếu đi qua/dừng START; vẫn không kích hoạt ô dừng.
+- Phán Quan (`judge_skill_user_3`): bỏ xem trước sự kiện. Ở màn xếp đội chọn 1 vị trí đối phương (mặc định/hết giờ/PvE: đối diện). Nếu thẻ ở đó kích hoạt kỹ năng trong trận -> -3 (debuff, bảo hộ chặn được), xét ở bước cuối sau Cô Hoạch Điểu.
+- Bỉ Ngạn Hoa (`mark_tile_vp`): bỏ xem/đổi chỗ và lấy 40. CHỈ hoạt động trong đội xuất chiến (9b): khi được đưa vào đội xuất chiến đánh dấu ô chủ đang đứng (mỗi thẻ 1 dấu, vào lại đội thì dời; rời đội xuất chiến thì mất dấu). Đối thủ ĐẦU TIÊN dừng tại ô đó mất 1 VP thành tích (tối thiểu 0), dấu biến mất. Dấu công khai trên bàn cờ (`GameView.tileMarks`).
+- Cô Hoạch Điểu (`ally_skill_growth`): +1 mỗi đồng minh khác kích hoạt kỹ năng thành công trong trận, tối đa +3. Trận Boss (9b): thẻ hỗ trợ vị trí 4 luôn tính là 1 đồng minh đã kích hoạt (`SSide.extraAllyActivations`); trận thường tối đa +2. "Kích hoạt" = phát phong ấn, bảo hộ, chặn hỗ trợ, giải trừ được, hoặc có modifier không bị chặn; kỹ năng bản đồ/hậu chiến không tính.
+- §9 dòng "Bỉ Ngạn chỉ nhìn một thẻ đối diện..." không còn áp dụng.

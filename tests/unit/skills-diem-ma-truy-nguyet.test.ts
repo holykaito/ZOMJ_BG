@@ -13,12 +13,12 @@ describe('Diêm Ma & Truy Nguyệt Thần (điều chỉnh 2026-12-19)', () => {
     const c = CARD_BY_ID.get('truy-nguyet-than')!;
     expect([c.rarity, c.elements, c.basePower]).toEqual(['SR', ['Quang'], 4]);
     expect(c.roles).toEqual(['Kinh tế', 'Trộm cắp']);
-    expect(c.effectKey).toBe('encounter_steal_30');
+    expect(c.effectKey).toBe('dice_face_coins'); // đợt 9 (2026-12-20)
     expect(c.effectText).not.toMatch(/PvP|40/);
   });
   it('registry có key mới, không còn key cũ; vẫn 45 thẻ và mọi key có trong registry', () => {
-    expect(effectStatus('seal_weaken_adjacent_2')).toBe('implemented'); expect(effectStatus('encounter_steal_30')).toBe('implemented');
-    for (const k of ['seal_event_choose_3', 'pvp_steal_40']) expect(EFFECT_REGISTRY[k]).toBeUndefined();
+    expect(effectStatus('seal_weaken_adjacent_2')).toBe('implemented'); expect(effectStatus('dice_face_coins')).toBe('implemented');
+    for (const k of ['seal_event_choose_3', 'pvp_steal_40', 'encounter_steal_30']) expect(EFFECT_REGISTRY[k]).toBeUndefined();
     expect(CARD_DEFINITIONS).toHaveLength(45);
     for (const c of CARD_DEFINITIONS) expect(effectStatus(c.effectKey)).not.toBe('missing');
   });

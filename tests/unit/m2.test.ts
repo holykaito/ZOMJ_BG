@@ -16,7 +16,7 @@ function landOn(s: GameState, tile: number): GameState {
   const p = cur(s);
   const die = new Rng(s.rngState).die(RULES.board.diceSides);
   p.position = (tile - die + 28) % 28;
-  if (tile - die < 0) p.coins -= RULES.starting.passStartReward + (p.cards.some((c) => CARD_BY_ID.get(c.definitionId)?.effectKey === 'start_income') ? 40 : 0); // bù thưởng START (+Tọa Phu)
+  if (tile - die < 0) p.coins -= RULES.starting.passStartReward + (p.cards.some((c) => CARD_BY_ID.get(c.definitionId)?.effectKey === 'start_income') ? RULES.skills.startIncomeCoins : 0); // bù thưởng START (+Tọa Phu)
   return rollSkip(s, cur(s).id);
 }
 const stack = (s: GameState, id: string) => {

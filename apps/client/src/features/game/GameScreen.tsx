@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CARD_BY_ID, CHARACTER_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, TILE_META, type CardView, type GameView, type RoomView } from '@zomj/game-core';
+import { CARD_BY_ID, CHARACTER_BY_ID, REGION_BY_ID, RULES, TILE_META, type CardView, type GameView, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
 import { Board } from '../../board/Board';
 import { ArtCard } from '../../components/ArtCard';
@@ -380,9 +380,6 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
               </>
             )}
           </div>
-          {game.eventPreview && game.phase === 'WAIT_ROLL' && myTurn && (
-            <div className="hint" title="Phán Quan">🔮 Sự kiện kế tiếp: <strong>{EVENT_BY_ID.get(game.eventPreview)?.name ?? game.eventPreview}</strong></div>
-          )}
           <div className="action-row">
             <Dice value={game.lastRoll?.value ?? null} rollId={game.lastRoll?.rollId ?? 0} />
             {over ? (

@@ -6,7 +6,6 @@ import { CARD_BY_ID, RULES } from './config';
 import { isUsable } from './economy';
 import { bossUnits, tierFor } from './boss';
 import type { CardInstance, CardView, GameState, GameView } from './types';
-import { activeSkillCards, cdReady, STEAL_KEY } from './mapskills';
 
 const toCardView = (c: CardInstance, turnCount: number): CardView => ({ id: c.id, definitionId: c.definitionId, assignment: c.assignment, restUntilTurn: c.restUntilTurn, restTurns: c.restUntilTurn === null ? null : Math.max(1, c.restUntilTurn - turnCount) });
 
@@ -105,7 +104,6 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
     encounter:
       state.phase === 'OPTIONAL_ENCOUNTER'
         ? {
-            stealCards: viewerId && viewerId === currentPlayerId(state) && me ? activeSkillCards(state, me, STEAL_KEY).filter((c) => cdReady(c, me) && !state.turnCtx.stealUsed.includes(c.id)).map((c) => c.id) : [],
             targets: encounterTargets(state, state.players.find((p) => p.id === currentPlayerId(state))!).map((t) => ({
               ...t,
               // Để đề nghị giao dịch, người đang lượt thấy thẻ dự bị (không khóa) của người cùng ô.
@@ -115,6 +113,6 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
         : null,
     lastPvpBattle: state.lastPvpBattle,
     roll: state.rollCtx,
-    eventPreview: viewerId && viewerId === currentPlayerId(state) && state.phase === 'WAIT_ROLL' && me && me.cards.some((c) => c.assignment.kind === 'active' && isUsable(state, c) && CARD_BY_ID.get(c.definitionId)!.effectKey === 'event_preview_1') ? (state.eventDeck.drawPile[0] ?? null) : null,
+    tileMarks: (state.tileMarks ?? []).slice(),
   };
 }

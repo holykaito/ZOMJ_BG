@@ -15,6 +15,6 @@ export { EVENT_HANDLERS, missingEventHandlers, battleEventEntries } from './even
 export { merchantPrice, pickDefinition, pendingView, sellPrice } from './interactions';
 export { usableActive, pairUsed, encounterTargets, capturePriceOf } from './pvp';
 export * from './skills';
-export { diceOptions, discountOptions, activeSkillCards, cdReady, COOLDOWNS, STEAL_KEY } from './mapskills';
+export { diceOptions, discountOptions, activeSkillCards, cdReady, COOLDOWNS, MARK_KEY, diceFaceCoins, stepCoins, markOnDeploy, triggerMarks, assignmentsOf } from './mapskills';
 export { botAction } from './bot';
 export * from './characters';

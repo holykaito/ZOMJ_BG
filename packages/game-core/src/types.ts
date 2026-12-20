@@ -154,6 +154,8 @@ export interface GameState {
   nextBattleSeq: number;
   /** Sau khi gieo, chờ chọn modifier xúc xắc (ROLL_MODIFIER). */
   rollCtx: { value: number; options: DiceOption[] } | null;
+  /** Bỉ Ngạn Hoa (đợt 9): ô đánh dấu; optional để snapshot cũ vẫn nạp được. */
+  tileMarks?: TileMark[];
 }
 
 export interface DiceOption {
@@ -188,11 +190,18 @@ export interface TradeOffer {
   wantCardIds: string[];
 }
 
+/** Dấu Bỉ Ngạn Hoa: đối thủ đầu tiên dừng tại `tile` mất VP. */
+export interface TileMark {
+  tile: number;
+  ownerId: string;
+  cardId: string;
+  definitionId: string;
+}
+
 export type Interrupt =
   | { kind: 'challenge'; challengerId: string; defenderId: string }
   | { kind: 'arrange'; battle: BattleSetup }
   | { kind: 'rest'; playerId: string; candidates: string[]; reviverIds: string[] }
-  | { kind: 'preview'; battle: BattleSetup; slot: number; previewDefId: string | null }
   | { kind: 'trade'; offer: TradeOffer }
   | { kind: 'bossRaid'; bossInstanceId: string; queue: string[]; anyWin: boolean; mirage: { slot: 0 | 2; amount: number } | null };
 
@@ -365,11 +374,12 @@ export interface GameView {
   cardFx: CardFxEntry[];
   myDebts: { creditorId: string; amount: number }[];
   interrupt: InterruptView | null;
-  encounter: { targets: { id: string; canChallenge: boolean; reserve?: CardView[] }[]; stealCards?: string[] } | null;
+  encounter: { targets: { id: string; canChallenge: boolean; reserve?: CardView[] }[] } | null;
   lastPvpBattle: PvpRecap | null;
   lastMonsterBattle: MonsterRecap | null;
   roll: { value: number; options: DiceOption[] } | null;
-  eventPreview: string | null;
+  /** Ô bị Bỉ Ngạn Hoa đánh dấu (công khai). */
+  tileMarks: TileMark[];
 }
 
 export interface InterruptView {
@@ -390,9 +400,6 @@ export interface InterruptView {
   bossRaidQueue?: string[];
   bossInstanceId?: string;
   restCandidates?: string[];
-  /** Bỉ Ngạn Hoa: thẻ đối diện được xem (chỉ người bị thách đấu thấy). */
-  previewDefinitionId?: string | null;
-  previewSlot?: number;
   trade?: TradeOffer;
 }
 
