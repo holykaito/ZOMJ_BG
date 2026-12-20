@@ -122,7 +122,7 @@ export function CollectionModal({ game, act, myTurn, initialTab, onClose, onOpen
               </>
             ) : (
               <div className="team-edit">
-                <p className="hint">{canEdit ? 'Kéo ảnh thức thần vào 3 vị trí xuất chiến (đổi ngay khi thả).' : 'Chỉ đổi đội hình được ở lượt của bạn, trước khi gieo hoặc ở bước quản lý.'}</p>
+                <p className="hint">{canEdit ? 'Chạm thức thần rồi chạm vị trí để đặt/đổi chỗ, hoặc giữ thẻ rồi kéo vào vị trí (đổi ngay).' : 'Chỉ đổi đội hình được ở lượt của bạn, trước khi gieo hoặc ở bước quản lý.'}</p>
                 <DnDSlots
                   order={team.map((c) => c?.id ?? null)}
                   cards={game.myCards.filter((x) => team.some((t) => t?.id === x.id) || (x.restUntilTurn === null && !locked(x)))}

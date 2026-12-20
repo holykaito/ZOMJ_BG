@@ -382,7 +382,7 @@ describe('A04–A06. Luồng encounter, respawn', () => {
     const theirs = s.players.find((x) => x.id !== p.id)!.cards[0].id;
     expect(() => applyAction(s, p.id, { type: 'bossFight', bossInstanceId: id, order: [theirs, null, null] })).toThrow();
     expect(() => applyAction(s, p.id, { type: 'bossFight', bossInstanceId: id, order: mine, tier: 'EARLY', coins: 9999, vp: 5 } as never)).toThrow();
-    expect(() => applyAction(s, s.players.find((x) => x.id !== p.id)!.id, { type: 'bossFight', bossInstanceId: id, order: mine })).toThrow(/lượt/);
+    expect(() => applyAction(s, s.players.find((x) => x.id !== p.id)!.id, { type: 'bossFight', bossInstanceId: id, order: mine })).toThrow(/lượt|chờ/);
     const w = settleRaid(applyAction(s, p.id, { type: 'bossFight', bossInstanceId: id, order: mine }));
     expect(() => applyAction(w, p.id, { type: 'bossFight', bossInstanceId: id, order: mine })).toThrow();
   });

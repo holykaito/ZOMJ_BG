@@ -41,7 +41,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
               <h3>Một lượt chơi</h3>
               <ol>
                 <li>
-                  <strong>Gieo xúc xắc</strong> (1 viên 6 mặt, server gieo). Một số thức thần cho chỉnh số bước 1 lần mỗi lượt.
+                  <strong>Gieo xúc xắc</strong> (1 viên 6 mặt, server gieo). Một số thức thần cho chỉnh số bước 1 lần mỗi lượt. Ra {RULES.board.bonusRollFaces.join(' hoặc ')} thì xử lý ô xong được <strong>gieo thêm</strong> (tối đa {RULES.board.maxBonusRollsPerTurn} lần/lượt).
                 </li>
                 <li>
                   <strong>Đi theo chiều kim đồng hồ.</strong> Qua hoặc dừng ở Xuất phát nhận {S.passStartReward} linh thạch + {S.passStartRoundBonus} mỗi vòng bàn đã qua (cộng thêm tối đa {S.passStartMaxBonus}) và 1 thức thần ngẫu nhiên (R; từ vòng 7 là SR; từ vòng 14 là SSR).
@@ -126,7 +126,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
           {tab === 'Boss' && (
             <>
               <p>
-                Ô Boss có 1 Boss cùng 2 nhóm hộ vệ. Dừng ở ô Boss là <strong>bắt buộc giao chiến</strong> (không có bỏ qua). Khi bạn đánh, <strong>mọi người chơi khác cũng bị ép đánh Boss</strong> ngay lúc đó bằng đội xuất chiến hiện tại của họ.
+                Ô Boss có 1 Boss cùng 2 nhóm hộ vệ. Dừng ở ô Boss là <strong>bắt buộc giao chiến</strong> (không có bỏ qua). Khi có người tới Boss, <strong>mọi người chơi khác cũng vào màn đánh Boss ngay, cùng lúc</strong> (mỗi người tự xếp đội, không chờ nhau).
               </p>
               <table>
                 <thead>
@@ -169,7 +169,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
               <li>Độ hiếm R / SR / SSR. Tối đa bản sao cùng tên: R {RULES.maxCopiesPerName.R}, SR {RULES.maxCopiesPerName.SR}, SSR {RULES.maxCopiesPerName.SSR}.</li>
               <li>Triệu hồi: R/SR/SSR = {RULES.rarityWeights.R}/{RULES.rarityWeights.SR}/{RULES.rarityWeights.SSR}; sau vòng {RULES.rarityRoundBonus.startRound} tỉ lệ SR/SSR tăng dần. Thẻ cùng hệ với 4 vùng trên bàn dễ ra hơn.</li>
               <li>
-                Thương hội: giá R {RULES.merchant.prices.R} / SR {RULES.merchant.prices.SR} / SSR {RULES.merchant.prices.SSR}, mua tối đa 1 thẻ mỗi lần ghé. Bán thẻ dự bị được {Math.round(RULES.merchant.sellRatio * 100)}% giá (phải giữ ít nhất {RULES.merchant.minCardsAfterSell} thẻ).
+                Thương hội: giá R {RULES.merchant.prices.R} / SR {RULES.merchant.prices.SR} / SSR {RULES.merchant.prices.SSR}, mua tối đa {RULES.merchant.maxPurchasesPerVisit} thẻ mỗi lần ghé. Bán thẻ dự bị được {Math.round(RULES.merchant.sellRatio * 100)}% giá (phải giữ ít nhất {RULES.merchant.minCardsAfterSell} thẻ).
               </li>
               <li>Kỹ năng chỉ có hiệu lực khi thẻ ở đúng chỗ: kỹ năng trận khi xuất chiến, kỹ năng phòng thủ khi trấn thủ, kỹ năng bản đồ trong lượt của bạn.</li>
             </ul>

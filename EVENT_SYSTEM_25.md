@@ -284,7 +284,7 @@ Cột Duration/target dùng enum §2. Params là dữ liệu cho events.json, kh
 |---|---|---|
 | Hồng Diệp, Phán Quan, Diêm Ma | Mọi event | Hồng Diệp chọn 2 giữ 1; Phán Quan preview đầu riêng tư trước roll (không ở lượt skip); Diêm Ma không chọn bài. |
 | Tọa Phu | 01/05/14/22 | Chỉ PASS_START bình thường, không bonus cho thưởng hoặc dịch chuyển sự kiện. |
-| Sơn Thố, Tiểu Lộc Nam, Dĩ Tân Chân Thiên, Liêm Dứu, Lâm Phong Quân | 05/09/14/22 | Modifier/reroll chỉ WAIT_ROLL chuẩn; không sửa bước event, không tốn cooldown khi skip. Nhánh battle Lâm Phong Quân chạy thường. |
+| Sơn Thố, Tiểu Lộc Nam, Dĩ Tân Chân Thiên, Liêm Dứu, Phong Dương Quân | 05/09/14/22 | Modifier/reroll chỉ WAIT_ROLL chuẩn; không sửa bước event, không tốn cooldown khi skip. Nhánh battle Phong Dương Quân chạy thường. |
 | Thiết Thử, Sơn Đồng, Giác, Linh Lộc Ngự Tiền | 04/11/12/16 | Một discount mỗi giao dịch; event và skill không stack; chọn một; locked source không có discount. Nhánh chiến đấu Linh Lộc không bị EVT24 tắt. |
 | Thanh Oa Từ Khí | 23 | Refresh offer bình thường; giá giảm toàn cục, không thêm số mua. |
 | Hoa Điểu Quyển | 02/06/10/15/21/25 | Grant event không qua summon override; protection skill không chặn event modifier. |

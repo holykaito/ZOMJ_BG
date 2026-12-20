@@ -13,7 +13,7 @@ export * from './protocol';
 export * from './economy';
 export { EVENT_HANDLERS, missingEventHandlers, battleEventEntries } from './events';
 export { merchantPrice, pickDefinition, pendingView, sellPrice } from './interactions';
-export { usableActive, pairUsed, encounterTargets, capturePriceOf } from './pvp';
+export { usableActive, pairUsed, encounterTargets, capturePriceOf, awaiting } from './pvp';
 export * from './skills';
 export { diceOptions, discountOptions, activeSkillCards, cdReady, COOLDOWNS, MARK_KEY, diceFaceCoins, stepCoins, markOnDeploy, triggerMarks, assignmentsOf } from './mapskills';
 export { botAction } from './bot';

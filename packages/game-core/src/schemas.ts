@@ -23,6 +23,10 @@ export const RulesSchema = z.object({
     tileCount: z.number().int(),
     regionsPerGame: z.number().int(),
     diceSides: z.number().int().min(2),
+    /** Đợt 9 (Toàn): gieo ra các mặt này thì được gieo thêm 1 lần trong cùng lượt (sau khi xử lý ô). */
+    bonusRollFaces: z.array(z.number().int()).default([]),
+    /** Trần số lần gieo thêm mỗi lượt (chống chuỗi vô hạn). */
+    maxBonusRollsPerTurn: z.number().int().nonnegative().default(0),
     tiles: z.array(z.object({ index: z.number().int(), type: TileTypeSchema, regionSlot: z.number().int().optional() })),
   }),
   starting: z.object({ coins: z.number().int().nonnegative(), distinctR: z.number().int(), passStartReward: z.number().int(), passStartRoundBonus: z.number().int().nonnegative(), passStartMaxBonus: z.number().int().nonnegative() }),

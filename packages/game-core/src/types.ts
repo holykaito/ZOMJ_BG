@@ -213,7 +213,8 @@ export type Interrupt =
   | { kind: 'arrange'; battle: BattleSetup }
   | { kind: 'rest'; playerId: string; candidates: string[]; reviverIds: string[] }
   | { kind: 'trade'; offer: TradeOffer }
-  | { kind: 'bossRaid'; bossInstanceId: string; queue: string[]; anyWin: boolean; mirage: { slot: 0 | 2; amount: number } | null };
+  /** Đợt 9: queue = những người bị ép CHƯA đánh (cùng lúc, không theo thứ tự); mirages = ảo ảnh BOSS04 riêng từng người. */
+  | { kind: 'bossRaid'; bossInstanceId: string; queue: string[]; anyWin: boolean; mirages: Record<string, { slot: 0 | 2; amount: number } | null> };
 
 export interface PvpSlotRecap {
   attackerCard: { definitionId: string; base: number; mods: { label: string; amount: number }[]; final: number; sealed?: boolean } | null;
@@ -303,13 +304,18 @@ export interface TurnContext {
   stolenFrom: string[];
   postMoveUsed: boolean;
   encounterDone: boolean;
+  /** Đợt 9: số lần đã gieo thêm (ra 1/6) trong lượt; optional cho snapshot cũ. */
+  bonusRolls?: number;
+  /** Đợt 9: lần gieo vừa rồi ra mặt thưởng -> sau khi xử lý ô quay lại WAIT_ROLL. */
+  bonusPending?: boolean;
   /** Event dịch chuyển đã xảy ra: không encounter thêm. */
   displaced: boolean;
 }
 
 export type PendingAction =
   | { kind: 'monster'; powers: number[]; cardIds: string[] }
-  | { kind: 'merchant'; offers: string[]; refreshed: boolean; bought: boolean }
+  | { kind: 'merchant'; offers: string[]; refreshed: boolean; bought: boolean; boughtCount?: number }
+  | { kind: 'upgrade'; territorySlot: number }
   | { kind: 'buy'; territorySlot: number }
   | { kind: 'toll'; territorySlot: number }
   | { kind: 'capture'; territorySlot: number }
@@ -389,6 +395,8 @@ export interface GameView {
   lastPvpBattle: PvpRecap | null;
   lastMonsterBattle: MonsterRecap | null;
   roll: { value: number; options: DiceOption[] } | null;
+  /** Đợt 9: gieo thêm khi ra 1/6 (used = số lần đã gieo thêm; waiting = đang chờ lần gieo thêm). */
+  bonusRoll?: { used: number; pending: boolean; waiting: boolean };
   /** Ô bị Bỉ Ngạn Hoa đánh dấu (công khai). */
   tileMarks: TileMark[];
 }
@@ -420,6 +428,10 @@ export interface PendingActionView {
   merchantOffers?: { definitionId: string; price: number }[];
   merchantRefreshed?: boolean;
   merchantBought?: boolean;
+  /** Đợt 9: số thẻ đã mua trong lần ghé này. */
+  merchantBoughtCount?: number;
+  /** Đợt 9: hỏi nâng cấp khi về lãnh địa của mình. */
+  upgradeQuote?: { level: number; price: number };
   captureQuote?: { price: number };
   pickOptions?: string[];
   /** Giá & nguồn giảm giá cho mua/nâng cấp. */

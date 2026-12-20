@@ -90,7 +90,10 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     title = '🏮 Thương hội';
     body = (
       <>
-        <p>Mua tối đa 1 thẻ (vào dự bị). Không mất tiền nếu không mua.</p>
+        <p>
+          Mua tối đa {RULES.merchant.maxPurchasesPerVisit} thẻ mỗi lần ghé (vào dự bị). Không mất tiền nếu không mua.
+          {(pd.merchantBoughtCount ?? 0) > 0 && <span className="merchant-bought"> Đã mua {pd.merchantBoughtCount}/{RULES.merchant.maxPurchasesPerVisit}.</span>}
+        </p>
         <div className="offers merchant-offers">
           {pd.merchantOffers!.map((o, i) => (
             <div key={o.definitionId} className="offer">
@@ -131,9 +134,45 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
             </button>
           )}
           <button className="btn" onClick={skip}>
-            Bỏ qua
+            {(pd.merchantBoughtCount ?? 0) > 0 ? 'Rời thương hội' : 'Bỏ qua'}
           </button>
         </div>
+      </>
+    );
+  } else if (pd.kind === 'upgrade') {
+    // Đợt 9: về lãnh địa của mình -> hỏi nâng cấp ngay.
+    const q = pd.upgradeQuote!;
+    const opts = pd.discounts ?? [];
+    const picked = opts.find((d) => d.source === discountSrc) ?? null;
+    const price = picked ? picked.price : q.price;
+    const t = game.territories.find((x) => x.regionSlot === pd.territorySlot);
+    title = `🏯 ${regionName(game, pd.territorySlot!)}`;
+    body = (
+      <>
+        <p>
+          Bạn về lãnh địa của mình (cấp {q.level}). Nâng lên <strong>cấp {q.level + 1}</strong>: phí qua đường {RULES.territory.tollByLevel[String(q.level + 1)]}, +1 VP. Mỗi lượt nâng cấp tối đa 1 lần.
+        </p>
+        {t && <LevelCrest level={t.level} />}
+        {opts.length > 0 && (
+          <label className="check">
+            Giảm giá (chỉ 1 nguồn):{' '}
+            <select value={discountSrc} onChange={(e) => setDiscountSrc(e.target.value)}>
+              <option value="">Không dùng</option>
+              {opts.map((d) => (
+                <option key={d.source} value={d.source}>{discountLabel(game, d.source)} → {d.price} 💎</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <div className="modal-actions">
+          <button className="btn primary" disabled={me.coins < price} onClick={() => act(picked ? { type: 'upgrade', territorySlot: pd.territorySlot, discount: picked.source } : { type: 'upgrade', territorySlot: pd.territorySlot })}>
+            Nâng cấp lên cấp {q.level + 1} — {price} <UiIcon name="currency" label="linh thạch" />
+          </button>
+          <button className="btn" onClick={skip}>
+            Để sau
+          </button>
+        </div>
+        {me.coins < price && <p className="hint">Không đủ linh thạch.</p>}
       </>
     );
   } else if (pd.kind === 'buy') {
@@ -281,7 +320,7 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
   const mine = game.territories.filter((t) => t.ownerId === game.myId && (onlySlot === undefined || t.regionSlot === onlySlot));
   const locked = (c: CardView) => game.statuses.some((s) => s.statusKey === 'EVENT_CARD_LOCK' && s.targetId === c.id);
   const team = [0, 1, 2].map((i) => game.myCards.find((c) => c.assignment.kind === 'active' && c.assignment.slot === i)?.id ?? null);
-  const canUpgrade = game.phase === 'TURN_MANAGE';
+  const canUpgrade = game.phase === 'TURN_MANAGE' || game.phase === 'OPTIONAL_ENCOUNTER' || (game.phase === 'WAIT_ROLL' && !!game.bonusRoll?.waiting);
   const canEdit = game.currentPlayerId === game.myId && (game.phase === 'WAIT_ROLL' || game.phase === 'TURN_MANAGE');
   const [upSrc, setUpSrc] = useState<Record<number, string>>({});
   const usable = (c: CardView) => c.restUntilTurn === null && !locked(c);

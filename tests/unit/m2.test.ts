@@ -165,7 +165,11 @@ describe('M2-C. Lãnh địa', () => {
     const c = cur(s).coins;
     s = landOn(s, 3);
     expect(cur(s).coins).toBe(c + RULES.territory.ownVisitCoins['2']);
+    // Đợt 9: về lãnh địa chưa tối đa cấp -> hỏi nâng cấp ngay; bỏ qua được.
+    expect(s.pending).toEqual({ kind: 'upgrade', territorySlot: 0 });
+    s = act(s, { type: 'resolveTile' });
     expect(s.pending).toBeNull();
+    expect(s.phase).toBe('TURN_MANAGE');
   });
 
   it('nâng cấp: 180 rồi 300, tối đa 1 lần/lượt, chỉ lãnh địa của mình, không vượt cấp 3', () => {
@@ -229,7 +233,7 @@ describe('M2-D. Ô triệu hồi / thương hội / yêu quái / dịch chuyển
     expect(cur(y).coins).toBe(coins + 50);
   });
 
-  it('thương hội: 3 thẻ khác nhau, giá theo hạng, mua tối đa 1, thiếu tiền bị từ chối', () => {
+  it('thương hội: 3 thẻ khác nhau, giá theo hạng, mua nhiều lần (tối đa 3), thiếu tiền bị từ chối', () => {
     let s = mk(3, 6);
     s = landOn(s, 6);
     expect(s.pending?.kind).toBe('merchant');
@@ -246,8 +250,14 @@ describe('M2-D. Ô triệu hồi / thương hội / yêu quái / dịch chuyển
     s = act(s, { type: 'merchantBuy', offerIndex: 0 });
     expect(cur(s).coins).toBe(c - price);
     expect(cur(s).cards.length).toBe(n + 1);
+    // Đợt 9: mua tiếp được (tối đa merchant.maxPurchasesPerVisit), thẻ đã mua rời quầy.
+    expect((s.pending as { offers: string[] }).offers).toEqual(offers.slice(1));
+    cur(s).coins = 5000;
+    s = act(s, { type: 'merchantBuy', offerIndex: 0 });
+    s = act(s, { type: 'merchantBuy', offerIndex: 0 });
+    expect(cur(s).cards.length).toBe(n + 3);
     expect(s.pending).toBeNull();
-    expect(() => act(s, { type: 'merchantBuy', offerIndex: 1 })).toThrow();
+    expect(() => act(s, { type: 'merchantBuy', offerIndex: 0 })).toThrow();
   });
 
   it('yêu quái 2/3/4: thắng ≥2 vị trí +80; thua không mất phí; slot trống thua', () => {

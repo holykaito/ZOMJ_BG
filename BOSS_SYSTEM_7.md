@@ -283,7 +283,7 @@ Giữ key/hiệu ứng gốc; bảng quy định phạm vi Boss, không thay k�
 | Tuyết Nữ | Chặn support SKILL từ ally khác; Boss trait/guard baseline/illusion/reinforce/echo không phải ally-support, không bị chặn; không ảnh hưởng nội tại. |
 | Tam Vỹ Hồ, Hắc Vô Thường, Yêu Đao Cơ | So basePower unit đối diện (guard group gồm số lượng baseline); không so buff nội tại/event/runtime. |
 | Tọa Phu | Không thêm tiền từ bonus Boss; chỉ hoạt động khi qua START chuẩn. |
-| Bạch Vô Thường, Đại Thiên Cẩu, Thanh Cơ, Lâm Phong Quân | Debuff lên Boss/group thật theo scope gốc; BOSS06 guard bảo hộ chặn; mỗi guard group chỉ một target. Lâm Phong Quân branch dice không chạy trong battle. |
+| Bạch Vô Thường, Đại Thiên Cẩu, Thanh Cơ, Phong Dương Quân | Debuff lên Boss/group thật theo scope gốc; BOSS06 guard bảo hộ chặn; mỗi guard group chỉ một target. Phong Dương Quân branch dice không chạy trong battle. |
 | Tửu Thôn Đồng Tử | Không tăng runtime sau thắng Boss vì chỉ PvP trực tiếp/tranh lãnh địa. |
 | Tỳ Mộc Đồng Tử | Dùng snapshot PRELIMINARY duy nhất, có tính nội tại; không chạy lại khi BOSS02 reinforce hoặc BOSS07 echo muộn; BOSS01 block target nếu trùng. |
 | Khuyển Thần, Binh Dũng, Bạch Lang, Lang Dạ Xoa Cơ | Điều kiện phòng thủ lãnh địa không thỏa; không guard power/seal ở Boss. |

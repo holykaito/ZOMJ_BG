@@ -16,6 +16,10 @@ export function botAction(state: GameState, playerId: string, def: GameAction): 
   const pd = state.pending;
   if (state.phase === 'TILE_ACTION' || state.phase === 'OPTIONAL_ENCOUNTER') {
     if (pd?.kind === 'buy' && p.coins >= RULES.territory.purchasePrice + 150) return { type: 'buyTerritory' };
+    if (pd?.kind === 'upgrade') {
+      const t = state.territories.find((x) => x.regionSlot === pd.territorySlot);
+      if (t && p.coins >= RULES.territory.upgradeCosts[String(t.level + 1)] + 250) return { type: 'upgrade', territorySlot: pd.territorySlot };
+    }
     if (pd?.kind === 'merchant' && !pd.bought) {
       let best = -1;
       let bestPrice = Infinity;
