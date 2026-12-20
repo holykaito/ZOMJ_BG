@@ -1,6 +1,6 @@
 import { CARD_BY_ID, PLACEHOLDER_SHIKIGAMI_IMAGE, type CardView } from '@zomj/game-core';
 import { assetUrl } from './ui';
-import { ElIcon, UiIcon } from '../assets/registry';
+import { CARD_BACK, ElIcon, UiIcon } from '../assets/registry';
 import type { UsageInfo } from './usage';
 
 /** Thẻ "art-first" (ảnh nhân vật chiếm toàn thẻ; tên + chiến lực ở thanh dưới). Mọi số liệu lấy từ định nghĩa/trạng thái thật. */
@@ -74,6 +74,15 @@ export function ArtCard({
   ) : (
     <div className={cls} role="group" aria-label={aria} title={def.effectText}>
       {body}
+    </div>
+  );
+}
+
+/** Mặt sau thẻ thức thần (thẻ úp: chưa lật / bị giữ kín). Ảnh giữ nguyên tỉ lệ (contain), không méo. */
+export function CardBack({ className = '', label = 'Thức thần chưa lật', size = 'full' }: { className?: string; label?: string; size?: 'full' | 'thumb' }) {
+  return (
+    <div className={`art-card card-back ${className}`} role="img" aria-label={label}>
+      <img className="cb-art" src={assetUrl(CARD_BACK[size])} alt="" draggable={false} />
     </div>
   );
 }
