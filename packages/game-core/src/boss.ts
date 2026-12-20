@@ -153,6 +153,8 @@ export interface BossBattleInput {
   guardSeed?: GuardSeed;
   bossDefinitionId: string;
   slots: [BossPlayerSlot | null, BossPlayerSlot | null, BossPlayerSlot | null];
+  /** Đợt 8: thẻ hỗ trợ đứng cùng thẻ ở vị trí giữa (cộng chiến lực gốc, không kích hoạt kỹ năng, không bị nội tại Boss nhắm riêng). */
+  support?: BossPlayerSlot | null;
   rng: Rng;
   mirage?: { slot: 0 | 2; amount: number } | null;
   eventEntries?: LedgerEntry[];
@@ -180,6 +182,10 @@ export interface BossSlotRecap {
   playerCardId: string | null;
   playerDefinitionId: string | null;
   playerBase: number;
+  /** Đợt 8: thẻ hỗ trợ (chỉ ở vị trí giữa = Boss chính); chiến lực gốc đã cộng vào playerFinal. */
+  supportCardId?: string | null;
+  supportDefinitionId?: string | null;
+  supportBase?: number;
   bossKind: 'CORE' | 'GUARD_GROUP';
   bossGuardCount: number;
   bossGuardCardId?: string;
@@ -263,7 +269,7 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
     const t = extreme(slots, 'min');
     if (t !== null) bossSrc(key, 'PLAYER', t, def.params.poisonPowerDelta as number, 'BOSS_SKILL');
   }
-  if (key === 'frog_transform' && frogSlot !== null) bossSrc(key, 'PLAYER', frogSlot, def.params.powerDelta as number, 'BOSS_SKILL');
+  if (key === 'frog_transform' && frogSlot !== null) bossSrc(key, 'PLAYER', frogSlot, (def.params.powerDelta as number) ?? 0, 'BOSS_SKILL');
   if (key === 'mirage_guard' && input.mirage) bossSrc(key, 'BOSS', input.mirage.slot, input.mirage.amount);
   if (key === 'quake_crush') {
     bossSrc(key, 'BOSS', 1, def.params.selfPowerBonus as number);
@@ -272,12 +278,29 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
   }
   if (chorus) for (const g of [0, 2]) bossSrc(key, 'BOSS', g, def.params.guardPowerBonus as number);
 
+  // Đợt 8: thẻ hỗ trợ cộng chiến lực gốc vào vị trí giữa (không phải kỹ năng: ếch/Tử Vụ/Thiên Âm không áp).
+  const support = input.support && slots[1] ? input.support : null;
+  if (support)
+    add({ sourceSide: 'PLAYER', sourceKind: 'RUNTIME', sourceId: support.definitionId, sourceSlot: 1, effectKey: 'boss_support', targetSide: 'PLAYER', targetSlot: 1, amount: support.basePower + (support.runtimePowerBonus ?? 0), stage: 'BASE_MODIFIERS' });
+
   // Modifier người chơi/sự kiện: lọc theo ếch, block, bảo hộ guard.
+  // Đợt 8 (bớt "vô hiệu hoàn toàn"): Tử Vụ chỉ giới hạn hỗ trợ lên lá mạnh nhất ở tối đa +maxAllyBuff (không chặn hết);
+  // Hộ Hồn Linh Khúc: mỗi hộ vệ chỉ miễn debuff kỹ năng ĐẦU TIÊN nhắm vào nó.
+  let smokeLeft = (def.params.maxAllyBuff as number | undefined) ?? 0;
+  const chorusUsed = new Set<number>();
   const filterPlayerEntry = (e: LedgerEntry): LedgerEntry => {
     if (e.sourceSide === 'PLAYER' && e.sourceKind === 'SKILL') {
       if (frogSlot !== null && e.sourceSlot === frogSlot) e.blocked = 'Nguồn đang bị biến thành ếch';
-      else if (e.targetSide === 'PLAYER' && e.amount > 0 && e.targetSlot !== e.sourceSlot && e.targetSlot === blockSlot) e.blocked = 'Không nhận hỗ trợ (Tử Vụ)';
-      else if (e.targetSide === 'BOSS' && e.amount < 0 && chorus && (e.targetSlot === 0 || e.targetSlot === 2)) e.blocked = 'Hộ vệ miễn giảm chiến lực (Hộ Hồn Linh Khúc)';
+      else if (e.targetSide === 'PLAYER' && e.amount > 0 && e.targetSlot !== e.sourceSlot && e.targetSlot === blockSlot) {
+        if (smokeLeft <= 0) e.blocked = 'Không nhận thêm hỗ trợ (Tử Vụ)';
+        else if (e.amount > smokeLeft) {
+          e.amount = smokeLeft;
+          smokeLeft = 0;
+        } else smokeLeft -= e.amount;
+      } else if (e.targetSide === 'BOSS' && e.amount < 0 && chorus && (e.targetSlot === 0 || e.targetSlot === 2) && !chorusUsed.has(e.targetSlot)) {
+        chorusUsed.add(e.targetSlot);
+        e.blocked = 'Hộ vệ miễn debuff đầu tiên (Hộ Hồn Linh Khúc)';
+      }
     }
     return e;
   };
@@ -321,8 +344,15 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
       const s = slots[i];
       if (!s) return 0;
       let v = s.basePower + (s.runtimePowerBonus ?? 0);
-      for (const e of ledger) if (e.targetSide === 'PLAYER' && e.targetSlot === i && !e.blocked) v += e.amount;
-      return Math.max(0, v);
+      let bossDelta = 0;
+      for (const e of ledger) {
+        if (e.targetSide !== 'PLAYER' || e.targetSlot !== i || e.blocked) continue;
+        if (e.sourceSide === 'BOSS') bossDelta += e.amount;
+        else v += e.amount;
+      }
+      // Đợt 8: nội tại Boss không đưa thẻ xuống dưới sàn (không "vô hiệu hoàn toàn"); thẻ vốn thấp hơn sàn giữ nguyên.
+      const floor = Math.min(Math.max(0, v), BOSS_CONFIG.bossDebuffFloor ?? 0);
+      return Math.max(0, bossDelta < 0 ? Math.max(v + bossDelta, floor) : v + bossDelta);
     });
     const boss = [0, 1, 2].map((i) => {
       let v = units[i].basePower;
@@ -364,6 +394,7 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
       playerCardId: s?.cardId ?? null,
       playerDefinitionId: s?.definitionId ?? null,
       playerBase: s?.basePower ?? 0,
+      ...(i === 1 && support ? { supportCardId: support.cardId, supportDefinitionId: support.definitionId, supportBase: support.basePower } : {}),
       bossKind: units[i].kind,
       bossGuardCount: units[i].guardCount,
       bossGuardCardId: units[i].guardCardId,
@@ -393,6 +424,8 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
     .map((e) => {
       const fromBoss = e.sourceSide === 'BOSS';
       const isEvent = e.sourceKind === 'EVENT';
+      if (e.effectKey === 'boss_support')
+        return { stage: 'SUPPORT', side: 0, srcSlot: 1, defId: e.sourceId, effectKey: e.effectKey, label: 'Thẻ hỗ trợ', amount: e.amount, targetSide: 0, targetSlot: 1 } as TraceStep;
       return {
         stage: isEvent ? 'EVENT' : fromBoss ? 'BOSS' : e.stage === 'PRELIMINARY_TRIGGER' ? 'LATE' : 'SKILL',
         side: fromBoss ? 1 : 0,

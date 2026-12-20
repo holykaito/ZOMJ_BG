@@ -227,3 +227,20 @@
 .modal.boss-bg .boss-battle, .modal.boss-bg .boss-foot { background: transparent; }
 .modal.boss-bg .boss-battle .hint, .modal.boss-bg .boss-battle > p { color: #efe7d6; text-shadow: 0 1px 2px #000; }
 .modal.boss-bg .bs-title, .modal.boss-bg h2, .modal.boss-bg .modal-actions p, .modal.boss-bg .bs-note { text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+
+/* ---- Đợt 8: thẻ hỗ trợ Boss chính (vị trí thứ 4) ---- */
+.boss-support { margin-top: 10px; padding: 8px 10px; border: 1px solid #e0b25a66; border-radius: 10px; background: #120608cc; }
+.boss-support .bsu-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: #f3d58f; }
+.boss-support .bsu-head small { color: #efe7d6; }
+.boss-support .bsu-row { display: flex; gap: 8px; overflow-x: auto; padding: 6px 2px 2px; align-items: stretch; }
+.boss-support button { flex: 0 0 auto; border-radius: 10px; border: 2px solid transparent; background: none; padding: 0; cursor: pointer; min-height: 44px; }
+.boss-support button:disabled { opacity: 0.45; cursor: not-allowed; }
+.boss-support .bsu-card { width: 84px; }
+.boss-support .bsu-card.on { border-color: #ffd36a; box-shadow: 0 0 12px #ffd36a99; }
+.boss-support .bsu-none { width: 84px; color: #efe7d6; background: #ffffff10; border-color: #ffffff33; font-size: 0.85rem; }
+.boss-support .bsu-none.on { border-color: #ffd36a; }
+.bs-cell .bs-support { position: absolute; top: -10px; right: -14px; width: 46%; z-index: 3; transform: rotate(8deg); filter: drop-shadow(0 4px 8px #000c); pointer-events: none; }
+.bs-cell .bs-support .art-card .ac-plate, .bs-cell .bs-support .art-card .ac-power { display: none; }
+.bs-support-tag { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); background: #e0b25a; color: #1a0a0c; font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
+.recap .sup-name { color: #f3d58f; }
+@media (max-width: 600px) { .boss-support .bsu-card, .boss-support .bsu-none { width: 64px; } }

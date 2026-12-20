@@ -152,7 +152,13 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                 <li>Thắng (nhiều vị trí hơn thua): linh thạch theo giai đoạn + {G.bossWinVP} VP + 1 thẻ SR. Thắng Boss và 1 hộ vệ: +{BOSS_CONFIG.bonusCorePlusOneGuard}; thắng cả 3: +{BOSS_CONFIG.bonusSweep}.</li>
                 <li>Thua: mất {BOSS_CONFIG.lossCoins} linh thạch (có bao nhiêu mất bấy nhiêu, không ghi nợ). Hòa: không được, không mất.</li>
                 <li>Boss bị hạ sẽ hồi sinh (Boss khác) ở vòng bàn sau. Mỗi Boss có 1 nội tại riêng, bấm ô Boss để xem.</li>
-                <li>Hết giờ ở màn Boss: tự đánh với thứ tự hiện tại.</li>
+                {BOSS_CONFIG.supportSlotEnabled && (
+                  <li>
+                    <strong>Thẻ hỗ trợ (vị trí thứ 4):</strong> chọn thêm 1 thẻ <em>dự bị</em> đứng cùng thẻ ở vị trí 2 để đấu Boss chính; chiến lực gốc hai thẻ cộng lại (thẻ hỗ trợ không dùng kỹ năng). Không bắt buộc.
+                  </li>
+                )}
+                <li>Nội tại Boss không làm thẻ của bạn tụt dưới {BOSS_CONFIG.bossDebuffFloor} chiến lực.</li>
+                <li>Hết giờ ở màn Boss: tự đánh với thứ tự hiện tại và thẻ dự bị mạnh nhất làm hỗ trợ.</li>
               </ul>
             </>
           )}

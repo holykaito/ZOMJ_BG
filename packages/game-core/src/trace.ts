@@ -5,7 +5,8 @@ import type { SMod, SResult, SSide } from './skills';
  * Chuỗi xử lý trận (chỉ để hiển thị, KHÔNG ảnh hưởng kết quả): các bước theo thứ tự áp dụng,
  * client chạy từng giai đoạn, nháy thẻ nguồn và hiện pop-up. side 0 = người chơi/tấn công, 1 = đối thủ/Boss/Yêu quái.
  */
-export type TraceStage = 'SEAL' | 'REGION' | 'SKILL' | 'EVENT' | 'BOSS' | 'LATE';
+/** SUPPORT (đợt 8): thẻ hỗ trợ cộng chiến lực vào vị trí giữa trong trận Boss. */
+export type TraceStage = 'SEAL' | 'REGION' | 'SUPPORT' | 'SKILL' | 'EVENT' | 'BOSS' | 'LATE';
 export interface TraceStep {
   stage: TraceStage;
   /** Phía của nguồn (thẻ/Boss/sự kiện). */

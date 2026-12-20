@@ -452,7 +452,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
       {game.bossEncounter && myTurn && !busy && (
         <BossEncounterModal
           game={game}
-          onFight={(bossInstanceId, order) => client.act({ type: 'bossFight', bossInstanceId, order })}
+          onFight={(bossInstanceId, order, support) => client.act({ type: 'bossFight', bossInstanceId, order, support })}
         />
       )}
       {game.phase === 'OPTIONAL_ENCOUNTER' && myTurn && !busy && !game.interrupt && game.encounter && <EncounterModal key={game.version} game={game} act={(a) => client.act(a as never)} />}

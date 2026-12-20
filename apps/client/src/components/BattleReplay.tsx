@@ -14,11 +14,14 @@ export interface ReplayUnit {
   image?: string;
   name?: string;
   note?: string;
+  /** Đợt 8: thẻ hỗ trợ đứng cùng vị trí này (trận Boss, vị trí giữa). */
+  support?: string;
 }
 
 const STAGE_LABEL: Record<TraceStage, string> = {
   SEAL: 'Phong ấn',
   REGION: 'Hệ lãnh địa & tích lũy',
+  SUPPORT: 'Thẻ hỗ trợ',
   SKILL: 'Kỹ năng thức thần',
   EVENT: 'Sự kiện',
   BOSS: 'Nội tại Boss',
@@ -29,6 +32,7 @@ const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').
 const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 function sourceOf(st: TraceStep): { name: string; desc: string } {
+  if (st.effectKey === 'boss_support') return { name: CARD_BY_ID.get(st.defId)?.displayName ?? 'Thẻ hỗ trợ', desc: 'Thẻ hỗ trợ đứng cùng vị trí giữa: cộng chiến lực gốc khi đấu Boss chính (không kích hoạt kỹ năng).' };
   if (st.defId) {
     const d = CARD_BY_ID.get(st.defId);
     return { name: d?.displayName ?? st.defId, desc: d?.effectText ?? st.label };
@@ -143,6 +147,12 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
     const delta = isTgt && step && step.amount && !step.blocked ? step.amount : 0;
     return (
       <div key={`${side}${i}`} role="button" tabIndex={0} aria-label={`Xem hiệu ứng ${u?.name ?? 'thẻ'}`} onClick={() => setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} onKeyDown={(e) => e.key === 'Enter' && setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} className={`bs-cell clickable ${isSrc ? 'src-flash' : ''} ${isTgt ? 'tgt-flash' : ''} ${isSealTgt ? 'seal-flash' : ''} ${sealed.has(`${side}:${i}`) ? 'is-sealed' : ''} ${state} ${clash} ${sv ? `saved-${sv.by}` : ''}`}>
+        {u?.support && (
+          <div className="bs-support" title={`Thẻ hỗ trợ: ${CARD_BY_ID.get(u.support)?.displayName ?? ''}`}>
+            <ArtCard definitionId={u.support} />
+            <span className="bs-support-tag">Hỗ trợ</span>
+          </div>
+        )}
         {u?.defId ? (
           <ArtCard definitionId={u.defId} power={totals[side][i]} note={sealed.has(`${side}:${i}`) ? 'Phong ấn' : u.note} />
         ) : u?.image ? (

@@ -86,11 +86,11 @@ describe('Đổi luật đợt 3', () => {
   });
 
   it('độ khó Boss tier 1-2 đã hạ; thưởng Boss tăng', () => {
-    expect(tierFor(1)).toMatchObject({ bossBasePower: 4, coins: 200 });
+    expect(tierFor(1)).toMatchObject({ bossBasePower: 5, coins: 200 });
     expect(tierFor(7)).toMatchObject({ id: 'EARLY' });
-    expect(tierFor(8)).toMatchObject({ bossBasePower: 6, coins: 300 });
+    expect(tierFor(8)).toMatchObject({ bossBasePower: 8, coins: 300 });
     expect(tierFor(15)).toMatchObject({ id: 'MID' });
-    expect(tierFor(16)).toMatchObject({ bossBasePower: 8, coins: 400 });
+    expect(tierFor(16)).toMatchObject({ bossBasePower: 9, coins: 400 });
   });
 
   it('tỉ lệ triệu hồi hiếm tăng ở vòng sau', () => {

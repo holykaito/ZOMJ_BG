@@ -36,7 +36,7 @@ export function BossInfo({ boss }: { boss: BossView }) {
         Chiến lực: {boss.basePowers[0]} {boss.guardCounts[0] === 2 ? '(2 hộ vệ)' : ''} · <strong>{boss.basePowers[1]}</strong> (Boss) · {boss.basePowers[2]} {boss.guardCounts[1] === 2 ? '(2 hộ vệ)' : ''}
       </p>
       <p>
-        Thưởng: {boss.coins} linh thạch + 2 VP + 1 thẻ SR (thắng nhiều vị trí hơn thua). Thắng Boss chính + 1 hộ vệ: +{BOSS_CONFIG.bonusCorePlusOneGuard}; thắng cả 3: +{BOSS_CONFIG.bonusSweep}. Thua: mất {BOSS_CONFIG.lossCoins} linh thạch. Ai dừng ở ô Boss bắt buộc đánh, mọi người khác bị ép đánh cùng lúc.
+        Thưởng: {boss.coins} linh thạch + 2 VP + 1 thẻ SR (thắng nhiều vị trí hơn thua). Thắng Boss chính + 1 hộ vệ: +{BOSS_CONFIG.bonusCorePlusOneGuard}; thắng cả 3: +{BOSS_CONFIG.bonusSweep}. Thua: mất {BOSS_CONFIG.lossCoins} linh thạch. Ai dừng ở ô Boss bắt buộc đánh, mọi người khác bị ép đánh cùng lúc. Được thêm 1 thẻ dự bị hỗ trợ vị trí giữa.
       </p>
       {boss.state === 'DEFEATED_WAIT' && <p className="tag warn">Đã bị đánh bại — hồi sinh vòng {boss.respawnAtRound}</p>}
     </div>
@@ -44,7 +44,7 @@ export function BossInfo({ boss }: { boss: BossView }) {
 }
 
 /** Hộp thoại gặp Boss (đợt 7b: BẮT BUỘC đánh, không có nút bỏ qua). Xếp 3 vị trí từ đội xuất chiến rồi đánh. */
-export function BossEncounterModal({ game, onFight }: { game: GameView; onFight: (bossId: string, order: (string | null)[]) => void }) {
+export function BossEncounterModal({ game, onFight }: { game: GameView; onFight: (bossId: string, order: (string | null)[], support: string | null) => void }) {
   const enc = game.bossEncounter!;
   const boss = game.bosses.find((b) => b.bossInstanceId === enc.bossInstanceId)!;
   const def = BOSS_BY_ID.get(boss.definitionId)!;
@@ -61,9 +61,19 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
       return n;
     });
   const powerOf = (id: string | null) => (id ? CARD_BY_ID.get(game.myCards.find((c) => c.id === id)!.definitionId)!.basePower : 0);
+  // Đợt 8: thẻ hỗ trợ (vị trí thứ 4) — thẻ dự bị đứng cùng thẻ ở vị trí giữa đối đầu Boss chính. Mặc định = thẻ dự bị mạnh nhất (giống server khi hết giờ).
+  const reserve = useMemo(
+    () =>
+      BOSS_CONFIG.supportSlotEnabled
+        ? game.myCards.filter((c) => c.assignment.kind === 'reserve' && c.restUntilTurn === null).sort((a, b) => CARD_BY_ID.get(b.definitionId)!.basePower - CARD_BY_ID.get(a.definitionId)!.basePower || a.id.localeCompare(b.id))
+        : [],
+    [game.myCards],
+  );
+  const [support, setSupport] = useState<string | null>(() => reserve[0]?.id ?? null);
+  const supportOn = support && order[1] ? support : null;
   const count = order.filter(Boolean).length;
   const bossTotal = boss.basePowers[0] + boss.basePowers[1] + boss.basePowers[2];
-  const teamTotal = order.reduce((acc, id) => acc + powerOf(id), 0);
+  const teamTotal = order.reduce((acc, id) => acc + powerOf(id), 0) + powerOf(supportOn);
   const art = bossArt(def.id) ?? TILE_ART.boss;
   const bg = bossBg(def.id);
   const foe = (i: number) => {
@@ -132,6 +142,28 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
               </div>
             }
           />
+          {BOSS_CONFIG.supportSlotEnabled && (
+            <div className="boss-support" role="group" aria-label="Thẻ hỗ trợ Boss chính">
+              <div className="bsu-head">
+                <strong>Thẻ hỗ trợ · Vị trí 2</strong>
+                <small>{order[1] ? `Cùng ${CARD_BY_ID.get(game.myCards.find((c) => c.id === order[1])!.definitionId)!.displayName} đấu Boss chính: ${powerOf(order[1])} + ${powerOf(supportOn)} = ${powerOf(order[1]) + powerOf(supportOn)} vs ${boss.basePowers[1]}` : 'Cần có thẻ ở vị trí 2 mới dùng được thẻ hỗ trợ'}</small>
+              </div>
+              {reserve.length === 0 ? (
+                <p className="hint">Không có thẻ dự bị để hỗ trợ.</p>
+              ) : (
+                <div className="bsu-row">
+                  <button type="button" className={`bsu-none ${supportOn ? '' : 'on'}`} aria-pressed={!supportOn} onClick={() => setSupport(null)} disabled={!order[1]}>
+                    Không dùng
+                  </button>
+                  {reserve.map((c) => (
+                    <button key={c.id} type="button" className={`bsu-card ${supportOn === c.id ? 'on' : ''}`} aria-pressed={supportOn === c.id} disabled={!order[1]} onClick={() => setSupport(supportOn === c.id ? null : c.id)}>
+                      <ArtCard definitionId={c.definitionId} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </section>
         <section className="boss-foot">
           <div className="effect-box">
@@ -145,14 +177,14 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
               <li>
                 Thua: mất <strong>{BOSS_CONFIG.lossCoins}</strong> linh thạch (không ghi nợ). Hòa: không thưởng, không mất.
               </li>
-              <li>Mọi người chơi khác cũng bị ép đánh Boss ngay lúc này bằng đội xuất chiến của họ.</li>
+              <li>Mọi người chơi khác cũng bị ép đánh Boss ngay lúc này bằng đội xuất chiến của họ (tự lấy thẻ dự bị mạnh nhất làm hỗ trợ).</li>
             </ul>
           </div>
           <div className="boss-cta">
-            <button className="btn primary big" disabled={count === 0} onClick={() => onFight(boss.bossInstanceId, order)}>
+            <button className="btn primary big" disabled={count === 0} onClick={() => onFight(boss.bossInstanceId, order, supportOn)}>
               <UiIcon name="battle" /> Đánh Boss
             </button>
-            <p className="hint">Bắt buộc giao chiến. Hết giờ sẽ tự đánh với thứ tự hiện tại. Vị trí trống tự thua.</p>
+            <p className="hint">Bắt buộc giao chiến. Hết giờ sẽ tự đánh với thứ tự hiện tại và thẻ dự bị mạnh nhất làm hỗ trợ. Vị trí trống tự thua.</p>
           </div>
         </section>
       </div>
@@ -193,7 +225,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
             key={r.battleId}
             trace={r.trace}
             sides={[
-              r.slots.map((sl) => ({ defId: sl.playerDefinitionId, name: 'Trống' })),
+              r.slots.map((sl) => ({ defId: sl.playerDefinitionId, name: 'Trống', support: sl.supportDefinitionId ?? undefined })),
               r.slots.map((sl) => (sl.slot === 1 ? { image: bossArt(def.id) ?? TILE_ART.boss, name: def.name } : { defId: sl.bossGuardCardId ?? null, name: `${sl.bossGuardCount}× ${def.guardName}` })),
             ]}
             titles={[who, def.name]}
@@ -222,7 +254,10 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
             {r.slots.map((s) => (
               <tr key={s.slot} className={`res-${s.result}`}>
                 <td>{labels[s.slot]}</td>
-                <td>{s.playerDefinitionId ? CARD_BY_ID.get(s.playerDefinitionId)?.displayName ?? s.playerDefinitionId : '—'}</td>
+                <td>
+                  {s.playerDefinitionId ? CARD_BY_ID.get(s.playerDefinitionId)?.displayName ?? s.playerDefinitionId : '—'}
+                  {s.supportDefinitionId && <small className="sup-name"> + {CARD_BY_ID.get(s.supportDefinitionId)?.displayName} (hỗ trợ)</small>}
+                </td>
                 <td>
                   {s.playerBase}
                   {s.playerMods.map((m, i) => (
