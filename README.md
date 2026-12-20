@@ -9,15 +9,6 @@ Web board game trực tuyến theo lượt, 2–8 người, giao diện tiếng 
 - Node.js **22.13+** (khuyến nghị 24 LTS) — dùng `node:sqlite` có sẵn, không cần build native.
 - Windows / macOS / Linux, lệnh npm tiêu chuẩn.
 
-## Lấy code
-
-```bash
-git clone https://github.com/holykaito/ZOMJ_BG.git
-cd ZOMJ_BG
-```
-
-Cập nhật bản mới: `git pull`. Sau khi pull có thay đổi code, xóa `apps\client\dist` (hoặc chạy `npm run build`) để `start.bat` build lại.
-
 ## Chạy nhanh (Windows)
 
 Nhấp đúp `start.bat` (tự `npm install`, build, rồi chạy). Mở http://localhost:3001.
@@ -53,7 +44,7 @@ Server bind `0.0.0.0`; log khởi động in địa chỉ LAN (vd. `http://192.1
 
 ## Chơi qua Internet
 
-Khuyến nghị deploy lên **Cloudflare Workers** (thư mục `cloudflare/`, gói Free chạy 24/7). Hoặc chạy server Node sau reverse proxy HTTPS. Hướng dẫn từng bước: [`docs/DEPLOY.md`](docs/DEPLOY.md) (mục 6 cho Cloudflare).
+Cần deploy lên hosting hỗ trợ WebSocket và HTTPS (VPS, Render, Fly.io…). Dự án **chưa** được deploy công khai; không có dịch vụ online sẵn.
 
 ## Cấu trúc
 
@@ -64,7 +55,6 @@ apps/client/src          React UI (features/home|lobby|game, board, components, 
 data/                    rules.json, regions.json, shikigami.seed.json (luật & seed)
 assets/                  ảnh vùng, placeholder, reference
 tests/                   unit, integration, e2e
-cloudflare/              bản Cloudflare Workers + Durable Objects
 ```
 
 Chi tiết kiến trúc: `ARCHITECTURE.md`. Đặc tả gốc: `CLAUDE.md`, `ASSET_GUIDE.md`, `docs/HANDOFF_README.md`.

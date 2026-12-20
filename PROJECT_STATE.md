@@ -237,3 +237,6 @@ Bỏ cơ chế nghỉ + chỉnh kỹ năng (Anh Hoa/Đào Hoa/Thần Điện Ban
 - Test: +6 test `tests/integration/rawws.test.ts`. E2E trên `wrangler dev` (cloudflare/: `npm run dev`, cổng 8787): smoke, m2, m3, m4, m6, m7, m8 PASS; trên Node: smoke, m5, m7 PASS. Thử khởi động lại workerd giữa trận: phòng khôi phục, ván chạy tiếp.
 - E2E trên Cloudflare: đặt biến trong `cloudflare/.dev.vars` (PICK_SECONDS=0 cho bộ cũ, bỏ cho m8; E2E_START_KEYS cho m4).
 - Giới hạn Free cần nhớ: 100k dòng ghi DO/ngày (~1 dòng mỗi lần lưu phòng → ~100 ván 8 người/ngày), 100k request/ngày.
+
+## Đợt 6 (2026-12-19)
+Xem "Đổi luật đợt 6" cuối CLAUDE.md. Code mới: game-core `forfeitPlayer` + `OutPlayer`/`outPlayers` trong view; RoomManager `leaveGame`/forfeit timers (`forfeitMs`, env FORFEIT_SECONDS, cả Node và Cloudflare GameRoom); client `features/game/hold.ts`, `Boss.tsx` (recap nhiều trận), `BattleReplay` popup portal, `SlotPicker` reorderOnly, `Interact.tsx` (ManageModal/Thương hội). Test: vitest 218 (round6.test.ts, forfeit.test.ts); E2E Node smoke/m2/m3/m4/m5/m7/m8/boss PASS; Cloudflare (wrangler dev) smoke/m2/m7 PASS. Chưa chạy lại: m6, E2E m3/m4/m8 trên Cloudflare. Quy trình nhẹ: sửa nhỏ chỉ chạy vitest + E2E liên quan; full Node+Cloudflare khi sắp deploy hoặc sửa engine lớn.

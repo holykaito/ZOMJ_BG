@@ -51,6 +51,9 @@ async function playTurn(clients: TestClient[]) {
     const res = await cur.act(type === 'rollModify' ? { type, kind: 'none' } : { type });
     expect(res.ok, JSON.stringify(res)).toBe(true);
     await cur.waitFor((s) => s.game!.version > before);
+    // Mọi client phải nhận cùng bản trước khi đọc interrupt từ clients[0] (tránh đọc state cũ).
+    const v2 = cur.state!.game!.version;
+    await Promise.all(clients.map((c) => c.waitFor((s) => s.game!.version >= v2)));
   }
   const target = cur.state!.game!.version;
   await Promise.all(clients.map((c) => c.waitFor((s) => s.game!.version >= target)));

@@ -345,7 +345,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
   if (r.trace) {
     const cells = (side: 'attackerCard' | 'defenderCard') => r.slots.map((sl) => ({ defId: sl[side]?.definitionId ?? null, name: 'Trống', note: sl[side]?.sealed ? 'Phong ấn' : undefined }));
     return (
-      <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-backdrop">
         <div className="modal duel bs-modal" role="dialog" aria-modal="true" aria-label="Kết quả giao tranh" onClick={(e) => e.stopPropagation()}>
           <BattleReplay
             trace={r.trace}
@@ -382,7 +382,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
     );
   }
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop">
       <div className="modal duel" role="dialog" aria-modal="true" aria-label="Kết quả giao tranh" onClick={(e) => e.stopPropagation()}>
         <h2 className="duel-title">
           Giao tranh — {done ? <span className={`overall ${r.outcome === 'ATTACKER' ? 'WIN' : r.outcome === 'DRAW' ? 'DRAW' : 'LOSS'}`}>{r.outcome === 'DRAW' ? 'HÒA' : `${r.outcome === 'ATTACKER' ? a : d} THẮNG`}</span> : <span className="overall DRAW">đang so chiến lực…</span>}

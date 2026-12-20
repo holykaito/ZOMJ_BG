@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CARD_BY_ID, CHARACTER_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, TILE_META, type CardView, type GameView, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
 import { Board } from '../../board/Board';
@@ -17,6 +17,7 @@ import { assetUrl } from '../../components/ui';
 import { ElIcon, TILE_ART, UiIcon, territoryArt } from '../../assets/registry';
 import { play, setSound, useSound } from '../../audio/sound';
 import { GameOverRanking } from './GameOver';
+import { setPresentHold } from './hold';
 
 function useCountdown(deadline: number | null) {
   const [now, setNow] = useState(Date.now());
@@ -47,6 +48,8 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const [openCard, setOpenCard] = useState<CardView | null>(null);
   const [collection, setCollection] = useState<null | 'cards' | 'team'>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const iAmOut = !!game.outPlayers?.some((p) => p.id === myId);
   const [logOpen, setLogOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const rootRef = useRef<HTMLElement>(null);
@@ -112,7 +115,25 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const botIds = useMemo(() => new Set(room.seats.filter((x) => x.isBot).map((x) => x.playerId)), [room.seats]);
   const flow = useFlow(game, botIds);
   const [fxBusy, setFxBusy] = useState(false);
-  const busy = flow.busy || fxBusy; // hàng đợi tuần tự: xử lý xong popup/hoạt ảnh rồi mới tới hành động kế
+  const battleOpen = showMon || showPvp || showRecap;
+  useLayoutEffect(() => setPresentHold(battleOpen), [battleOpen]);
+  useEffect(() => () => setPresentHold(false), []);
+  const busy = flow.busy || fxBusy || battleOpen;
+  // Đợt 6: bấm vào vùng trống thì đóng bảng thông tin ô.
+  const swallowZone = useRef(false);
+  useEffect(() => {
+    if (!infoOpen) return;
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (!el || el.closest('.tile-drawer, [data-tile], .modal, .modal-backdrop, select, input, a')) return;
+      // Vùng lãnh địa lớn ở giữa bàn được coi là vùng trống khi bảng thông tin đang mở.
+      if (el.closest('button') && !el.closest('.zone')) return;
+      if (el.closest('.zone')) { swallowZone.current = true; window.setTimeout(() => (swallowZone.current = false), 500); }
+      setInfoOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [infoOpen]); // hàng đợi tuần tự: xử lý xong popup/hoạt ảnh rồi mới tới hành động kế
   const [focusTile, setFocusTile] = useState<number | null>(null);
   const focusPlayer = (pos: number) => {
     setSelected(pos);
@@ -152,6 +173,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
           </button>
           <button className="icon-btn" aria-pressed={soundOn} onClick={() => setSound(!soundOn)} aria-label={soundOn ? 'Âm thanh: bật' : 'Âm thanh: tắt'} title={soundOn ? 'Âm thanh: bật' : 'Âm thanh: tắt'}>
             <UiIcon name={soundOn ? 'sound-on' : 'sound-off'} />
+          </button>
+          <button className="btn leave-btn" onClick={() => (iAmOut || game.phase === 'GAME_OVER' ? client.forget() : setLeaveOpen(true))} aria-label="Thoát trận" title="Thoát trận">
+            🚪 Thoát
           </button>
           <button className="icon-btn" onClick={() => setHelpOpen(true)} aria-label="Trợ giúp" title="Trợ giúp">
             <UiIcon name="help" />
@@ -202,10 +226,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
 
       <section className="board-area">
         <Board game={game} selected={selected} onSelect={(i) => {
+          if (swallowZone.current) { swallowZone.current = false; return; }
           setSelected(i);
           setInfoOpen(true);
-          const t = game.territories.find((x) => x.tileIndex === i);
-          if (t && t.ownerId === myId && myTurn && (game.phase === 'WAIT_ROLL' || game.phase === 'TURN_MANAGE') && !busy) { setManageSlot(t.regionSlot); setManageOpen(true); }
         }} focusTile={focusTile} botIds={botIds} overlay={
           <>
         {selTile && infoOpen && (
@@ -253,7 +276,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                           <UiIcon name="battle" /> Trấn thủ ({garrison.length}/3) · {garrisonPower}
                         </strong>
                         {selOwner.id === game.myId && (
-                          <button className="btn" onClick={() => { setManageSlot(selTerr!.regionSlot); setManageOpen(true); }}>
+                          <button className="btn primary" disabled={!(myTurn && (game.phase === 'WAIT_ROLL' || game.phase === 'TURN_MANAGE')) || busy} title="Chỉ đổi được trong lượt của bạn (trước khi gieo hoặc sau khi xử lý ô)" onClick={() => { setManageSlot(selTerr!.regionSlot); setManageOpen(true); }}>
                             Đổi trấn thủ
                           </button>
                         )}
@@ -314,7 +337,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
         <div className="actions">
           <StatusStrip game={game} />
           <div className={`turn-card ${myTurn ? 'mine' : ''}`} role="status">
-            {over ? (
+            {iAmOut && !over ? (
+              <strong>Bạn đã rời trận (bị xử thua). Bạn vẫn có thể xem tiếp.</strong>
+            ) : over ? (
               <strong>Thắng: {game.winnerIds?.map((id) => game.players.find((p) => p.id === id)?.name).join(', ')}</strong>
             ) : (
               <>
@@ -386,6 +411,18 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
       </aside>
 
       {collection && <CollectionModal game={game} act={(a) => client.act(a as never)} myTurn={myTurn} initialTab={collection} onClose={() => setCollection(null)} onOpenCard={setOpenCard} />}
+      {leaveOpen && (
+        <div className="modal-backdrop" onClick={() => setLeaveOpen(false)}>
+          <div className="modal panel" role="dialog" aria-modal="true" aria-label="Xác nhận thoát trận" onClick={(e) => e.stopPropagation()}>
+            <h2>Thoát trận?</h2>
+            <p>Thoát giữa trận sẽ bị <strong>xử thua</strong>: bạn rời bàn cờ, lãnh địa trở về vô chủ, thức thần và linh thạch không còn. Mất kết nối quá 30 giây cũng bị xử thua như vậy.</p>
+            <div className="modal-actions">
+              <button className="btn danger" onClick={() => { setLeaveOpen(false); void client.leaveGame(); }}>Thoát và chịu thua</button>
+              <button className="btn primary" onClick={() => setLeaveOpen(false)} autoFocus>Ở lại</button>
+            </div>
+          </div>
+        </div>
+      )}
       {helpOpen && (
         <div className="modal-backdrop" onClick={() => setHelpOpen(false)}>
           <div className="modal panel settings" role="dialog" aria-modal="true" aria-label="Trợ giúp" onClick={(e) => e.stopPropagation()}>

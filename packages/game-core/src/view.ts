@@ -23,6 +23,7 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
     regionIds: state.regionIds,
     tiles: state.tiles,
     territories: state.territories,
+    outPlayers: state.out ?? [],
     players: state.players.map((p) => {
       const own = ownershipVP(state, p.id);
       return {

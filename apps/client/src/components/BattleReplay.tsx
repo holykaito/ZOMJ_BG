@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BOSS_BY_ID, CARD_BY_ID, type BattleTrace, type TraceStage, type TraceStep } from '@zomj/game-core';
 import { ArtCard } from './ArtCard';
@@ -180,14 +181,6 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
             <span>Phong ấn thức thần đối diện: mất kỹ năng trong trận này.</span>
           </div>
         )}
-        {pinned === `${side}:${i}` && (
-          <div className="bs-info" role="dialog" aria-label="Hiệu ứng thức thần" onClick={(e) => e.stopPropagation()}>
-            <strong>{u?.defId ? CARD_BY_ID.get(u.defId)?.displayName : u?.name ?? 'Trống'}</strong>
-            <span>{u?.defId ? CARD_BY_ID.get(u.defId)?.effectText || 'Không có kỹ năng.' : u?.image ? 'Không có thông tin thêm.' : 'Vị trí trống.'}</span>
-            <em>Chiến lực hiện tại: {totals[side][i]}</em>
-            <button className="btn" onClick={() => setPinned(null)}>Đóng</button>
-          </div>
-        )}
         {win && <span className={`bs-badge ${state}`}>{state === 'win' ? 'Thắng' : state === 'lose' ? 'Thua' : 'Hòa'}</span>}
       </div>
     );
@@ -195,6 +188,22 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
 
   return (
     <div className={`bs theme-${theme} ${introOn ? 'in-intro' : ''} ${step && !step.seal && !step.blocked ? 'hit' : ''}`}>
+      {pinned && (() => {
+        const [ps, pi] = pinned.split(':').map(Number) as [0 | 1, number];
+        const u = sides[ps][pi];
+        return createPortal(
+          <div className="bs-info-backdrop" onClick={() => setPinned(null)}>
+            <div className="bs-info" role="dialog" aria-label="Hiệu ứng thức thần" onClick={(e) => e.stopPropagation()}>
+              {u?.defId && <ArtCard definitionId={u.defId} power={totals[ps][pi]} />}
+              <strong>{u?.defId ? CARD_BY_ID.get(u.defId)?.displayName : u?.name ?? 'Trống'}</strong>
+              <span>{u?.defId ? CARD_BY_ID.get(u.defId)?.effectText || 'Không có kỹ năng.' : u?.image ? 'Không có thông tin thêm.' : 'Vị trí trống.'}</span>
+              <em>Chiến lực hiện tại: {totals[ps][pi]}</em>
+              <button className="btn" onClick={() => setPinned(null)}>Đóng</button>
+            </div>
+          </div>,
+          document.body,
+        );
+      })()}
       {introOn && (
         <div className="bs-intro" role="presentation" onClick={() => setIntroOn(false)}>
           <div className="bs-intro-side l">{titles[0]}</div>

@@ -51,6 +51,7 @@ const HANDLERS: Record<string, Handler> = {
   'room:removeBot': { schema: z.object({ botId: z.string().max(40) }), run: (r, c, _h, { botId }) => { const m = member(c); r.removeBot(m.code, m.playerId, botId); } },
   'room:pick': { schema: z.object({ characterId: z.string().max(40) }), run: (r, c, _h, { characterId }) => { const m = member(c); r.pickCharacter(m.code, m.playerId, characterId); } },
   'room:start': { schema: z.object({}), run: (r, c) => { const m = member(c); r.startGame(m.code, m.playerId); } },
+  'game:leave': { schema: z.object({}), run: (r, c) => { const m = member(c); r.leaveGame(m.code, m.playerId); } },
   'game:action': { schema: ActionEnvelopeSchema, run: (r, c, _h, env) => { const m = member(c); return r.act(m.code, m.playerId, env); } },
 };
 

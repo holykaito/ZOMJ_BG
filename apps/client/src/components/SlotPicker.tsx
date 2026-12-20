@@ -15,7 +15,7 @@ export interface SlotOption {
 /** Màn chuẩn bị chiến đấu không cần nhãn "Xuất chiến" (chỉ giữ nhãn Trấn thủ để khỏi đổi nhầm). */
 const noWar = (t?: string) => (t?.startsWith('Xuất chiến') ? undefined : t);
 
-export function SlotPicker({ order, options, onSet, top, labels, usage }: { order: (string | null)[]; options: SlotOption[]; onSet: (i: number, id: string | null) => void; top?: ReactNode[]; labels?: string[]; usage?: (o: SlotOption) => string | undefined }) {
+export function SlotPicker({ order, options, onSet, top, labels, usage, reorderOnly = true }: { reorderOnly?: boolean; order: (string | null)[]; options: SlotOption[]; onSet: (i: number, id: string | null) => void; top?: ReactNode[]; labels?: string[]; usage?: (o: SlotOption) => string | undefined }) {
   const [open, setOpen] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const byId = new Map(options.map((o) => [o.id, o]));
@@ -38,6 +38,23 @@ export function SlotPicker({ order, options, onSet, top, labels, usage }: { orde
     const prev = order[i];
     onSet(i, id);
     if (from >= 0 && prev) onSet(from, prev);
+    setOpen(null);
+  };
+  /** Đợt 6: màn chiến đấu chỉ đổi vị trí giữa các thẻ đã xếp (chọn thẻ ở mục Đội hình trước trận). */
+  const swap = (from: number, to: number) => {
+    if (from === to) return;
+    const a = order[from];
+    const b = order[to];
+    if (a) onSet(to, a);
+    if (b) onSet(from, b);
+    else onSet(from, null);
+  };
+  const clickSlot = (i: number) => {
+    if (open === null) {
+      if (order[i]) setOpen(i);
+      return;
+    }
+    swap(open, i);
     setOpen(null);
   };
   const dropOnTray = (e: React.DragEvent) => {
@@ -71,12 +88,12 @@ export function SlotPicker({ order, options, onSet, top, labels, usage }: { orde
               <div className="bg-label">{labels?.[i] ?? `Vị trí ${i + 1}`}</div>
               {o ? (
                 <div className="dnd-card" draggable onDragStart={(e) => dragStart(e, o.id)}>
-                  <ArtCard definitionId={o.definitionId} card={o.card} onOpen={() => setOpen(open === i ? null : i)} selected={open === i} note={o.card && usage ? noWar(usage(o)) : undefined} />
+                  <ArtCard definitionId={o.definitionId} card={o.card} onOpen={() => (reorderOnly ? clickSlot(i) : setOpen(open === i ? null : i))} selected={open === i} note={o.card && usage ? noWar(usage(o)) : undefined} />
                 </div>
               ) : (
-                <button className={`art-card empty-slot ${open === i ? 'selected' : ''}`} onClick={() => setOpen(open === i ? null : i)} aria-label={`${labels?.[i] ?? `Vị trí ${i + 1}`}: trống, bấm để chọn thức thần`}>
+                <button className={`art-card empty-slot ${open === i ? 'selected' : ''}`} onClick={() => (reorderOnly ? clickSlot(i) : setOpen(open === i ? null : i))} aria-label={`${labels?.[i] ?? `Vị trí ${i + 1}`}: trống`}>
                   Trống
-                  <small>Kéo thẻ vào hoặc bấm</small>
+                  {!reorderOnly && <small>Kéo thẻ vào hoặc bấm</small>}
                 </button>
               )}
               <span className="sr-only">{name ? `Đã chọn ${name}` : 'Chưa chọn'}</span>
@@ -84,6 +101,9 @@ export function SlotPicker({ order, options, onSet, top, labels, usage }: { orde
           );
         })}
       </div>
+      {reorderOnly ? (
+        <p className="hint reorder-hint">{open !== null ? `Bấm vị trí muốn đổi chỗ với ${labels?.[open] ?? `vị trí ${open + 1}`}.` : 'Kéo thẻ qua lại (hoặc bấm 2 vị trí) để đổi chỗ. Muốn đổi thức thần khác, hãy chỉnh ở mục Đội hình trước trận.'}</p>
+      ) : (
       <div className="pick-tray" role="group" aria-label="Chọn thức thần" onDragOver={(e) => e.preventDefault()} onDrop={dropOnTray}>
         <div className="pick-tray-head">
           <strong>{open !== null ? `Chọn cho ${labels?.[open] ?? `vị trí ${open + 1}`}` : 'Kéo thẻ vào vị trí, kéo qua lại giữa các vị trí để đổi chỗ (hoặc bấm vị trí rồi bấm thẻ)'}</strong>
@@ -122,6 +142,7 @@ export function SlotPicker({ order, options, onSet, top, labels, usage }: { orde
           {options.length === 0 && <p className="muted">Không có thức thần hợp lệ.</p>}
         </div>
       </div>
+      )}
     </div>
   );
 }

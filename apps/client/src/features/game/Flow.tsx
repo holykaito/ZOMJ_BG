@@ -3,6 +3,7 @@ import { BOSS_BY_ID, EVENT_BY_ID, REGION_BY_ID, TILE_META, type GameView } from 
 import { assetUrl } from '../../components/ui';
 import { TILE_ART, bossArt, territoryArt } from '../../assets/registry';
 import { fxMs } from './fxSpeed';
+import { whenFree } from './hold';
 
 /**
  * Lớp trình diễn luồng lượt (chỉ ở client, không chặn/trì hoãn action của engine/server):
@@ -54,9 +55,10 @@ export function useFlow(game: GameView, botIds: Set<string>) {
       setItems((a) => [...a.filter((x) => (x.kind === 'arrive' || x.kind === 'event') === big).slice(-2), ...a.filter((x) => (x.kind === 'arrive' || x.kind === 'event') !== big), { ...it, id, ms }]);
       timers.current.push(window.setTimeout(() => setItems((a) => a.filter((x) => x.id !== id)), ms));
     };
+    const go = it.kind === 'note' ? () => whenFree(show) : show; // thông báo kết quả đợi màn chiến đấu đóng
     const wait = start - Date.now();
-    if (wait <= 0) show();
-    else timers.current.push(window.setTimeout(show, wait));
+    if (wait <= 0) go();
+    else timers.current.push(window.setTimeout(go, wait));
     return start + ms;
   };
   const busyUntil = useRef(0);

@@ -206,3 +206,9 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Boss theo vòng bàn: 1-7 dễ (Boss 4, lính R base 3, [1,1], thưởng 200); 8-15 trung bình (Boss 6, lính SR base 4, [1,1], 300); 16-20 khó (Boss 8, lính SSR base 5, [2,1], 400).
 - Client: tuần tự hóa (nút/hộp thoại chờ popup & hoạt ảnh xong), bấm lãnh địa mình trong lượt để đổi thức thần trấn giữ, hàng ô trên/dưới rộng hơn, bỏ chữ "Xuất chiến", bấm thức thần trong màn chiến đấu hiện popup hiệu ứng, màn hình xếp hạng cuối trận có hoạt ảnh.
 - Admin `/admin` chặn request có header proxy (Cloudflare Tunnel) trừ khi đúng ADMIN_TOKEN.
+
+## Đổi luật đợt 6 (theo yêu cầu của Toàn)
+- Thắng Yêu quái và Boss khi thắng NHIỀU vị trí hơn thua (vd 1 thắng 2 hòa = thắng); bằng nhau = hòa. PvP vốn đã tính theo số vị trí. Thưởng Boss thêm theo `bonusFor` (Boss chính + hộ vệ) như cũ.
+- Thoát trận: nút "Thoát" (xác nhận) = bị xử thua. Mất kết nối giữa trận quá 30 giây (`FORFEIT_SECONDS`, mặc định 30) cũng bị xử thua. Người bị loại: rời bàn và khỏi thứ tự lượt; lãnh địa về vô chủ (cấp 0); thức thần/linh thạch/VP bị bỏ; nợ liên quan được xóa; tương tác đang chờ có dính tới họ bị hủy; xếp cuối bảng xếp hạng ("Bỏ cuộc"/"Mất kết nối"); VP mục tiêu vẫn tính theo số người ban đầu. Còn 1 người trên bàn thì người đó thắng ngay. Engine: `forfeitPlayer`; server: `RoomManager.leaveGame`, lệnh `game:leave`.
+- Boss ép mọi người chơi khác đánh cùng: recap xem lần lượt từng trận ("Trận tiếp ▶"), có banner cảnh báo.
+- Giao diện: thông báo/hiệu ứng kết quả đợi màn chiến đấu đóng (`features/game/hold.ts`); màn chiến đấu/recap không tự đóng, phải bấm Đóng; popup hiệu ứng thẻ nổi trên cùng; màn chuẩn bị chỉ đổi vị trí thẻ đã xếp (đổi thẻ ở mục Đội hình); ô lãnh địa dùng ảnh lớn; bảng Lãnh địa gọn; bấm lãnh địa của mình = hiện thông tin ô rồi nút "Đổi trấn thủ"; bấm vùng trống đóng thông tin ô; Thương hội thẻ lớn + hiệu ứng; nhãn độ khó Boss dễ đọc.

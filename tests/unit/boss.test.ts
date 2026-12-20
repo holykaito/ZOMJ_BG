@@ -183,14 +183,15 @@ describe('C. Kết quả & thưởng', () => {
       n++;
       const w = [a, b, c].filter((x) => x === 'W').length;
       const l = [a, b, c].filter((x) => x === 'L').length;
-      expect(overallOf([a, b, c])).toBe(w >= 2 ? 'WIN' : l >= 2 ? 'LOSS' : 'DRAW');
+      expect(overallOf([a, b, c])).toBe(w > l ? 'WIN' : l > w ? 'LOSS' : 'DRAW');
       if (overallOf([a, b, c]) === 'WIN') {
-        const expected = b === 'W' && w === 3 ? BOSS_CONFIG.bonusSweep : b === 'W' ? BOSS_CONFIG.bonusCorePlusOneGuard : 0;
+        const g = [a, c].filter((x) => x === 'W').length;
+        const expected = b === 'W' && g === 2 ? BOSS_CONFIG.bonusSweep : b === 'W' && g === 1 ? BOSS_CONFIG.bonusCorePlusOneGuard : 0;
         expect(bonusFor([a, b, c])).toBe(expected);
       }
     }
     expect(n).toBe(27);
-    expect(overallOf(['W', 'T', 'T'])).toBe('DRAW');
+    expect(overallOf(['W', 'T', 'T'])).toBe('WIN'); // đợt 6
     expect(overallOf(['T', 'T', 'T'])).toBe('DRAW');
     expect(overallOf(['W', 'L', 'T'])).toBe('DRAW');
     expect(overallOf(['L', 'T', 'L'])).toBe('LOSS');
@@ -203,7 +204,7 @@ describe('C. Kết quả & thưởng', () => {
     expect(e([8, 8, 8]).bonusCoins).toBe(0); // W/L/W
     expect(e([8, 10, 7]).bonusCoins).toBe(BOSS_CONFIG.bonusCorePlusOneGuard); // W/W/T
     expect(e([8, 10, 8]).bonusCoins).toBe(BOSS_CONFIG.bonusSweep);
-    expect(e([8, 9, 7]).overall).toBe('DRAW');
+    expect(e([8, 9, 7]).overall).toBe('WIN'); // đợt 6: thắng nhiều hơn thua
     void r;
   });
   const fightSetup = (round: number, bossId: string, powers: number[], seed = 21) => {

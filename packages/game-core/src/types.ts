@@ -59,6 +59,17 @@ export interface PlayerState {
   debts: { creditorId: string; amount: number }[];
 }
 
+export interface OutPlayer {
+  id: string;
+  name: string;
+  seat: number;
+  color: string;
+  characterId: string | null;
+  reason: 'leave' | 'disconnect';
+  /** Vòng bàn khi rời trận. */
+  round: number;
+}
+
 export interface TerritoryState {
   regionSlot: number;
   regionId: string;
@@ -102,6 +113,8 @@ export interface GameState {
   tiles: Tile[];
   territories: TerritoryState[];
   players: PlayerState[];
+  /** Người đã bỏ cuộc/mất kết nối quá lâu: rời bàn, xếp cuối bảng (đợt 6). */
+  out?: OutPlayer[];
   /** Thứ tự lượt (playerId theo seat). */
   turnOrder: string[];
   currentTurnIndex: number;
@@ -321,6 +334,7 @@ export interface GameView {
   tiles: Tile[];
   territories: TerritoryState[];
   players: PlayerPublicView[];
+  outPlayers: OutPlayer[];
   turnOrder: string[];
   currentPlayerId: string | null;
   tableRound: number;
