@@ -33,12 +33,10 @@ export function PickScreen({ client, room, myId }: { client: GameClient; room: R
                   className={`pick-char ${by ? 'taken' : ''} ${mine ? 'mine' : ''}`}
                   style={{ ['--seat' as string]: c.color }}
                   disabled={!!by || !!pick.mine}
-                  aria-label={`${c.name}, màu ${c.colorName}${by ? `, đã chọn bởi ${nameOf(by)}` : ''}`}
+                  aria-label={`Token màu ${c.colorName}${by ? `, đã chọn bởi ${nameOf(by)}` : ''}`}
                   onClick={() => client.pickCharacter(c.id)}
                 >
                   <PawnImg characterId={c.id} color={c.color} />
-                  <span className="pick-name">{c.name}</span>
-                  <span className="pick-color">{c.colorName}</span>
                   {by && <span className="pick-owner">{mine ? 'Bạn' : nameOf(by)}</span>}
                 </button>
               </li>
