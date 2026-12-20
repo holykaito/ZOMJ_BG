@@ -175,7 +175,6 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
                     title={p.name}
                   >
                     <PawnImg characterId={p.characterId} color={p.color} token />
-                    <span className="pawn-num">{p.seat + 1}</span>
                   </span>
                 ))}
                 {here.length > 3 && <span className="pawn-count">{here.length}</span>}

@@ -399,3 +399,13 @@ button.art-card.empty-slot:hover { border-color: var(--gold-2); color: var(--tex
 .pawns.n5 .pawn-round, .pawns.n6 .pawn-round { width: 24cqh; height: auto; margin: 0 -2cqw; }
 .pawns.n7 .pawn-round, .pawns.n8 .pawn-round { width: 20cqh; height: auto; margin: 0 -3cqw; }
 .pawn.pawn-round.active { box-shadow: 0 0 0 2px #fff, 0 0 8px 3px var(--gold-2); }
+
+/* Token: không số ghế; to hơn trên điện thoại */
+.pawn.pawn-round { border-width: 4px; }
+@media (max-width: 700px) {
+  .tile .pawns { bottom: 4%; }
+  .pawn.pawn-round { width: 82cqw; border-width: 3px; }
+  .pawns.n2 .pawn-round { width: 60cqw; }
+  .pawns.n3 .pawn-round, .pawns.n4 .pawn-round { width: 50cqw; margin: 0 -4cqw; }
+  .pawns.n5 .pawn-round, .pawns.n6 .pawn-round { width: 44cqw; margin: 0 -6cqw; }
+}
