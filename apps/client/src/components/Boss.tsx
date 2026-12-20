@@ -36,7 +36,7 @@ export function BossInfo({ boss }: { boss: BossView }) {
         Chiến lực: {boss.basePowers[0]} {boss.guardCounts[0] === 2 ? '(2 hộ vệ)' : ''} · <strong>{boss.basePowers[1]}</strong> (Boss) · {boss.basePowers[2]} {boss.guardCounts[1] === 2 ? '(2 hộ vệ)' : ''}
       </p>
       <p>
-        Thưởng: {boss.coins} linh thạch + 2 VP + 1 thẻ SR (thắng nhiều vị trí hơn thua). Thắng Boss chính + 1 hộ vệ: +{BOSS_CONFIG.bonusCorePlusOneGuard}; thắng cả 3: +{BOSS_CONFIG.bonusSweep}. Thua: mất {BOSS_CONFIG.lossCoins} linh thạch. Ai dừng ở ô Boss bắt buộc đánh, mọi người khác bị ép đánh cùng lúc. Đội Boss có 4 vị trí (vị trí 4 cùng vị trí 2 đấu Boss chính).
+        Thưởng: {boss.coins} linh thạch + 2 VP + 1 thẻ SR (thắng nhiều vị trí hơn thua). Thắng Boss chính + 1 hộ vệ: +{BOSS_CONFIG.bonusCorePlusOneGuard}; thắng cả 3: +{BOSS_CONFIG.bonusSweep}. Thua: mất {BOSS_CONFIG.lossCoins} linh thạch. Ai dừng ở ô Boss bắt buộc đánh, mọi người khác bị ép đánh cùng lúc. Boss chính đối đầu 2 thẻ giữa (vị trí 2 + 3), cộng chiến lực gốc.
       </p>
       {boss.state === 'DEFEATED_WAIT' && <p className="tag warn">Đã bị đánh bại — hồi sinh vòng {boss.respawnAtRound}</p>}
     </div>
@@ -61,9 +61,9 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
   const [order, setOrder] = useState<(string | null)[]>(() => {
     const base = [0, 1, 2].map((i) => eligible.find((c) => c.assignment.kind === 'active' && c.assignment.slot === i)?.id ?? null);
     if (!four) return base;
-    // giống server khi hết giờ: vị trí 4 = thẻ mạnh nhất còn lại (chỉ khi vị trí 2 có thẻ)
+    // Đợt 8c: Boss chính đối diện 2 thẻ giữa (vị trí 2 và 3). Mặc định vị trí 3 = thẻ mạnh nhất còn lại.
     const rest = eligible.filter((c) => !base.includes(c.id)).sort((a, b) => pw(b) - pw(a) || a.id.localeCompare(b.id));
-    return [...base, base[1] ? rest[0]?.id ?? null : null];
+    return [base[0], base[1], base[1] ? rest[0]?.id ?? null : null, base[2]];
   });
   const set = (i: number, id: string | null) =>
     setOrder((o) => {
@@ -73,9 +73,14 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
       return n;
     });
   const powerOf = (id: string | null) => (id ? CARD_BY_ID.get(game.myCards.find((c) => c.id === id)!.definitionId)!.basePower : 0);
-  const supportOn = four && order[1] ? order[3] ?? null : null;
-    const bossTotal = boss.basePowers[0] + boss.basePowers[1] + boss.basePowers[2];
-  const teamTotal = order.slice(0, 3).reduce((acc, id) => acc + powerOf(id), 0) + powerOf(supportOn);
+  // Vị trí hiển thị → server: [v1, v2, v4] là 3 vị trí chính, v3 là thẻ thứ hai cùng đấu Boss chính (nếu vị trí 2 trống thì thẻ ở vị trí 3 thế chỗ).
+  const toServer = (v: (string | null)[]): { order: (string | null)[]; support: string | null } => {
+    if (!four) return { order: v, support: null };
+    const [a, b, c, d] = v;
+    return b ? { order: [a, b, d], support: c } : { order: [a, c, d], support: null };
+  };
+  const bossTotal = boss.basePowers[0] + boss.basePowers[1] + boss.basePowers[2];
+  const teamTotal = order.reduce((acc, id) => acc + powerOf(id), 0);
   const art = bossArt(def.id) ?? TILE_ART.boss;
   const bg = bossBg(def.id);
   const foe = (i: number) => {
@@ -128,24 +133,12 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
           <SlotPicker
             order={order}
             reorderOnly={false}
-            labels={four ? ['Vị trí 1', 'Vị trí 2', 'Vị trí 3', 'Vị trí 4'] : ['Vị trí 1', 'Vị trí 2', 'Vị trí 3']}
+            labels={order.map((_, i) => `Vị trí ${i + 1}`)}
             options={eligible.map((c: CardView) => ({ id: c.id, definitionId: c.definitionId, card: c }))}
             onSet={set}
             usage={(o) => (o.card ? cardUsage(game, o.card) : undefined)}
-            top={[
-              ...[0, 1, 2].map((i) => <div key={i}>{foe(i)}</div>),
-              ...(four
-                ? [
-                    <div key="s4" className="foe-pair" aria-label="Vị trí 4 cùng vị trí 2 đấu Boss chính">
-                      <strong>Vị trí 4</strong>
-                      <span>cùng Vị trí 2 đấu {def.name}</span>
-                      <em>
-                        {order[1] ? `${powerOf(order[1])} + ${powerOf(supportOn)} = ${powerOf(order[1]) + powerOf(supportOn)}` : 'Cần thẻ ở Vị trí 2'} vs {boss.basePowers[1]}
-                      </em>
-                    </div>,
-                  ]
-                : []),
-            ]}
+            top={[0, 1, 2].map((i) => <div key={i}>{foe(i)}</div>)}
+            topCols={four ? ['1', '2 / 4', '4'] : undefined}
             middle={
               <div className="boss-vs" role="status" aria-label={`Chiến lực cơ bản: Boss ${bossTotal}, đội bạn ${teamTotal}`}>
                 <span className="bv-side boss">
@@ -171,14 +164,13 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
               <li>
                 Thua: mất <strong>{BOSS_CONFIG.lossCoins}</strong> linh thạch (không ghi nợ). Hòa: không thưởng, không mất.
               </li>
-              <li>Mọi người chơi khác cũng bị ép đánh Boss ngay lúc này bằng đội xuất chiến của họ (đội xuất chiến + thẻ mạnh nhất còn lại ở vị trí 4).</li>
+              <li>Mọi người chơi khác cũng bị ép đánh Boss ngay lúc này bằng đội xuất chiến của họ (đội xuất chiến hiện tại của họ).</li>
             </ul>
           </div>
           <div className="boss-cta">
-            <button className="btn primary big" disabled={order.slice(0, 3).every((x) => !x)} onClick={() => onFight(boss.bossInstanceId, order.slice(0, 3), supportOn)}>
+            <button className="btn primary big" disabled={order.every((x) => !x)} onClick={() => { const t = toServer(order); onFight(boss.bossInstanceId, t.order, t.support); }}>
               <UiIcon name="battle" /> Đánh Boss
             </button>
-            <p className="hint">Bắt buộc giao chiến. Đội Boss chọn tự do từ thẻ xuất chiến và dự bị; vị trí 4 cộng chiến lực vào vị trí 2 để đấu Boss chính. Hết giờ sẽ tự đánh với đội đang xếp. Vị trí trống tự thua.</p>
           </div>
         </section>
       </div>
@@ -250,7 +242,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
                 <td>{labels[s.slot]}</td>
                 <td>
                   {s.playerDefinitionId ? CARD_BY_ID.get(s.playerDefinitionId)?.displayName ?? s.playerDefinitionId : '—'}
-                  {s.supportDefinitionId && <small className="sup-name"> + {CARD_BY_ID.get(s.supportDefinitionId)?.displayName} (vị trí 4)</small>}
+                  {s.supportDefinitionId && <small className="sup-name"> + {CARD_BY_ID.get(s.supportDefinitionId)?.displayName} (cùng đấu Boss)</small>}
                 </td>
                 <td>
                   {s.playerBase}

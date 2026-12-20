@@ -640,7 +640,7 @@ function doBossFight(state: GameState, bossInstanceId: string, order: (string | 
     }
     const mir = def.effectKey === 'mirage_guard' ? { slot: (rng.int(2) === 0 ? 0 : 2) as 0 | 2, amount: (def.params.extraPowerMin as number) + rng.int((def.params.extraPowerMax as number) - (def.params.extraPowerMin as number) + 1) } : null;
     log(state, `${other.name} bị ép đánh Boss ${def.name}.`, other.id);
-    const r = fightBossCore(state, other, boss, lineup, rng, mir, bossDefaultSupport(state, other, lineup));
+    const r = fightBossCore(state, other, boss, lineup, rng, mir); // người bị ép đánh bằng đội xuất chiến bình thường, không có thẻ thứ hai đấu Boss chính
     raid.push(r.recap);
     if (r.res.overall === 'WIN') anyWin = true;
   }

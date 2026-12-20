@@ -425,7 +425,7 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
       const fromBoss = e.sourceSide === 'BOSS';
       const isEvent = e.sourceKind === 'EVENT';
       if (e.effectKey === 'boss_support')
-        return { stage: 'SUPPORT', side: 0, srcSlot: 1, defId: e.sourceId, effectKey: e.effectKey, label: 'Vị trí 4', amount: e.amount, targetSide: 0, targetSlot: 1 } as TraceStep;
+        return { stage: 'SUPPORT', side: 0, srcSlot: 1, defId: e.sourceId, effectKey: e.effectKey, label: 'Thẻ thứ hai đấu Boss', amount: e.amount, targetSide: 0, targetSlot: 1 } as TraceStep;
       return {
         stage: isEvent ? 'EVENT' : fromBoss ? 'BOSS' : e.stage === 'PRELIMINARY_TRIGGER' ? 'LATE' : 'SKILL',
         side: fromBoss ? 1 : 0,

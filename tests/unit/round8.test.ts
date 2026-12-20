@@ -40,7 +40,7 @@ describe('Đợt 8: thẻ hỗ trợ Boss chính', () => {
     expect(bossDefaultSupport(s, p, order)).toBe(`${p.id}-r4`);
     expect(bossDefaultSupport(s, p, [order[0], null, order[2]])).toBeNull();
   });
-  it('đánh với thẻ hỗ trợ: vị trí giữa = thẻ + hỗ trợ; người bị ép cũng tự có hỗ trợ', () => {
+  it('đánh với thẻ hỗ trợ: vị trí giữa = thẻ + hỗ trợ; người bị ép dùng đội xuất chiến, không thẻ thứ hai', () => {
     const s = setup();
     const p = cur(s);
     const order = p.cards.filter((c) => c.assignment.kind === 'active').map((c) => c.id);
@@ -49,8 +49,7 @@ describe('Đợt 8: thẻ hỗ trợ Boss chính', () => {
     expect(mid.supportCardId).toBe(`${p.id}-r2`);
     expect(mid.playerFinal).toBe(5);
     const raid = w.lastBossRaid![0].slots[1];
-    expect(raid.supportBase).toBe(4);
-    expect(raid.playerFinal).toBe(7);
+    expect(raid.supportBase).toBeUndefined();
     // thẻ hỗ trợ vẫn ở dự bị sau trận
     expect(w.players.find((x) => x.id === p.id)!.cards.find((c) => c.id === `${p.id}-r2`)!.assignment.kind).toBe('reserve');
   });
