@@ -2,7 +2,8 @@ import { CHARACTER_BY_ID } from '@zomj/game-core';
 import { assetUrl } from './ui';
 
 /** Ảnh quân cờ nhân vật; ô dự phòng (không có ảnh) dùng biểu tượng cũ tô màu. */
-export function PawnImg({ characterId, color, className }: { characterId: string | null | undefined; color: string; className?: string }) {
+export function PawnImg({ characterId, color, className, token }: { characterId: string | null | undefined; color: string; className?: string; token?: boolean }) {
+  if (token) return <img className={`pawn-img pawn-token ${className ?? ''}`} src={assetUrl('assets/pawns/token-monk.webp')} alt="" draggable={false} />; // BẢN THỬ: token tròn dùng chung
   const c = characterId ? CHARACTER_BY_ID.get(characterId) : undefined;
   if (c?.image) {
     return <img className={`pawn-img ${className ?? ''}`} src={assetUrl(c.image)} alt="" loading="lazy" draggable={false} />;

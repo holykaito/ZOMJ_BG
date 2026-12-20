@@ -389,3 +389,13 @@ button.art-card.empty-slot:hover { border-color: var(--gold-2); color: var(--tex
 .boss-screen .effect-box { max-height: 130px; }
 .boss-screen .team-total { padding: 4px 8px; } .boss-screen .team-total small { display: none; }
 .boss-screen .boss-side .hint { margin: 2px 0; font-size: 0.75rem; }
+
+/* BẢN THỬ: token tròn thay quân cờ, viền màu theo người chơi */
+.pawn.pawn-round { height: auto; width: 44cqh; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--seat); box-shadow: 0 0 0 2px #fff, 0 2px 4px #000b; filter: none; background: #e6cfa6; }
+.pawn.pawn-round::before { display: none; }
+.pawn.pawn-round .pawn-img { border-radius: 50%; object-fit: cover; }
+.pawns.n2 .pawn-round { width: 36cqh; height: auto; }
+.pawns.n3 .pawn-round, .pawns.n4 .pawn-round { width: 28cqh; height: auto; margin: 0 -1cqw; }
+.pawns.n5 .pawn-round, .pawns.n6 .pawn-round { width: 24cqh; height: auto; margin: 0 -2cqw; }
+.pawns.n7 .pawn-round, .pawns.n8 .pawn-round { width: 20cqh; height: auto; margin: 0 -3cqw; }
+.pawn.pawn-round.active { box-shadow: 0 0 0 2px #fff, 0 0 8px 3px var(--gold-2); }
