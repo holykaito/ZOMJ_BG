@@ -15,7 +15,7 @@ export interface SlotOption {
 /** Màn chuẩn bị chiến đấu không cần nhãn "Xuất chiến" (chỉ giữ nhãn Trấn thủ để khỏi đổi nhầm). */
 const noWar = (t?: string) => (t?.startsWith('Xuất chiến') ? undefined : t);
 
-export function SlotPicker({ order, options, onSet, top, labels, usage, reorderOnly = true }: { reorderOnly?: boolean; order: (string | null)[]; options: SlotOption[]; onSet: (i: number, id: string | null) => void; top?: ReactNode[]; labels?: string[]; usage?: (o: SlotOption) => string | undefined }) {
+export function SlotPicker({ order, options, onSet, top, topCols, middle, labels, usage, reorderOnly = true }: { reorderOnly?: boolean; topCols?: string[]; middle?: ReactNode; order: (string | null)[]; options: SlotOption[]; onSet: (i: number, id: string | null) => void; top?: ReactNode[]; labels?: string[]; usage?: (o: SlotOption) => string | undefined }) {
   const [open, setOpen] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const byId = new Map(options.map((o) => [o.id, o]));
@@ -67,10 +67,11 @@ export function SlotPicker({ order, options, onSet, top, labels, usage, reorderO
     <div className="slot-picker">
       <div className="battle-grid" style={{ ['--cols' as string]: cols }}>
         {top?.map((t, i) => (
-          <div key={`t${i}`} className="bg-top">
+          <div key={`t${i}`} className="bg-top" style={topCols?.[i] ? { gridColumn: topCols[i] } : undefined}>
             {t}
           </div>
         ))}
+        {middle && <div className="bg-mid">{middle}</div>}
         {order.map((id, i) => {
           const o = id ? byId.get(id) : undefined;
           const name = o ? CARD_BY_ID.get(o.definitionId)?.displayName : null;
@@ -106,7 +107,7 @@ export function SlotPicker({ order, options, onSet, top, labels, usage, reorderO
       ) : (
       <div className="pick-tray" role="group" aria-label="Chọn thức thần" onDragOver={(e) => e.preventDefault()} onDrop={dropOnTray}>
         <div className="pick-tray-head">
-          <strong>{open !== null ? `Chọn cho ${labels?.[open] ?? `vị trí ${open + 1}`}` : 'Kéo thẻ vào vị trí, kéo qua lại giữa các vị trí để đổi chỗ (hoặc bấm vị trí rồi bấm thẻ)'}</strong>
+          {open !== null && <strong>{`Chọn cho ${labels?.[open] ?? `vị trí ${open + 1}`}`}</strong>}
           {open !== null && (
             <>
               <button className="btn" onClick={() => { onSet(open, null); setOpen(null); }}>
@@ -128,7 +129,7 @@ export function SlotPicker({ order, options, onSet, top, labels, usage, reorderO
                   card={o.card}
                   className="pickable"
                   selected={open !== null && order[open] === o.id}
-                  note={at >= 0 && at !== open ? `Đang ở vị trí ${at + 1}` : noWar(usage?.(o))}
+                  note={at >= 0 ? labels?.[at] ?? `Vị trí ${at + 1}` : noWar(usage?.(o))}
                   onOpen={() => {
                     const target = open !== null ? open : order.findIndex((x) => x === null);
                     if (target < 0) return;

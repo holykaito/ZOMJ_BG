@@ -33,7 +33,7 @@ export async function playTurnUI(A, B, { prefer = true, onDialog, stats, useSkil
   for (let guard = 0; guard < 80; guard++) {
     const roll = page.getByRole('button', { name: 'Gieo xúc xắc' });
     const end = page.getByRole('button', { name: 'Kết thúc lượt' });
-    const cont = page.getByRole('button', { name: /^(Tiếp tục|Bỏ qua|Bỏ qua Boss|Xác nhận ô)$/ });
+    const cont = page.getByRole('button', { name: /^(Tiếp tục|Bỏ qua|Xác nhận ô)$/ });
     const dialog = page.getByRole('dialog');
     await page.waitForTimeout(120);
     if (await serviceInterrupts([A, B], stats)) continue;
@@ -75,6 +75,8 @@ export async function playTurnUI(A, B, { prefer = true, onDialog, stats, useSkil
         else done = await pick(/^Mua|Nộp phí|Tiếp tục/);
         if (!done && /Dịch chuyển/.test(label)) done = await pick(/Bỏ qua/);
       }
+      // Đợt 7b: Boss bắt buộc đánh (không còn nút bỏ qua).
+      if (!done && /Gặp Boss/.test(label)) done = await pick(/Đánh Boss/);
       if (!done) {
         // Hộp sự kiện: chọn mục tiêu đầu; còn lại bỏ qua.
         done = (await pick(/Bỏ qua|Không mua|Tiếp tục|Nộp phí/)) || (await pick(/.+/));

@@ -243,3 +243,17 @@ Xem "Đổi luật đợt 6" cuối CLAUDE.md. Code mới: game-core `forfeitPla
 
 ## Đợt 7 (2026-12-20)
 Xem "Đổi luật đợt 7" cuối CLAUDE.md. Code: pvp.ts `resolveBattle` (nhánh hạ cấp), schemas.ts + data/rules.json (`territory.warLossDowngradeFromLevel`), types.ts (`PvpRecap.downgraded`), client Pvp.tsx (dòng kết quả). Test: m3.test.ts (hạ cấp 3→2/2→1, hòa số vị trí → phòng thủ thắng), m2/m3 cập nhật ca tiếp quản sang cấp 1. Vitest 220 PASS; build PASS; không chạy E2E (thay đổi engine nhỏ).
+
+## Đợt 7b (2026-12-20)
+Xem "Đổi luật đợt 7b" cuối CLAUDE.md. Code: engine.ts (`doResolveTile` gặp Boss = `doBossFight` với `bossDefaultLineup`; `fightBossCore` trừ `BOSS_CONFIG.lossCoins` khi thua), schemas.ts + data/bosses.json (`lossCoins` 40), boss.ts (`BossBattleRecap.lossCoins`), view.ts/types.ts (`garrison` chỉ cho chủ, `garrisonSlots` công khai), board.ts (mô tả ô). Client: components/AutoClose.tsx (đếm ngược tự đóng, dùng ở Pvp/Interact/Boss recap), Boss.tsx (BossEncounterModal mới, không còn onSkip), SlotPicker `middle`, GameScreen (popup ô tự ẩn `INFO_AUTOHIDE_MS`, trấn thủ ẩn "?", bỏ ảnh lãnh địa), features/game/Help.tsx, Board.tsx (bảng tên ô lãnh địa), styles/round7.css, data/regions.json (màu). Test: round7b.test.ts (trấn thủ không lộ trong payload; mặc định hết giờ), boss.test.ts/m2.test.ts/integration boss.test.ts cập nhật sang luật bắt buộc + mất linh thạch; E2E lib chọn "Đánh Boss", boss.mjs chịu được màn tự đóng. Vitest 223 PASS; build PASS; E2E smoke, m2, boss PASS.
+Đợt 7c (cùng PR 3): băng nhãn nơi dùng trên thẻ (usage.ts `cardUsageInfo`, ArtCard `usage`, DnDSlots `usageFor`/`trayTitle`, CSS cuối round7.css); ManageModal gọn. Sửa test integration boss (tính cả `lossCoins` khi thua, trước đó fail ngẫu nhiên). Vitest 223 PASS ×4; E2E m3 PASS (lần đầu fail do ván ngẫu nhiên không gặp PvP, chạy lại PASS).
+Đợt 7d (cùng PR 3): thay ảnh nền 11 lãnh địa bằng ảnh của Toàn (+ md/thumb), nền chiến tranh lãnh địa (Pvp.tsx class war-bg), scripts/region_art.py. Vitest 223 PASS; build PASS; kiểm tra bằng Playwright (bàn cờ, màn kết quả chiến tranh lãnh địa).
+- Đợt 7e: Chuỗi xử lý dễ đọc trên nền ảnh lãnh địa (round7.css).
+- Đợt 7f: tranh Boss dọc mới (assets/ui/bosses + thumb), ô Boss trên bàn cờ hiện tranh Boss hiện tại.
+- Đợt 7g: nền giao tranh riêng từng Boss (assets/ui/bosses/bg).
+- Đợt 8 (Boss): thẻ hỗ trợ vị trí thứ 4 (dự bị, cộng vào vị trí giữa), sàn chiến lực 1 trước nội tại Boss, Tử Vụ/Ca Kỹ/Địa Chấn dịu lại, Boss 5/8/9 (8c: 6/9/12) + hộ vệ khó [1,1]; mô phỏng scripts/boss_sim.ts. Test: tests/unit/round8.test.ts.
+- Đợt 8b: đội Boss 4 vị trí chọn tự do (xuất chiến + dự bị) ở màn gặp Boss.
+
+- Đợt 8c: Boss chính đối đầu 2 thẻ giữa; người bị ép đánh không có thẻ thứ hai; bỏ text thừa; nhãn vị trí luôn hiện.
+
+- Đợt 8c (Toàn): chiến lực Boss chính 6 / 9 / 12 (Dễ / Trung bình / Khó). Người bị ép đánh Boss có màn xếp đội riêng như người chủ động (lần lượt từng người, bắt buộc đánh; hết giờ tự xếp: đội xuất chiến + thẻ mạnh nhất còn lại ở vị trí 4). Engine: interrupt `bossRaid`, action `bossRaidFight`.

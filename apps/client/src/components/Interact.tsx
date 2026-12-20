@@ -1,11 +1,12 @@
+import { AutoCloseButton } from './AutoClose';
 import { DnDSlots } from './DnDSlots';
-import { cardUsage } from './usage';
+import { cardUsage, cardUsageInfo } from './usage';
 import { useEffect, useMemo, useState } from 'react';
 import { BattleReplay } from './BattleReplay';
 import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, sellPrice, type CardView, type GameView } from '@zomj/game-core';
 import { Card } from './Card';
 import { ArtCard } from './ArtCard';
-import { TILE_ART, UiIcon } from '../assets/registry';
+import { ElIcon, TILE_ART, UiIcon } from '../assets/registry';
 import { SlotPicker } from './SlotPicker';
 import { Countdown } from './Pvp';
 import { assetUrl } from './ui';
@@ -303,14 +304,17 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
           return (
             <section key={t.regionSlot} className="terr-card">
               <header className="terr-head">
-                {region && <img className="terr-thumb" src={assetUrl(region.imagePath)} alt="" />}
                 <div className="terr-meta">
                   <h3>{region?.name ?? regionName(game, t.regionSlot)}</h3>
                   <div className="terr-stats">
                     <span title="Cấp">{'★'.repeat(t.level)}{'☆'.repeat(3 - t.level)}</span>
-                    <span>Hệ {region?.element}</span>
-                    <span>Phí qua đường {RULES.territory.tollByLevel[String(t.level)]}</span>
-                    <span>Trấn thủ {g.length}/3 · ⚔ {power}</span>
+                    {region && (
+                      <span>
+                        <ElIcon element={region.element} /> {region.element}
+                      </span>
+                    )}
+                    <span>Phí {RULES.territory.tollByLevel[String(t.level)]}</span>
+                    <span>⚔ {power}</span>
                   </div>
                 </div>
               </header>
@@ -321,6 +325,8 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
                 cards={game.myCards.filter((c) => (c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot) || usable(c))}
                 disabled={!canEdit}
                 noteFor={(c) => (c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot ? undefined : cardUsage(game, c))}
+                usageFor={(c) => cardUsageInfo(game, c)}
+                trayTitle={canEdit ? 'Chọn thức thần' : 'Chỉ đổi được trong lượt của bạn'}
                 onChange={(order) => act({ type: 'setGarrison', territorySlot: t.regionSlot, cardIds: order.filter((x): x is string => !!x) })}
               />
               {cost !== null ? (
@@ -425,9 +431,7 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
                 </p>
               )}
               <div className="modal-actions">
-                <button className="btn" onClick={onClose} autoFocus>
-                  Đóng
-                </button>
+                <AutoCloseButton done={done} onClose={onClose} autoFocus />
               </div>
             </div>
           )}

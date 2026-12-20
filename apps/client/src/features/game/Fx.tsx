@@ -3,7 +3,7 @@ import { CARD_BY_ID, REGION_BY_ID, type CardFxEntry, type GameView } from '@zomj
 import { ArtCard } from '../../components/ArtCard';
 import { PawnImg } from '../../components/Pawn';
 import { assetUrl } from '../../components/ui';
-import { UiIcon, territoryArt } from '../../assets/registry';
+import { UiIcon, regionArt } from '../../assets/registry';
 import { fxMs } from './fxSpeed';
 import { whenFree } from './hold';
 
@@ -135,7 +135,7 @@ export function FxLayer({ game, myId, onBusy }: { game: GameView; myId: string; 
       const m = l.text.match(/của (.+)\.$/);
       const wait = Math.max(0, rollAt.current - Date.now());
       later(() => {
-        setWar({ id: ++seq.current, region: region.name, img: region.imagePath || territoryArt(region.id), who: att.name, owner: m?.[1] ?? '', color: att.color, pawn: { characterId: att.characterId, color: att.color } });
+        setWar({ id: ++seq.current, region: region.name, img: regionArt(region.id), who: att.name, owner: m?.[1] ?? '', color: att.color, pawn: { characterId: att.characterId, color: att.color } });
         later(() => setWar(null), reduced() ? 1200 : fxMs(3200));
       }, reduced() ? 0 : wait + fxMs(2200)); // sau khi popup "đến ô" hiện một lúc
     }

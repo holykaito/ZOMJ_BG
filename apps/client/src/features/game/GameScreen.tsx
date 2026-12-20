@@ -11,10 +11,11 @@ import { setFxMode, useFxMode } from './fxSpeed';
 import { PawnImg } from '../../components/Pawn';
 import { Dice } from '../../components/Dice';
 import { EncounterModal, InterruptModal, PvpRecapModal } from '../../components/Pvp';
+import { HelpModal } from './Help';
 import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip } from '../../components/Interact';
 import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
 import { assetUrl } from '../../components/ui';
-import { ElIcon, TILE_ART, UiIcon, territoryArt } from '../../assets/registry';
+import { ElIcon, TILE_ART, UiIcon } from '../../assets/registry';
 import { play, setSound, useSound } from '../../audio/sound';
 import { GameOverRanking } from './GameOver';
 import { setPresentHold } from './hold';
@@ -37,6 +38,8 @@ const PHASE_LABEL: Partial<Record<GameView['phase'], string>> = {
   TURN_MANAGE: 'Quản lý lượt',
   GAME_OVER: 'Kết thúc',
 };
+
+const INFO_AUTOHIDE_MS = 5000;
 
 export function GameScreen({ client, room, myId }: { client: GameClient; room: RoomView; myId: string }) {
   const game = room.game!;
@@ -68,7 +71,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const pvp = game.lastPvpBattle;
   const showPvp = !!pvp && pvpSeen !== pvp.battleId && !game.interrupt;
   const recap = game.lastBossBattle;
-  const showRecap = !!recap && recapSeen !== recap.battleId && !(game.bossEncounter && myTurn);
+  const showRecap = !!recap && recapSeen !== recap.battleId && !(game.bossEncounter && myTurn) && game.interrupt?.kind !== 'bossRaid';
   const selBoss = selected !== null ? game.bosses.find((b) => b.tileIndex === selected) : undefined;
 
   useEffect(() => {
@@ -108,6 +111,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const selOwner = selTerr?.ownerId ? game.players.find((p) => p.id === selTerr.ownerId) : undefined;
   const over = game.phase === 'GAME_OVER';
   const garrison = selOwner && selTerr ? selOwner.garrison.filter((c) => c.assignment.kind === 'garrison' && c.assignment.territorySlot === selTerr.regionSlot).sort((a, b) => (a.assignment.kind === 'garrison' && b.assignment.kind === 'garrison' ? a.assignment.slot - b.assignment.slot : 0)) : [];
+  const hiddenGarrison = selOwner && selTerr ? selOwner.garrisonSlots.filter((x) => x.territorySlot === selTerr.regionSlot).length : 0;
   const garrisonPower = garrison.reduce((a, c) => a + (CARD_BY_ID.get(c.definitionId)?.basePower ?? 0), 0);
 
   const leader = ranking[0] && ranking[0].totalVP > 0 && (ranking.length < 2 || ranking[0].totalVP > ranking[1].totalVP) ? ranking[0].id : null;
@@ -134,6 +138,16 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
     document.addEventListener('pointerdown', onDown);
     return () => document.removeEventListener('pointerdown', onDown);
   }, [infoOpen]); // hàng đợi tuần tự: xử lý xong popup/hoạt ảnh rồi mới tới hành động kế
+  // Đợt 7b: popup thông tin ô là tạm thời — tự ẩn sau INFO_AUTOHIDE_MS (tạm dừng khi rê chuột/chạm vào popup).
+  const [infoHover, setInfoHover] = useState(false);
+  useEffect(() => {
+    if (!infoOpen || infoHover) return;
+    const t = window.setTimeout(() => setInfoOpen(false), INFO_AUTOHIDE_MS);
+    return () => window.clearTimeout(t);
+  }, [infoOpen, infoHover, selected]);
+  useEffect(() => {
+    if (!infoOpen) setInfoHover(false);
+  }, [infoOpen]);
   const [focusTile, setFocusTile] = useState<number | null>(null);
   const focusPlayer = (pos: number) => {
     setSelected(pos);
@@ -232,7 +246,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
         }} focusTile={focusTile} botIds={botIds} overlay={
           <>
         {selTile && infoOpen && (
-          <aside className="drawer tile-drawer" aria-label="Thông tin ô">
+          <aside className="drawer tile-drawer autohide" aria-label="Thông tin ô" key={selected ?? -1} style={{ ['--autohide' as string]: `${INFO_AUTOHIDE_MS}ms` }} data-paused={infoHover || undefined} onPointerEnter={() => setInfoHover(true)} onPointerLeave={() => setInfoHover(false)} onFocus={() => setInfoHover(true)}>
             <div className="tile-detail ctx">
               <button className="icon-btn ctx-close" onClick={() => setInfoOpen(false)} aria-label="Đóng thông tin ô" title="Đóng">
                 <UiIcon name="close" />
@@ -242,7 +256,6 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
               ) : selRegion ? (
                 <>
                   <h3 className="banner-title">{selRegion.name}</h3>
-                  <img className="detail-thumb" src={assetUrl(selRegion.imagePath)} alt={selRegion.name} onError={(e) => ((e.currentTarget as HTMLImageElement).src = assetUrl(territoryArt(selRegion.id)))} />
                   <dl className="info-rows">
                     <div>
                       <dt>
@@ -273,7 +286,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                     <div className="garrison-view">
                       <div className="gv-head">
                         <strong>
-                          <UiIcon name="battle" /> Trấn thủ ({garrison.length}/3) · {garrisonPower}
+                          <UiIcon name="battle" /> Trấn thủ ({selOwner.id === game.myId ? garrison.length : hiddenGarrison}/3){selOwner.id === game.myId ? ` · ${garrisonPower}` : ''}
                         </strong>
                         {selOwner.id === game.myId && (
                           <button className="btn primary" disabled={!(myTurn && (game.phase === 'WAIT_ROLL' || game.phase === 'TURN_MANAGE')) || busy} title="Chỉ đổi được trong lượt của bạn (trước khi gieo hoặc sau khi xử lý ô)" onClick={() => { setManageSlot(selTerr!.regionSlot); setManageOpen(true); }}>
@@ -282,11 +295,22 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                         )}
                       </div>
                       <div className="gv-cards">
-                        {[0, 1, 2].map((i) => {
-                          const c = garrison[i];
-                          return c ? <ArtCard key={i} definitionId={c.definitionId} card={c} className="mini" /> : <div key={i} className="art-card empty-slot mini">Trống</div>;
-                        })}
+                        {selOwner.id === game.myId
+                          ? [0, 1, 2].map((i) => {
+                              const c = garrison[i];
+                              return c ? <ArtCard key={i} definitionId={c.definitionId} card={c} className="mini" /> : <div key={i} className="art-card empty-slot mini">Trống</div>;
+                            })
+                          : [0, 1, 2].map((i) =>
+                              i < hiddenGarrison ? (
+                                <div key={i} className="art-card hidden-garrison mini" aria-label="Thức thần trấn thủ (ẩn)">
+                                  ?
+                                </div>
+                              ) : (
+                                <div key={i} className="art-card empty-slot mini">Trống</div>
+                              ),
+                            )}
                       </div>
+                      {selOwner.id !== game.myId && <p className="hint">Thức thần trấn thủ được giữ bí mật cho tới khi giao tranh.</p>}
                     </div>
                   )}
                 </>
@@ -374,8 +398,8 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                 Giữ nguyên ({game.roll?.value})
               </button>
             ) : game.phase === 'TILE_ACTION' ? (
-              <button className="btn primary big" disabled={!myTurn || busy} onClick={() => client.act({ type: 'resolveTile' })}>
-                {game.bossEncounter ? 'Bỏ qua Boss' : game.pending ? 'Bỏ qua' : 'Tiếp tục'}
+              <button className="btn primary big" disabled={!myTurn || busy || !!game.bossEncounter} onClick={() => client.act({ type: 'resolveTile' })}>
+                {game.bossEncounter ? 'Đánh Boss…' : game.pending ? 'Bỏ qua' : 'Tiếp tục'}
               </button>
             ) : (
               <button className="btn primary big" disabled={!myTurn || busy || game.phase !== 'TURN_MANAGE'} onClick={() => client.act({ type: 'endTurn' })}>
@@ -423,30 +447,13 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
           </div>
         </div>
       )}
-      {helpOpen && (
-        <div className="modal-backdrop" onClick={() => setHelpOpen(false)}>
-          <div className="modal panel settings" role="dialog" aria-modal="true" aria-label="Trợ giúp" onClick={(e) => e.stopPropagation()}>
-            <h2>Trợ giúp</h2>
-            <ul className="help-list">
-              {(Object.keys(TILE_META) as (keyof typeof TILE_META)[]).map((k) => (
-                <li key={k}>
-                  <strong>{TILE_META[k].label}:</strong> {TILE_META[k].description}
-                </li>
-              ))}
-              <li>Bấm vào ô trên bàn cờ để xem thông tin; dùng nút phóng to/thu nhỏ để xem rõ hơn.</li>
-            </ul>
-            <button className="btn" onClick={() => setHelpOpen(false)} autoFocus>
-              <UiIcon name="confirm" /> Đã hiểu
-            </button>
-          </div>
-        </div>
-      )}
+      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
 
-      {game.bossEncounter && myTurn && !busy && (
+      {game.bossEncounter && (myTurn || game.bossEncounter.forced) && !busy && (
         <BossEncounterModal
+          key={`${game.bossEncounter.encounterId}-${game.version}`}
           game={game}
-          onFight={(bossInstanceId, order) => client.act({ type: 'bossFight', bossInstanceId, order })}
-          onSkip={() => client.act({ type: 'resolveTile' })}
+          onFight={(bossInstanceId, order, support) => client.act(game.bossEncounter?.forced ? { type: 'bossRaidFight', order, support } : { type: 'bossFight', bossInstanceId, order, support })}
         />
       )}
       {game.phase === 'OPTIONAL_ENCOUNTER' && myTurn && !busy && !game.interrupt && game.encounter && <EncounterModal key={game.version} game={game} act={(a) => client.act(a as never)} />}

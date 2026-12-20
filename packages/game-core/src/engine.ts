@@ -7,7 +7,7 @@ import { drawStartingDefinitions, newCardInstance } from './cards';
 import { Rng } from './rng';
 import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
-import { credit, grantCard, isUsable, transferAvailable } from './economy';
+import { credit, debitAvailable, grantCard, isUsable, transferAvailable } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, ensureDeck, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
 import { STEAL_KEY, activeSkillCards, cdReady, diceOptions, pvePostBattle, startCooldown } from './mapskills';
 import { resolveSkills, type SSide } from './skills';
@@ -55,12 +55,13 @@ export const GameActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('lockLineup'), order: z.array(z.string().max(40).nullable()).length(3), targets: z.record(z.string().max(40), z.number().int().min(0).max(2)).optional() }).strict(),
   z.object({ type: z.literal('chooseRest'), cardId: z.string().max(40) }).strict(),
   z.object({ type: z.literal('respondTrade'), accept: z.boolean() }).strict(),
-  z.object({ type: z.literal('bossFight'), bossInstanceId: z.string().max(40), order: z.array(z.string().max(40).nullable()).length(3) }).strict(),
+  z.object({ type: z.literal('bossRaidFight'), order: z.array(z.string().max(40).nullable()).length(3), support: z.string().max(40).nullable().optional() }).strict(),
+  z.object({ type: z.literal('bossFight'), bossInstanceId: z.string().max(40), order: z.array(z.string().max(40).nullable()).length(3), support: z.string().max(40).nullable().optional() }).strict(),
 ]);
 export type GameAction = z.infer<typeof GameActionSchema>;
 
 /** Hành động do người bị chặn (không nhất thiết là người đang lượt) thực hiện trong interrupt. */
-const INTERRUPT_ACTIONS = new Set<string>(['respondChallenge', 'lockLineup', 'chooseRest', 'respondTrade', 'previewSwap']);
+const INTERRUPT_ACTIONS = new Set<string>(['respondChallenge', 'lockLineup', 'chooseRest', 'respondTrade', 'previewSwap', 'bossRaidFight']);
 
 export interface NewPlayer {
   id: string;
@@ -296,8 +297,9 @@ function doResolveTile(state: GameState, rng: Rng) {
   // Lặp vì mặc định của sự kiện có thể sinh tương tác mới (EVT05); tối đa vài lần.
   for (let guard = 0; guard < 4 && (state.bossEncounter || state.pending); guard++) {
     if (state.bossEncounter) {
-      log(state, `${p.name} bỏ qua Boss.`, p.id);
-      state.bossEncounter = null;
+      // Đợt 7b: Boss bắt buộc đánh, không có bỏ qua -> hết giờ/bấm tiếp tục = đánh bằng đội xuất chiến hiện tại.
+      doBossFight(state, state.bossEncounter.bossInstanceId, bossDefaultLineup(state, p), rng, bossDefaultSupport(state, p, bossDefaultLineup(state, p)));
+      break;
     }
     const pend = state.pending;
     if (!pend) break;
@@ -388,6 +390,9 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
     if (state.phase !== 'TURN_MANAGE' && state.phase !== 'WAIT_ROLL') throw new GameError('BAD_PHASE', 'Chỉ đổi đội/trấn thủ trước khi gieo hoặc sau khi xử lý ô');
   };
   switch (a.type) {
+    case 'bossRaidFight':
+      doBossRaidFight(state, me(), a.order, a.support ?? null, rng);
+      break;
     case 'roll':
       if (state.phase !== 'WAIT_ROLL') throw new GameError('BAD_PHASE', 'Không thể gieo xúc xắc lúc này');
       doRoll(state, rules, rng);
@@ -521,7 +526,7 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
       break;
     case 'bossFight':
       if (state.phase !== 'TILE_ACTION') throw new GameError('BAD_PHASE', 'Không thể đánh Boss lúc này');
-      doBossFight(state, a.bossInstanceId, a.order, rng);
+      doBossFight(state, a.bossInstanceId, a.order, rng, a.support ?? null);
       break;
     case 'endTurn':
       if (state.phase !== 'TURN_MANAGE' && state.phase !== 'OPTIONAL_ENCOUNTER') throw new GameError('BAD_PHASE', 'Chưa thể kết thúc lượt'); // kết thúc lượt = bỏ qua gặp mặt
@@ -538,9 +543,9 @@ function newBoss(state: GameState, definitionId: string, tileIndex: number): Bos
   return { bossInstanceId: `b${state.nextBossSeq++}`, definitionId, tileIndex, spawnedAtRound: state.tableRound, state: 'AVAILABLE' };
 }
 
-/** Thẻ đủ điều kiện đánh Boss: xuất chiến, không nghỉ (garrison/dự bị/lock không dùng được). */
+/** Thẻ đủ điều kiện đánh Boss: đợt 8b — xuất chiến HOẶC dự bị (đội Boss chọn tự do), không nghỉ/khóa; trấn thủ không dùng được. */
 export function eligibleBossCards(p: PlayerState, state?: GameState) {
-  return p.cards.filter((c) => c.assignment.kind === 'active' && c.restUntilTurn === null && (!state || isUsable(state, c)));
+  return p.cards.filter((c) => (c.assignment.kind === 'active' || (BOSS_CONFIG.supportSlotEnabled && c.assignment.kind === 'reserve')) && c.restUntilTurn === null && (!state || isUsable(state, c)));
 }
 
 /** Dừng thật ở ô Boss, Boss còn sống, chưa battle, có ≥1 thẻ hợp lệ -> mở encounter (BOSS04 sinh bí mật ở đây). */
@@ -560,7 +565,7 @@ function maybeStartBossEncounter(state: GameState, p: PlayerState, tileIndex: nu
     enc.hiddenMirage = { slot: rng.int(2) === 0 ? 0 : 2, amount: (d.extraPowerMin as number) + rng.int((d.extraPowerMax as number) - (d.extraPowerMin as number) + 1) };
   }
   state.bossEncounter = enc;
-  log(state, `${p.name} gặp Boss ${BOSS_BY_ID.get(boss.definitionId)!.name} (${tier.id}). Có thể đánh hoặc bỏ qua.`, p.id);
+  log(state, `${p.name} gặp Boss ${BOSS_BY_ID.get(boss.definitionId)!.name} (${tier.id}). Bắt buộc giao chiến.`, p.id);
 }
 
 function pickRewardCard(state: GameState, rng: Rng) {
@@ -576,23 +581,85 @@ const RULES_BOSS_CARD_RARITY = 'SR';
 
 const sideUnits = <T,>(u: (T | null)[]) => u;
 
-function doBossFight(state: GameState, bossInstanceId: string, order: (string | null)[], rng: Rng) {
+/** Đội xuất chiến hiện tại theo slot (dùng cho người bị ép đánh Boss và mặc định khi hết giờ). */
+export function bossDefaultLineup(state: GameState, p: PlayerState): (string | null)[] {
+  const elig = eligibleBossCards(p, state);
+  return [0, 1, 2].map((i) => elig.find((x) => x.assignment.kind === 'active' && x.assignment.slot === i)?.id ?? null);
+}
+
+/** Đợt 8: thẻ có thể đứng vị trí 4 (cùng vị trí giữa đấu Boss chính): như thẻ đánh Boss (xuất chiến/dự bị). */
+export function eligibleBossSupport(p: PlayerState, state?: GameState) {
+  if (!BOSS_CONFIG.supportSlotEnabled) return [];
+  return eligibleBossCards(p, state);
+}
+
+/** Vị trí 4 mặc định (hết giờ / người bị ép / bot): thẻ mạnh nhất còn lại ngoài 3 vị trí, chỉ khi vị trí giữa có thẻ. */
+export function bossDefaultSupport(state: GameState, p: PlayerState, order: (string | null)[]): string | null {
+  if (!order[1]) return null;
+  const pool = eligibleBossSupport(p, state)
+    .filter((c) => !order.includes(c.id))
+    .map((c) => ({ id: c.id, pw: CARD_BY_ID.get(c.definitionId)!.basePower }))
+    .sort((a, b) => b.pw - a.pw || a.id.localeCompare(b.id));
+  return pool[0]?.id ?? null;
+}
+
+function validateBossSquad(state: GameState, p: PlayerState, order: (string | null)[], support: string | null) {
+  const ids = order.filter((x): x is string => x !== null);
+  if (ids.length === 0) throw new GameError('EMPTY_SQUAD', 'Cần ít nhất 1 thẻ xuất chiến');
+  if (new Set(ids).size !== ids.length) throw new GameError('BAD_SQUAD', 'Thẻ bị trùng');
+  const elig = new Map(eligibleBossCards(p, state).map((c) => [c.id, c]));
+  if (ids.some((id) => !elig.has(id))) throw new GameError('BAD_SQUAD', 'Thẻ không hợp lệ (nghỉ/trấn thủ/khóa)');
+  if (support !== null) {
+    if (!order[1]) throw new GameError('BAD_SQUAD', 'Vị trí 4 cần có thẻ ở vị trí giữa');
+    if (ids.includes(support)) throw new GameError('BAD_SQUAD', 'Thẻ bị trùng');
+    if (!eligibleBossSupport(p, state).some((c) => c.id === support)) throw new GameError('BAD_SQUAD', 'Thẻ vị trí 4 không hợp lệ (trấn thủ/nghỉ/khóa)');
+  }
+}
+
+const rollMirage = (def: { effectKey: string; params: Record<string, unknown> }, rng: Rng) =>
+  def.effectKey === 'mirage_guard' ? { slot: (rng.int(2) === 0 ? 0 : 2) as 0 | 2, amount: (def.params.extraPowerMin as number) + rng.int((def.params.extraPowerMax as number) - (def.params.extraPowerMin as number) + 1) } : null;
+
+function finishBossRaid(state: GameState) {
+  const it = state.interrupt;
+  if (!it || it.kind !== 'bossRaid') return;
+  const boss = state.bosses.find((b) => b.bossInstanceId === it.bossInstanceId);
+  if (boss) {
+    boss.state = it.anyWin ? 'DEFEATED_WAIT' : 'AVAILABLE';
+    if (it.anyWin) boss.respawnAtRound = state.tableRound + 1;
+  }
+  state.interrupt = null;
+  state.phase = 'TURN_MANAGE';
+}
+
+/** Người bị ép đánh Boss tự xếp đội (đợt 8c); lần lượt từng người. */
+function doBossRaidFight(state: GameState, p: PlayerState, order: (string | null)[], support: string | null, rng: Rng) {
+  const it = state.interrupt;
+  if (!it || it.kind !== 'bossRaid' || it.queue[0] !== p.id) throw new GameError('NOT_YOUR_TURN', 'Chưa tới lượt bạn');
+  const boss = state.bosses.find((b) => b.bossInstanceId === it.bossInstanceId)!;
+  validateBossSquad(state, p, order, support);
+  const def = BOSS_BY_ID.get(boss.definitionId)!;
+  log(state, `${p.name} bị ép đánh Boss ${def.name}.`, p.id);
+  const r = fightBossCore(state, p, boss, order, rng, it.mirage, support);
+  (state.lastBossRaid ??= []).push(r.recap);
+  if (r.res.overall === 'WIN') it.anyWin = true;
+  it.queue.shift();
+  it.mirage = it.queue.length ? rollMirage(def, rng) : null;
+  if (!it.queue.length) finishBossRaid(state);
+}
+
+function doBossFight(state: GameState, bossInstanceId: string, order: (string | null)[], rng: Rng, support: string | null = null) {
   const p = player(state, currentPlayerId(state)!);
   const enc = state.bossEncounter;
   if (!enc || enc.playerId !== p.id || enc.bossInstanceId !== bossInstanceId) throw new GameError('NO_ENCOUNTER', 'Không có Boss để đánh (có thể đã hồi sinh/đổi)');
   const boss = state.bosses.find((b) => b.bossInstanceId === bossInstanceId);
   if (!boss || boss.state !== 'AVAILABLE' || boss.tileIndex !== p.position) throw new GameError('BOSS_UNAVAILABLE', 'Boss không còn khả dụng');
   if (state.battleUsed) throw new GameError('BATTLE_USED', 'Đã giao tranh trong lượt này');
-  const ids = order.filter((x): x is string => x !== null);
-  if (ids.length === 0) throw new GameError('EMPTY_SQUAD', 'Cần ít nhất 1 thẻ xuất chiến');
-  if (new Set(ids).size !== ids.length) throw new GameError('BAD_SQUAD', 'Thẻ bị trùng');
-  const elig = new Map(eligibleBossCards(p, state).map((c) => [c.id, c]));
-  if (ids.some((id) => !elig.has(id))) throw new GameError('BAD_SQUAD', 'Thẻ không hợp lệ (nghỉ/dự bị/trấn thủ)');
+  validateBossSquad(state, p, order, support);
 
   const def = BOSS_BY_ID.get(boss.definitionId)!;
   state.battleUsed = true;
   boss.state = 'IN_BATTLE';
-  const first = fightBossCore(state, p, boss, order, rng, enc.hiddenMirage ?? null);
+  const first = fightBossCore(state, p, boss, order, rng, enc.hiddenMirage ?? null, support);
   let anyWin = first.res.overall === 'WIN';
   boss.state = anyWin ? 'DEFEATED_WAIT' : 'AVAILABLE';
   if (anyWin) boss.respawnAtRound = state.tableRound + 1;
@@ -600,26 +667,22 @@ function doBossFight(state: GameState, bossInstanceId: string, order: (string | 
   state.lastBossBattle = first.recap;
   state.lastBossRaid = null;
 
-  // Ô Boss: khi có người đánh Boss, MỌI người chơi khác bị ép đánh Boss luôn (tự động xếp đội xuất chiến hiện tại).
-  const raid: NonNullable<GameState['lastBossRaid']> = [];
+  // Ô Boss: khi có người đánh Boss, MỌI người chơi khác bị ép đánh cùng; mỗi người tự xếp đội (hết giờ: tự xếp), lần lượt.
+  const queue: string[] = [];
   const start = state.turnOrder.indexOf(p.id);
   for (let k = 1; k < state.turnOrder.length; k++) {
     const other = player(state, state.turnOrder[(start + k) % state.turnOrder.length]);
-    const lineup = [0, 1, 2].map((i) => {
-      const c = eligibleBossCards(other, state).find((x) => x.assignment.kind === 'active' && x.assignment.slot === i);
-      return c ? c.id : null;
-    });
-    if (lineup.every((x) => x === null)) {
+    if (bossDefaultLineup(state, other).every((x) => x === null)) {
       log(state, `${other.name} bị ép đánh Boss nhưng không có thẻ xuất chiến hợp lệ.`, other.id);
       continue;
     }
-    const mir = def.effectKey === 'mirage_guard' ? { slot: (rng.int(2) === 0 ? 0 : 2) as 0 | 2, amount: (def.params.extraPowerMin as number) + rng.int((def.params.extraPowerMax as number) - (def.params.extraPowerMin as number) + 1) } : null;
-    log(state, `${other.name} bị ép đánh Boss ${def.name}.`, other.id);
-    const r = fightBossCore(state, other, boss, lineup, rng, mir);
-    raid.push(r.recap);
-    if (r.res.overall === 'WIN') anyWin = true;
+    queue.push(other.id);
   }
-  if (raid.length) state.lastBossRaid = raid;
+  if (queue.length) {
+    boss.state = 'IN_BATTLE';
+    state.interrupt = { kind: 'bossRaid', bossInstanceId: boss.bossInstanceId, queue, anyWin, mirage: rollMirage(def, rng) };
+    return;
+  }
   if (anyWin) {
     boss.state = 'DEFEATED_WAIT';
     boss.respawnAtRound = state.tableRound + 1;
@@ -628,7 +691,7 @@ function doBossFight(state: GameState, bossInstanceId: string, order: (string | 
 }
 
 /** Một trận người-với-Boss (dùng cho người đánh chính và người bị ép). Không đổi trạng thái Boss/phase. */
-function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, order: (string | null)[], rng: Rng, hiddenMirage: { slot: 0 | 2; amount: number } | null) {
+function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, order: (string | null)[], rng: Rng, hiddenMirage: { slot: 0 | 2; amount: number } | null, supportId: string | null = null) {
   const def = BOSS_BY_ID.get(boss.definitionId)!;
   const tier = tierFor(state.tableRound);
   const guardSeed = { bossInstanceId: boss.bossInstanceId, round: state.tableRound };
@@ -638,6 +701,8 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
     const c = elig.get(id)!;
     return { cardId: c.id, definitionId: c.definitionId, basePower: CARD_BY_ID.get(c.definitionId)!.basePower, runtimePowerBonus: Math.min(3, c.runtimePowerBonus ?? 0) };
   }) as Parameters<typeof resolveBossBattle>[0]['slots'];
+  const sc = supportId ? p.cards.find((c) => c.id === supportId) : undefined;
+  const support = sc ? { cardId: sc.id, definitionId: sc.definitionId, basePower: CARD_BY_ID.get(sc.definitionId)!.basePower, runtimePowerBonus: Math.min(3, sc.runtimePowerBonus ?? 0) } : null;
   // Kỹ năng thức thần phía người chơi: chạy resolver với đội Boss giả (không kỹ năng), chuyển thành ledger entry.
   const bu = bossUnits(tier, guardSeed);
   const bossSide = { units: bu.map((u) => ({ cardId: `boss${u.slot}`, defId: '', key: '', base: u.basePower, runtime: 0, elements: [] as string[] })), role: 'PVE' as const, targets: {}, sealImmune: true };
@@ -660,13 +725,15 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
     return out;
   };
   const lossDraw = hasLossDraw(state, p.id);
-  const res = resolveBossBattle({ tier, guardSeed, bossDefinitionId: boss.definitionId, slots, rng, mirage: hiddenMirage, eventEntries: battleEventEntries(state, p.id, order.map((x) => x !== null)), playerSkillEntries, playerProtections: sk.protections.filter((x) => x.side === 0).map((x) => ({ sourceSlot: x.srcSlot, targetSlot: x.targetSlot })),
+  const res = resolveBossBattle({ tier, guardSeed, bossDefinitionId: boss.definitionId, slots, support, rng, mirage: hiddenMirage, eventEntries: battleEventEntries(state, p.id, order.map((x) => x !== null)), playerSkillEntries, playerProtections: sk.protections.filter((x) => x.side === 0).map((x) => ({ sourceSlot: x.srcSlot, targetSlot: x.targetSlot })),
     playerCleanses: sk.cleanses.filter((x) => x.side === 0).map((x) => ({ sourceSlot: x.srcSlot, targetSlot: x.targetSlot })), lateEntries,
     lossDraw, reviveSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'revive_ally' && !sk.sealed[0][i]) });
   consumeBattleStatuses(state, p.id);
 
   let reward: NonNullable<GameState['lastBossBattle']>['reward'] = null;
   let restCardId: string | null = null;
+  let lossCoins = 0;
+  if (res.overall === 'LOSS' && BOSS_CONFIG.lossCoins > 0) lossCoins = debitAvailable(state, p.id, BOSS_CONFIG.lossCoins);
   if (res.overall === 'WIN') {
     const rewardCard = pickRewardCard(state, rng);
     const fallbackCoins = rewardCard ? 0 : BOSS_CONFIG.fallbackCoins;
@@ -708,9 +775,10 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
     trace: res.trace,
     reward,
     restCardId,
+    lossCoins,
   };
   const label = { WIN: 'THẮNG', LOSS: 'THUA', DRAW: 'HÒA' }[res.overall];
-  log(state, `${p.name} đánh ${def.name}: ${res.slots.map((s) => s.result).join('/')} → ${label}.${reward ? ` +${reward.coins} linh thạch, +${reward.vp} VP${reward.cardDefinitionId ? `, nhận thẻ ${CARD_BY_ID.get(reward.cardDefinitionId)!.displayName}` : ''}.` : ''}`, p.id);
+  log(state, `${p.name} đánh ${def.name}: ${res.slots.map((s) => s.result).join('/')} → ${label}.${reward ? ` +${reward.coins} linh thạch, +${reward.vp} VP${reward.cardDefinitionId ? `, nhận thẻ ${CARD_BY_ID.get(reward.cardDefinitionId)!.displayName}` : ''}.` : ''}${lossCoins ? ` Mất ${lossCoins} linh thạch.` : ''}`, p.id);
   return { res, recap };
 }
 
@@ -764,6 +832,7 @@ export function defaultTurnAction(state: GameState): { playerId: string; action:
       case 'rest': return { playerId: pid, action: { type: 'chooseRest', cardId: it.candidates[0] }, seconds };
       case 'trade': return { playerId: pid, action: { type: 'respondTrade', accept: false }, seconds };
       case 'preview': return { playerId: pid, action: { type: 'previewSwap', swap: null }, seconds };
+      case 'bossRaid': { const pl = player(state, pid); const order = bossDefaultLineup(state, pl); return { playerId: pid, action: { type: 'bossRaidFight', order, support: bossDefaultSupport(state, pl, order) }, seconds }; }
     }
   }
   const pid = currentPlayerId(state);
@@ -812,6 +881,16 @@ export function forfeitPlayer(prev: GameState, playerId: string, reason: 'leave'
   if (involved) {
     state.interrupt = null;
     state.turnCtx.encounterDone = true;
+  }
+  if (state.interrupt?.kind === 'bossRaid') {
+    const br = state.interrupt;
+    const bd = BOSS_BY_ID.get(state.bosses.find((b) => b.bossInstanceId === br.bossInstanceId)!.definitionId)!;
+    if (br.queue.includes(p.id)) {
+      const wasHead = br.queue[0] === p.id;
+      br.queue = br.queue.filter((x) => x !== p.id);
+      if (!br.queue.length) finishBossRaid(state);
+      else if (wasHead) br.mirage = rollMirage(bd, rng);
+    } else if (wasCurrent) finishBossRaid(state);
   }
   const pend = state.pending;
   if (pend?.kind === 'capture' && !state.territories.find((t) => t.regionSlot === pend.territorySlot)?.ownerId) state.pending = null;

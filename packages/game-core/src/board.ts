@@ -5,13 +5,13 @@ import type { Tile, TileType } from './types';
 
 /** Nhãn ngắn + icon cho từng loại ô (UI). */
 export const TILE_META: Record<TileType, { label: string; icon: string; description: string }> = {
-  start: { label: 'Xuất phát', icon: '⛩️', description: `Đi qua hoặc dừng tại đây nhận +${RULES.starting.passStartReward} linh thạch.` },
+  start: { label: 'Xuất phát', icon: '⛩️', description: `Đi qua hoặc dừng tại đây nhận +${RULES.starting.passStartReward} linh thạch (+${RULES.starting.passStartRoundBonus} mỗi vòng bàn, tối đa thêm ${RULES.starting.passStartMaxBonus}) và 1 thức thần ngẫu nhiên.` },
   summon: { label: 'Triệu hồi', icon: '🔮', description: 'Dừng tại đây triệu hồi miễn phí 1 thức thần.' },
   event: { label: 'Sự kiện', icon: '📜', description: 'Rút 1 lá sự kiện từ chồng bài.' },
   territory: { label: 'Lãnh địa', icon: '🏯', description: 'Mua lãnh địa trống. Về lãnh địa của mình nhận linh thạch. Vào lãnh địa đối thủ: tự nộp phí rồi giao tranh.' },
   monster: { label: 'Yêu quái', icon: '👹', description: 'Giao tranh với 3 thức thần ngẫu nhiên (chiến lực ẩn) để nhận linh thạch (có thể từ chối).' },
-  merchant: { label: 'Thương hội', icon: '🏮', description: 'Mua tối đa 1 thẻ từ 3 thẻ chào bán.' },
-  boss: { label: 'Boss', icon: '🎭', description: 'Giao tranh với Boss (có thể từ chối).' },
+  merchant: { label: 'Thương hội', icon: '🏮', description: 'Mua tối đa 1 thẻ từ 3 thẻ chào bán; bán thẻ dự bị lấy nửa giá.' },
+  boss: { label: 'Boss', icon: '🎭', description: 'Bắt buộc giao tranh với Boss; mọi người chơi khác cũng bị ép đánh cùng lúc. Thắng nhận linh thạch, VP và thẻ SR; thua mất một ít linh thạch.' },
   teleport: { label: 'Dịch chuyển', icon: '🌀', description: 'Dịch chuyển tới 1 trong 4 lãnh địa hoặc bỏ qua.' },
 };
 

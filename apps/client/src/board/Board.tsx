@@ -2,7 +2,7 @@ import { PawnImg } from '../components/Pawn';
 import { useEffect, useRef, useState } from 'react';
 import { BOSS_BY_ID, NEUTRAL_REGION_IMAGE, REGION_BY_ID, TILE_META, type GameView, type PlayerPublicView } from '@zomj/game-core';
 import { assetUrl } from '../components/ui';
-import { ELEMENT_ART, ElIcon, TileArt, UiIcon } from '../assets/registry';
+import { ELEMENT_ART, ElIcon, TileArt, UiIcon, regionArt } from '../assets/registry';
 import { GRID, tileCell } from './layout';
 
 /** Hiển thị vị trí từng ô theo animation bước-một-ô khi có lượt gieo mới. */
@@ -68,14 +68,12 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
             >
               <img
                 className="zone-art"
-                src={assetUrl(region?.imagePath ?? NEUTRAL_REGION_IMAGE)}
+                src={assetUrl(region ? regionArt(region.id, 'md') : NEUTRAL_REGION_IMAGE)}
                 alt=""
                 onError={(e) => ((e.currentTarget as HTMLImageElement).src = assetUrl(NEUTRAL_REGION_IMAGE))}
               />
               <span className="zone-label">
-                <span className="zone-name">
-                  {region?.icon} {region?.name}
-                </span>
+                <span className="zone-name">{region?.name}</span>
                 <span className="zone-meta">
                   {region && (
                     <>
@@ -93,7 +91,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
                 </span>
                 <span className="garrison-slots" aria-label="Trấn thủ">
                   {[0, 1, 2].map((i) => {
-                    const g = owner?.garrison.find((c) => c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot && c.assignment.slot === i);
+                    const g = owner?.garrisonSlots.some((x) => x.territorySlot === t.regionSlot && x.slot === i);
                     return <span key={i} className={`g-slot ${g ? 'filled' : ''}`} style={g && owner ? { ['--seat' as string]: owner.color } : undefined} />;
                   })}
                 </span>
@@ -140,9 +138,21 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
           >
             <span className="tile-idx">{tile.index}</span>
             <span className="tile-media">
-              <TileArt type={tile.type} regionId={region?.id} fallback={region ? region.icon : meta.icon} />
+              <TileArt type={tile.type} regionId={region?.id} bossId={boss?.definitionId} fallback={region ? region.icon : meta.icon} />
             </span>
-            <span className="tile-name">{label}</span>
+            {region ? (
+              <span className="tile-name terr-plate">
+                <ElIcon element={region.element} />
+                <span className="tp-name">{label}</span>
+                {owner && terr && terr.level > 0 && (
+                  <span className="tp-level" aria-label={`Cấp ${terr.level}`}>
+                    {'★'.repeat(terr.level)}
+                  </span>
+                )}
+              </span>
+            ) : (
+              <span className="tile-name">{label}</span>
+            )}
             {owner && (
               <span className="tile-owner" style={{ background: owner.color }} title={`Chủ: ${owner.name}`}>
                 <UiIcon name="territory" />

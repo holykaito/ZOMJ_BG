@@ -14,11 +14,14 @@ export interface ReplayUnit {
   image?: string;
   name?: string;
   note?: string;
+  /** Đợt 8: thẻ hỗ trợ đứng cùng vị trí này (trận Boss, vị trí giữa). */
+  support?: string;
 }
 
 const STAGE_LABEL: Record<TraceStage, string> = {
   SEAL: 'Phong ấn',
   REGION: 'Hệ lãnh địa & tích lũy',
+  SUPPORT: 'Thẻ thứ hai đấu Boss',
   SKILL: 'Kỹ năng thức thần',
   EVENT: 'Sự kiện',
   BOSS: 'Nội tại Boss',
@@ -29,6 +32,7 @@ const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').
 const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 function sourceOf(st: TraceStep): { name: string; desc: string } {
+  if (st.effectKey === 'boss_support') return { name: CARD_BY_ID.get(st.defId)?.displayName ?? 'Thẻ thứ hai', desc: 'Cùng đối đầu Boss chính: cộng chiến lực gốc (không kích hoạt kỹ năng).' };
   if (st.defId) {
     const d = CARD_BY_ID.get(st.defId);
     return { name: d?.displayName ?? st.defId, desc: d?.effectText ?? st.label };
@@ -131,6 +135,22 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
   });
   chain.push({ head: 'So sánh từng vị trí' });
 
+  // Đợt 8c: trận Boss có thẻ thứ hai → Boss chính đối diện 2 thẻ (vị trí giữa + thẻ thứ hai), hàng người chơi 4 ô.
+  const pair = sides[0][1]?.support ?? null;
+  const supStep = trace.steps.findIndex((x) => x.effectKey === 'boss_support');
+  const supPower = supStep >= 0 ? trace.steps[supStep].amount : pair ? CARD_BY_ID.get(pair)?.basePower ?? 0 : 0;
+  const ownMid = totals[0][1] - (supStep >= 0 && (supStep < applied || applied >= N) ? supPower : 0);
+  const supportCell = () => {
+    if (!pair) return null;
+    const win = cmp > 1 ? results[1] : null;
+    const state = win === 'T' ? 'tie' : win === '0' ? 'win' : win ? 'lose' : '';
+    return (
+      <div key="sup" className={`bs-cell ${state}`} onClick={() => setPinned(null)}>
+        <ArtCard definitionId={pair} power={supPower} />
+        {win && <span className={`bs-badge ${state}`}>{state === 'win' ? 'Thắng' : state === 'lose' ? 'Thua' : 'Hòa'}</span>}
+      </div>
+    );
+  };
   const unitCell = (side: 0 | 1, i: number) => {
     const u = sides[side][i];
     const isSrc = !!step && step.side === side && step.srcSlot === i;
@@ -140,11 +160,12 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
     const state = win === 'T' ? 'tie' : win === (side === 0 ? '0' : '1') ? 'win' : win ? 'lose' : '';
     const clash = cmp === i + 1 && !done ? 'clash' : '';
     const sv = saved?.[i] && saved[i]!.side === side && cmp > i ? saved[i]! : null;
+    const shown = side === 0 && i === 1 && pair ? ownMid : totals[side][i];
     const delta = isTgt && step && step.amount && !step.blocked ? step.amount : 0;
     return (
       <div key={`${side}${i}`} role="button" tabIndex={0} aria-label={`Xem hiệu ứng ${u?.name ?? 'thẻ'}`} onClick={() => setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} onKeyDown={(e) => e.key === 'Enter' && setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} className={`bs-cell clickable ${isSrc ? 'src-flash' : ''} ${isTgt ? 'tgt-flash' : ''} ${isSealTgt ? 'seal-flash' : ''} ${sealed.has(`${side}:${i}`) ? 'is-sealed' : ''} ${state} ${clash} ${sv ? `saved-${sv.by}` : ''}`}>
         {u?.defId ? (
-          <ArtCard definitionId={u.defId} power={totals[side][i]} note={sealed.has(`${side}:${i}`) ? 'Phong ấn' : u.note} />
+          <ArtCard definitionId={u.defId} power={shown} note={sealed.has(`${side}:${i}`) ? 'Phong ấn' : u.note} />
         ) : u?.image ? (
           <div className="art-card foe-art" role="group" aria-label={u.name}>
             <img className="ac-art" src={assetUrl(u.image)} alt="" draggable={false} />
@@ -227,12 +248,17 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
       <div className="bs-board">
         <div className="bs-side">
           <span className="duel-name">{titles[0]}</span>
-          <div className="bs-row">{[0, 1, 2].map((i) => unitCell(0, i))}</div>
+          <div className={`bs-row ${pair ? 'four' : ''}`}>
+            {pair ? [unitCell(0, 0), unitCell(0, 1), supportCell(), unitCell(0, 2)] : [0, 1, 2].map((i) => unitCell(0, i))}
+          </div>
+          {pair && <div className="bs-pairsum" role="status">{ownMid} + {supPower} = <b>{ownMid + supPower}</b></div>}
         </div>
         <div className="bs-vs">VS</div>
         <div className="bs-side">
           <span className="duel-name">{titles[1]}</span>
-          <div className="bs-row">{[0, 1, 2].map((i) => unitCell(1, i))}</div>
+          <div className={`bs-row ${pair ? 'four' : ''}`}>
+            {[0, 1, 2].map((i) => (pair && i === 1 ? <div key={i} className="bs-span2">{unitCell(1, i)}</div> : unitCell(1, i)))}
+          </div>
         </div>
       </div>
       <aside className="bs-chain-box" aria-label="Chuỗi xử lý">

@@ -193,7 +193,8 @@ export type Interrupt =
   | { kind: 'arrange'; battle: BattleSetup }
   | { kind: 'rest'; playerId: string; candidates: string[]; reviverIds: string[] }
   | { kind: 'preview'; battle: BattleSetup; slot: number; previewDefId: string | null }
-  | { kind: 'trade'; offer: TradeOffer };
+  | { kind: 'trade'; offer: TradeOffer }
+  | { kind: 'bossRaid'; bossInstanceId: string; queue: string[]; anyWin: boolean; mirage: { slot: 0 | 2; amount: number } | null };
 
 export interface PvpSlotRecap {
   attackerCard: { definitionId: string; base: number; mods: { label: string; amount: number }[]; final: number; sealed?: boolean } | null;
@@ -322,8 +323,10 @@ export interface PlayerPublicView {
   totalVP: number;
   turnCount: number;
   cardCount: number;
-  /** Garrison là công khai (token trấn thủ hiện trên bản đồ). */
+  /** Đợt 7b: thẻ trấn thủ chỉ gửi cho chính chủ (người khác nhận mảng rỗng). */
   garrison: CardView[];
+  /** Vị trí trấn thủ có quân (công khai, không lộ thẻ). */
+  garrisonSlots: { territorySlot: number; slot: number }[];
   online: boolean;
   debtTotal: number;
 }
@@ -383,6 +386,9 @@ export interface InterruptView {
   myPool?: string[];
   myLineup?: (string | null)[];
   restPlayerId?: string;
+  /** Hàng đợi người bị ép đánh Boss (đầu hàng = đang xếp đội). */
+  bossRaidQueue?: string[];
+  bossInstanceId?: string;
   restCandidates?: string[];
   /** Bỉ Ngạn Hoa: thẻ đối diện được xem (chỉ người bị thách đấu thấy). */
   previewDefinitionId?: string | null;
@@ -431,6 +437,8 @@ export interface BossEncounterView {
   playerId: string;
   tierId: BossTierId;
   maskedGuardSlot: 0 | 2 | null;
+  /** Đợt 8c: người bị ép đánh cùng Boss (tự xếp đội, bắt buộc). */
+  forced?: boolean;
 }
 
 export type { Element, Rarity, TileType };

@@ -122,6 +122,12 @@ export const BossConfigSchema = z.object({
   guardRarityByTier: z.record(z.enum(['EARLY', 'MID', 'LATE']), RaritySchema),
   fallbackRarity: RaritySchema,
   fallbackCoins: z.number().int(),
+  /** Đợt 7b: thua Boss mất tối đa chừng này linh thạch (không nợ). */
+  lossCoins: z.number().int().min(0),
+  /** Đợt 8: cho phép thẻ hỗ trợ (vị trí thứ 4, lấy từ dự bị) đứng cùng thẻ ở vị trí giữa đối đầu Boss chính. */
+  supportSlotEnabled: z.boolean(),
+  /** Đợt 8: debuff từ nội tại Boss không đưa chiến lực một thẻ xuống dưới mức này (thẻ vốn đã thấp hơn thì giữ nguyên). */
+  bossDebuffFloor: z.number().int().min(0),
   bonusCorePlusOneGuard: z.number().int(),
   bonusSweep: z.number().int(),
   minWinningSlots: z.number().int(),

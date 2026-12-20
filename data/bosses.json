@@ -7,7 +7,7 @@
     {
       "id": "EARLY",
       "startRound": 1,
-      "bossBasePower": 4,
+      "bossBasePower": 6,
       "guardBasePower": 3,
       "guards": [
         1,
@@ -18,7 +18,7 @@
     {
       "id": "MID",
       "startRound": 8,
-      "bossBasePower": 6,
+      "bossBasePower": 9,
       "guardBasePower": 4,
       "guards": [
         1,
@@ -29,10 +29,10 @@
     {
       "id": "LATE",
       "startRound": 16,
-      "bossBasePower": 8,
+      "bossBasePower": 12,
       "guardBasePower": 5,
       "guards": [
-        2,
+        1,
         1
       ],
       "coins": 400
@@ -41,6 +41,9 @@
   "extraGuardPower": 1,
   "fallbackRarity": "R",
   "fallbackCoins": 50,
+  "lossCoins": 40,
+  "supportSlotEnabled": true,
+  "bossDebuffFloor": 1,
   "bonusCorePlusOneGuard": 80,
   "bonusSweep": 150,
   "minWinningSlots": 2,
@@ -54,9 +57,10 @@
       "guardName": "Cốt binh",
       "effectKey": "smoke_suppress",
       "traitName": "Tử Vụ Bao Phủ",
-      "description": "Cả đội -1; lá có basePower cao nhất không nhận buff từ đồng minh.",
+      "description": "Cả đội -1; lá có basePower cao nhất chỉ nhận tối đa +1 từ hỗ trợ đồng minh.",
       "params": {
-        "allPlayerPowerDelta": -1
+        "allPlayerPowerDelta": -1,
+        "maxAllyBuff": 1
       }
     },
     {
@@ -106,10 +110,10 @@
       "guardName": "Nham linh",
       "effectKey": "quake_crush",
       "traitName": "Địa Mạch Chấn Động",
-      "description": "Boss chính +2; lá basePower cao nhất phía người chơi -3.",
+      "description": "Boss chính +2; lá basePower cao nhất phía người chơi -2.",
       "params": {
         "selfPowerBonus": 2,
-        "targetPowerDelta": -3
+        "targetPowerDelta": -2
       }
     },
     {
@@ -119,7 +123,7 @@
       "guardName": "Âm linh nhạc công",
       "effectKey": "chorus_protect",
       "traitName": "Hộ Hồn Linh Khúc",
-      "description": "Hai vị trí hộ vệ +1 và miễn giảm chiến lực từ skill đối phương.",
+      "description": "Hai vị trí hộ vệ +1; mỗi hộ vệ miễn debuff kỹ năng đầu tiên nhắm vào nó.",
       "params": {
         "guardPowerBonus": 1
       }

@@ -12,7 +12,7 @@ const toCardView = (c: CardInstance, turnCount: number): CardView => ({ id: c.id
 
 /**
  * Projection gửi cho từng client: loại bỏ rngState, chỉ gửi thẻ của chính
- * người xem; đối thủ chỉ có số lượng thẻ + garrison công khai.
+ * người xem; đối thủ chỉ có số lượng thẻ + vị trí trấn thủ (không lộ thẻ trấn thủ).
  */
 export function toGameView(state: GameState, viewerId: string | null, onlineIds: ReadonlySet<string>): GameView {
   const me = viewerId ? state.players.find((p) => p.id === viewerId) : undefined;
@@ -39,7 +39,9 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
         totalVP: p.achievementVP + own,
         turnCount: p.turnCount,
         cardCount: p.cards.length,
-        garrison: p.cards.filter((c) => c.assignment.kind === 'garrison').map((c) => toCardView(c, p.turnCount)),
+        // Đợt 7b: thẻ trấn thủ là BÍ MẬT — chỉ chủ lãnh địa nhận thẻ; người khác chỉ biết vị trí nào có quân.
+        garrison: p.id === viewerId ? p.cards.filter((c) => c.assignment.kind === 'garrison').map((c) => toCardView(c, p.turnCount)) : [],
+        garrisonSlots: p.cards.flatMap((c) => (c.assignment.kind === 'garrison' ? [{ territorySlot: c.assignment.territorySlot, slot: c.assignment.slot }] : [])),
         online: onlineIds.has(p.id),
         debtTotal: debtTotal(p),
       };
@@ -79,7 +81,16 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
           tierId: state.bossEncounter.tierId,
           maskedGuardSlot: state.bossEncounter.hiddenMirage?.slot ?? null,
         }
-      : null,
+      : state.interrupt?.kind === 'bossRaid' && viewerId === state.interrupt.queue[0]
+        ? {
+            encounterId: 'raid',
+            bossInstanceId: state.interrupt.bossInstanceId,
+            playerId: viewerId,
+            tierId: tierFor(state.tableRound).id,
+            maskedGuardSlot: state.interrupt.mirage?.slot ?? null,
+            forced: true,
+          }
+        : null,
     lastBossBattle: state.lastBossBattle,
     lastBossRaid: state.lastBossRaid,
     lastMonsterBattle: state.lastMonsterBattle,

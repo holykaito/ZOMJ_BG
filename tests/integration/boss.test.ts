@@ -63,12 +63,12 @@ describe('Boss qua Socket.IO thật', () => {
     const after = await cur.waitFor((x) => !!x.game!.lastBossBattle);
     const rec = after.game!.lastBossBattle!;
     const me = after.game!.players.find((p) => p.id === pid)!;
-    expect(me.coins - coins0).toBe(rec.reward?.coins ?? 0);
+    expect(me.coins - coins0).toBe((rec.reward?.coins ?? 0) - (rec.lossCoins ?? 0)); // đợt 7b: thua Boss mất linh thạch
     expect(me.achievementVP).toBe(rec.overall === 'WIN' ? RULES.gameEnd.bossWinVP : 0);
     // người khác thấy recap công khai, bonus ảo ảnh đã lộ sau khóa
     const seen = await others[0].waitFor((x) => !!x.game!.lastBossBattle);
     expect(seen.game!.lastBossBattle!.mirage).not.toBeNull();
-    expect(seen.game!.bossEncounter).toBeNull();
+    expect(seen.game!.bossEncounter?.forced ?? true).toBe(true); // người bị ép đánh (đợt 8c) có thể đang xếp đội
     // stale bossInstance / đánh lại: bị từ chối
     expect(await cur.act({ type: 'bossFight', bossInstanceId: bossId, order: mine })).toMatchObject({ ok: false });
   });
@@ -104,7 +104,7 @@ describe('Boss qua Socket.IO thật', () => {
     expect(res.ok).toBe(true);
   });
 
-  it('timeout quyết định = bỏ qua Boss (không tốn thẻ/tiền), vòng chơi không bị chặn', async () => {
+  it('đợt 7b: timeout = tự đánh Boss bằng đội xuất chiến (không có bỏ qua), vòng chơi không bị chặn', async () => {
     const s = await startServer({ actionMs: 200, offlineActionMs: 100 });
     cleanup.push(() => s.app.close());
     const { clients, host, code } = await setupRoom(s.url, 2);
@@ -116,9 +116,10 @@ describe('Boss qua Socket.IO thật', () => {
     const pid = game.turnOrder[game.currentTurnIndex];
     const cur = clients.find((c) => c.session!.playerId === pid)!;
     await cur.act({ type: 'roll' });
-    await host.waitFor((v) => v.game!.log.some((l) => l.text.includes('bỏ qua Boss')), 5000);
+    await host.waitFor((v) => !!v.game!.lastBossBattle, 5000);
+    await host.waitFor((v) => (v.game!.lastBossRaid?.length ?? 0) >= 1 && !v.game!.interrupt, 5000);
     const g = s.app.rooms.getGame(code)!;
-    expect(g.battleUsed).toBe(false);
-    expect(g.players.every((p) => p.coins >= RULES.starting.coins && p.cards.length === 3)).toBe(true);
+    expect(g.lastBossBattle!.playerId).toBe(pid);
+    expect(g.lastBossRaid?.length ?? 0).toBe(1);
   });
 });
