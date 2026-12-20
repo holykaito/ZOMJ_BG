@@ -138,7 +138,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
           >
             <span className="tile-idx">{tile.index}</span>
             <span className="tile-media">
-              <TileArt type={tile.type} regionId={region?.id} fallback={region ? region.icon : meta.icon} />
+              <TileArt type={tile.type} regionId={region?.id} bossId={boss?.definitionId} fallback={region ? region.icon : meta.icon} />
             </span>
             {region ? (
               <span className="tile-name terr-plate">

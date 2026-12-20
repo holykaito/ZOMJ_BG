@@ -19,9 +19,10 @@ export const TILE_ART: Partial<Record<TileType, string>> = {
   merchant: `${UI}/tiles/shop.webp`,
   monster: `${UI}/tiles/monster.webp`,
 };
-/** Ảnh minh họa riêng từng Boss theo ID (chưa có asset -> undefined, UI dùng hình chung của ô Boss). */
-const BOSS_ART: Record<string, string> = Object.fromEntries(['01', '02', '03', '04', '05', '06', '07'].map((n) => [`BOSS${n}`, `assets/ui/bosses/BOSS${n}.webp`]));
-export const bossArt = (bossId: string): string | undefined => BOSS_ART[bossId];
+/** Đợt 7f: tranh Boss dọc 5:7 của Toàn. full = 720×1008 (màn lớn), thumb = 300×420 (ô bàn cờ, chỗ nhỏ). Chưa có asset -> undefined, UI dùng hình chung của ô Boss. */
+const BOSS_IDS = new Set(['01', '02', '03', '04', '05', '06', '07'].map((n) => `BOSS${n}`));
+export const bossArt = (bossId: string, size: 'full' | 'thumb' = 'full'): string | undefined =>
+  BOSS_IDS.has(bossId) ? (size === 'full' ? `assets/ui/bosses/${bossId}.webp` : `assets/ui/bosses/thumb/${bossId}.webp`) : undefined;
 
 /** Ảnh ô dự phòng — game chưa có loại ô tương ứng (không tự thêm cơ chế). */
 export const SPARE_TILE_ART = ['protection', 'healing', 'pvp', 'underworld', 'treasure'].map((n) => `${UI}/tiles/${n}.webp`);
@@ -77,8 +78,8 @@ export function UiIcon({ name, label, className }: { name: UiIconId; label?: str
 }
 
 /** Ảnh nền ô trên bàn cờ: ưu tiên ảnh lãnh địa theo region, nếu không thì ảnh theo loại ô; thiếu thì emoji. */
-export function TileArt({ type, regionId, fallback }: { type: TileType; regionId?: string; fallback: string }) {
-  // Đợt 6: ô lãnh địa dùng nguyên ảnh lãnh địa (ảnh lớn, rõ) thay cho ảnh khung nhỏ trong sheet UI.
-  const src = regionId ? regionArt(regionId, 'thumb') : TILE_ART[type];
+export function TileArt({ type, regionId, bossId, fallback }: { type: TileType; regionId?: string; bossId?: string; fallback: string }) {
+  // Đợt 6: ô lãnh địa dùng nguyên ảnh lãnh địa (ảnh lớn, rõ) thay cho ảnh khung nhỏ trong sheet UI. Đợt 7f: ô Boss dùng tranh Boss hiện tại.
+  const src = regionId ? regionArt(regionId, 'thumb') : (bossId && bossArt(bossId, 'thumb')) || TILE_ART[type];
   return <Img src={src} fallback={fallback} className="tile-art" />;
 }

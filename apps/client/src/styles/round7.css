@@ -201,3 +201,21 @@
 .bs-chain li.on { color: #fff; font-weight: 600; background: #c3a36a4d; }
 .bs-chain li.muted { color: #cfc8b8; font-style: italic; }
 .bs-chain .pos { color: #8affbf; font-weight: 700; } .bs-chain .neg { color: #ff9e95; font-weight: 700; }
+
+/* ---- Đợt 7f: tranh Boss dọc 5:7 (ảnh đặc, cắt vừa khung bằng cover) ---- */
+.boss-art, .boss-screen .boss-art, .boss-tense .boss-hero .boss-art, .modal.boss-v7.boss-tense .boss-hero .boss-art {
+  width: 120px; height: 168px; object-fit: cover; object-position: center 35%;
+  border: 2px solid #e0b25a; border-radius: 10px; background: #1a0a0c;
+  box-shadow: 0 0 18px #ff2a1a88, 0 6px 16px #000a; margin: 0;
+}
+.boss-tense .boss-hero .boss-art { filter: none; }
+.boss-art.recap-art { width: 40px !important; height: 56px !important; border-width: 1px; border-radius: 6px; box-shadow: none; }
+.art-card.foe-boss .ac-art { object-fit: cover; object-position: center 30%; padding: 0; }
+.art-card.foe-art .ac-art[src*="/bosses/"] { object-fit: cover; object-position: center 30%; padding: 0; }
+.bs-intro-art[src*="/bosses/"] { width: min(170px, 26vw); height: auto; max-height: none; aspect-ratio: 5 / 7; object-fit: cover; border: 2px solid #e0b25a; border-radius: 12px; box-shadow: 0 0 30px #ff3a2a; filter: none; }
+.flow-pop .fp-art[src*="/bosses/"] { width: 110px; height: 154px; object-fit: cover; border: 2px solid #e0b25a; border-radius: 10px; }
+.tile-boss .tile-art { object-fit: cover; object-position: center 30%; }
+@media (max-width: 600px) {
+  .boss-art, .modal.boss-v7.boss-tense .boss-hero .boss-art { width: 64px; height: 90px; margin: 0; }
+  .flow-pop .fp-art[src*="/bosses/"] { width: 64px; height: 90px; }
+}
