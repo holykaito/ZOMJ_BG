@@ -174,7 +174,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
                     style={{ ['--seat' as string]: p.color }}
                     title={p.name}
                   >
-                    <PawnImg characterId={p.characterId} color={p.color} token />
+                    <PawnImg characterId={p.characterId} color={p.color} />
                   </span>
                 ))}
                 {here.length > 3 && <span className="pawn-count">{here.length}</span>}

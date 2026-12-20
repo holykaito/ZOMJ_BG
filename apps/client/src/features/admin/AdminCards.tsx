@@ -185,12 +185,12 @@ function Pawns({ onMsg }: { onMsg: (m: string) => void }) {
   return (
     <section className="panel admin-import" aria-label="Quân cờ nhân vật">
       <h2>Quân cờ nhân vật</h2>
-      <p className="hint">Màu viền gắn với nhân vật (quân cờ, token trấn thủ, lãnh địa). Ô dự phòng dành cho người chơi thứ 7–8 cho tới khi có nhân vật thật.</p>
+      <p className="hint">Màu viền gắn với nhân vật (quân cờ, token trấn thủ, lãnh địa).</p>
       <ul className="admin-list" style={{ maxHeight: 'none' }}>
         {list.map((p) => (
           <li key={p.id} className="admin-row" style={{ borderColor: p.color }}>
             <img src={assetUrl(p.imageUrl ?? PLACEHOLDER_SHIKIGAMI_IMAGE)} alt="" width={48} height={48} style={{ objectFit: 'contain' }} />
-            <span><strong>{p.name}</strong> <small>{p.colorName} {p.color}{p.extra ? ' · dự phòng' : ''}{p.hasCustomImage ? ' · ảnh đã thay' : ''}</small></span>
+            <span><strong>{p.name}</strong> <small>{p.colorName} {p.color}{p.hasCustomImage ? ' · ảnh đã thay' : ''}</small></span>
             <label className="btn">Tải ảnh
               <input type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={(e) => { const f = e.target.files?.[0]; if (f) void run(() => api(`/admin/pawns/${p.id}/image`, { method: 'PUT', body: f, headers: { 'content-type': f.type || 'application/octet-stream' } }), `Đã đổi ảnh ${p.name}`); }} />
             </label>

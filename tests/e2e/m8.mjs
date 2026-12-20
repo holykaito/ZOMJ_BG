@@ -56,12 +56,12 @@ try {
   })));
   const chu = info.find((x) => x.name?.startsWith('Chủ'));
   const khach = info.find((x) => x.name?.startsWith('Khách'));
-  if (!chu?.img?.includes('seimei') || chu.color !== 'rgb(62, 142, 208)') throw new Error('Chủ phải là Seimei/xanh lam: ' + JSON.stringify(chu));
-  if (!khach?.img?.includes('kagura') || khach.color !== 'rgb(217, 111, 166)') throw new Error('Khách phải là Kagura/hồng: ' + JSON.stringify(khach));
+  if (!chu?.img?.includes('cau-be-soi') || chu.color !== 'rgb(62, 142, 208)') throw new Error('Chủ phải là Cậu Bé Và Sói/xanh lam: ' + JSON.stringify(chu));
+  if (!khach?.img?.includes('meo-vang') || khach.color !== 'rgb(232, 192, 48)') throw new Error('Khách phải là Mèo Vàng/vàng: ' + JSON.stringify(khach));
   const loaded = await A.locator('.pawn img.pawn-img').first().evaluate((i) => i.complete && i.naturalWidth > 0);
   if (!loaded) throw new Error('Ảnh quân cờ trên bàn không tải được');
   const pawnColors = await A.locator('.pawn').evaluateAll((els) => els.map((e) => getComputedStyle(e).getPropertyValue('--seat').trim()));
-  if (!pawnColors.includes('#3e8ed0') || !pawnColors.includes('#d96fa6')) throw new Error('Màu quân cờ sai: ' + pawnColors);
+  if (!pawnColors.includes('#3e8ed0') || !pawnColors.includes('#e8c030')) throw new Error('Màu quân cờ sai: ' + pawnColors);
   step('Quân cờ dùng ảnh nhân vật và màu đúng (xanh lam / hồng)');
   for (const p of [A, B]) if ((await overflow(p)) > 1) throw new Error('Tràn ngang trong ván');
   await A.screenshot({ path: OUT + 'm8-game-1440.png' });
