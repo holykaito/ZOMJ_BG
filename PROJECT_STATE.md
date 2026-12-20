@@ -240,3 +240,6 @@ Bỏ cơ chế nghỉ + chỉnh kỹ năng (Anh Hoa/Đào Hoa/Thần Điện Ban
 
 ## Đợt 6 (2026-12-19)
 Xem "Đổi luật đợt 6" cuối CLAUDE.md. Code mới: game-core `forfeitPlayer` + `OutPlayer`/`outPlayers` trong view; RoomManager `leaveGame`/forfeit timers (`forfeitMs`, env FORFEIT_SECONDS, cả Node và Cloudflare GameRoom); client `features/game/hold.ts`, `Boss.tsx` (recap nhiều trận), `BattleReplay` popup portal, `SlotPicker` reorderOnly, `Interact.tsx` (ManageModal/Thương hội). Test: vitest 218 (round6.test.ts, forfeit.test.ts); E2E Node smoke/m2/m3/m4/m5/m7/m8/boss PASS; Cloudflare (wrangler dev) smoke/m2/m7 PASS. Chưa chạy lại: m6, E2E m3/m4/m8 trên Cloudflare. Quy trình nhẹ: sửa nhỏ chỉ chạy vitest + E2E liên quan; full Node+Cloudflare khi sắp deploy hoặc sửa engine lớn.
+
+## Đợt 7 (2026-12-20)
+Xem "Đổi luật đợt 7" cuối CLAUDE.md. Code: pvp.ts `resolveBattle` (nhánh hạ cấp), schemas.ts + data/rules.json (`territory.warLossDowngradeFromLevel`), types.ts (`PvpRecap.downgraded`), client Pvp.tsx (dòng kết quả). Test: m3.test.ts (hạ cấp 3→2/2→1, hòa số vị trí → phòng thủ thắng), m2/m3 cập nhật ca tiếp quản sang cấp 1. Vitest 220 PASS; build PASS; không chạy E2E (thay đổi engine nhỏ).

@@ -60,6 +60,8 @@ export const RulesSchema = z.object({
     matchingGarrisonTollBonus: z.number(),
     maxTollMultiplier: z.number(),
     lossTollMultiplier: z.number(),
+    /** Đợt 7: lãnh địa cấp >= giá trị này thua tuyên chiến thì hạ 1 cấp, không bị tiếp quản (0 = tắt). */
+    warLossDowngradeFromLevel: z.number().int().nonnegative().default(2),
   }),
   monster: z.object({ powers: z.array(z.number().int()), winCoins: z.number().int() }),
   roomModes: z.array(z.enum(['casual', 'challenge'])),

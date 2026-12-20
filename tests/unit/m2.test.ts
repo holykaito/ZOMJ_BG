@@ -153,8 +153,10 @@ describe('M2-C. Lãnh địa', () => {
     s = landOn(s, 3);
     expect(by(s, payer.id).coins).toBe(pc - 80);
     expect(by(s, 'p1').coins).toBe(oc + 80);
-    // garrison rỗng: thắng ngay, có quyền tiếp quản
-    expect(s.pending).toMatchObject({ kind: 'capture' });
+    // garrison rỗng: thắng ngay; lãnh địa cấp 2 bị hạ cấp thay vì tiếp quản (đợt 7)
+    expect(s.pending).toBeNull();
+    expect(s.territories[0]).toMatchObject({ ownerId: 'p1', level: 1 });
+    expect(s.lastPvpBattle!.downgraded).toEqual({ from: 2, to: 1 });
   });
 
   it('về lãnh địa của mình: nhận linh thạch theo cấp', () => {
