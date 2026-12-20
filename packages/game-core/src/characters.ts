@@ -1,7 +1,7 @@
 /**
- * Nhân vật Âm Dương Sư (quân cờ di chuyển). Mỗi nhân vật có 1 màu viền duy nhất dùng cho quân cờ,
- * token thức thần (trấn thủ) và chiếm hữu lãnh địa. Ảnh là asset import (assets/pawns/*.webp).
- * Hai ô "dự phòng" dành cho người chơi thứ 7–8 (chưa có nhân vật) — chủ dự án sẽ thay bằng nhân vật thật.
+ * 12 token tròn (quân cờ di chuyển), mỗi người chọn 1 token chưa ai lấy (tối đa 8 người). Mỗi token có 1 màu viền
+ * duy nhất (12 màu khác nhau) dùng cho quân cờ, token thức thần (trấn thủ) và chiếm hữu lãnh địa.
+ * Ảnh là asset import (assets/pawns/*.webp).
  */
 export interface Character {
   id: string;
@@ -15,14 +15,18 @@ export interface Character {
 }
 
 export const CHARACTERS: readonly Character[] = [
-  { id: 'seimei', name: 'Seimei', color: '#3e8ed0', colorName: 'Xanh lam', image: 'assets/pawns/seimei.webp' },
-  { id: 'michinaga', name: 'Michinaga', color: '#e0b13a', colorName: 'Vàng', image: 'assets/pawns/michinaga.webp' },
-  { id: 'yorimitsu', name: 'Yorimitsu', color: '#a067c9', colorName: 'Tím', image: 'assets/pawns/yorimitsu.webp' },
-  { id: 'yaobikuni', name: 'Yaobikuni', color: '#4caf7a', colorName: 'Lục', image: 'assets/pawns/yaobikuni.webp' },
-  { id: 'hiromasa', name: 'Hiromasa', color: '#d9534f', colorName: 'Đỏ', image: 'assets/pawns/hiromasa.webp' },
-  { id: 'kagura', name: 'Kagura', color: '#d96fa6', colorName: 'Hồng', image: 'assets/pawns/kagura.webp' },
-  { id: 'extra-7', name: 'Quân dự phòng 7', color: '#e07b39', colorName: 'Cam', image: null, extra: true },
-  { id: 'extra-8', name: 'Quân dự phòng 8', color: '#2fb5b0', colorName: 'Lục lam', image: null, extra: true },
+  { id: 'cau-be-soi', name: 'Cậu Bé Và Sói', color: '#3e8ed0', colorName: 'Xanh lam', image: 'assets/pawns/cau-be-soi.webp' },
+  { id: 'ca-do', name: 'Cá Đỏ', color: '#e0453a', colorName: 'Đỏ', image: 'assets/pawns/ca-do.webp' },
+  { id: 'meo-ruou', name: 'Mèo Rượu', color: '#9b2f4a', colorName: 'Đỏ đô', image: 'assets/pawns/meo-ruou.webp' },
+  { id: 'gau-truc', name: 'Gấu Trúc', color: '#4caf5a', colorName: 'Lục', image: 'assets/pawns/gau-truc.webp' },
+  { id: 'cao-bi-ngo', name: 'Cáo Bí Ngô', color: '#9a63c9', colorName: 'Tím', image: 'assets/pawns/cao-bi-ngo.webp' },
+  { id: 'thu-nuoc', name: 'Thú Nước', color: '#2fb5b0', colorName: 'Lục lam', image: 'assets/pawns/thu-nuoc.webp' },
+  { id: 'meo-den', name: 'Mèo Đen', color: '#aab2bd', colorName: 'Bạc', image: 'assets/pawns/meo-den.webp' },
+  { id: 'meo-halloween', name: 'Mèo Halloween', color: '#ee7d2b', colorName: 'Cam', image: 'assets/pawns/meo-halloween.webp' },
+  { id: 'gau-den-tim', name: 'Gấu Đen Trái Tim', color: '#e0709a', colorName: 'Hồng', image: 'assets/pawns/gau-den-tim.webp' },
+  { id: 'capybara', name: 'Capybara', color: '#a9743f', colorName: 'Nâu', image: 'assets/pawns/capybara.webp' },
+  { id: 'meo-choang-den', name: 'Mèo Choàng Đen', color: '#b5cc3a', colorName: 'Xanh chanh', image: 'assets/pawns/meo-choang-den.webp' },
+  { id: 'meo-vang', name: 'Mèo Vàng', color: '#e8c030', colorName: 'Vàng', image: 'assets/pawns/meo-vang.webp' },
 ];
 
 export const CHARACTER_BY_ID: ReadonlyMap<string, Character> = new Map(CHARACTERS.map((c) => [c.id, c]));
