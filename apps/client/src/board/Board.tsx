@@ -2,7 +2,7 @@ import { PawnImg } from '../components/Pawn';
 import { useEffect, useRef, useState } from 'react';
 import { BOSS_BY_ID, NEUTRAL_REGION_IMAGE, REGION_BY_ID, TILE_META, type GameView, type PlayerPublicView } from '@zomj/game-core';
 import { assetUrl } from '../components/ui';
-import { ELEMENT_ART, ElIcon, TileArt, UiIcon } from '../assets/registry';
+import { ELEMENT_ART, ElIcon, TileArt, UiIcon, regionArt } from '../assets/registry';
 import { GRID, tileCell } from './layout';
 
 /** Hiển thị vị trí từng ô theo animation bước-một-ô khi có lượt gieo mới. */
@@ -68,7 +68,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
             >
               <img
                 className="zone-art"
-                src={assetUrl(region?.imagePath ?? NEUTRAL_REGION_IMAGE)}
+                src={assetUrl(region ? regionArt(region.id, 'md') : NEUTRAL_REGION_IMAGE)}
                 alt=""
                 onError={(e) => ((e.currentTarget as HTMLImageElement).src = assetUrl(NEUTRAL_REGION_IMAGE))}
               />

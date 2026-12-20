@@ -2,7 +2,8 @@ import { AutoCloseButton } from './AutoClose';
 import { useEffect, useState } from 'react';
 import { BattleReplay } from './BattleReplay';
 import { CARD_BY_ID, REGION_BY_ID, RULES, type CardView, type GameView, type PvpRecap } from '@zomj/game-core';
-import { UiIcon } from '../assets/registry';
+import { UiIcon, regionArt } from '../assets/registry';
+import { assetUrl } from './ui';
 import { ArtCard } from './ArtCard';
 import { SlotPicker } from './SlotPicker';
 import { cardUsage } from './usage';
@@ -253,6 +254,8 @@ function Arrange({ game, act }: { game: GameView; act: Act }) {
     });
   const where = it.territorySlot != null ? ` — lãnh địa ${REGION_BY_ID.get(game.territories.find((t) => t.regionSlot === it.territorySlot)!.regionId)!.name}` : '';
   const title = `⚔️ ${nm(game, it.attackerId!)} vs ${nm(game, it.defenderId!)}${where}`;
+  const arrRegion = it.territorySlot != null ? game.territories.find((t) => t.regionSlot === it.territorySlot)?.regionId : undefined;
+  const arrBg = arrRegion ? regionArt(arrRegion) : null;
   if (!inBattle || it.locked?.includes(me)) {
     return (
       <div className="modal-backdrop">
@@ -268,7 +271,7 @@ function Arrange({ game, act }: { game: GameView; act: Act }) {
   }
   return (
     <div className="modal-backdrop">
-      <div className="modal panel boss-modal" role="dialog" aria-modal="true" aria-label="Sắp xếp đội hình">
+      <div className={`modal panel boss-modal ${arrBg ? 'war-bg' : ''}`} style={arrBg ? { ['--war-bg' as string]: `url(${assetUrl(arrBg)})` } : undefined} role="dialog" aria-modal="true" aria-label="Sắp xếp đội hình">
         <h2>{title}</h2>
         <p>
           Sắp xếp 3 vị trí (bí mật, chỉ dùng thẻ đã chốt khi thách đấu). Slot trống tự thua. <Countdown deadline={game.deadline} />
@@ -343,11 +346,13 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
       {r.autoWin && '(Không có trấn thủ.)'}
     </p>
   );
+  const warRegion = r.territorySlot !== null ? game.territories.find((t) => t.regionSlot === r.territorySlot)?.regionId : undefined;
+  const warBg = warRegion ? regionArt(warRegion) : null;
   if (r.trace) {
     const cells = (side: 'attackerCard' | 'defenderCard') => r.slots.map((sl) => ({ defId: sl[side]?.definitionId ?? null, name: 'Trống', note: sl[side]?.sealed ? 'Phong ấn' : undefined }));
     return (
       <div className="modal-backdrop">
-        <div className="modal duel bs-modal" role="dialog" aria-modal="true" aria-label="Kết quả giao tranh" onClick={(e) => e.stopPropagation()}>
+        <div className={`modal duel bs-modal ${warBg ? 'war-bg' : ''}`} style={warBg ? { ['--war-bg' as string]: `url(${assetUrl(warBg)})` } : undefined} role="dialog" aria-modal="true" aria-label="Kết quả giao tranh" onClick={(e) => e.stopPropagation()}>
           <BattleReplay
             trace={r.trace}
             sides={[cells('attackerCard'), cells('defenderCard')]}

@@ -179,3 +179,9 @@
 .terr-modal .dnd-tray-head { font-weight: 700; font-size: 0.85rem; color: var(--muted, #a99f8a); margin: 6px 0 4px; }
 .terr-modal .dnd-moved { font-size: 0.82rem; margin: 4px 0; }
 .dnd-card.in-use .ac-badge { display: none; }
+
+/* ===== Đợt 7d: ảnh nền lãnh địa 16:9 (không méo, cắt theo cover) ===== */
+.modal.war-bg { background: linear-gradient(180deg, #0b0f1f99, #0b0f1fcc 60%), var(--war-bg) center / cover no-repeat, #0b0f1f; }
+.modal.war-bg .bs-intro { background: radial-gradient(circle at center, #0008, #000d 80%), var(--war-bg) center / cover no-repeat; }
+.zone-art, .tile-art, .tile-territory .tile-art { object-fit: cover; }
+.tile.tile-territory .tile-art { transform: none; object-position: center; }

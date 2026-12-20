@@ -28,6 +28,8 @@ export const SPARE_TILE_ART = ['protection', 'healing', 'pvp', 'underworld', 'tr
 
 /** ID lãnh địa (data/regions.json) -> ảnh ô lãnh địa 256px. */
 export const territoryArt = (regionId: string): string => `${UI}/territories/${regionId}.webp`;
+/** Đợt 7d: ảnh nền lãnh địa do Toàn cung cấp (1920×1080). full = nền giao tranh/màn lớn; md = 960×540 cho vùng trong bàn cờ; thumb = 480×270 cho ô nhỏ. */
+export const regionArt = (regionId: string, size: 'full' | 'md' | 'thumb' = 'full'): string => (size === 'full' ? `assets/regions/${regionId}.webp` : `assets/regions/${size}/${regionId}.webp`);
 
 /** Hệ -> icon. Theo Toàn: ô thứ 11 của sheet hệ (neutral) là icon của hệ Bách Tướng. Đa hệ là dự phòng. */
 export const ELEMENT_ART: Partial<Record<Element, string>> = {
@@ -77,6 +79,6 @@ export function UiIcon({ name, label, className }: { name: UiIconId; label?: str
 /** Ảnh nền ô trên bàn cờ: ưu tiên ảnh lãnh địa theo region, nếu không thì ảnh theo loại ô; thiếu thì emoji. */
 export function TileArt({ type, regionId, fallback }: { type: TileType; regionId?: string; fallback: string }) {
   // Đợt 6: ô lãnh địa dùng nguyên ảnh lãnh địa (ảnh lớn, rõ) thay cho ảnh khung nhỏ trong sheet UI.
-  const src = regionId ? `assets/regions/${regionId}.webp` : TILE_ART[type];
+  const src = regionId ? regionArt(regionId, 'thumb') : TILE_ART[type];
   return <Img src={src} fallback={fallback} className="tile-art" />;
 }
