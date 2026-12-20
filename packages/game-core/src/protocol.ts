@@ -13,11 +13,27 @@ export function sanitizeName(raw: unknown): string {
     .slice(0, 20);
 }
 
+/** Chat trong phòng: tối đa CHAT_MAX_LEN ký tự, giữ CHAT_HISTORY tin gần nhất (không lưu lâu dài). */
+export const CHAT_MAX_LEN = 200;
+export const CHAT_HISTORY = 40;
+
+/** Nội dung chat: bỏ ký tự điều khiển, gộp khoảng trắng, cắt độ dài. Client luôn hiển thị dạng text (không HTML). */
+export function sanitizeChat(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .normalize('NFC')
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, CHAT_MAX_LEN);
+}
+
 export const ROOM_CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 
 export const CreateRoomSchema = z.object({ name: z.string().max(60) });
 export const JoinRoomSchema = z.object({ code: z.string().toUpperCase().regex(ROOM_CODE_RE), name: z.string().max(60) });
 export const ResumeSchema = z.object({ code: z.string().toUpperCase().regex(ROOM_CODE_RE), playerId: z.string().max(40), token: z.string().min(16).max(128) });
+export const ChatSchema = z.object({ text: z.string().max(1000) });
 export const ReadySchema = z.object({ ready: z.boolean() });
 export const SettingsSchema = z.object({
   maxPlayers: z.number().int().min(2).max(8).optional(),
@@ -54,6 +70,17 @@ export interface RoomView {
   game: GameView | null;
   /** Giai đoạn chọn nhân vật (status = 'picking'). */
   pick: PickView | null;
+  /** Chat giữa người chơi trong phòng (cũ → mới, tối đa CHAT_HISTORY tin). */
+  chat: ChatMessage[];
+}
+
+export interface ChatMessage {
+  id: string;
+  playerId: string;
+  /** Tên lúc gửi (người đã rời phòng vẫn hiện tên). */
+  name: string;
+  text: string;
+  at: number;
 }
 
 export interface PickView {

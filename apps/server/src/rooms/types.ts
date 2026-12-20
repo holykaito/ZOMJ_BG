@@ -1,4 +1,4 @@
-import type { GameState, RoomSettings } from '@zomj/game-core';
+import type { ChatMessage, GameState, RoomSettings } from '@zomj/game-core';
 
 export interface SeatRecord {
   playerId: string;
@@ -24,6 +24,8 @@ export interface RoomRecord {
   pick?: { deadline: number | null; chosen: Record<string, string> } | null;
   /** actionId đã xử lý gần đây (idempotency). */
   processedActions: string[];
+  /** Chat gần đây (tối đa CHAT_HISTORY tin). */
+  chat?: ChatMessage[];
 }
 
 /** Nơi lưu snapshot phòng: SQLite của Node (`storage/sqlite.ts`) hoặc SQLite của Durable Object. */
