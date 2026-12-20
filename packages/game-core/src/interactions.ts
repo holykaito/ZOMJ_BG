@@ -98,6 +98,8 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
         const c = RULES.territory.ownVisitCoins[String(Math.min(3, Math.max(1, t.level)))] ?? 0;
         credit(state, p.id, c);
         log(state, `${p.name} về lãnh địa của mình, nhận ${c} linh thạch.`, p.id);
+        // Đợt 9: hỏi nâng cấp ngay khi về (trước đây chỉ có trong bảng Lãnh địa ở bước quản lý, dễ bị bỏ lỡ).
+        if (t.level < 3 && !state.turnCtx.upgradeUsed) state.pending = { kind: 'upgrade', territorySlot: t.regionSlot };
       } else {
         // Lãnh địa đối thủ: tự động nộp phí trước, rồi giao tranh (không còn lựa chọn).
         payTollAuto(state, p, t);
@@ -222,7 +224,8 @@ export function payTollAuto(state: GameState, p: PlayerState, t: ReturnType<type
 
 export function doMerchantBuy(state: GameState, p: PlayerState, offerIndex: number) {
   const pend = needPending(state, 'merchant');
-  if (pend.bought) throw new GameError('ALREADY_BOUGHT', 'Chỉ được mua 1 thẻ mỗi lần ghé');
+  const max = RULES.merchant.maxPurchasesPerVisit;
+  if ((pend.boughtCount ?? (pend.bought ? 1 : 0)) >= max) throw new GameError('ALREADY_BOUGHT', `Chỉ được mua tối đa ${max} thẻ mỗi lần ghé`);
   const defId = pend.offers[offerIndex];
   if (!defId) throw new GameError('BAD_OFFER', 'Thẻ chào bán không tồn tại');
   if (!canGrant(state, defId)) throw new GameError('SOLD_OUT', 'Thẻ đã hết bản hợp lệ');
@@ -231,8 +234,12 @@ export function doMerchantBuy(state: GameState, p: PlayerState, offerIndex: numb
   p.coins -= price;
   p.cards.push(newCardInstance(state, defId, p.id));
   fxCard(state, 'buy', defId, p.id);
-  state.pending = null;
+  // Đợt 9 (Toàn): mua được nhiều thẻ mỗi lần ghé (tối đa merchant.maxPurchasesPerVisit); thẻ đã mua rời quầy.
+  pend.bought = true;
+  pend.boughtCount = (pend.boughtCount ?? 0) + 1;
+  pend.offers = pend.offers.filter((_, i) => i !== offerIndex);
   log(state, `${p.name} mua ${CARD_BY_ID.get(defId)!.displayName} với ${price} linh thạch.`, p.id);
+  if (!pend.offers.length || pend.boughtCount >= RULES.merchant.maxPurchasesPerVisit) state.pending = null;
 }
 
 export const sellPrice = (defId: string) => Math.floor(RULES.merchant.prices[CARD_BY_ID.get(defId)!.rarity as 'R'] * RULES.merchant.sellRatio);
@@ -411,7 +418,12 @@ export function pendingView(state: GameState): PendingActionView | null {
     case 'postMove':
       return { kind: 'postMove' };
     case 'merchant':
-      return { kind: 'merchant', merchantOffers: pd.offers.map((definitionId) => ({ definitionId, price: merchantPrice(state, definitionId) })), merchantRefreshed: pd.refreshed, merchantBought: pd.bought, canRefresh: !pd.refreshed && !pd.bought && hasMerchantRefresh(state, getPlayer(state, cur)) };
+      return { kind: 'merchant', merchantOffers: pd.offers.map((definitionId) => ({ definitionId, price: merchantPrice(state, definitionId) })), merchantRefreshed: pd.refreshed, merchantBought: pd.bought, merchantBoughtCount: pd.boughtCount ?? (pd.bought ? 1 : 0), canRefresh: !pd.refreshed && !pd.bought && hasMerchantRefresh(state, getPlayer(state, cur)) };
+    case 'upgrade': {
+      const t = territoryOf(state, pd.territorySlot);
+      const cost = upgradeCost(t.level);
+      return { kind: 'upgrade', territorySlot: pd.territorySlot, upgradeQuote: { level: t.level, price: cost }, discounts: discountOptions(state, getPlayer(state, cur), 'upgrade', pd.territorySlot, cost) };
+    }
     case 'buy':
       return { kind: 'buy', territorySlot: pd.territorySlot, buyQuote: purchaseQuote(state, cur, RULES.territory.purchasePrice), discounts: discountOptions(state, getPlayer(state, cur), 'buy', pd.territorySlot, RULES.territory.purchasePrice) };
     case 'toll': {

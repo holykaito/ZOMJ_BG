@@ -72,24 +72,26 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
       };
     }),
     // hiddenMirage KHÔNG bao giờ có trong view: chỉ lộ slot bị ẩn.
-    bossEncounter: state.bossEncounter
-      ? {
-          encounterId: state.bossEncounter.encounterId,
-          bossInstanceId: state.bossEncounter.bossInstanceId,
-          playerId: state.bossEncounter.playerId,
-          tierId: state.bossEncounter.tierId,
-          maskedGuardSlot: state.bossEncounter.hiddenMirage?.slot ?? null,
-        }
-      : state.interrupt?.kind === 'bossRaid' && viewerId === state.interrupt.queue[0]
+    // Đợt 9: người bị ép (đang xếp đội) thấy encounter của chính mình, kể cả khi người tới Boss chưa đánh xong.
+    bossEncounter:
+      state.interrupt?.kind === 'bossRaid' && !!viewerId && state.interrupt.queue.includes(viewerId)
         ? {
-            encounterId: 'raid',
+            encounterId: `raid-${state.interrupt.bossInstanceId}-${state.turnSerial}`,
             bossInstanceId: state.interrupt.bossInstanceId,
             playerId: viewerId,
             tierId: tierFor(state.tableRound).id,
-            maskedGuardSlot: state.interrupt.mirage?.slot ?? null,
+            maskedGuardSlot: state.interrupt.mirages[viewerId]?.slot ?? null,
             forced: true,
           }
-        : null,
+        : state.bossEncounter
+          ? {
+              encounterId: state.bossEncounter.encounterId,
+              bossInstanceId: state.bossEncounter.bossInstanceId,
+              playerId: state.bossEncounter.playerId,
+              tierId: state.bossEncounter.tierId,
+              maskedGuardSlot: state.bossEncounter.hiddenMirage?.slot ?? null,
+            }
+          : null,
     lastBossBattle: state.lastBossBattle,
     lastBossRaid: state.lastBossRaid,
     lastMonsterBattle: state.lastMonsterBattle,
@@ -114,6 +116,7 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
         : null,
     lastPvpBattle: state.lastPvpBattle,
     roll: state.rollCtx,
+    bonusRoll: { used: state.turnCtx.bonusRolls ?? 0, pending: !!state.turnCtx.bonusPending, waiting: state.phase === 'WAIT_ROLL' && (state.turnCtx.bonusRolls ?? 0) > 0 },
     tileMarks: (state.tileMarks ?? []).slice(),
   };
 }

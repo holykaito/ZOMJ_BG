@@ -48,9 +48,14 @@ try {
   await page.screenshot({ path: OUT + 'boss-encounter.png' });
   const html = await other.content();
   if (/hiddenMirage/.test(html)) throw new Error('Lộ bí mật');
-  if (await other.getByRole('dialog').count()) throw new Error('Người không có lượt thấy hộp thoại quyết định');
+  // Đợt 9: người chơi khác vào màn đánh Boss NGAY, cùng lúc (không chờ người tới Boss đánh xong).
+  const odlg = other.getByRole('dialog', { name: /Gặp Boss/ });
+  await odlg.waitFor({ timeout: 8000 });
+  await other.screenshot({ path: OUT + 'boss-raid-simultaneous.png' });
 
-  step('Đánh Boss, xem recap công khai ở cả 2 bên');
+  step('Người bị ép gửi đội TRƯỚC, rồi người tới Boss; xem recap ở cả 2 bên');
+  await odlg.getByRole('button', { name: 'Đánh Boss' }).click();
+  await other.getByText(/xếp đội đánh Boss/).waitFor({ timeout: 8000 });
   await dlg.getByRole('button', { name: 'Đánh Boss' }).click();
   await page.getByRole('dialog', { name: /Kết quả giao tranh Boss/ }).waitFor();
   await other.getByRole('dialog', { name: /Kết quả giao tranh Boss/ }).waitFor();

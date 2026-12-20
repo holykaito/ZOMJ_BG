@@ -471,7 +471,7 @@ TURN_PREP_BEFORE_ROLL -> ROLL_MODIFIER -> MOVING/PASS_START -> TILE_ACTION [EVEN
 - Logic: Như cũ, nhưng (đợt 9) nếu bước tiến đi qua hoặc dừng ở START thì nhận đầy đủ hiệu ứng ô Xuất phát như di chuyển thường: linh thạch theo vòng bàn, Tọa Phu (nếu có), 1 thức thần ngẫu nhiên. Vẫn không kích hoạt ô dừng mới, không encounter mới, không tính bước cho Huy Dạ Cơ.
 - Kiểm thử: Đang ô 27, chọn +2 -> ô 1, nhận thưởng START + 1 thẻ. Ô 10 +2 -> ô 12, không thưởng.
 
-### 45. Lâm Phong Quân — SSR | Hàn | Chiến lực 6
+### 45. Phong Dương Quân — SSR | Hàn | Chiến lực 6
 - ID: `lam-phong-quan`
 - Registry key: `weaken_dice_minus`
 - Vai trò: Di chuyển, Suy yếu

@@ -1,15 +1,15 @@
 import { useState } from 'react';
+import { usePointerDrag } from './usePointerDrag';
 import { CARD_BY_ID, type CardView } from '@zomj/game-core';
 import { ArtCard } from './ArtCard';
 import type { UsageInfo } from './usage';
 
 /**
  * Kéo thả thẻ (ảnh) vào các vị trí. Chỉ là giao diện: `onChange(order)` trả về thứ tự mới đầy đủ,
- * nơi gọi gửi đúng handler cũ (setTeam / setGarrison). Có đường thay thế cho bàn phím/chạm:
- * bấm thẻ trong khay rồi bấm vị trí (hoặc ngược lại), bấm × để bỏ.
+ * nơi gọi gửi đúng handler cũ (setTeam / setGarrison).
+ * Đợt 9: kéo bằng Pointer Events (chuột + cảm ứng: chạm giữ rồi kéo); chạm thẻ (khay hoặc vị trí) để chọn rồi chạm vị trí
+ * để đặt/đổi chỗ; bấm × để bỏ.
  */
-const MIME = 'application/x-zomj-card';
-
 export function DnDSlots({
   order,
   cards,
@@ -33,7 +33,6 @@ export function DnDSlots({
   usageFor?: (c: CardView) => UsageInfo | undefined;
   trayTitle?: string;
 }) {
-  const [over, setOver] = useState<number | null>(null);
   const [moved, setMoved] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null); // thẻ đang chọn (bấm) chờ bấm vào vị trí
   const byId = new Map(cards.map((c) => [c.id, c]));
@@ -56,18 +55,14 @@ export function DnDSlots({
     next[i] = null;
     onChange(next);
   };
-  const dragStart = (e: React.DragEvent, id: string) => {
-    if (disabled) return e.preventDefault();
-    e.dataTransfer.setData(MIME, id);
-    e.dataTransfer.setData('text/plain', id);
-    e.dataTransfer.effectAllowed = 'move';
-  };
-  const dropOn = (e: React.DragEvent, i: number) => {
-    e.preventDefault();
-    setOver(null);
-    const id = e.dataTransfer.getData(MIME) || e.dataTransfer.getData('text/plain');
-    if (id) put(i, id);
-  };
+  const drag = usePointerDrag((id, target) => {
+    if (target.startsWith('slot:')) put(Number(target.slice(5)), id);
+    else if (target === 'tray') {
+      const from = order.indexOf(id);
+      if (from >= 0) clear(from);
+    }
+  });
+  const nameOf = (id: string) => CARD_BY_ID.get(byId.get(id)?.definitionId ?? '')?.displayName ?? '';
   // Khay: chỉ thẻ CHƯA nằm trong các vị trí này; thẻ dự bị trước, rồi thẻ đang dùng ở chỗ khác; mạnh trước.
   const tray = cards
     .filter((c) => !order.includes(c.id))
@@ -80,21 +75,11 @@ export function DnDSlots({
           const c = id ? byId.get(id) : undefined;
           const name = labels?.[i] ?? `Vị trí ${i + 1}`;
           return (
-            <div
-              key={i}
-              className={`dnd-slot ${over === i ? 'over' : ''} ${c ? 'filled' : ''} ${armed && !disabled ? 'armed' : ''}`}
-              onDragOver={(e) => {
-                if (disabled) return;
-                e.preventDefault();
-                setOver(i);
-              }}
-              onDragLeave={() => setOver((o) => (o === i ? null : o))}
-              onDrop={(e) => dropOn(e, i)}
-            >
+            <div key={i} data-drop={`slot:${i}`} className={`dnd-slot ${drag.over === `slot:${i}` ? 'over' : ''} ${c ? 'filled' : ''} ${armed && !disabled ? 'armed' : ''}`}>
               <div className="bg-label">{name}</div>
               {c ? (
-                <div className="dnd-card" draggable={!disabled} onDragStart={(e) => dragStart(e, c.id)}>
-                  <ArtCard definitionId={c.definitionId} card={c} onOpen={armed ? () => put(i, armed) : undefined} />
+                <div className={`dnd-card ${drag.dragging === c.id ? 'dragging' : ''}`} {...drag.source(c.id, c.definitionId, disabled)}>
+                  <ArtCard definitionId={c.definitionId} card={c} selected={armed === c.id} onOpen={disabled ? undefined : () => (armed && armed !== c.id ? put(i, armed) : setArmed(armed === c.id ? null : c.id))} />
                   {!disabled && (
                     <button className="dnd-x" onClick={() => clear(i)} aria-label={`Bỏ ${CARD_BY_ID.get(c.definitionId)?.displayName} khỏi ${name}`} title="Bỏ khỏi vị trí">
                       ×
@@ -103,25 +88,35 @@ export function DnDSlots({
                 </div>
               ) : (
                 <button className="art-card empty-slot" disabled={disabled || !armed} onClick={() => armed && put(i, armed)} aria-label={`${name}: trống${armed ? ', bấm để đặt thẻ đã chọn' : ''}`}>
-                  {disabled ? 'Trống' : armed ? 'Đặt vào đây' : 'Kéo thẻ vào'}
+                  {disabled ? 'Trống' : armed ? 'Đặt vào đây' : 'Chạm thẻ bên dưới'}
                 </button>
               )}
             </div>
           );
         })}
       </div>
+      {armed && !disabled && byId.has(armed) && (
+        <p className="dnd-armed" role="status">
+          <span>
+            Đã chọn <b>{nameOf(armed)}</b> — chạm vào vị trí để {order.includes(armed) ? 'đổi chỗ' : 'đặt vào'}.
+          </span>
+          <button className="btn" onClick={() => setArmed(null)}>
+            Hủy
+          </button>
+        </p>
+      )}
       {moved && (
         <p className="dnd-moved" role="status">
           ⚠ {moved}
         </p>
       )}
-      <div className="dnd-tray" aria-label="Thức thần có thể xếp">
+      <div className="dnd-tray" data-drop="tray" aria-label="Thức thần có thể xếp">
         {trayTitle !== '' && <div className="dnd-tray-head">{trayTitle ?? 'Thức thần của bạn'}</div>}
         <div className="pick-grid">
           {tray.map((c) => {
             const u = usageFor?.(c);
             return (
-              <div key={c.id} className={`dnd-card ${noteFor?.(c) ? 'in-use' : ''}`} draggable={!disabled} onDragStart={(e) => dragStart(e, c.id)}>
+              <div key={c.id} className={`dnd-card ${noteFor?.(c) ? 'in-use' : ''} ${drag.dragging === c.id ? 'dragging' : ''}`} {...drag.source(c.id, c.definitionId, disabled)}>
                 <ArtCard
                   definitionId={c.definitionId}
                   card={c}
@@ -137,6 +132,7 @@ export function DnDSlots({
           {tray.length === 0 && <p className="muted">Không còn thức thần nào khác.</p>}
         </div>
       </div>
+      {drag.ghost}
     </div>
   );
 }

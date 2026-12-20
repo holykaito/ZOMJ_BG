@@ -417,3 +417,17 @@ button.art-card.empty-slot:hover { border-color: var(--gold-2); color: var(--tex
 .fx-war-intruder .pawn-img, .go-pawn img { border-radius: 50%; object-fit: cover; }
 .pick-card .pick-grid { max-height: none; overflow: visible; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (max-width: 760px) { .pick-card .pick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Đợt 9: gieo thêm khi ra 1/6 */
+.bonus-note { margin-top: 4px; font-size: 0.82rem; font-weight: 600; color: #ffd98a; }
+.btn.bonus-roll { box-shadow: 0 0 0 2px #ffd98a, 0 0 14px rgba(255, 217, 138, 0.55); }
+.merchant-bought { font-weight: 600; color: #ffd98a; }
+
+/* Đợt 9: kéo thả bằng cảm ứng/chuột (usePointerDrag) + chạm để chọn */
+.dnd-card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.dnd-card.dragging { opacity: 0.35; }
+.drag-ghost { position: fixed; z-index: 10000; width: 84px; transform: translate(-50%, -60%) rotate(-4deg); pointer-events: none; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55)); }
+.drag-ghost .art-card { width: 100%; }
+.dnd-armed { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: #2a2116f2; color: #ffe6b0; border: 1px solid var(--gold, #c9a24a); font-size: 0.9rem; }
+.dnd-armed .btn { min-height: 36px; padding: 4px 12px; margin-left: auto; }
+.dnd-slot.armed .art-card.empty-slot { border-color: var(--gold, #c9a24a); color: #7a5a1a; font-weight: 600; }

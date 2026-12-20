@@ -126,6 +126,13 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   useLayoutEffect(() => setPresentHold(battleOpen), [battleOpen]);
   useEffect(() => () => setPresentHold(false), []);
   const busy = flow.busy || fxBusy || battleOpen;
+  // Đợt 9: đánh Boss cùng lúc — khi màn xếp đội Boss đã mở thì giữ nguyên (không đóng/reset khi người khác gửi đội
+  // và hoạt ảnh của họ chạy), tránh mất thứ tự đang xếp.
+  const [bossShown, setBossShown] = useState<string | null>(null);
+  const encShown = game.bossEncounter && (myTurn || game.bossEncounter.forced) && !busy ? game.bossEncounter.encounterId : null;
+  useEffect(() => {
+    if (encShown) setBossShown(encShown);
+  }, [encShown]);
   // Đợt 6: bấm vào vùng trống thì đóng bảng thông tin ô.
   const swallowZone = useRef(false);
   useEffect(() => {
@@ -389,6 +396,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                   {myTurn ? <strong>Lượt của bạn</strong> : <strong>Lượt của {current?.name}</strong>}
                 </div>
                 <div className="tc-phase">{waitingFor ? `${waitingFor} · ${phaseText}` : phaseText}</div>
+                {game.bonusRoll && (game.bonusRoll.waiting || game.bonusRoll.pending) && (
+                  <div className="bonus-note" role="status">🎲 Ra {RULES.board.bonusRollFaces.join(' hoặc ')}: {game.bonusRoll.waiting ? 'được gieo thêm 1 lần!' : 'xử lý ô xong sẽ được gieo thêm.'}</div>
+                )}
                 {secs !== null && (
                   <div className={`timer ${secs <= 5 ? 'low' : ''}`}>
                     <UiIcon name="timer" label="Thời gian còn lại" /> {secs}s
@@ -404,8 +414,8 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                 Về trang chủ
               </button>
             ) : game.phase === 'WAIT_ROLL' ? (
-              <button className="btn primary big" disabled={!myTurn || busy} onClick={() => client.act({ type: 'roll' })}>
-                Gieo xúc xắc
+              <button className={`btn primary big ${game.bonusRoll?.waiting ? 'bonus-roll' : ''}`} disabled={!myTurn || busy} onClick={() => client.act({ type: 'roll' })}>
+                {game.bonusRoll?.waiting ? '🎲 Gieo thêm' : 'Gieo xúc xắc'}
               </button>
             ) : game.phase === 'ROLL_MODIFIER' ? (
               <button className="btn primary big" disabled={!myTurn} onClick={() => client.act({ type: 'rollModify', kind: 'none' })}>
@@ -464,9 +474,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
       {eventsOpen && <EventsModal game={game} onClose={() => setEventsOpen(false)} />}
 
-      {game.bossEncounter && (myTurn || game.bossEncounter.forced) && !busy && (
+      {game.bossEncounter && (myTurn || game.bossEncounter.forced) && (!busy || bossShown === game.bossEncounter.encounterId) && (
         <BossEncounterModal
-          key={`${game.bossEncounter.encounterId}-${game.version}`}
+          key={game.bossEncounter.encounterId}
           game={game}
           onFight={(bossInstanceId, order, support) => client.act(game.bossEncounter?.forced ? { type: 'bossRaidFight', order, support } : { type: 'bossFight', bossInstanceId, order, support })}
         />

@@ -10,6 +10,8 @@
     "tileCount": 28,
     "regionsPerGame": 4,
     "diceSides": 6,
+    "bonusRollFaces": [1, 6],
+    "maxBonusRollsPerTurn": 2,
     "tiles": [
       {
         "index": 0,
@@ -172,7 +174,7 @@
   "matchingRegionWeightMultiplier": 2,
   "merchant": {
     "offerCount": 3,
-    "maxPurchasesPerVisit": 1,
+    "maxPurchasesPerVisit": 3,
     "prices": {
       "R": 80,
       "SR": 180,

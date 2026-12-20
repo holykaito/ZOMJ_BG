@@ -29,7 +29,13 @@ async function drainInterrupts(clients: TestClient[]) {
     const a =
       mine.kind === 'arrange' ? { type: 'lockLineup', order: mine.myLineup! }
       : mine.kind === 'rest' ? { type: 'chooseRest', cardId: mine.restCandidates![0] }
-      : mine.kind === 'bossRaid' ? { type: 'bossRaidFight', order: [0, 1, 2].map((i) => who.state!.game!.myCards.find((c) => c.assignment.kind === 'active' && c.assignment.slot === i)?.id ?? null) }
+      : mine.kind === 'bossRaid'
+        ? (() => {
+            // Đợt 9: người tới Boss và người bị ép xếp đội cùng lúc; người tới Boss gửi bossFight.
+            const g = who.state!.game!;
+            const order = [0, 1, 2].map((i) => g.myCards.find((c) => c.assignment.kind === 'active' && c.assignment.slot === i)?.id ?? null);
+            return g.bossEncounter && !g.bossEncounter.forced ? { type: 'bossFight', bossInstanceId: g.bossEncounter.bossInstanceId, order } : { type: 'bossRaidFight', order };
+          })()
       : mine.kind === 'challenge' ? { type: 'respondChallenge', response: 'accept' }
       : { type: 'respondTrade', accept: false };
     const res = await who.act(a as never);

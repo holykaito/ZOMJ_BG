@@ -150,7 +150,8 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
   );
   if (it.kind === 'bossRaid') {
     if (mineWait) return null; // màn xếp đội Boss hiện ở GameScreen
-    return waiting(`${nm(game, it.bossRaidQueue![0])} đang xếp đội đánh Boss…`);
+    // Đợt 9: mọi người xếp đội cùng lúc — hiện tất cả những ai còn đang xếp.
+    return waiting(`Đang chờ ${it.awaiting.map((id) => nm(game, id)).join(', ')} xếp đội đánh Boss…`);
   }
   if (it.kind === 'challenge') {
     if (!mineWait) return waiting(`${nm(game, it.defenderId!)} đang trả lời lời thách đấu của ${nm(game, it.challengerId!)}…`);

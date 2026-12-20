@@ -8,6 +8,8 @@ import {
   createGame,
   actorId,
   defaultTurnAction,
+  bossRaidDefault,
+  awaiting,
   botAction,
   CHARACTER_BY_ID,
   SELECTABLE_CHARACTERS,
@@ -73,6 +75,8 @@ export class RoomManager {
   /** Đợt 8: mốc trạng thái lần trước + thời điểm client trình diễn xong (theo phòng). */
   private lastMarks = new Map<string, PaceMarks>();
   private paceUntil = new Map<string, number>();
+  /** Đợt 9: hạn chung của đợt đánh Boss cùng lúc (mọi người cùng một đồng hồ). */
+  private raidDeadline = new Map<string, { key: string; at: number }>();
 
   constructor(private opts: RoomManagerOptions) {
     this.actionMs = opts.actionMs ?? RULES.maxActionSeconds * 1000;
@@ -366,7 +370,7 @@ export class RoomManager {
       if (g) g.deadline = null;
       return;
     }
-    const def = defaultTurnAction(g);
+    const def = this.timeoutTarget(room, g);
     if (!def) {
       g.deadline = null;
       return;
@@ -380,7 +384,15 @@ export class RoomManager {
     }
     // Đợt 8: chờ hoạt ảnh/popup đang chiếu xong rồi mới tính giờ (bot cũng không hành động chồng lên).
     const show = this.opts.pacing ? Math.max(0, (this.paceUntil.get(room.code) ?? 0) - Date.now()) : 0;
-    const ms = show + (bot ? this.botMs : this.isOnline(room.code, pid) ? Math.min(this.actionMs, def.seconds * 1000) : this.offlineActionMs);
+    let ms = show + (bot ? this.botMs : this.isOnline(room.code, pid) ? Math.min(this.actionMs, def.seconds * 1000) : this.offlineActionMs);
+    // Đợt 9: đánh Boss cùng lúc — người thật dùng chung 1 hạn (không reset mỗi khi có người gửi đội).
+    const it = g.interrupt;
+    if (it?.kind === 'bossRaid' && !bot && this.isOnline(room.code, pid)) {
+      const key = `${it.bossInstanceId}:${g.turnSerial}`;
+      const prevDl = this.raidDeadline.get(room.code);
+      if (prevDl?.key === key) ms = Math.max(0, prevDl.at - Date.now());
+      else this.raidDeadline.set(room.code, { key, at: Date.now() + ms });
+    }
     g.deadline = Date.now() + ms;
     const version = g.version;
     const t = setTimeout(() => this.onTimeout(room.code, version), ms);
@@ -392,16 +404,33 @@ export class RoomManager {
     const room = this.rooms.get(code);
     const g = room?.game;
     if (!room || !g || g.version !== version || room.status !== 'playing') return;
-    const def = defaultTurnAction(g);
+    const def = this.timeoutTarget(room, g);
     if (!def) return;
     try {
       room.game = this.runAuto(room, g, def);
+      // Đợt 9: hết hạn chung của đợt đánh Boss -> tự xếp đội cho mọi người còn lại cùng lúc.
+      for (let guard = 0; guard < 10 && room.game.interrupt?.kind === 'bossRaid'; guard++) {
+        const next = this.timeoutTarget(room, room.game);
+        if (!next || this.isBot(room, next.playerId)) break;
+        room.game = this.runAuto(room, room.game, next);
+      }
     } catch (e) {
       // Không để lỗi trong timer làm sập server: ghi log và hẹn lại.
       console.error(`[zomj] Lỗi hành động mặc định phòng ${code}:`, e instanceof Error ? e.message : e);
       return;
     }
     this.afterGameChange(room);
+  }
+
+  /**
+   * Ai sẽ bị xử lý mặc định khi hết giờ. Đợt 9: trong đợt đánh Boss cùng lúc, bot/người offline được xử lý trước
+   * (nhịp bot, không bắt người thật chờ); người thật dùng chung 1 hạn.
+   */
+  private timeoutTarget(room: RoomRecord, g: GameState): { playerId: string; action: GameAction; seconds: number } | null {
+    const def = defaultTurnAction(g);
+    if (!def || g.interrupt?.kind !== 'bossRaid') return def;
+    const autoId = awaiting(g).find((id) => this.isBot(room, id) || !this.isOnline(room.code, id));
+    return autoId ? { ...bossRaidDefault(g, autoId), seconds: def.seconds } : def;
   }
 
   /** Bot và người đang offline dùng chính sách bot; bị engine từ chối thì dùng hành động mặc định. */

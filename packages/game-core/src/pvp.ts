@@ -33,7 +33,8 @@ export function awaiting(state: GameState): string[] {
     case 'arrange': return [it.battle.attackerId, it.battle.defenderId].filter((id) => !it.battle.locked.includes(id));
     case 'rest': return [it.playerId];
     case 'trade': return [it.offer.targetId];
-    case 'bossRaid': return it.queue.slice(0, 1);
+    // Đợt 9: người tới Boss (nếu chưa đánh) + mọi người bị ép chưa đánh — tất cả xếp đội cùng lúc.
+    case 'bossRaid': return [...(state.bossEncounter ? [state.bossEncounter.playerId] : []), ...it.queue];
   }
 }
 

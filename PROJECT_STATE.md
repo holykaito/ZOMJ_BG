@@ -1,6 +1,6 @@
 # PROJECT_STATE — ZOMJ BG
 
-_Cập nhật: 2026-12-19 · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
+_Cập nhật: 2026-12-20 (đợt 9b) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
 
 Đọc file này trước khi làm tiếp. Chi tiết kiến trúc ở `ARCHITECTURE.md`, kế hoạch ở `ROADMAP.md`, luật gốc ở `CLAUDE.md`.
 
@@ -14,6 +14,10 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m2                         # ô tư
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
+
+## Đợt 9b — gieo thêm, Boss cùng lúc, thương hội, nâng cấp, đổi đội cảm ứng (2026-12-20)
+
+Chi tiết luật: cuối `CLAUDE.md` ("Đổi luật đợt 9b"). Engine: `markBonusRoll` + `settle` (engine.ts, `turnCtx.bonusRolls/bonusPending`, `GameView.bonusRoll`); `startBossRaid`/`maybeFinishBossRaid`/`bossRaidDefault` (raid tạo lúc dừng ở ô Boss, `interrupt.bossRaid.mirages`); pending `upgrade` (interactions.ts landOn); `merchant.boughtCount`. Server: `RoomManager.timeoutTarget` + hạn chung `raidDeadline`, hết hạn tự xếp cho tất cả. Client: `components/usePointerDrag.tsx` dùng trong `DnDSlots` và `SlotPicker` (bỏ HTML5 drag). Test: `tests/unit/round9.test.ts`; `tests/setup.ts` tắt gieo thêm cho test cũ. E2E `boss.mjs` kiểm tra người bị ép thấy màn Boss ngay và gửi trước. Ảnh điện thoại: `/mnt/project-files/dot9/`.
 
 ## Đổi kỹ năng đợt 9 (2026-12-20)
 
@@ -185,7 +189,7 @@ Quy ước ghi chú theo spec: Boss dùng ngưỡng thắng ≥2 vị trí (khá
 
 ## Card art import (2026-12-19)
 - 45/45 thẻ có ảnh: assets/cards/<id>.webp (480x640, từ "Card 5-7"), imageUrl trong data/shikigami.seed.json.
-- Toàn xác nhận 2026-12-19: đủ 45/45 ảnh (toa-phu, lam-phong-quan=Lâm Dương Quân, binh-dung, quy-nu-hong-diep).
+- Toàn xác nhận 2026-12-19: đủ 45/45 ảnh (toa-phu, lam-phong-quan=Lâm Dương Quân (đợt 9 đổi tên thành Phong Dương Quân), binh-dung, quy-nu-hong-diep).
 
 ## M9 – Asset UI + dựng UI theo mockup (2026-12-19)
 - Sprite sheet gốc giữ ở `assets/source/{tiles,territories,elements,ui}.png`; cắt bằng `python3 scripts/cut_assets.py` (theo bbox thành phần alpha, không chia lưới) -> `assets/ui/{tiles,territories}/*.webp` 256px, `elements/` + `icons/` 128px. Có `cut-report.json`.

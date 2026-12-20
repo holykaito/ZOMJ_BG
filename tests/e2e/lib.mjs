@@ -21,6 +21,7 @@ export async function serviceInterrupts(pages, stats = {}) {
     else if (await click(/Đề nghị giao dịch/, /Đồng ý/)) did = 'trade';
     else if (await click(/Kết quả giao tranh/, /Đóng/)) did = 'recap';
     else if (await click(/Kết quả Yêu quái/, /Đóng/)) did = 'recap';
+    else if (await click(/Gặp Boss/, /Đánh Boss/)) did = 'boss'; // đợt 9: mọi người đánh Boss cùng lúc
   }
   return did;
 }
@@ -31,7 +32,7 @@ export async function playTurnUI(A, B, { prefer = true, onDialog, stats, useSkil
   const logBefore = await A.locator('.log li').count();
   const kinds = [];
   for (let guard = 0; guard < 80; guard++) {
-    const roll = page.getByRole('button', { name: 'Gieo xúc xắc' });
+    const roll = page.getByRole('button', { name: /^(Gieo xúc xắc|🎲 Gieo thêm)$/ });
     const end = page.getByRole('button', { name: 'Kết thúc lượt' });
     const cont = page.getByRole('button', { name: /^(Tiếp tục|Bỏ qua|Xác nhận ô)$/ });
     const dialog = page.getByRole('dialog');
