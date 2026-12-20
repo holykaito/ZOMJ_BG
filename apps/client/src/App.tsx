@@ -6,6 +6,7 @@ import { useGameClient } from './net/useGameClient';
 import { Home } from './features/home/Home';
 import { Lobby } from './features/lobby/Lobby';
 import { GameScreen } from './features/game/GameScreen';
+import { ChatDock } from './components/Chat';
 
 /** Gộp metadata/ảnh cosmetic từ server (manifest) vào bản định nghĩa thẻ phía client. */
 function useCardOverrides() {
@@ -66,6 +67,7 @@ function Game() {
         </div>
       )}
       {body}
+      {session && room && <ChatDock client={client} room={room} myId={session.playerId} />}
     </>
   );
 }
