@@ -1,13 +1,17 @@
+import type { CSSProperties } from 'react';
 import { useMemo, useState } from 'react';
 import { BOSS_BY_ID, BOSS_CONFIG, CARD_BY_ID, type BossView, type CardView, type GameView } from '@zomj/game-core';
 import { ArtCard } from './ArtCard';
 import { BattleReplay } from './BattleReplay';
-import { ElIcon, TILE_ART, UiIcon, bossArt } from '../assets/registry';
+import { ElIcon, TILE_ART, UiIcon, bossArt, bossBg } from '../assets/registry';
 import { SlotPicker } from './SlotPicker';
 import { cardUsage } from './usage';
 import { Countdown } from './Pvp';
 import { assetUrl } from './ui';
 import { AutoCloseButton } from './AutoClose';
+
+/** Đợt 7g: nền riêng từng Boss qua biến CSS --boss-bg (lớp phủ tối trong round7.css giữ chữ/thẻ dễ đọc). */
+const bgStyle = (bg: string | undefined) => (bg ? ({ ['--boss-bg' as string]: `url(${assetUrl(bg)})` } as CSSProperties) : undefined);
 
 /** Nhãn giai đoạn Boss (enum nội bộ giữ nguyên). */
 export const TIER_LABEL: Record<string, string> = { EARLY: 'Dễ · vòng 1–7', MID: 'Trung bình · vòng 8–15', LATE: 'Khó · vòng 16–20' };
@@ -61,6 +65,7 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
   const bossTotal = boss.basePowers[0] + boss.basePowers[1] + boss.basePowers[2];
   const teamTotal = order.reduce((acc, id) => acc + powerOf(id), 0);
   const art = bossArt(def.id) ?? TILE_ART.boss;
+  const bg = bossBg(def.id);
   const foe = (i: number) => {
     const masked = enc.maskedGuardSlot === i;
     if (i === 1)
@@ -92,7 +97,7 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
   };
   return (
     <div className="modal-backdrop boss-dark">
-      <div className="modal boss-screen boss-tense boss-v7" role="dialog" aria-modal="true" aria-label={`Gặp Boss ${def.name}`}>
+      <div className={`modal boss-screen boss-tense boss-v7 ${bg ? 'boss-bg' : ''}`} style={bgStyle(bg)} role="dialog" aria-modal="true" aria-label={`Gặp Boss ${def.name}`}>
         <section className="boss-hero">
           <img className="boss-art" src={assetUrl(art)} alt="" aria-hidden />
           <div className="boss-nameplate">
@@ -172,7 +177,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
   const nextOne = idx + 1 < all.length ? all[idx + 1] : null;
   return (
     <div className="modal-backdrop boss-dark">
-      <div className="modal panel boss-modal bs-modal boss-tense" role="dialog" aria-modal="true" aria-label="Kết quả giao tranh Boss" onClick={(e) => e.stopPropagation()}>
+      <div className={`modal panel boss-modal bs-modal boss-tense ${bossBg(def.id) ? 'boss-bg' : ''}`} style={bgStyle(bossBg(def.id))} role="dialog" aria-modal="true" aria-label="Kết quả giao tranh Boss" onClick={(e) => e.stopPropagation()}>
         <h2>
           {bossArt(def.id) && <img className="boss-art recap-art" src={assetUrl(bossArt(def.id)!)} alt="" aria-hidden />}
           {who} vs {def.name} — {done ? <span className={`overall ${r.overall}`}>{OVERALL[r.overall]}</span> : <span className="overall DRAW">đang giao chiến…</span>}

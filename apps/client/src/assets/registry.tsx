@@ -24,6 +24,9 @@ const BOSS_IDS = new Set(['01', '02', '03', '04', '05', '06', '07'].map((n) => `
 export const bossArt = (bossId: string, size: 'full' | 'thumb' = 'full'): string | undefined =>
   BOSS_IDS.has(bossId) ? (size === 'full' ? `assets/ui/bosses/${bossId}.webp` : `assets/ui/bosses/thumb/${bossId}.webp`) : undefined;
 
+/** Đợt 7g: nền giao tranh riêng từng Boss (ảnh ngang của Toàn, 1600×900). */
+export const bossBg = (bossId: string): string | undefined => (BOSS_IDS.has(bossId) ? `assets/ui/bosses/bg/${bossId}.webp` : undefined);
+
 /** Ảnh ô dự phòng — game chưa có loại ô tương ứng (không tự thêm cơ chế). */
 export const SPARE_TILE_ART = ['protection', 'healing', 'pvp', 'underworld', 'treasure'].map((n) => `${UI}/tiles/${n}.webp`);
 

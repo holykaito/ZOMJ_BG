@@ -250,3 +250,4 @@ Xem "Đổi luật đợt 7b" cuối CLAUDE.md. Code: engine.ts (`doResolveTile`
 Đợt 7d (cùng PR 3): thay ảnh nền 11 lãnh địa bằng ảnh của Toàn (+ md/thumb), nền chiến tranh lãnh địa (Pvp.tsx class war-bg), scripts/region_art.py. Vitest 223 PASS; build PASS; kiểm tra bằng Playwright (bàn cờ, màn kết quả chiến tranh lãnh địa).
 - Đợt 7e: Chuỗi xử lý dễ đọc trên nền ảnh lãnh địa (round7.css).
 - Đợt 7f: tranh Boss dọc mới (assets/ui/bosses + thumb), ô Boss trên bàn cờ hiện tranh Boss hiện tại.
+- Đợt 7g: nền giao tranh riêng từng Boss (assets/ui/bosses/bg).

@@ -219,3 +219,11 @@
   .boss-art, .modal.boss-v7.boss-tense .boss-hero .boss-art { width: 64px; height: 90px; margin: 0; }
   .flow-pop .fp-art[src*="/bosses/"] { width: 64px; height: 90px; }
 }
+
+/* ---- Đợt 7g: nền giao tranh riêng từng Boss ---- */
+.modal.boss-bg { background: linear-gradient(180deg, #12060899, #120608d0 55%, #120608ee), var(--boss-bg) center / cover no-repeat, #120608 !important; }
+.modal.boss-bg .bs-intro { background: radial-gradient(circle at center, #0007, #000d 80%), var(--boss-bg) center / cover no-repeat; }
+.modal.boss-bg .boss-hero { background: linear-gradient(90deg, #120608e6, #12060899 60%, #12060833); }
+.modal.boss-bg .boss-battle, .modal.boss-bg .boss-foot { background: transparent; }
+.modal.boss-bg .boss-battle .hint, .modal.boss-bg .boss-battle > p { color: #efe7d6; text-shadow: 0 1px 2px #000; }
+.modal.boss-bg .bs-title, .modal.boss-bg h2, .modal.boss-bg .modal-actions p, .modal.boss-bg .bs-note { text-shadow: 0 1px 3px #000, 0 0 8px #000; }
