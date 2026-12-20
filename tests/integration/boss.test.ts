@@ -63,7 +63,7 @@ describe('Boss qua Socket.IO thật', () => {
     const after = await cur.waitFor((x) => !!x.game!.lastBossBattle);
     const rec = after.game!.lastBossBattle!;
     const me = after.game!.players.find((p) => p.id === pid)!;
-    expect(me.coins - coins0).toBe(rec.reward?.coins ?? 0);
+    expect(me.coins - coins0).toBe((rec.reward?.coins ?? 0) - (rec.lossCoins ?? 0)); // đợt 7b: thua Boss mất linh thạch
     expect(me.achievementVP).toBe(rec.overall === 'WIN' ? RULES.gameEnd.bossWinVP : 0);
     // người khác thấy recap công khai, bonus ảo ảnh đã lộ sau khóa
     const seen = await others[0].waitFor((x) => !!x.game!.lastBossBattle);

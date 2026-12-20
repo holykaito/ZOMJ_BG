@@ -1,6 +1,7 @@
 import { CARD_BY_ID, PLACEHOLDER_SHIKIGAMI_IMAGE, type CardView } from '@zomj/game-core';
 import { assetUrl } from './ui';
 import { ElIcon, UiIcon } from '../assets/registry';
+import type { UsageInfo } from './usage';
 
 /** Thẻ "art-first" (ảnh nhân vật chiếm toàn thẻ; tên + chiến lực ở thanh dưới). Mọi số liệu lấy từ định nghĩa/trạng thái thật. */
 export function ArtCard({
@@ -11,6 +12,7 @@ export function ArtCard({
   selected,
   className,
   note,
+  usage,
 }: {
   definitionId: string;
   card?: CardView;
@@ -20,6 +22,8 @@ export function ArtCard({
   selected?: boolean;
   className?: string;
   note?: string;
+  /** Băng nhãn rõ "đang dùng ở đâu" (xuất chiến / trấn thủ vùng nào). */
+  usage?: UsageInfo;
 }) {
   const def = CARD_BY_ID.get(definitionId);
   if (!def) return <div className="art-card missing">?</div>;
@@ -47,6 +51,12 @@ export function ArtCard({
         </span>
       )}
       {(resting || note) && <span className="ac-badge">{resting ? 'Nghỉ' : note}</span>}
+      {usage && (
+        <span className={`ac-usage u-${usage.kind}`} title={`${usage.title} · ${usage.detail}`}>
+          <b>{usage.kind === 'active' ? '⚔' : '🏯'} {usage.title}</b>
+          <small>{usage.detail}</small>
+        </span>
+      )}
       <span className="ac-plate">
         <span className="ac-name">{def.displayName}</span>
         <span className="ac-power" title="Chiến lực">
@@ -55,8 +65,8 @@ export function ArtCard({
       </span>
     </>
   );
-  const cls = `card art-card rarity-${def.rarity} ${selected ? 'selected' : ''} ${resting ? 'resting' : ''} ${className ?? ''}`;
-  const aria = `${def.displayName}, ${def.rarity}, chiến lực ${power ?? def.basePower}`;
+  const cls = `card art-card ${usage ? `has-usage u-${usage.kind}` : ''} rarity-${def.rarity} ${selected ? 'selected' : ''} ${resting ? 'resting' : ''} ${className ?? ''}`;
+  const aria = `${def.displayName}, ${def.rarity}, chiến lực ${power ?? def.basePower}${usage ? `, ${usage.title} ${usage.detail}` : ''}`;
   return onOpen ? (
     <button className={cls} onClick={onOpen} aria-label={aria} title={def.effectText}>
       {body}

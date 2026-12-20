@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { CARD_BY_ID, ELEMENTS, type CardView, type Element, type GameView, type Rarity } from '@zomj/game-core';
 import { ArtCard } from '../../components/ArtCard';
 import { DnDSlots } from '../../components/DnDSlots';
-import { cardUsage } from '../../components/usage';
+import { cardUsage, cardUsageInfo } from '../../components/usage';
 import { ELEMENT_ART, ElIcon, UiIcon } from '../../assets/registry';
 
 type Act = (a: Record<string, unknown>) => void;
@@ -115,7 +115,7 @@ export function CollectionModal({ game, act, myTurn, initialTab, onClose, onOpen
                 </div>
                 <div className="hand hand-grid">
                   {list.map((c) => (
-                    <ArtCard key={c.id} definitionId={c.definitionId} card={c} onOpen={() => onOpenCard(c)} note={cardUsage(game, c)} />
+                    <ArtCard key={c.id} definitionId={c.definitionId} card={c} onOpen={() => onOpenCard(c)} usage={cardUsageInfo(game, c)} />
                   ))}
                   {list.length === 0 && <p className="muted">Không có thức thần phù hợp bộ lọc.</p>}
                 </div>
@@ -128,6 +128,7 @@ export function CollectionModal({ game, act, myTurn, initialTab, onClose, onOpen
                   cards={game.myCards.filter((x) => team.some((t) => t?.id === x.id) || (x.restUntilTurn === null && !locked(x)))}
                   disabled={!canEdit}
                   noteFor={(c) => cardUsage(game, c)}
+                  usageFor={(c) => cardUsageInfo(game, c)}
                   onChange={(order) => act({ type: 'setTeam', order })}
                 />
               </div>

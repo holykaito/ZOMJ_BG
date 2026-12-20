@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CARD_BY_ID, type CardView } from '@zomj/game-core';
 import { ArtCard } from './ArtCard';
+import type { UsageInfo } from './usage';
 
 /**
  * Kéo thả thẻ (ảnh) vào các vị trí. Chỉ là giao diện: `onChange(order)` trả về thứ tự mới đầy đủ,
@@ -17,6 +18,8 @@ export function DnDSlots({
   disabled,
   noteFor,
   compact,
+  usageFor,
+  trayTitle,
 }: {
   order: (string | null)[];
   /** Thẻ có thể đặt vào (đã lọc: không nghỉ, không bị khóa) + thẻ đang ở trong slot. */
@@ -26,6 +29,9 @@ export function DnDSlots({
   disabled?: boolean;
   noteFor?: (c: CardView) => string | undefined;
   compact?: boolean;
+  /** Băng nhãn rõ trên thẻ ở khay (xuất chiến / trấn thủ vùng nào). */
+  usageFor?: (c: CardView) => UsageInfo | undefined;
+  trayTitle?: string;
 }) {
   const [over, setOver] = useState<number | null>(null);
   const [moved, setMoved] = useState<string | null>(null);
@@ -36,7 +42,7 @@ export function DnDSlots({
     if (disabled || !byId.has(id)) return;
     const from = order.indexOf(id);
     const usedElsewhere = from < 0 ? noteFor?.(byId.get(id)!) : undefined;
-    setMoved(usedElsewhere ? `${CARD_BY_ID.get(byId.get(id)!.definitionId)?.displayName} đang "${usedElsewhere}" — đã chuyển sang đây.` : null);
+    setMoved(usedElsewhere ? `Đã chuyển ${CARD_BY_ID.get(byId.get(id)!.definitionId)?.displayName} từ ${usedElsewhere.toLowerCase()} sang đây.` : null);
     const next = order.slice();
     if (from >= 0) next[from] = next[i]; // kéo từ vị trí khác: hoán đổi
     next[i] = id;
@@ -62,7 +68,10 @@ export function DnDSlots({
     const id = e.dataTransfer.getData(MIME) || e.dataTransfer.getData('text/plain');
     if (id) put(i, id);
   };
-  const tray = cards.slice().sort((a, b) => CARD_BY_ID.get(b.definitionId)!.basePower - CARD_BY_ID.get(a.definitionId)!.basePower);
+  // Khay: chỉ thẻ CHƯA nằm trong các vị trí này; thẻ dự bị trước, rồi thẻ đang dùng ở chỗ khác; mạnh trước.
+  const tray = cards
+    .filter((c) => !order.includes(c.id))
+    .sort((a, b) => (noteFor?.(a) ? 1 : 0) - (noteFor?.(b) ? 1 : 0) || CARD_BY_ID.get(b.definitionId)!.basePower - CARD_BY_ID.get(a.definitionId)!.basePower);
 
   return (
     <div className={`dnd ${compact ? 'compact' : ''} ${disabled ? 'disabled' : ''}`}>
@@ -107,24 +116,25 @@ export function DnDSlots({
         </p>
       )}
       <div className="dnd-tray" aria-label="Thức thần có thể xếp">
-        <div className="dnd-tray-head">{disabled ? 'Thức thần của bạn' : 'Kéo thẻ vào vị trí (hoặc bấm thẻ rồi bấm vị trí). Nhãn cam = đang được dùng ở chỗ khác, kéo vào sẽ chuyển.'}</div>
+        {trayTitle !== '' && <div className="dnd-tray-head">{trayTitle ?? 'Thức thần của bạn'}</div>}
         <div className="pick-grid">
           {tray.map((c) => {
-            const at = order.indexOf(c.id);
+            const u = usageFor?.(c);
             return (
-              <div key={c.id} className={`dnd-card ${at < 0 && noteFor?.(c) ? 'in-use' : ''}`} draggable={!disabled} onDragStart={(e) => dragStart(e, c.id)}>
+              <div key={c.id} className={`dnd-card ${noteFor?.(c) ? 'in-use' : ''}`} draggable={!disabled} onDragStart={(e) => dragStart(e, c.id)}>
                 <ArtCard
                   definitionId={c.definitionId}
                   card={c}
                   className="pickable"
                   selected={armed === c.id}
-                  note={at >= 0 ? `Vị trí ${at + 1}` : noteFor?.(c)}
+                  usage={u}
+                  note={u ? undefined : noteFor?.(c)}
                   onOpen={disabled ? undefined : () => setArmed(armed === c.id ? null : c.id)}
                 />
               </div>
             );
           })}
-          {tray.length === 0 && <p className="muted">Không có thức thần phù hợp.</p>}
+          {tray.length === 0 && <p className="muted">Không còn thức thần nào khác.</p>}
         </div>
       </div>
     </div>

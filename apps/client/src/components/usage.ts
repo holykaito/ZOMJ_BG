@@ -11,3 +11,19 @@ export function cardUsage(game: GameView, c: CardView): string | undefined {
   }
   return undefined;
 }
+
+/** Đợt 7c: thông tin nơi dùng có phân loại để hiện băng nhãn rõ trên thẻ (xuất chiến đỏ / trấn thủ xanh). */
+export interface UsageInfo {
+  kind: 'active' | 'garrison';
+  title: string;
+  detail: string;
+}
+export function cardUsageInfo(game: GameView, c: CardView): UsageInfo | undefined {
+  if (c.assignment.kind === 'active') return { kind: 'active', title: 'Xuất chiến', detail: `Vị trí ${c.assignment.slot + 1}` };
+  if (c.assignment.kind === 'garrison') {
+    const slot = c.assignment.territorySlot;
+    const t = game.territories.find((x) => x.regionSlot === slot);
+    return { kind: 'garrison', title: 'Trấn thủ', detail: t ? REGION_BY_ID.get(t.regionId)?.name ?? `Vùng ${slot + 1}` : `Vùng ${slot + 1}` };
+  }
+  return undefined;
+}

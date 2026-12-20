@@ -155,3 +155,27 @@
   .card-detail p { font-size: 0.88rem; margin: 3px 0; }
 }
 @container (max-width: 64px) { .terr-plate .el-ico, .terr-plate .tp-level { display: none; } .terr-plate { padding: 1px; } }
+
+/* ===== Đợt 7c: băng nhãn "đang dùng ở đâu" trên thẻ + màn Lãnh địa gọn ===== */
+.ac-usage { position: absolute; z-index: 3; left: 0; right: 0; top: 30%; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 3px 4px; text-align: center; color: #fff; line-height: 1.15; text-shadow: 0 1px 2px #0009; box-shadow: 0 2px 6px #0008; pointer-events: none; }
+.ac-usage b { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
+.ac-usage small { font-size: 0.7rem; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-usage.u-active { background: linear-gradient(90deg, #8f1d1dee, #c0392bee, #8f1d1dee); border-block: 1px solid #ffb38a; }
+.ac-usage.u-garrison { background: linear-gradient(90deg, #14506aee, #1f7a8cee, #14506aee); border-block: 1px solid #9fe3f0; }
+.art-card.has-usage.u-active { box-shadow: 0 0 0 2px #c0392b; }
+.art-card.has-usage.u-garrison { box-shadow: 0 0 0 2px #1f7a8c; }
+.art-card.mini .ac-usage { display: none; }
+@media (max-width: 600px) {
+  .ac-usage { padding: 2px; top: 28%; }
+  .ac-usage b { font-size: 0.62rem; }
+  .ac-usage small { font-size: 0.58rem; }
+}
+.pick-grid .ac-usage b { font-size: 0.68rem; }
+.pick-grid .ac-usage small { font-size: 0.62rem; }
+
+.terr-modal .terr-head { padding-bottom: 4px; }
+.terr-modal .terr-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.terr-modal .terr-stats .el-ico img, .terr-modal .terr-stats .el-ico .ico-fb { width: 18px; height: 18px; vertical-align: -4px; }
+.terr-modal .dnd-tray-head { font-weight: 700; font-size: 0.85rem; color: var(--muted, #a99f8a); margin: 6px 0 4px; }
+.terr-modal .dnd-moved { font-size: 0.82rem; margin: 4px 0; }
+.dnd-card.in-use .ac-badge { display: none; }
