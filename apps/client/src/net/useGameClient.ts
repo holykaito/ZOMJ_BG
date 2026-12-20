@@ -197,6 +197,8 @@ export function useGameClient() {
         const res = await call('game:action', { actionId: newActionId(), expectedVersion: v, action });
         if (!res.ok && res.code !== 'STALE_VERSION') setError(res.message);
       },
+      /** Chat trong phòng; trả true nếu server nhận. */
+      sendChat: async (text: string) => report(await call('room:chat', { text })).ok,
       clearError: () => setError(null),
     }),
     [call, enter, forget, report],

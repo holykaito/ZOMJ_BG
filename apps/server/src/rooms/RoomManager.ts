@@ -15,6 +15,8 @@ import {
   SELECTABLE_CHARACTERS,
   assignCharacters,
   sanitizeName,
+  sanitizeChat,
+  CHAT_HISTORY,
   toGameView,
   paceMarks,
   presentationMs,
@@ -77,6 +79,8 @@ export class RoomManager {
   private paceUntil = new Map<string, number>();
   /** Đợt 9: hạn chung của đợt đánh Boss cùng lúc (mọi người cùng một đồng hồ). */
   private raidDeadline = new Map<string, { key: string; at: number }>();
+  /** Mốc thời gian các tin chat gần đây theo `${code}:${playerId}` (chống spam). */
+  private chatTimes = new Map<string, number[]>();
 
   constructor(private opts: RoomManagerOptions) {
     this.actionMs = opts.actionMs ?? RULES.maxActionSeconds * 1000;
@@ -490,6 +494,28 @@ export class RoomManager {
     return (this.online.get(code)?.get(playerId) ?? 0) > 0;
   }
 
+  /**
+   * Chat trong phòng (lobby/chọn nhân vật/trong trận/kết thúc). Không ảnh hưởng luật hay version trận.
+   * Bot không chat. Giới hạn: CHAT_BURST tin / CHAT_WINDOW_MS và cách nhau tối thiểu CHAT_GAP_MS.
+   */
+  chat(code: string, playerId: string, raw: string) {
+    const room = this.getRoom(code);
+    const seat = this.seat(room, playerId);
+    if (seat.bot) throw new RoomError('BAD_REQUEST', 'Bot không chat');
+    const text = sanitizeChat(raw);
+    if (!text) throw new RoomError('BAD_CHAT', 'Tin nhắn trống');
+    const key = `${code}:${playerId}`;
+    const now = Date.now();
+    const times = (this.chatTimes.get(key) ?? []).filter((t) => now - t < CHAT_WINDOW_MS);
+    if (times.length >= CHAT_BURST || (times.length && now - times[times.length - 1] < CHAT_GAP_MS)) throw new RoomError('RATE_LIMIT', 'Gửi tin nhắn quá nhanh, đợi một chút');
+    times.push(now);
+    this.chatTimes.set(key, times);
+    const chat = (room.chat ??= []);
+    chat.push({ id: newId('m'), playerId, name: seat.name, text, at: now });
+    if (chat.length > CHAT_HISTORY) chat.splice(0, chat.length - CHAT_HISTORY);
+    this.changed(room);
+  }
+
   view(code: string, viewerId: string): RoomView {
     const room = this.getRoom(code);
     const onlineIds = new Set(this.online.get(code)?.keys() ?? []);
@@ -500,6 +526,7 @@ export class RoomManager {
       settings: room.settings,
       seats: room.seats.map((s) => ({ playerId: s.playerId, name: s.name, seat: s.seat, ready: s.ready, online: s.bot ? true : onlineIds.has(s.playerId), isHost: s.playerId === room.hostId, ...(s.bot ? { isBot: true } : {}), ...(room.pick?.chosen[s.playerId] ? { characterId: room.pick.chosen[s.playerId] } : {}) })),
       game: room.game ? toGameView(room.game, viewerId, onlineIds) : null,
+      chat: room.chat ?? [],
       pick: room.status === 'picking' && room.pick ? { deadline: room.pick.deadline, taken: Object.fromEntries(Object.entries(room.pick.chosen).map(([p, c]) => [c, p])), mine: room.pick.chosen[viewerId] ?? null } : null,
     };
   }
@@ -620,6 +647,7 @@ export class RoomManager {
   private removeSeat(room: RoomRecord, playerId: string) {
     room.seats = room.seats.filter((s) => s.playerId !== playerId);
     this.clearLobbyTimer(room.code, playerId);
+    this.chatTimes.delete(`${room.code}:${playerId}`);
     this.online.get(room.code)?.delete(playerId);
     if (room.seats.every((x) => x.bot)) {
       this.rooms.delete(room.code);
@@ -676,6 +704,10 @@ export class RoomManager {
     this.opts.onChange(room.code);
   }
 }
+
+const CHAT_WINDOW_MS = 10_000;
+const CHAT_BURST = 5;
+const CHAT_GAP_MS = 700;
 
 /**
  * CHỈ DÙNG CHO E2E: `E2E_START_KEYS=key1,key2,key3` gán effectKey cho 3 thẻ xuất chiến khởi đầu của mọi người chơi
