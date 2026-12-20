@@ -353,10 +353,10 @@ describe('A04–A06. Luồng encounter, respawn', () => {
     expect(r.lastBossBattle!.overall).toBe('LOSS');
     expect(BOSS_CONFIG.lossCoins).toBeGreaterThan(0);
   });
-  it('A06: thẻ nghỉ/dự bị/trấn thủ không đủ điều kiện; 1 thẻ hợp lệ vẫn đánh được; 0 thẻ -> không có encounter', () => {
+  it('A06: thẻ nghỉ/trấn thủ không đủ điều kiện (đợt 8b: dự bị ĐƯỢC dùng); 1 thẻ hợp lệ vẫn đánh được; 0 thẻ -> không có encounter', () => {
     const s0 = mk(3, 21);
     cur(s0).cards[0].restUntilTurn = 5;
-    cur(s0).cards[1].assignment = { kind: 'reserve' };
+    cur(s0).cards[1].assignment = { kind: 'garrison', territorySlot: 0, slot: 1 };
     cur(s0).cards[2].assignment = { kind: 'garrison', territorySlot: 0, slot: 0 };
     expect(landOn(s0, 7).bossEncounter).toBeNull();
     const s1 = mk(3, 21);

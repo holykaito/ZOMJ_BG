@@ -31,11 +31,11 @@ function setup() {
 }
 
 describe('Đợt 8: thẻ hỗ trợ Boss chính', () => {
-  it('cấu hình bật; chỉ thẻ dự bị mới làm hỗ trợ được; mặc định chọn thẻ dự bị mạnh nhất', () => {
+  it('cấu hình bật; đội Boss lấy từ xuất chiến + dự bị (không trấn thủ); vị trí 4 mặc định = thẻ mạnh nhất còn lại', () => {
     expect(BOSS_CONFIG.supportSlotEnabled).toBe(true);
     const s = setup();
     const p = cur(s);
-    expect(eligibleBossSupport(p, s).map((c) => c.id).sort()).toEqual([`${p.id}-r2`, `${p.id}-r4`]);
+    expect(eligibleBossSupport(p, s)).toHaveLength(5);
     const order = p.cards.filter((c) => c.assignment.kind === 'active').map((c) => c.id);
     expect(bossDefaultSupport(s, p, order)).toBe(`${p.id}-r4`);
     expect(bossDefaultSupport(s, p, [order[0], null, order[2]])).toBeNull();
@@ -54,15 +54,26 @@ describe('Đợt 8: thẻ hỗ trợ Boss chính', () => {
     // thẻ hỗ trợ vẫn ở dự bị sau trận
     expect(w.players.find((x) => x.id === p.id)!.cards.find((c) => c.id === `${p.id}-r2`)!.assignment.kind).toBe('reserve');
   });
-  it('từ chối hỗ trợ không hợp lệ: thẻ xuất chiến, thẻ người khác, hoặc vị trí giữa trống', () => {
+  it('đợt 8b: được đưa thẻ dự bị vào 3 vị trí chính, thẻ xuất chiến xuống vị trí 4', () => {
+    const s = setup();
+    const p = cur(s);
+    const act = p.cards.filter((c) => c.assignment.kind === 'active').map((c) => c.id);
+    const w = applyAction(s, p.id, { type: 'bossFight', bossInstanceId: s.bossEncounter!.bossInstanceId, order: [act[0], `${p.id}-r4`, act[2]], support: act[1] });
+    expect(w.lastBossBattle!.slots[1].playerFinal).toBe(7);
+    expect(w.lastBossBattle!.slots[1].supportCardId).toBe(act[1]);
+  });
+  it('từ chối vị trí 4 không hợp lệ: thẻ trùng, thẻ trấn thủ, thẻ người khác, hoặc vị trí giữa trống', () => {
     const s = setup();
     const p = cur(s);
     const order = p.cards.filter((c) => c.assignment.kind === 'active').map((c) => c.id);
     const fight = (o: (string | null)[], support: string) => () => applyAction(s, p.id, { type: 'bossFight', bossInstanceId: s.bossEncounter!.bossInstanceId, order: o, support });
     expect(fight([order[0], null, order[2]], `${p.id}-r4`)).toThrow(/vị trí giữa/);
-    expect(fight([null, order[1], order[2]], order[0])).toThrow(/dự bị/);
+    expect(fight(order, order[0])).toThrow(/trùng/);
     const other = s.players.find((x) => x.id !== p.id)!;
-    expect(fight(order, `${other.id}-r4`)).toThrow(/dự bị/);
+    expect(fight(order, `${other.id}-r4`)).toThrow(/không hợp lệ/);
+    const g = p.cards.find((c) => c.id === `${p.id}-r2`)!;
+    g.assignment = { kind: 'garrison', territorySlot: 0, slot: 0 };
+    expect(fight(order, g.id)).toThrow(/không hợp lệ/);
   });
   it('không gửi support (client cũ) vẫn đánh như trước', () => {
     const s = setup();

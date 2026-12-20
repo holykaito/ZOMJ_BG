@@ -21,7 +21,7 @@ export interface ReplayUnit {
 const STAGE_LABEL: Record<TraceStage, string> = {
   SEAL: 'Phong ấn',
   REGION: 'Hệ lãnh địa & tích lũy',
-  SUPPORT: 'Thẻ hỗ trợ',
+  SUPPORT: 'Vị trí 4',
   SKILL: 'Kỹ năng thức thần',
   EVENT: 'Sự kiện',
   BOSS: 'Nội tại Boss',
@@ -32,7 +32,7 @@ const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').
 const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 function sourceOf(st: TraceStep): { name: string; desc: string } {
-  if (st.effectKey === 'boss_support') return { name: CARD_BY_ID.get(st.defId)?.displayName ?? 'Thẻ hỗ trợ', desc: 'Thẻ hỗ trợ đứng cùng vị trí giữa: cộng chiến lực gốc khi đấu Boss chính (không kích hoạt kỹ năng).' };
+  if (st.effectKey === 'boss_support') return { name: CARD_BY_ID.get(st.defId)?.displayName ?? 'Vị trí 4', desc: 'Vị trí 4 đứng cùng vị trí 2: cộng chiến lực gốc khi đấu Boss chính (không kích hoạt kỹ năng).' };
   if (st.defId) {
     const d = CARD_BY_ID.get(st.defId);
     return { name: d?.displayName ?? st.defId, desc: d?.effectText ?? st.label };
@@ -148,9 +148,9 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
     return (
       <div key={`${side}${i}`} role="button" tabIndex={0} aria-label={`Xem hiệu ứng ${u?.name ?? 'thẻ'}`} onClick={() => setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} onKeyDown={(e) => e.key === 'Enter' && setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} className={`bs-cell clickable ${isSrc ? 'src-flash' : ''} ${isTgt ? 'tgt-flash' : ''} ${isSealTgt ? 'seal-flash' : ''} ${sealed.has(`${side}:${i}`) ? 'is-sealed' : ''} ${state} ${clash} ${sv ? `saved-${sv.by}` : ''}`}>
         {u?.support && (
-          <div className="bs-support" title={`Thẻ hỗ trợ: ${CARD_BY_ID.get(u.support)?.displayName ?? ''}`}>
+          <div className="bs-support" title={`Vị trí 4: ${CARD_BY_ID.get(u.support)?.displayName ?? ''}`}>
             <ArtCard definitionId={u.support} />
-            <span className="bs-support-tag">Hỗ trợ</span>
+            <span className="bs-support-tag">Vị trí 4</span>
           </div>
         )}
         {u?.defId ? (

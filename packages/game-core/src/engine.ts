@@ -539,9 +539,9 @@ function newBoss(state: GameState, definitionId: string, tileIndex: number): Bos
   return { bossInstanceId: `b${state.nextBossSeq++}`, definitionId, tileIndex, spawnedAtRound: state.tableRound, state: 'AVAILABLE' };
 }
 
-/** Thẻ đủ điều kiện đánh Boss: xuất chiến, không nghỉ (garrison/dự bị/lock không dùng được). */
+/** Thẻ đủ điều kiện đánh Boss: đợt 8b — xuất chiến HOẶC dự bị (đội Boss chọn tự do), không nghỉ/khóa; trấn thủ không dùng được. */
 export function eligibleBossCards(p: PlayerState, state?: GameState) {
-  return p.cards.filter((c) => c.assignment.kind === 'active' && c.restUntilTurn === null && (!state || isUsable(state, c)));
+  return p.cards.filter((c) => (c.assignment.kind === 'active' || (BOSS_CONFIG.supportSlotEnabled && c.assignment.kind === 'reserve')) && c.restUntilTurn === null && (!state || isUsable(state, c)));
 }
 
 /** Dừng thật ở ô Boss, Boss còn sống, chưa battle, có ≥1 thẻ hợp lệ -> mở encounter (BOSS04 sinh bí mật ở đây). */
@@ -583,16 +583,17 @@ export function bossDefaultLineup(state: GameState, p: PlayerState): (string | n
   return [0, 1, 2].map((i) => elig.find((x) => x.assignment.kind === 'active' && x.assignment.slot === i)?.id ?? null);
 }
 
-/** Đợt 8: thẻ có thể làm thẻ hỗ trợ Boss chính: thẻ DỰ BỊ dùng được (không nghỉ/khóa). */
+/** Đợt 8: thẻ có thể đứng vị trí 4 (cùng vị trí giữa đấu Boss chính): như thẻ đánh Boss (xuất chiến/dự bị). */
 export function eligibleBossSupport(p: PlayerState, state?: GameState) {
   if (!BOSS_CONFIG.supportSlotEnabled) return [];
-  return p.cards.filter((c) => c.assignment.kind === 'reserve' && c.restUntilTurn === null && (!state || isUsable(state, c)));
+  return eligibleBossCards(p, state);
 }
 
-/** Thẻ hỗ trợ mặc định (hết giờ / người bị ép / bot): thẻ dự bị mạnh nhất, chỉ khi vị trí giữa có thẻ. */
+/** Vị trí 4 mặc định (hết giờ / người bị ép / bot): thẻ mạnh nhất còn lại ngoài 3 vị trí, chỉ khi vị trí giữa có thẻ. */
 export function bossDefaultSupport(state: GameState, p: PlayerState, order: (string | null)[]): string | null {
   if (!order[1]) return null;
   const pool = eligibleBossSupport(p, state)
+    .filter((c) => !order.includes(c.id))
     .map((c) => ({ id: c.id, pw: CARD_BY_ID.get(c.definitionId)!.basePower }))
     .sort((a, b) => b.pw - a.pw || a.id.localeCompare(b.id));
   return pool[0]?.id ?? null;
@@ -609,10 +610,11 @@ function doBossFight(state: GameState, bossInstanceId: string, order: (string | 
   if (ids.length === 0) throw new GameError('EMPTY_SQUAD', 'Cần ít nhất 1 thẻ xuất chiến');
   if (new Set(ids).size !== ids.length) throw new GameError('BAD_SQUAD', 'Thẻ bị trùng');
   const elig = new Map(eligibleBossCards(p, state).map((c) => [c.id, c]));
-  if (ids.some((id) => !elig.has(id))) throw new GameError('BAD_SQUAD', 'Thẻ không hợp lệ (nghỉ/dự bị/trấn thủ)');
+  if (ids.some((id) => !elig.has(id))) throw new GameError('BAD_SQUAD', 'Thẻ không hợp lệ (nghỉ/trấn thủ/khóa)');
   if (support !== null) {
-    if (!order[1]) throw new GameError('BAD_SQUAD', 'Thẻ hỗ trợ cần có thẻ ở vị trí giữa');
-    if (!eligibleBossSupport(p, state).some((c) => c.id === support)) throw new GameError('BAD_SQUAD', 'Thẻ hỗ trợ phải là thẻ dự bị dùng được');
+    if (!order[1]) throw new GameError('BAD_SQUAD', 'Vị trí 4 cần có thẻ ở vị trí giữa');
+    if (ids.includes(support)) throw new GameError('BAD_SQUAD', 'Thẻ bị trùng');
+    if (!eligibleBossSupport(p, state).some((c) => c.id === support)) throw new GameError('BAD_SQUAD', 'Thẻ vị trí 4 không hợp lệ (trấn thủ/nghỉ/khóa)');
   }
 
   const def = BOSS_BY_ID.get(boss.definitionId)!;

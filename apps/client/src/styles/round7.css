@@ -244,3 +244,7 @@
 .bs-support-tag { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); background: #e0b25a; color: #1a0a0c; font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
 .recap .sup-name { color: #f3d58f; }
 @media (max-width: 600px) { .boss-support .bsu-card, .boss-support .bsu-none { width: 64px; } }
+/* Đợt 8b: ô thứ 4 hàng Boss = nhãn ghép cặp với Boss chính */
+.foe-pair { height: 100%; min-height: 120px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; text-align: center; padding: 8px; border: 2px dashed #e0b25a99; border-radius: 10px; background: #120608cc; color: #efe7d6; font-size: 0.82rem; }
+.foe-pair strong { color: #f3d58f; font-size: 0.95rem; }
+.foe-pair em { font-style: normal; font-weight: 700; color: #fff; }

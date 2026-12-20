@@ -154,11 +154,11 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                 <li>Boss bị hạ sẽ hồi sinh (Boss khác) ở vòng bàn sau. Mỗi Boss có 1 nội tại riêng, bấm ô Boss để xem.</li>
                 {BOSS_CONFIG.supportSlotEnabled && (
                   <li>
-                    <strong>Thẻ hỗ trợ (vị trí thứ 4):</strong> chọn thêm 1 thẻ <em>dự bị</em> đứng cùng thẻ ở vị trí 2 để đấu Boss chính; chiến lực gốc hai thẻ cộng lại (thẻ hỗ trợ không dùng kỹ năng). Không bắt buộc.
+                    <strong>Đội Boss 4 vị trí:</strong> ở màn gặp Boss bạn xếp tự do 4 vị trí từ thẻ xuất chiến và dự bị (không dùng thẻ trấn thủ). Vị trí 4 đứng cùng vị trí 2 đấu Boss chính: chiến lực gốc hai thẻ cộng lại (thẻ ở vị trí 4 không dùng kỹ năng).
                   </li>
                 )}
                 <li>Nội tại Boss không làm thẻ của bạn tụt dưới {BOSS_CONFIG.bossDebuffFloor} chiến lực.</li>
-                <li>Hết giờ ở màn Boss: tự đánh với thứ tự hiện tại và thẻ dự bị mạnh nhất làm hỗ trợ.</li>
+                <li>Hết giờ ở màn Boss: tự đánh với đội đang xếp. Người bị ép đánh dùng đội xuất chiến + thẻ mạnh nhất còn lại ở vị trí 4.</li>
               </ul>
             </>
           )}
