@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CARD_BY_ID, CHARACTER_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, TILE_META, type CardView, type GameView, type RoomView } from '@zomj/game-core';
+import { CARD_BY_ID, CHARACTER_BY_ID, REGION_BY_ID, RULES, TILE_META, type CardView, type GameView, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
 import { Board } from '../../board/Board';
 import { ArtCard } from '../../components/ArtCard';
