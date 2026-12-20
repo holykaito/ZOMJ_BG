@@ -59,17 +59,20 @@ describe('Đợt 9 — gieo thêm khi ra 1 hoặc 6', () => {
     expect(s.turnCtx.bonusRolls).toBe(0);
   });
 
-  it('vẫn tối đa 1 giao tranh/lượt khi gieo thêm', () => {
+  it('Boss vẫn bắt buộc đánh dù lượt này đã giao tranh (lần gieo thêm tới Boss)', () => {
     let s = placeFor(withFace(6), 6, 12);
     s = act(s, { type: 'roll' });
     if (s.pending) s = act(s, { type: 'resolveTile' });
     s.battleUsed = true;
-    // lần gieo thêm dừng ở Boss: không mở Boss vì đã giao tranh
+    // lần gieo thêm dừng ở Boss: vẫn phải đánh Boss (không bỏ qua được), người khác bị ép đánh cùng
     const die = new Rng(s.rngState).die(6);
     cur(s).position = (7 - die + 28) % 28;
     s = act(s, { type: 'roll' });
-    expect(s.bossEncounter).toBeNull();
-    expect(s.interrupt).toBeNull();
+    expect(s.bossEncounter?.playerId).toBe(cur(s).id);
+    expect(s.interrupt?.kind).toBe('bossRaid');
+    expect(() => act(s, { type: 'endTurn' })).toThrow();
+    for (let i = 0; i < 10 && s.interrupt; i++) { const d = defaultTurnAction(s)!; s = applyAction(s, d.playerId, d.action); }
+    expect(s.lastBossBattle!.playerId).toBe(cur(s).id);
   });
 });
 

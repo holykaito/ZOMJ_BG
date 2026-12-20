@@ -586,7 +586,12 @@ function maybeStartBossEncounter(state: GameState, p: PlayerState, tileIndex: nu
     log(state, `Boss tại ô ${tileIndex} chưa hồi sinh (vòng ${boss.respawnAtRound}).`, p.id);
     return;
   }
-  if (state.battleUsed || eligibleBossCards(p, state).length === 0) return;
+  // Đợt 9b (Toàn): tới Boss là BẮT BUỘC đánh, kể cả khi lượt này đã giao tranh (vd. lần gieo thêm sau trận lãnh địa):
+  // Boss không tính vào giới hạn 1 giao tranh/lượt. Chỉ không đánh khi không có thẻ nào dùng được.
+  if (eligibleBossCards(p, state).length === 0) {
+    log(state, `${p.name} tới Boss nhưng không có thức thần nào dùng được để giao chiến.`, p.id);
+    return;
+  }
   const tier = tierFor(state.tableRound);
   const enc = { encounterId: `e${state.nextBossSeq++}`, bossInstanceId: boss.bossInstanceId, playerId: p.id, tableRound: state.tableRound, tierId: tier.id } as NonNullable<GameState['bossEncounter']>;
   if (BOSS_BY_ID.get(boss.definitionId)!.effectKey === 'mirage_guard') {
@@ -717,7 +722,6 @@ function doBossFight(state: GameState, bossInstanceId: string, order: (string | 
   const boss = state.bosses.find((b) => b.bossInstanceId === bossInstanceId);
   const raid = state.interrupt?.kind === 'bossRaid' && state.interrupt.bossInstanceId === bossInstanceId ? state.interrupt : null;
   if (!boss || (boss.state !== 'AVAILABLE' && !(raid && boss.state === 'IN_BATTLE')) || boss.tileIndex !== p.position) throw new GameError('BOSS_UNAVAILABLE', 'Boss không còn khả dụng');
-  if (state.battleUsed) throw new GameError('BATTLE_USED', 'Đã giao tranh trong lượt này');
   validateBossSquad(state, p, order, support);
 
   state.battleUsed = true;
