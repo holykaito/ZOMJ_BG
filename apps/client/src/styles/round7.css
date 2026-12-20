@@ -185,3 +185,19 @@
 .modal.war-bg .bs-intro { background: radial-gradient(circle at center, #0008, #000d 80%), var(--war-bg) center / cover no-repeat; }
 .zone-art, .tile-art, .tile-territory .tile-art { object-fit: cover; }
 .tile.tile-territory .tile-art { transform: none; object-position: center; }
+
+/* ---- Đợt 7e: Chuỗi xử lý dễ đọc (khung nền đặc, chữ sáng hơn) ---- */
+.bs-chain-box {
+  background: #0d1124f2; border: 1px solid #c3a36a66; border-radius: 10px;
+  padding: 8px; box-shadow: 0 6px 20px #0008;
+  backdrop-filter: blur(4px);
+}
+.bs-chain li {
+  opacity: 1; color: #b9b2a3; font-size: 0.86rem; line-height: 1.35;
+  background: #ffffff0d; border-left-color: #ffffff33;
+}
+.bs-chain li.bs-head { color: #f3d58f; background: #c3a36a26; font-size: 0.88rem; }
+.bs-chain li.done { color: #ece6d8; border-left-color: #6fcf97; }
+.bs-chain li.on { color: #fff; font-weight: 600; background: #c3a36a4d; }
+.bs-chain li.muted { color: #cfc8b8; font-style: italic; }
+.bs-chain .pos { color: #8affbf; font-weight: 700; } .bs-chain .neg { color: #ff9e95; font-weight: 700; }
