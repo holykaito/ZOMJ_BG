@@ -265,8 +265,17 @@ function resolveBattle(state: GameState, autoWin: boolean) {
     winner.achievementVP += rec.vp;
     note = ` ${winner.name} thắng: +${rec.coinsMoved} linh thạch, +${rec.vp} VP.`;
   } else if (war && outcome === 'ATTACKER') {
-    state.pending = { kind: 'capture', territorySlot: b.territorySlot! };
-    note = ` ${A.name} thắng, có thể tiếp quản (${RULES.territory.capturePrice}).`;
+    const t = territoryOf(state, b.territorySlot!);
+    const from = RULES.territory.warLossDowngradeFromLevel;
+    if (from > 0 && t.level >= from) {
+      // Đợt 7: lãnh địa đã nâng cấp không bị chiếm, chỉ hạ 1 cấp; chủ và trấn thủ giữ nguyên.
+      rec.downgraded = { from: t.level, to: t.level - 1 };
+      t.level -= 1;
+      note = ` ${A.name} thắng: ${REGION_BY_ID.get(t.regionId)!.name} của ${D.name} bị hạ xuống cấp ${t.level}.`;
+    } else {
+      state.pending = { kind: 'capture', territorySlot: b.territorySlot! };
+      note = ` ${A.name} thắng, có thể tiếp quản (${capturePriceOf(t.level)}).`;
+    }
   } else if (war) {
     const t = territoryOf(state, b.territorySlot!);
     // Phí cơ bản đã tự nộp khi đặt chân tới; thua phải nộp thêm (hệ số-1) lần.

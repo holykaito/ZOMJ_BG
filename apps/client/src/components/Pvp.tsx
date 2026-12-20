@@ -337,7 +337,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
     <p>
       {r.territorySlot === null && r.outcome !== 'DRAW' && `Chuyển ${r.coinsMoved} linh thạch, +${r.vp} VP cho người thắng. `}
       {r.territorySlot === null && r.outcome === 'DRAW' && 'Hòa: không thưởng. '}
-      {r.territorySlot !== null && r.outcome === 'ATTACKER' && 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. '}
+      {r.territorySlot !== null && r.outcome === 'ATTACKER' && (r.downgraded ? `Người tấn công chiến thắng: lãnh địa bị hạ từ cấp ${r.downgraded.from} xuống cấp ${r.downgraded.to}, vẫn thuộc chủ cũ. ` : 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. ')}
       {r.territorySlot !== null && r.outcome !== 'ATTACKER' && `Người tấn công thua: nộp thêm ${r.tollPaid}${r.tollDebt ? `, ghi nợ ${r.tollDebt}` : ''} (đã nộp phí lúc tới). `}
       {r.autoWin && '(Không có trấn thủ.)'}
     </p>
@@ -410,7 +410,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
         {done && <p>
           {r.territorySlot === null && r.outcome !== 'DRAW' && `Chuyển ${r.coinsMoved} linh thạch, +${r.vp} VP cho người thắng. `}
           {r.territorySlot === null && r.outcome === 'DRAW' && 'Hòa: không thưởng. '}
-          {r.territorySlot !== null && r.outcome === 'ATTACKER' && 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. '}
+          {r.territorySlot !== null && r.outcome === 'ATTACKER' && (r.downgraded ? `Người tấn công chiến thắng: lãnh địa bị hạ từ cấp ${r.downgraded.from} xuống cấp ${r.downgraded.to}, vẫn thuộc chủ cũ. ` : 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. ')}
           {r.territorySlot !== null && r.outcome !== 'ATTACKER' && `Người tấn công thua: nộp thêm ${r.tollPaid}${r.tollDebt ? `, ghi nợ ${r.tollDebt}` : ''} (đã nộp phí lúc tới). `}
           {r.autoWin && '(Không có trấn thủ.)'}
         </p>}

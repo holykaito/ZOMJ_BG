@@ -221,6 +221,8 @@ export interface PvpRecap {
   tollPaid: number;
   tollDebt: number;
   autoWin: boolean;
+  /** Đợt 7: lãnh địa đã nâng cấp bị hạ cấp thay vì cho tiếp quản (from -> to). */
+  downgraded?: { from: number; to: number };
 }
 
 export interface CardFxEntry {

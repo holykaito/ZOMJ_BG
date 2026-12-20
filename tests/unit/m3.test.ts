@@ -216,8 +216,8 @@ describe('M3-C. Tuyên chiến lãnh địa', () => {
     pre?.(s);
     return landOn(s, t.tileIndex);
   }
-  it('đặt chân tới: tự nộp phí rồi giao tranh (không lựa chọn); thắng: tiếp quản (reset cấp 1, garrison cũ về dự bị)', () => {
-    let s = war(3, [2, 2, 2], [8, 8, 8]);
+  it('đặt chân tới: tự nộp phí rồi giao tranh (không lựa chọn); thắng lãnh địa cấp 1: tiếp quản (garrison cũ về dự bị)', () => {
+    let s = war(1, [2, 2, 2], [8, 8, 8]);
     expect(s.pending).toBeNull();
     const [c0, c1] = [by(s, 'p0').coins, by(s, 'p1').coins]; // đã gồm phí tự nộp
     expect(s.interrupt).toMatchObject({ kind: 'arrange' });
@@ -239,8 +239,8 @@ describe('M3-C. Tuyên chiến lãnh địa', () => {
     s = act(s, { type: 'captureTerritory', take: true });
     const t = s.territories[0];
     expect(t).toMatchObject({ ownerId: 'p0', level: 1 });
-    expect(by(s, 'p0').coins).toBe(c0 - 250); // cấp 3 -> giá tiếp quản 250
-    expect(by(s, 'p1').coins).toBe(c1 + 250);
+    expect(by(s, 'p0').coins).toBe(c0 - 100); // cấp 1 -> giá tiếp quản 100
+    expect(by(s, 'p1').coins).toBe(c1 + 100);
     expect(by(s, 'p1').cards.every((c) => c.assignment.kind !== 'garrison')).toBe(true);
     expect(s.phase).toBe('TURN_MANAGE');
   });
@@ -259,6 +259,34 @@ describe('M3-C. Tuyên chiến lãnh địa', () => {
     let d = war(1, [5, 5, 5], [5, 5, 5]);
     d = lock(lock(d, 'p0'), 'p1');
     expect(d.lastPvpBattle).toMatchObject({ outcome: 'DEFENDER', attackerWins: 0, defenderWins: 3 });
+  });
+  it('đợt 7: lãnh địa cấp 2/3 thua bị hạ 1 cấp, giữ chủ + trấn thủ, không có quyền tiếp quản', () => {
+    for (const lv of [3, 2]) {
+      let s = war(lv, [2, 2, 2], [8, 8, 8]);
+      const [c0, c1] = [by(s, 'p0').coins, by(s, 'p1').coins];
+      const garrison = by(s, 'p1').cards.filter((c) => c.assignment.kind === 'garrison').map((c) => c.id).sort();
+      s = lock(lock(s, 'p0'), 'p1');
+      while (s.interrupt) s = applyAction(s, defaultTurnAction(s)!.playerId, defaultTurnAction(s)!.action);
+      expect(s.lastPvpBattle).toMatchObject({ outcome: 'ATTACKER', downgraded: { from: lv, to: lv - 1 } });
+      expect(s.pending).toBeNull();
+      expect(s.territories[0]).toMatchObject({ ownerId: 'p1', level: lv - 1 });
+      expect(by(s, 'p1').cards.filter((c) => c.assignment.kind === 'garrison').map((c) => c.id).sort()).toEqual(garrison);
+      expect([by(s, 'p0').coins, by(s, 'p1').coins]).toEqual([c0, c1]); // không hoàn/thu thêm phí
+      expect(s.log.some((l) => l.text.includes(`bị hạ xuống cấp ${lv - 1}`))).toBe(true);
+      expect(toGameView(s, 'p1', new Set()).lastPvpBattle!.downgraded).toEqual({ from: lv, to: lv - 1 });
+      expect(s.phase).toBe('TURN_MANAGE');
+    }
+  });
+  it('hòa số vị trí thắng (1-1, vị trí còn lại rỗng-rỗng): phòng thủ thắng; PvP gặp mặt cùng thế thì hòa', () => {
+    const benchThird = (x: GameState) => {
+      const c = by(x, 'p0').cards.find((c) => c.assignment.kind === 'active' && (c.assignment as { slot: number }).slot === 2)!;
+      c.assignment = { kind: 'reserve' };
+    };
+    let s = war(2, [2, 8], [8, 2, 2], undefined, benchThird);
+    s = lock(lock(s, 'p0'), 'p1');
+    expect(s.lastPvpBattle).toMatchObject({ attackerWins: 1, defenderWins: 1, outcome: 'DEFENDER' });
+    expect(s.lastPvpBattle!.slots.map((x) => x.result)).toEqual(['A', 'D', 'T']);
+    expect(s.territories[0]).toMatchObject({ ownerId: 'p1', level: 2 });
   });
   it('buff +2 hệ vùng cho cả hai bên; EVT20 tắt buff', () => {
     const region = (s: GameState) => REGION_BY_ID.get(s.territories[0].regionId)!.element;
