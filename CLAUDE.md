@@ -247,3 +247,13 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Bỉ Ngạn Hoa (`mark_tile_vp`): bỏ xem/đổi chỗ và lấy 40. CHỈ hoạt động trong đội xuất chiến (9b): khi được đưa vào đội xuất chiến đánh dấu ô chủ đang đứng (mỗi thẻ 1 dấu, vào lại đội thì dời; rời đội xuất chiến thì mất dấu). Đối thủ ĐẦU TIÊN dừng tại ô đó mất 1 VP thành tích (tối thiểu 0), dấu biến mất. Dấu công khai trên bàn cờ (`GameView.tileMarks`).
 - Cô Hoạch Điểu (`ally_skill_growth`): +1 mỗi đồng minh khác kích hoạt kỹ năng thành công trong trận, tối đa +3. Trận Boss (9b): thẻ hỗ trợ vị trí 4 luôn tính là 1 đồng minh đã kích hoạt (`SSide.extraAllyActivations`); trận thường tối đa +2. "Kích hoạt" = phát phong ấn, bảo hộ, chặn hỗ trợ, giải trừ được, hoặc có modifier không bị chặn; kỹ năng bản đồ/hậu chiến không tính.
 - §9 dòng "Bỉ Ngạn chỉ nhìn một thẻ đối diện..." không còn áp dụng.
+
+## Đợt 8d — nhịp game & giao diện (2026-12-20, theo yêu cầu của Toàn)
+- Tuần tự, không gấp: xúc xắc quay xong (0,9 s) quân mới đi; popup đến ô/sự kiện xếp hàng; hộp thoại xử lý ô và màn chiến đấu chỉ hiện khi popup lớn đã chiếu xong (`Flow.tsx` `stage`). Server (`RoomManager`, tùy chọn `pacing`, bật mặc định ở `main.ts`/Cloudflare; env `PACING=0` để tắt) ước lượng thời gian trình diễn (`game-core/src/pace.ts` `presentationMs`, hằng số khớp client) rồi mới cho bot hành động và cộng thời gian đó vào hạn chờ của người chơi. Không đổi luật.
+- Màn kết quả giao tranh (Boss, PvP, Yêu quái): chưa trình diễn xong thì KHÔNG có nút Đóng/Trận tiếp (vẫn có "Bỏ qua hoạt ảnh").
+- Bảng "Sự kiện" (nút 📜 Sự kiện ở cột phải): mọi hiệu ứng sự kiện đang hoạt động (ai/đâu chịu, lá nguồn, loại có lợi/bất lợi, thời hạn còn lại) + các lá vừa rút (`GameState.recentEvents`, tối đa 8, công khai, chỉ hiển thị).
+- Cấp lãnh địa: huy hiệu 3 sao đồng/bạc/vàng + tên cấp (Đồn/Thành/Đại thành) ở vùng nội thất, số cấp tròn trên ô lãnh địa, viền vùng sáng dần theo cấp, bậc thang cấp (phí/VP) trong thông tin ô.
+- Màn chuẩn bị chiến đấu bỏ dòng hướng dẫn kéo thẻ.
+- Giao dịch: chọn thẻ bằng hình thẻ, ô linh thạch gõ được + nút −10/+10/+50 (giới hạn theo số dư); người nhận đề nghị thấy hình thẻ (`InterruptView.trade.giveDefinitionIds/wantDefinitionIds`, chỉ 2 người trong cuộc).
+- Popup lớn đến ô/sự kiện và banner "Đến lượt" có avatar token người chơi.
+

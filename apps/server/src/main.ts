@@ -7,7 +7,7 @@ const host = process.env.HOST ?? '0.0.0.0';
 const dbPath = resolve(DEFAULT_ROOT, process.env.DB_PATH ?? 'var/zomj.sqlite');
 const lobbyGraceMs = Number(process.env.LOBBY_RECONNECT_GRACE_SECONDS ?? 60) * 1000;
 
-const app = createApp({ dbPath, lobbyGraceMs, adminToken: process.env.ADMIN_TOKEN || undefined, forfeitMs: process.env.FORFEIT_SECONDS ? Number(process.env.FORFEIT_SECONDS) * 1000 : undefined, pickMs: process.env.PICK_SECONDS !== undefined ? Number(process.env.PICK_SECONDS) * 1000 : undefined });
+const app = createApp({ dbPath, lobbyGraceMs, adminToken: process.env.ADMIN_TOKEN || undefined, forfeitMs: process.env.FORFEIT_SECONDS ? Number(process.env.FORFEIT_SECONDS) * 1000 : undefined, pickMs: process.env.PICK_SECONDS !== undefined ? Number(process.env.PICK_SECONDS) * 1000 : undefined, pacing: process.env.PACING !== '0' });
 app.http.listen(port, host, () => {
   console.log(`[zomj] Server chạy tại http://localhost:${port}`);
   for (const list of Object.values(networkInterfaces()))

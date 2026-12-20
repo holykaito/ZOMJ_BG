@@ -453,6 +453,11 @@ export function interruptView(state: GameState, viewerId: string | null): Interr
     case 'bossRaid':
       return { ...base, bossInstanceId: it.bossInstanceId, bossRaidQueue: it.queue };
     case 'trade':
-      return { ...base, ...(viewerId === it.offer.proposerId || viewerId === it.offer.targetId ? { trade: it.offer } : {}) };
+      if (viewerId !== it.offer.proposerId && viewerId !== it.offer.targetId) return base;
+      {
+        // Đợt 8: kèm definitionId để hai bên thấy hình thẻ trong giao dịch (chỉ 2 người trong cuộc).
+        const defsOf = (pid: string, ids: string[]) => ids.map((id) => state.players.find((p) => p.id === pid)?.cards.find((c) => c.id === id)?.definitionId ?? '');
+        return { ...base, trade: { ...it.offer, giveDefinitionIds: defsOf(it.offer.proposerId, it.offer.giveCardIds), wantDefinitionIds: defsOf(it.offer.targetId, it.offer.wantCardIds) } };
+      }
   }
 }

@@ -169,6 +169,10 @@ describe('M3-B. Giao dịch', () => {
     expect(s.interrupt?.kind).toBe('trade');
     expect(toGameView(s, 'p2', new Set()).interrupt!.trade).toBeUndefined();
     expect(toGameView(s, 'p1', new Set()).interrupt!.trade).toBeDefined();
+    // Đợt 8: người trong cuộc thấy definitionId để hiện hình thẻ
+    const tv = toGameView(s, 'p1', new Set()).interrupt!.trade!;
+    expect(tv.giveDefinitionIds).toEqual([by(s, 'p0').cards.find((c) => c.id === a)!.definitionId]);
+    expect(tv.wantDefinitionIds).toEqual([by(s, 'p1').cards.find((c) => c.id === b)!.definitionId]);
     const [c0, c1] = [by(s, 'p0').coins, by(s, 'p1').coins];
     const n0 = by(s, 'p0').cards.length;
     const t = act(s, { type: 'respondTrade', accept: true }, 'p1');

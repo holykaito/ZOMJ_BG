@@ -14,6 +14,9 @@ import {
   assignCharacters,
   sanitizeName,
   toGameView,
+  paceMarks,
+  presentationMs,
+  type PaceMarks,
   type ActionEnvelope,
   type GameAction,
   type GameState,
@@ -43,6 +46,8 @@ export interface RoomManagerOptions {
   offlineActionMs?: number;
   /** Độ trễ bot trước khi hành động (ms) để người xem theo dõi được. */
   botMs?: number;
+  /** Đợt 8: chờ client trình diễn xong (xúc xắc, đi, popup, màn chiến đấu) trước khi bot hành động; cộng vào hạn của người chơi. Mặc định tắt (test), main.ts bật. */
+  pacing?: boolean;
   /** Thời gian giành nhân vật (ms). 0 = bỏ qua bước chọn, chia tự động. */
   pickMs?: number;
   /** Mất kết nối giữa trận quá thời gian này thì bị xử thua (ms). Mặc định 30s. */
@@ -65,6 +70,9 @@ export class RoomManager {
   private pickTimers = new Map<string, Timer>();
   private forfeitTimers = new Map<string, Timer>();
   private forfeitMs: number;
+  /** Đợt 8: mốc trạng thái lần trước + thời điểm client trình diễn xong (theo phòng). */
+  private lastMarks = new Map<string, PaceMarks>();
+  private paceUntil = new Map<string, number>();
 
   constructor(private opts: RoomManagerOptions) {
     this.actionMs = opts.actionMs ?? RULES.maxActionSeconds * 1000;
@@ -338,6 +346,12 @@ export class RoomManager {
   private afterGameChange(room: RoomRecord) {
     const g = room.game!;
     if (g.phase === 'GAME_OVER') room.status = 'finished';
+    if (this.opts.pacing) {
+      const add = presentationMs(this.lastMarks.get(room.code) ?? null, g);
+      const now = Date.now();
+      if (add > 0) this.paceUntil.set(room.code, Math.max(now, this.paceUntil.get(room.code) ?? 0) + add);
+      this.lastMarks.set(room.code, paceMarks(g));
+    }
     this.scheduleTimeout(room);
     this.changed(room);
   }
@@ -364,7 +378,9 @@ export class RoomManager {
       g.deadline = null;
       return;
     }
-    const ms = bot ? this.botMs : this.isOnline(room.code, pid) ? Math.min(this.actionMs, def.seconds * 1000) : this.offlineActionMs;
+    // Đợt 8: chờ hoạt ảnh/popup đang chiếu xong rồi mới tính giờ (bot cũng không hành động chồng lên).
+    const show = this.opts.pacing ? Math.max(0, (this.paceUntil.get(room.code) ?? 0) - Date.now()) : 0;
+    const ms = show + (bot ? this.botMs : this.isOnline(room.code, pid) ? Math.min(this.actionMs, def.seconds * 1000) : this.offlineActionMs);
     g.deadline = Date.now() + ms;
     const version = g.version;
     const t = setTimeout(() => this.onTimeout(room.code, version), ms);
@@ -578,6 +594,8 @@ export class RoomManager {
     this.online.get(room.code)?.delete(playerId);
     if (room.seats.every((x) => x.bot)) {
       this.rooms.delete(room.code);
+      this.lastMarks.delete(room.code);
+      this.paceUntil.delete(room.code);
       try {
         this.opts.store?.delete(room.code);
       } catch (e) {

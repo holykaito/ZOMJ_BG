@@ -18,3 +18,4 @@ export * from './skills';
 export { diceOptions, discountOptions, activeSkillCards, cdReady, COOLDOWNS, MARK_KEY, diceFaceCoins, stepCoins, markOnDeploy, triggerMarks, assignmentsOf } from './mapskills';
 export { botAction } from './bot';
 export * from './characters';
+export * from './pace';
