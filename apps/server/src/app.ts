@@ -21,6 +21,7 @@ export interface AppOptions {
   offlineActionMs?: number;
   botMs?: number;
   pickMs?: number;
+  pacing?: boolean;
   forfeitMs?: number;
   /** Thư mục gốc repo (chứa assets/ và apps/client/dist). */
   rootDir?: string;
@@ -85,6 +86,7 @@ export function createApp(opts: AppOptions): App {
     offlineActionMs: opts.offlineActionMs,
     botMs: opts.botMs,
     pickMs: opts.pickMs,
+    pacing: opts.pacing,
     forfeitMs: opts.forfeitMs,
     onChange: (code) => {
       void broadcastRoom(io, rooms, code);

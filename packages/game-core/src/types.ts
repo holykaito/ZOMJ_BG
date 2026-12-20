@@ -103,6 +103,14 @@ export interface LastRoll {
   rollId: number;
 }
 
+export interface RecentEvent {
+  eventId: string;
+  playerId: string;
+  note: string;
+  serial: number;
+  round: number;
+}
+
 export interface GameState {
   version: number;
   phase: Phase;
@@ -143,6 +151,8 @@ export interface GameState {
   pending: PendingAction | null;
   turnCtx: TurnContext;
   lastEvent: { eventId: string; playerId: string; note: string; serial: number } | null;
+  /** Đợt 8: các lá sự kiện gần nhất (công khai, chỉ hiển thị); optional để snapshot cũ vẫn nạp được. */
+  recentEvents?: RecentEvent[];
   cardFx: CardFxEntry[];
   cardFxSeq: number;
   /** Tương tác ngoài lượt đang chặn game (thách đấu, sắp xếp đội, chọn thẻ nghỉ, giao dịch). */
@@ -371,6 +381,7 @@ export interface GameView {
   eventDeckCounts: { draw: number; discard: number };
   pending: PendingActionView | null;
   lastEvent: GameState['lastEvent'];
+  recentEvents: RecentEvent[];
   cardFx: CardFxEntry[];
   myDebts: { creditorId: string; amount: number }[];
   interrupt: InterruptView | null;
@@ -400,7 +411,8 @@ export interface InterruptView {
   bossRaidQueue?: string[];
   bossInstanceId?: string;
   restCandidates?: string[];
-  trade?: TradeOffer;
+  /** Đợt 8: definitionId của thẻ trong giao dịch (cùng thứ tự với giveCardIds/wantCardIds) để hiện hình thẻ. */
+  trade?: TradeOffer & { giveDefinitionIds?: string[]; wantDefinitionIds?: string[] };
 }
 
 export interface PendingActionView {

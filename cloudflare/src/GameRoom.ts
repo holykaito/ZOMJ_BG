@@ -34,6 +34,7 @@ export class GameRoom extends DurableObject<Env> {
       store: this.store,
       lobbyGraceMs: Number(env.LOBBY_RECONNECT_GRACE_SECONDS ?? 60) * 1000,
       pickMs: env.PICK_SECONDS !== undefined && env.PICK_SECONDS !== '' ? Number(env.PICK_SECONDS) * 1000 : undefined,
+      pacing: env.PACING !== '0',
       forfeitMs: env.FORFEIT_SECONDS ? Number(env.FORFEIT_SECONDS) * 1000 : undefined,
       onChange: (code) => this.onChange(code),
     });

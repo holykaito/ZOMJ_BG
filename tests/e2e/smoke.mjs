@@ -92,6 +92,12 @@ try {
 
   step('Mở chi tiết thẻ');
   await A.setViewportSize({ width: 1440, height: 900 });
+  // Đợt 8: lượt gieo thêm có thể đang mở hộp thoại ô (thương hội, chỉnh xúc xắc…): bỏ qua trước khi mở kho thẻ.
+  for (let i = 0; i < 10 && (await A.locator('.modal-backdrop').count()); i++) {
+    const b = A.locator('.modal-backdrop').last().getByRole('button', { name: /^(Bỏ qua|Giữ nguyên|Đóng|Tiếp tục)$/ });
+    if (await b.count()) await b.first().click({ timeout: 3000 }).catch(() => {});
+    await A.waitForTimeout(500);
+  }
   await A.getByRole('button', { name: /^Thức thần/ }).click();
   await A.locator('.hand .card').first().click();
   await A.getByRole('dialog').last().waitFor();

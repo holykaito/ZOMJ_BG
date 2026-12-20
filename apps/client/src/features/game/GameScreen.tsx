@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CARD_BY_ID, CHARACTER_BY_ID, REGION_BY_ID, RULES, TILE_META, type CardView, type GameView, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
-import { Board } from '../../board/Board';
+import { Board, LevelCrest } from '../../board/Board';
 import { ArtCard } from '../../components/ArtCard';
 import { CardDetail } from '../../components/Card';
 import { CollectionModal } from './Collection';
@@ -12,6 +12,7 @@ import { PawnImg } from '../../components/Pawn';
 import { Dice } from '../../components/Dice';
 import { EncounterModal, InterruptModal, PvpRecapModal } from '../../components/Pvp';
 import { HelpModal } from './Help';
+import { EventsModal } from './Events';
 import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip } from '../../components/Interact';
 import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
 import { assetUrl } from '../../components/ui';
@@ -51,6 +52,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const [openCard, setOpenCard] = useState<CardView | null>(null);
   const [collection, setCollection] = useState<null | 'cards' | 'team'>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [eventsOpen, setEventsOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const iAmOut = !!game.outPlayers?.some((p) => p.id === myId);
   const [logOpen, setLogOpen] = useState(false);
@@ -65,13 +67,16 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const [manageSlot, setManageSlot] = useState<number | undefined>(undefined);
   const [recapSeen, setRecapSeen] = useState<string | null>(null);
   const [pvpSeen, setPvpSeen] = useState<string | null>(null);
+  const botIds = useMemo(() => new Set(room.seats.filter((x) => x.isBot).map((x) => x.playerId)), [room.seats]);
+  const flow = useFlow(game, botIds);
+  const flowStage = flow.stage;
   const mon = game.lastMonsterBattle;
   const [monSeen, setMonSeen] = useState<string | null>(mon?.battleId ?? null);
-  const showMon = !!mon && monSeen !== mon.battleId && !game.interrupt && !(game.phase === 'TILE_ACTION' && game.pending && game.currentPlayerId === myId);
+  const showMon = !flowStage && !!mon && monSeen !== mon.battleId && !game.interrupt && !(game.phase === 'TILE_ACTION' && game.pending && game.currentPlayerId === myId);
   const pvp = game.lastPvpBattle;
-  const showPvp = !!pvp && pvpSeen !== pvp.battleId && !game.interrupt;
+  const showPvp = !flowStage && !!pvp && pvpSeen !== pvp.battleId && !game.interrupt;
   const recap = game.lastBossBattle;
-  const showRecap = !!recap && recapSeen !== recap.battleId && !(game.bossEncounter && myTurn) && game.interrupt?.kind !== 'bossRaid';
+  const showRecap = !flowStage && !!recap && recapSeen !== recap.battleId && !(game.bossEncounter && myTurn) && game.interrupt?.kind !== 'bossRaid';
   const selBoss = selected !== null ? game.bosses.find((b) => b.tileIndex === selected) : undefined;
 
   useEffect(() => {
@@ -116,8 +121,6 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
 
   const leader = ranking[0] && ranking[0].totalVP > 0 && (ranking.length < 2 || ranking[0].totalVP > ranking[1].totalVP) ? ranking[0].id : null;
   const seatOrder = useMemo(() => game.players.slice().sort((a, b) => a.seat - b.seat), [game.players]);
-  const botIds = useMemo(() => new Set(room.seats.filter((x) => x.isBot).map((x) => x.playerId)), [room.seats]);
-  const flow = useFlow(game, botIds);
   const [fxBusy, setFxBusy] = useState(false);
   const battleOpen = showMon || showPvp || showRecap;
   useLayoutEffect(() => setPresentHold(battleOpen), [battleOpen]);
@@ -277,11 +280,27 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                         <ElIcon element={selRegion.element} /> {selRegion.element}
                       </dd>
                     </div>
-                    <div>
-                      <dt>{selOwner ? 'Cấp / phí qua đường' : 'Giá mua'}</dt>
-                      <dd>{selOwner ? `${selTerr!.level} / ${RULES.territory.tollByLevel[String(selTerr!.level)]}` : RULES.territory.purchasePrice}</dd>
-                    </div>
+                    {!selOwner && (
+                      <div>
+                        <dt>Giá mua</dt>
+                        <dd>{RULES.territory.purchasePrice}</dd>
+                      </div>
+                    )}
                   </dl>
+                  {selOwner && (
+                    <div className="lv-ladder" aria-label="Cấp lãnh địa">
+                      <LevelCrest level={selTerr!.level} />
+                      <ol>
+                        {[1, 2, 3].map((lv) => (
+                          <li key={lv} className={`${lv === selTerr!.level ? 'cur' : ''} ${lv < selTerr!.level ? 'past' : ''}`}>
+                            <b>Cấp {lv}</b>
+                            <span>Phí {RULES.territory.tollByLevel[String(lv)]}</span>
+                            <span>{lv} VP</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
                   {selOwner && (
                     <div className="garrison-view">
                       <div className="gv-head">
@@ -359,7 +378,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
 
       <aside className="panel side-right" aria-label="Lượt chơi">
         <div className="actions">
-          <StatusStrip game={game} />
+          <StatusStrip game={game} onOpenEvents={() => setEventsOpen(true)} />
           <div className={`turn-card ${myTurn ? 'mine' : ''}`} role="status">
             {iAmOut && !over ? (
               <strong>Bạn đã rời trận (bị xử thua). Bạn vẫn có thể xem tiếp.</strong>
@@ -445,6 +464,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
         </div>
       )}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+      {eventsOpen && <EventsModal game={game} onClose={() => setEventsOpen(false)} />}
 
       {game.bossEncounter && (myTurn || game.bossEncounter.forced) && !busy && (
         <BossEncounterModal
@@ -453,7 +473,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
           onFight={(bossInstanceId, order, support) => client.act(game.bossEncounter?.forced ? { type: 'bossRaidFight', order, support } : { type: 'bossFight', bossInstanceId, order, support })}
         />
       )}
-      {game.phase === 'OPTIONAL_ENCOUNTER' && myTurn && !busy && !game.interrupt && game.encounter && <EncounterModal key={game.version} game={game} act={(a) => client.act(a as never)} />}
+      {game.phase === 'OPTIONAL_ENCOUNTER' && myTurn && !busy && !game.interrupt && game.encounter && <EncounterModal key={`enc-${game.turnSerial}`} game={game} act={(a) => client.act(a as never)} />}
       {game.interrupt && <InterruptModal key={`${game.interrupt.kind}-${game.version}`} game={game} act={(a) => client.act(a as never)} />}
       {showMon && <MonsterRecapModal game={game} onClose={() => setMonSeen(mon!.battleId)} />}
       {showPvp && <PvpRecapModal game={game} onClose={() => setPvpSeen(pvp!.battleId)} />}

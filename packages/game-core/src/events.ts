@@ -5,6 +5,9 @@ import { Rng } from './rng';
 import type { LedgerEntry } from './boss';
 import type { EventDeckState, GameState, PendingAction, PlayerState } from './types';
 
+/** Đợt 8: số sự kiện gần nhất giữ lại cho bảng Sự kiện. */
+export const RECENT_EVENTS_MAX = 8;
+
 /**
  * 25 sự kiện V0.2. Handler typed theo effectKey (không phân tích mô tả).
  * Bộ bài: mỗi lá 1 bản, mỗi lá luôn ở đúng 1 nơi: drawPile / discardPile / đang resolve (pending.event).
@@ -253,6 +256,8 @@ export function missingEventHandlers(): string[] {
 const finalize = (state: GameState, eventId: string, note: string, playerId: string) => {
   state.eventDeck.discardPile.push(eventId);
   state.lastEvent = { eventId, playerId, note, serial: (state.lastEvent?.serial ?? 0) + 1 };
+  // Đợt 8: lịch sử ngắn (công khai) cho bảng "Sự kiện" ở client; chỉ để hiển thị.
+  state.recentEvents = [...(state.recentEvents ?? []), { ...state.lastEvent, round: state.tableRound }].slice(-RECENT_EVENTS_MAX);
   log(state, `📜 ${EVENT_BY_ID.get(eventId)!.name}: ${note}`, playerId);
 };
 

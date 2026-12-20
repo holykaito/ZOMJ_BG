@@ -4,42 +4,84 @@ import { BOSS_BY_ID, NEUTRAL_REGION_IMAGE, REGION_BY_ID, TILE_META, type GameVie
 import { assetUrl } from '../components/ui';
 import { ELEMENT_ART, ElIcon, TileArt, UiIcon, regionArt } from '../assets/registry';
 import { GRID, tileCell } from './layout';
+import { fxMs } from '../features/game/fxSpeed';
+import { ROLL_LEAD_MS } from '../features/game/Flow';
 
 /** Hiển thị vị trí từng ô theo animation bước-một-ô khi có lượt gieo mới. */
 function useAnimatedPositions(game: GameView) {
   const [pos, setPos] = useState<Record<string, number>>(() => Object.fromEntries(game.players.map((p) => [p.id, p.position])));
   const [moving, setMoving] = useState<string | null>(null);
   const lastRollId = useRef(game.lastRoll?.rollId ?? 0);
+  const anim = useRef<string | null>(null); // playerId đang chạy hoạt ảnh đi
+  const latest = useRef(game.players);
+  latest.current = game.players;
+  const baseOf = () => Object.fromEntries(latest.current.map((p) => [p.id, p.position]));
+  // Đồng bộ vị trí khi trạng thái đổi, nhưng không cắt ngang hoạt ảnh của quân đang đi (đợt 8).
+  useEffect(() => {
+    const base = baseOf();
+    setPos((p) => (anim.current ? { ...base, [anim.current]: p[anim.current] ?? base[anim.current] } : base));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.version]);
   useEffect(() => {
     const roll = game.lastRoll;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const base = Object.fromEntries(game.players.map((p) => [p.id, p.position]));
     if (!roll || roll.rollId === lastRollId.current || reduce) {
       lastRollId.current = roll?.rollId ?? 0;
-      setMoving(null);
-      setPos(base);
       return;
     }
     lastRollId.current = roll.rollId;
     let step = 0;
-    setPos({ ...base, [roll.playerId]: roll.from });
+    anim.current = roll.playerId;
+    setPos((p) => ({ ...p, [roll.playerId]: roll.from }));
     setMoving(roll.playerId);
-    const id = setInterval(() => {
-      step++;
-      const at = (roll.from + step) % game.tiles.length;
-      setPos((p) => ({ ...p, [roll.playerId]: at }));
-      if (at === roll.to || step >= roll.value) {
-        clearInterval(id);
-        setTimeout(() => setMoving(null), 400);
-      }
-    }, 260);
-    return () => clearInterval(id);
+    // Đợt 8: chờ xúc xắc quay xong rồi quân mới bắt đầu đi.
+    let id = 0;
+    let end = 0;
+    const lead = window.setTimeout(() => {
+      id = window.setInterval(() => {
+        step++;
+        const at = (roll.from + step) % game.tiles.length;
+        setPos((p) => ({ ...p, [roll.playerId]: at }));
+        if (at === roll.to || step >= roll.value) {
+          clearInterval(id);
+          anim.current = null;
+          setPos(baseOf()); // vị trí thật (có thể đã đổi thêm do sự kiện)
+          end = window.setTimeout(() => setMoving(null), 400);
+        }
+      }, 260);
+    }, fxMs(ROLL_LEAD_MS));
+    return () => {
+      clearTimeout(lead);
+      clearInterval(id);
+      clearTimeout(end);
+      anim.current = null;
+      setMoving(null);
+      setPos(baseOf());
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game.lastRoll?.rollId, game.version]);
+  }, [game.lastRoll?.rollId]);
   return { pos, moving };
 }
 
 const ZONES = ['top', 'right', 'bottom', 'left'] as const;
+const LEVEL_NAME = ['', 'Đồn', 'Thành', 'Đại thành'] as const;
+
+/** Đợt 8: huy hiệu cấp lãnh địa — 3 sao (đã đạt sáng / chưa đạt mờ), màu đồng → bạc → vàng theo cấp. */
+export function LevelCrest({ level, className, showName = true }: { level: number; className?: string; showName?: boolean }) {
+  return (
+    <span className={`lv-crest lv-${level} ${className ?? ''}`} role="img" aria-label={`Cấp ${level} trên 3`} title={`Cấp ${level}/3`}>
+      <span className="lv-stars" aria-hidden>
+        {[1, 2, 3].map((i) => (
+          <span key={i} className={i <= level ? 'on' : 'off'}>★</span>
+        ))}
+      </span>
+      <span className="lv-text" aria-hidden>
+        Cấp {level}
+        {showName && LEVEL_NAME[level] ? ` · ${LEVEL_NAME[level]}` : ''}
+      </span>
+    </span>
+  );
+}
 
 export function Board({ game, selected, onSelect, focusTile = null, overlay, botIds }: { game: GameView; selected: number | null; onSelect: (i: number) => void; focusTile?: number | null; overlay?: React.ReactNode; botIds?: Set<string> }) {
   const { pos, moving } = useAnimatedPositions(game);
@@ -61,7 +103,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
           return (
             <button
               key={t.regionSlot}
-              className={`zone zone-${zone} el-${region ? ELEMENT_ART[region.element] ?? 'neutral' : 'none'} ${owner ? 'owned' : ''} ${selected === t.tileIndex ? 'selected' : ''}`}
+              className={`zone zone-${zone} el-${region ? ELEMENT_ART[region.element] ?? 'neutral' : 'none'} ${owner ? `owned lv-${t.level}` : ''} ${selected === t.tileIndex ? 'selected' : ''}`}
               style={{ ['--region' as string]: region?.color ?? '#777', ...(owner ? { ['--seat' as string]: owner.color } : {}) }}
               onClick={() => onSelect(t.tileIndex)}
               aria-label={`Vùng ${region?.name}, ${owner ? `chủ ${owner.name} cấp ${t.level}` : 'chưa có chủ'}`}
@@ -74,6 +116,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
               />
               <span className="zone-label">
                 <span className="zone-name">{region?.name}</span>
+                {owner && t.level > 0 && <LevelCrest level={t.level} className="zone-crest" />}
                 <span className="zone-meta">
                   {region && (
                     <>
@@ -83,7 +126,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
                   {' · '}
                   {owner ? (
                     <span className="owner-flag" style={{ ['--seat' as string]: owner.color }}>
-                      <UiIcon name="territory" /> {owner.name} · Cấp {t.level}
+                      <UiIcon name="territory" /> {owner.name}
                     </span>
                   ) : (
                     'Chưa có chủ'
@@ -139,6 +182,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
             title={`${label}${region ? ` (${region.element})` : ''}${owner ? ` · Chủ: ${owner.name}` : ''}`}
           >
             <span className="tile-idx">{tile.index}</span>
+            {owner && terr && terr.level > 0 && <span className={`tile-lv lv-${terr.level}`} aria-label={`Cấp ${terr.level}`} title={`Cấp ${terr.level}`}>{terr.level}</span>}
             <span className="tile-media">
               <TileArt type={tile.type} regionId={region?.id} bossId={boss?.definitionId} fallback={region ? region.icon : meta.icon} />
             </span>
@@ -146,11 +190,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
               <span className="tile-name terr-plate">
                 <ElIcon element={region.element} />
                 <span className="tp-name">{label}</span>
-                {owner && terr && terr.level > 0 && (
-                  <span className="tp-level" aria-label={`Cấp ${terr.level}`}>
-                    {'★'.repeat(terr.level)}
-                  </span>
-                )}
+
               </span>
             ) : (
               <span className="tile-name">{label}</span>

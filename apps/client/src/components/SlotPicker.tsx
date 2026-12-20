@@ -103,7 +103,7 @@ export function SlotPicker({ order, options, onSet, top, topCols, middle, labels
         })}
       </div>
       {reorderOnly ? (
-        <p className="hint reorder-hint">{open !== null ? `Bấm vị trí muốn đổi chỗ với ${labels?.[open] ?? `vị trí ${open + 1}`}.` : 'Kéo thẻ qua lại (hoặc bấm 2 vị trí) để đổi chỗ. Muốn đổi thức thần khác, hãy chỉnh ở mục Đội hình trước trận.'}</p>
+        open !== null ? <p className="hint reorder-hint">{`Bấm vị trí muốn đổi chỗ với ${labels?.[open] ?? `vị trí ${open + 1}`}.`}</p> : null
       ) : (
       <div className="pick-tray" role="group" aria-label="Chọn thức thần" onDragOver={(e) => e.preventDefault()} onDrop={dropOnTray}>
         <div className="pick-tray-head">

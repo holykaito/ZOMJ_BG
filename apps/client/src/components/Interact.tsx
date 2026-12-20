@@ -1,3 +1,4 @@
+import { LevelCrest } from '../board/Board';
 import { AutoCloseButton } from './AutoClose';
 import { DnDSlots } from './DnDSlots';
 import { cardUsage, cardUsageInfo } from './usage';
@@ -307,7 +308,7 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
                 <div className="terr-meta">
                   <h3>{region?.name ?? regionName(game, t.regionSlot)}</h3>
                   <div className="terr-stats">
-                    <span title="Cấp">{'★'.repeat(t.level)}{'☆'.repeat(3 - t.level)}</span>
+                    <LevelCrest level={t.level} />
                     {region && (
                       <span>
                         <ElIcon element={region.element} /> {region.element}
@@ -360,7 +361,7 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
   );
 }
 
-const STATUS_LABEL: Record<string, string> = {
+export const STATUS_LABEL: Record<string, string> = {
   WAIVE_TOLL: 'Miễn 1 phí qua đường',
   TERRITORY_DISCOUNT: '-50% mua/nâng cấp lãnh địa',
   NEXT_BATTLE_EVENT_BUFF: 'Trận kế: +1 chiến lực/thẻ',
@@ -376,11 +377,16 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 /** Dải trạng thái sự kiện + nợ + lá sự kiện gần nhất. */
-export function StatusStrip({ game }: { game: GameView }) {
+export function StatusStrip({ game, onOpenEvents }: { game: GameView; onOpenEvents?: () => void }) {
   const mineOrGlobal = game.statuses.filter((s) => s.scope === 'GLOBAL' || s.targetId === game.myId || s.scope === 'TERRITORY' || (s.scope === 'CARD' && game.myCards.some((c) => c.id === s.targetId)));
   const ev = game.lastEvent ? EVENT_BY_ID.get(game.lastEvent.eventId) : null;
   return (
     <div className="status-strip" aria-label="Trạng thái sự kiện">
+      {onOpenEvents && (
+        <button className="chip ev-open" onClick={onOpenEvents} aria-label={`Xem sự kiện đang hoạt động (${game.statuses.length})`} title="Xem các sự kiện đang hoạt động">
+          📜 Sự kiện <b className="ev-count">{game.statuses.length}</b>
+        </button>
+      )}
       {ev && (
         <span className="chip" title={game.lastEvent!.note}>
           📜 {ev.name}
@@ -430,9 +436,9 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
                   {r.restCardId ? ' Một thẻ thua phải nghỉ.' : ''}
                 </p>
               )}
-              <div className="modal-actions">
+              {done && <div className="modal-actions">
                 <AutoCloseButton done={done} onClose={onClose} autoFocus />
-              </div>
+              </div>}
             </div>
           )}
         />

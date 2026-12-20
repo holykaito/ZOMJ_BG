@@ -296,7 +296,8 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
           </div>
         )}
         </>}
-        <div className="modal-actions">
+        {/* Đợt 8: chưa đánh xong thì không có nút đóng/sang trận (chỉ có "Bỏ qua hoạt ảnh" trong màn chiến đấu). */}
+        {(done || !r.trace) && <div className="modal-actions">
           {nextOne && (
             <AutoCloseButton key={`next-${idx}`} done={done || !r.trace} onClose={() => setIdx(idx + 1)} className="btn primary" label={`Trận tiếp: ${nameOf(nextOne.playerId)} bị ép đánh Boss ▶`} autoFocus />
           )}
@@ -307,7 +308,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
           ) : (
             <AutoCloseButton key={`close-${idx}`} done={done || !r.trace} onClose={onClose} autoFocus />
           )}
-        </div>
+        </div>}
       </div>
     </div>
   );

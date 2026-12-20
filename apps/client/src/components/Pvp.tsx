@@ -59,36 +59,68 @@ export function EncounterModal({ game, act }: { game: GameView; act: Act }) {
   );
 }
 
+/** Đợt 8: ô nhập linh thạch dùng được (gõ số, nút ± nhanh), giới hạn [0, max]. */
+function CoinInput({ label, value, max, onChange }: { label: string; value: number; max: number; onChange: (v: number) => void }) {
+  const clamp = (n: number) => Math.max(0, Math.min(max, Math.floor(Number.isFinite(n) ? n : 0)));
+  const commit = (raw: string) => {
+    const digits = raw.replace(/[^0-9]/g, '').slice(0, 7);
+    onChange(clamp(digits === '' ? 0 : Number(digits)));
+  };
+  return (
+    <div className="trade-coins" role="group" aria-label={label}>
+      <UiIcon name="currency" label="Linh thạch" />
+      <button type="button" className="btn small" onClick={() => onChange(clamp(value - 10))} disabled={value <= 0} aria-label={`${label}: bớt 10`}>−10</button>
+      <input type="text" inputMode="numeric" pattern="[0-9]*" aria-label={label} value={String(value)} onChange={(e) => commit(e.target.value)} onFocus={(e) => e.currentTarget.select()} />
+      <button type="button" className="btn small" onClick={() => onChange(clamp(value + 10))} disabled={value >= max} aria-label={`${label}: thêm 10`}>+10</button>
+      <button type="button" className="btn small" onClick={() => onChange(clamp(value + 50))} disabled={value >= max} aria-label={`${label}: thêm 50`}>+50</button>
+      <small className="muted">tối đa {max}</small>
+    </div>
+  );
+}
+
+/** Lưới hình thẻ chọn được (bấm để chọn/bỏ). */
+function TradeCards({ cards, sel, onToggle, empty }: { cards: CardView[]; sel: string[]; onToggle: (id: string) => void; empty: string }) {
+  if (cards.length === 0) return <p className="hint">{empty}</p>;
+  return (
+    <div className="trade-cards">
+      {cards.map((c) => (
+        <div key={c.id} className={`trade-pick ${sel.includes(c.id) ? 'on' : ''}`}>
+          <ArtCard definitionId={c.definitionId} card={c} selected={sel.includes(c.id)} onOpen={() => onToggle(c.id)} />
+          {sel.includes(c.id) && <span className="trade-check" aria-hidden>✓</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function TradeForm({ game, targetId, act, onBack }: { game: GameView; targetId: string; act: Act; onBack: () => void }) {
   const target = game.encounter!.targets.find((t) => t.id === targetId)!;
   const mine = game.myCards.filter((c) => c.assignment.kind === 'reserve');
+  const myCoins = game.players.find((p) => p.id === game.myId)!.coins;
+  const theirCoins = game.players.find((p) => p.id === targetId)?.coins ?? 0;
   const [give, setGive] = useState<string[]>([]);
   const [want, setWant] = useState<string[]>([]);
   const [giveCoins, setGiveCoins] = useState(0);
   const [wantCoins, setWantCoins] = useState(0);
   const tog = (arr: string[], set: (v: string[]) => void, id: string) => set(arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id].slice(0, 5));
   const valid = giveCoins + give.length > 0 && wantCoins + want.length > 0;
-  const list = (cards: CardView[], sel: string[], set: (v: string[]) => void) =>
-    cards.length === 0 ? <p className="hint">Không có thẻ dự bị.</p> : cards.map((c) => (
-      <label key={c.id} className="check">
-        <input type="checkbox" checked={sel.includes(c.id)} onChange={() => tog(sel, set, c.id)} /> {cname(c.definitionId)}
-      </label>
-    ));
   return (
     <div className="modal-backdrop">
-      <div className="modal panel boss-modal" role="dialog" aria-modal="true" aria-label="Đề nghị giao dịch">
-        <h2>Giao dịch với {nm(game, targetId)}</h2>
-        <p className="hint">Chỉ thẻ dự bị. Hai phía đều phải có đối ứng; đối thủ phải xác nhận.</p>
-        <h3>Bạn đưa</h3>
-        {list(mine, give, setGive)}
-        <label className="check">
-          Linh thạch <input type="number" min={0} max={Math.min(100000, game.players.find((p) => p.id === game.myId)!.coins)} value={giveCoins} onChange={(e) => setGiveCoins(Math.max(0, Math.floor(Number(e.target.value) || 0)))} />
-        </label>
-        <h3>Bạn nhận</h3>
-        {list(target.reserve ?? [], want, setWant)}
-        <label className="check">
-          Linh thạch <input type="number" min={0} max={100000} value={wantCoins} onChange={(e) => setWantCoins(Math.max(0, Math.floor(Number(e.target.value) || 0)))} />
-        </label>
+      <div className="modal panel boss-modal trade-modal" role="dialog" aria-modal="true" aria-label="Đề nghị giao dịch">
+        <h2>🤝 Giao dịch với {nm(game, targetId)}</h2>
+        <p className="hint">Chỉ thẻ dự bị. Hai phía đều phải có đối ứng; đối thủ phải xác nhận. Bấm vào thẻ để chọn.</p>
+        <div className="trade-cols">
+          <section className="trade-side give">
+            <h3 className="ribbon">Bạn đưa</h3>
+            <TradeCards cards={mine} sel={give} onToggle={(id) => tog(give, setGive, id)} empty="Bạn không có thẻ dự bị." />
+            <CoinInput label="Linh thạch bạn đưa" value={giveCoins} max={myCoins} onChange={setGiveCoins} />
+          </section>
+          <section className="trade-side want">
+            <h3 className="ribbon">Bạn nhận</h3>
+            <TradeCards cards={target.reserve ?? []} sel={want} onToggle={(id) => tog(want, setWant, id)} empty="Đối thủ không có thẻ dự bị." />
+            <CoinInput label="Linh thạch bạn nhận" value={wantCoins} max={theirCoins} onChange={setWantCoins} />
+          </section>
+        </div>
         <div className="modal-actions">
           <button className="btn primary" disabled={!valid} onClick={() => act({ type: 'proposeTrade', targetId, giveCoins, giveCardIds: give, wantCoins, wantCardIds: want })}>
             Gửi đề nghị
@@ -173,14 +205,27 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
   // trade
   if (!it.trade || !mineWait) return waiting('Đang chờ xác nhận giao dịch…');
   const o = it.trade;
-  const mineCards = (ids: string[]) => ids.map((id) => myCard(game, id)).filter(Boolean).map((c) => cname(c!.definitionId));
+  const side = (title: string, coins: number, defs: string[] | undefined, n: number) => (
+    <section className="trade-side">
+      <h3 className="ribbon">{title}</h3>
+      {n > 0 ? (
+        <div className="trade-cards">{(defs ?? []).map((d, i) => (d ? <ArtCard key={i} definitionId={d} /> : <div key={i} className="art-card empty-slot">?</div>))}</div>
+      ) : (
+        <p className="hint">Không có thẻ.</p>
+      )}
+      <p className="trade-coin-line">
+        <UiIcon name="currency" label="Linh thạch" /> <strong>{coins}</strong> linh thạch
+      </p>
+    </section>
+  );
   return (
     <div className="modal-backdrop">
-      <div className="modal panel" role="dialog" aria-modal="true" aria-label="Đề nghị giao dịch">
-        <h2>🤝 {nm(game, o.proposerId)} đề nghị giao dịch</h2>
-        <p>
-          Họ đưa: {o.giveCoins} <UiIcon name="currency" label="linh thạch" />{o.giveCardIds.length ? ` + ${o.giveCardIds.length} thẻ` : ''}. Họ muốn: {o.wantCoins} <UiIcon name="currency" label="linh thạch" />{o.wantCardIds.length ? ` + ${mineCards(o.wantCardIds).join(', ') || `${o.wantCardIds.length} thẻ`} của bạn` : ''}. <Countdown deadline={game.deadline} />
-        </p>
+      <div className="modal panel trade-modal" role="dialog" aria-modal="true" aria-label="Đề nghị giao dịch">
+        <h2>🤝 {nm(game, o.proposerId)} đề nghị giao dịch <Countdown deadline={game.deadline} /></h2>
+        <div className="trade-cols">
+          {side('Bạn nhận', o.giveCoins, o.giveDefinitionIds, o.giveCardIds.length)}
+          {side('Bạn đưa', o.wantCoins, o.wantDefinitionIds, o.wantCardIds.length)}
+        </div>
         <div className="modal-actions">
           <button className="btn primary" onClick={() => act({ type: 'respondTrade', accept: true })}>
             Đồng ý
@@ -337,9 +382,9 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
                   Giao tranh — {done ? <span className={`overall ${r.outcome === 'ATTACKER' ? 'WIN' : r.outcome === 'DRAW' ? 'DRAW' : 'LOSS'}`}>{r.outcome === 'DRAW' ? 'HÒA' : `${r.outcome === 'ATTACKER' ? a : d} THẮNG`}</span> : <span className="overall DRAW">đang xử lý…</span>}
                 </h2>
                 {done && summary}
-                <div className="modal-actions">
+                {done && <div className="modal-actions">
                   <AutoCloseButton done={done} onClose={onClose} autoFocus />
-                </div>
+                </div>}
               </div>
             )}
           />
@@ -380,9 +425,9 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
           {r.territorySlot !== null && r.outcome !== 'ATTACKER' && `Người tấn công thua: nộp thêm ${r.tollPaid}${r.tollDebt ? `, ghi nợ ${r.tollDebt}` : ''} (đã nộp phí lúc tới). `}
           {r.autoWin && '(Không có trấn thủ.)'}
         </p>}
-        <div className="modal-actions">
+        {done && <div className="modal-actions">
           <AutoCloseButton done={done} onClose={onClose} autoFocus />
-        </div>
+        </div>}
       </div>
     </div>
   );
