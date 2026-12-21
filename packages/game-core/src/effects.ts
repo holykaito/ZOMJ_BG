@@ -11,7 +11,11 @@ export type EffectStatus = 'implemented' | 'partial' | 'disabled';
 const NOTES: Record<string, string> = {
   fox_chain_7: 'Đợt 14. Tung liên tiếp 50% (RNG server), mỗi lần thành công +1; dừng khi trượt hoặc base + tích lũy + phần cộng đạt 7. Mọi loại trận.',
   guard_wood_chance_3: 'Đợt 14. Chỉ khi phòng thủ lãnh địa (trấn thủ): 30% + 10%/thẻ hệ Mộc khác có mặt (cả hai phe) để +3. EVT24 tắt.',
-  anti_scout: 'Đợt 14. Chặn kỹ năng xem trước/dò xét đội hình của đối phương (scoutBlocked). Hiện CHƯA có thẻ nào xem trước/dò xét nên chưa có gì để chặn.',
+  foe_swap_2: 'Đợt 14b. PvP (gặp mặt, EVT18, tranh lãnh địa): sau khi công khai đội hình, đổi chỗ ngẫu nhiên 2 thẻ có mặt bên đối phương (RNG server); hồi chiêu 3. Không áp Yêu quái/Boss.',
+  surplus_transfer: 'Đợt 14b. Bước POST_COMPARE: thắng đối diện -> 1 đồng minh khác (đang không thắng, gần thắng nhất) +chênh lệch; bản thân giữ nguyên. Boss: so với chiến lực gốc Boss/hộ vệ.',
+  duality_2: 'Đợt 14b. Bước POST_COMPARE: thắng cặp -> 2 đối thủ còn lại -2; thua -> 2 đồng minh còn lại +2; hòa không gì.',
+  coin_seal_vp: 'Đợt 14b. Xuất chiến: mỗi 200 linh thạch nhận được (credit) -> 1 ấn ký; 3 ấn ký -> +1 VP.',
+  dice_face_power_3: 'Đợt 14b. Xuất chiến: lắc ra 1/6 trong lượt mình -> trận giao tranh kế tiếp +3 (không cộng dồn).',
   dice_24_step_1: 'Đợt 14. Sau gieo ra 2 hoặc 4: lựa chọn +1 bước (lần chỉnh xúc xắc duy nhất của lượt, không hồi chiêu).',
   pve_boost_2: 'Đợt 14. +2 bản thân khi đánh Yêu quái/Boss (kể cả bị ép đánh Boss).',
   poor_pvp_3: 'Đợt 14. PvP (gặp mặt, EVT18, tranh lãnh địa công/thủ): linh thạch của chủ ít hơn đối thủ lúc giao tranh -> +3.',
@@ -46,8 +50,8 @@ const NOTES: Record<string, string> = {
   dice_face_coins: 'Đợt 9. Mỗi lần lắc d6 ra 1/6 trong lượt mình +50.',
   step_coin_chance: 'Đợt 9. Xuất chiến: 25%/ô đi qua bằng xúc xắc nhận 10; trấn thủ: +2 khi phòng thủ lãnh địa.',
 };
-/** Đợt 14: Yên Yên La có handler (scoutBlocked) nhưng chưa có kỹ năng dò xét nào để chặn -> partial. */
-const PARTIAL = new Set(['anti_scout']);
+/** Hiệu ứng chỉ triển khai một phần (hiện không có). */
+const PARTIAL = new Set<string>([]);
 export const EFFECT_REGISTRY: Record<string, { status: EffectStatus; note: string }> = Object.fromEntries(
   Array.from(new Set(CARD_DEFINITIONS.map((c) => c.effectKey)))
     .sort()

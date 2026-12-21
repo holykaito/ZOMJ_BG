@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CARD_BY_ID, CARD_DEFINITIONS, COOLDOWNS, EFFECT_REGISTRY, RULES, Rng, applyAction, botAction, createGame, diceOptions, puppetTargets, resolveSkills, scoutBlocked, songOnPveLoss, toGameView, traceFromSkills, vpRestore, vpSnapshot,
+  CARD_BY_ID, CARD_DEFINITIONS, COOLDOWNS, EFFECT_REGISTRY, RULES, Rng, applyAction, botAction, createGame, diceOptions, puppetTargets, resolveSkills, songOnPveLoss, credit, dicePrime, consumePrime, foeSwap, toGameView, traceFromSkills, vpRestore, vpSnapshot,
   type GameAction, type GameState, type Role, type RoomSettings, type SSide, type SUnit,
 } from '@zomj/game-core';
 
@@ -38,7 +38,7 @@ const run = (a: SSide, b: SSide, rand?: () => number, disableGuardBonus = false)
 const NEW = {
   'yeu-ho': ['Phong', 3, 'fox_chain_7'],
   'van-nien-truc': ['Mộc', 4, 'guard_wood_chance_3'],
-  'yen-yen-la': ['Hỏa', 5, 'anti_scout'],
+  'yen-yen-la': ['Hỏa', 5, 'foe_swap_2'],
   'yeu-cam-su': ['Bách Tướng', 4, 'dice_24_step_1'],
   'hai-phuong-chu': ['Thủy', 4, 'pve_boost_2'],
   'hap-huyet-co': ['Ám', 4, 'poor_pvp_3'],
@@ -50,13 +50,13 @@ const NEW = {
 
 describe('Đợt 14 — dữ liệu 10 thẻ SR mới', () => {
   it('65 thẻ; 10 thẻ mới là SR, đúng hệ/chiến lực/key, có handler; Khôi Lỗi Sư hai hệ Kim + Mộc', () => {
-    expect(CARD_DEFINITIONS).toHaveLength(65);
+    expect(CARD_DEFINITIONS).toHaveLength(69);
     for (const [id, [el, base, key]] of Object.entries(NEW)) {
       const d = CARD_BY_ID.get(id)!;
       expect(d, id).toBeDefined();
       expect([d.rarity, d.elements[0], d.basePower, d.effectKey]).toEqual(['SR', el, base, key]);
-      expect(EFFECT_REGISTRY[key].status).toBe(key === 'anti_scout' ? 'partial' : 'implemented');
-      expect(d.imageUrl).toBe('assets/placeholders/shikigami.svg');
+      expect(EFFECT_REGISTRY[key].status).toBe('implemented');
+      expect(d.imageUrl).toBe(`assets/cards/${d.id}.webp`);
     }
     expect(CARD_BY_ID.get('khoi-loi-su')!.elements).toEqual(['Kim', 'Mộc']);
     expect([COOLDOWNS.vp_restore_1, COOLDOWNS.puppet_move_1, COOLDOWNS.dice_24_step_1]).toEqual([3, 3, 0]);
@@ -137,12 +137,6 @@ describe('Đợt 14 — kỹ năng giao tranh', () => {
     expect(traceFromSkills([a, b], g).steps.some((st) => st.label === 'Vô hiệu hóa' && st.targetSlot === 1)).toBe(true);
   });
 
-  it('Yên Yên La: phe có Yên Yên La chặn dò xét (scoutBlocked); hiện chưa có kỹ năng dò xét -> partial', () => {
-    expect(scoutBlocked(side(['yen-yen-la', null, null]))).toBe(true);
-    expect(scoutBlocked(side([FILL, null, null]))).toBe(false);
-    expect(EFFECT_REGISTRY.anti_scout.status).toBe('partial');
-    expect(run(side(['yen-yen-la', null, null]), side([FILL, null, null]), () => 0).finals[0][0]).toBe(5);
-  });
 });
 
 describe('Đợt 14 — kỹ năng bản đồ', () => {
@@ -275,5 +269,92 @@ describe('Đợt 14 — kỹ năng bản đồ', () => {
     by(s, c).achievementVP = 4;
     expect(toGameView(s, a, new Set()).mySkills?.puppet?.targets.map((x) => x.id).sort()).toEqual([b, c].sort());
     expect(botAction(s, a, { type: 'roll' })).toEqual({ type: 'puppetMove', targetId: c, dir: -1 });
+  });
+});
+
+/** Đợt 14b (Toàn): 4 thức thần SSR + Yên Yên La đổi kỹ năng. */
+describe('Đợt 14b — 4 thức thần SSR, Yên Yên La mới', () => {
+  it('dữ liệu: 4 thẻ SSR đúng hệ/chiến lực/key; 21 R + 26 SR + 22 SSR', () => {
+    const SSR = { 'ngoc-tao-tien': [['Hỏa'], 6, 'surplus_transfer'], 'luong-dien-phat': [['Lôi', 'Phong'], 6, 'duality_2'], 'bi-sa-thien-mon': [['Bách Tướng'], 5, 'coin_seal_vp'], 'bat-tuong-ho-thien': [['Bách Tướng'], 5, 'dice_face_power_3'] } as const;
+    for (const [id, [el, base, key]] of Object.entries(SSR)) {
+      const d = CARD_BY_ID.get(id)!;
+      expect([d.rarity, d.elements, d.basePower, d.effectKey]).toEqual(['SSR', el, base, key]);
+      expect(EFFECT_REGISTRY[key].status).toBe('implemented');
+    }
+    const n = (r: string) => CARD_DEFINITIONS.filter((c) => c.rarity === r).length;
+    expect([n('R'), n('SR'), n('SSR')]).toEqual([21, 26, 22]);
+    expect(COOLDOWNS.foe_swap_2).toBe(3);
+  });
+
+  it('Ngọc Tảo Tiền: thắng đối diện -> đồng minh đang không thắng gần thắng nhất +chênh lệch; thua/hòa -> không', () => {
+    // Ngọc 6 vs 2 (chênh 4). Đồng minh: slot 1 thua 2 vs 7, slot 2 hòa 2 vs 2 -> slot 2 nhận +4.
+    const r = run(side(['ngoc-tao-tien', FILL, FILL]), side([FILL, 'yeu-dao-co', FILL]));
+    expect(r.finals[0]).toEqual([6, 2, 6]);
+    // Mọi đồng minh đang thắng -> đồng minh hiệu số thấp nhất.
+    expect(run(side(['ngoc-tao-tien', 'yeu-dao-co', 'hac-vo-thuong']), side([FILL, FILL, 'tieu-do'])).finals[0]).toEqual([6, 11, 8]); // Hắc Vô Thường 8 (hiệu số 6) > Yêu Đao Cơ 7 (5) -> Yêu Đao Cơ nhận +4
+    expect(run(side(['ngoc-tao-tien', FILL, FILL]), side(['yeu-dao-co', FILL, null])).finals[0]).toEqual([6, 2, 2]);
+  });
+
+  it('Lưỡng Diện Phật: thắng -> 2 đối thủ còn lại -2; thua -> 2 đồng minh còn lại +2; hòa -> không', () => {
+    expect(run(side(['luong-dien-phat', FILL, FILL]), side([FILL, FILL, FILL])).finals[1]).toEqual([2, 0, 0]);
+    expect(run(side(['luong-dien-phat', FILL, FILL]), side(['yeu-dao-co', FILL, FILL])).finals[0]).toEqual([6, 4, 4]);
+    const draw = run(side(['luong-dien-phat', FILL, FILL]), side(['hac-vo-thuong', FILL, FILL]));
+    expect([draw.finals[0], draw.finals[1]]).toEqual([[6, 2, 2], [6, 2, 2]]);
+    // Bị Bát Nhã phong ấn -> không phát.
+    expect(run(side(['luong-dien-phat', FILL, FILL]), side(['bat-nha', FILL, FILL])).finals[1]).toEqual([3, 2, 2]);
+  });
+
+  it('Bì Sa Thiên Môn: xuất chiến, mỗi 200 linh thạch nhận được -> 1 ấn ký; 3 ấn ký -> +1 VP; dự bị không tính', () => {
+    const s = mk();
+    const a = cur(s).id;
+    team(s, a, ['bi-sa-thien-mon', FILL, FILL]);
+    const c = by(s, a).cards.find((x) => x.definitionId === 'bi-sa-thien-mon')!;
+    const vp = by(s, a).achievementVP;
+    credit(s, a, 450);
+    expect([c.seals, c.sealProgress, by(s, a).achievementVP]).toEqual([2, 50, vp]);
+    credit(s, a, 150);
+    expect([c.seals, c.sealProgress, by(s, a).achievementVP]).toEqual([0, 0, vp + 1]);
+    c.assignment = { kind: 'reserve' };
+    credit(s, a, 500);
+    expect([c.seals, c.sealProgress]).toEqual([0, 0]);
+  });
+
+  it('Bất Tương Hồ Thiền: lắc ra 1/6 -> trận kế +3 rồi hết; mặt khác không', () => {
+    let s = mk();
+    const a = cur(s).id;
+    team(s, a, ['bat-tuong-ho-thien', FILL, FILL]);
+    const c = () => by(s, a).cards.find((x) => x.definitionId === 'bat-tuong-ho-thien')!;
+    dicePrime(s, by(s, a), 3);
+    expect(c().primed).toBeFalsy();
+    s.rngState = seedFor(6);
+    s = act(s, { type: 'roll' });
+    expect(c().primed).toBe(true);
+    const u = side([null, null, null]);
+    u.units[0] = unit('bat-tuong-ho-thien', 0, { primed: true });
+    expect(run(u, side([FILL, null, null])).finals[0][0]).toBe(8);
+    expect(run(side(['bat-tuong-ho-thien', null, null]), side([FILL, null, null])).finals[0][0]).toBe(5);
+    consumePrime(s, by(s, a), [c().id, null, null], () => false);
+    expect(c().primed).toBe(false);
+  });
+
+  it('Yên Yên La: sau khi công khai, đổi chỗ 2 thẻ có mặt bên đối phương; hồi chiêu 3; đối phương < 2 thẻ thì không', () => {
+    const s = mk();
+    const a = cur(s).id;
+    const d = s.players.find((x) => x.id !== a)!.id;
+    const ai = team(s, a, ['yen-yen-la', FILL, FILL]);
+    const di = team(s, d, ['huynh-thao', 'tieu-do', 'son-tho']);
+    const b = { battleId: 'pb1', lineups: { [a]: ai.slice(), [d]: di.slice() } as Record<string, (string | null)[]> };
+    const sw = foeSwap(s, b, by(s, a), by(s, d));
+    expect(sw).toHaveLength(1);
+    expect(sw[0].side).toBe('D');
+    const [x, y] = sw[0].slots;
+    expect(b.lineups[d][x]).toBe(di[y]);
+    expect(b.lineups[d][y]).toBe(di[x]);
+    expect(b.lineups[a]).toEqual(ai);
+    const card = by(s, a).cards.find((c) => c.definitionId === 'yen-yen-la')!;
+    expect(card.cooldowns.foe_swap_2).toBe(by(s, a).turnCount + 3);
+    expect(foeSwap(s, { battleId: 'pb2', lineups: { [a]: ai, [d]: di.slice() } }, by(s, a), by(s, d))).toHaveLength(0); // hồi chiêu
+    card.cooldowns = {};
+    expect(foeSwap(s, { battleId: 'pb3', lineups: { [a]: ai, [d]: [di[0], null, null] } }, by(s, a), by(s, d))).toHaveLength(0);
   });
 });

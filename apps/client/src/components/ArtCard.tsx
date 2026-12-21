@@ -63,6 +63,8 @@ export function ArtCard({
           <UiIcon name="battle" /> {power ?? def.basePower + (card?.runtimeBonus ?? 0)}
           {power === undefined && card?.runtimeBonus ? <small className="ac-runtime" title="Chiến lực tích lũy">+{card.runtimeBonus}</small> : null}
           {power === undefined && card?.songCharge ? <small className="ac-runtime" title="Điểm tích Khiêu Ca (đủ 3: trận kế tiếp +3)">♪{card.songCharge}</small> : null}
+          {power === undefined && card?.seals ? <small className="ac-runtime" title="Ấn ký Bì Sa Thiên Môn (đủ 3: +1 VP)">印{card.seals}</small> : null}
+          {power === undefined && card?.primed ? <small className="ac-runtime" title="Bất Tương Hồ Thiền: trận kế tiếp +3">+3!</small> : null}
         </span>
       </span>
     </>

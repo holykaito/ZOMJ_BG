@@ -15,6 +15,8 @@ export interface SUnit {
   elements: string[];
   /** Đợt 14: điểm tích của Khiêu Ca (instance). */
   charge?: number;
+  /** Đợt 14b: Bất Tương Hồ Thiền đã được kích hoạt (lắc ra 1/6) chờ trận kế tiếp. */
+  primed?: boolean;
 }
 export type Role = 'DIRECT' | 'ATTACK' | 'DEFEND' | 'PVE';
 export interface SSide {
@@ -251,6 +253,8 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
         }
         // Đợt 14: Khiêu Ca — đủ điểm tích thì trận này +songBoost (điểm bị dùng hết sau trận, xem mapskills.consumeSong).
         case 'pve_loss_song_3': if ((u.charge ?? 0) >= RULES.skills.songChargeNeed) self(RULES.skills.songBoost); break;
+        // Đợt 14b: Bất Tương Hồ Thiền — đã lắc ra 1/6 khi xuất chiến -> trận này +diceFacePower (dùng hết sau trận).
+        case 'dice_face_power_3': if (u.primed) self(RULES.skills.diceFacePower); break;
         default: break;
       }
     }
@@ -417,20 +421,40 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
     }
   restrict();
 
+  // 10) Đợt 14b — POST_COMPARE: so sánh tạm sau mọi bước trên (cùng một snapshot, đồng thời hai phe, không lặp):
+  // Ngọc Tảo Tiền thắng đối diện -> 1 đồng minh khác +phần chênh lệch (bản thân giữ nguyên);
+  // Lưỡng Diện Phật thắng cặp -> 2 đối thủ còn lại -dualityAmount; thua -> 2 đồng minh còn lại +dualityAmount.
+  const cmp = totals();
+  const margin = (s: 0 | 1, j: number) => (U(opp(s), j) ? cmp[s][j] - cmp[opp(s)][j] : Infinity);
+  const late: { s: 0 | 1; i: number; ts: 0 | 1; t: number; n: number; kind: ModKind; label: string }[] = [];
+  for (const s of [0, 1] as const)
+    for (let i = 0; i < 3; i++) {
+      const u = live(s, i);
+      if (!u || !U(opp(s), i)) continue;
+      const d = cmp[s][i] - cmp[opp(s)][i];
+      const others = [0, 1, 2].filter((j) => j !== i);
+      if (u.key === 'surplus_transfer' && d > 0) {
+        const allies = others.filter((j) => U(s, j));
+        // Ưu tiên đồng minh đang KHÔNG thắng gần thắng nhất; nếu mọi đồng minh đang thắng thì đồng minh hiệu số thấp nhất (hòa thì slot nhỏ).
+        const losing = allies.filter((j) => margin(s, j) <= 0).sort((a, b) => margin(s, b) - margin(s, a) || a - b);
+        const t = losing[0] ?? allies.sort((a, b) => margin(s, a) - margin(s, b) || a - b)[0];
+        if (t !== undefined) late.push({ s, i, ts: s, t, n: d, kind: 'ALLY_BUFF', label: 'Chuyển chiến lực chênh lệch' });
+      }
+      if (u.key === 'duality_2' && d !== 0) {
+        const n = RULES.skills.dualityAmount;
+        if (d > 0) for (const j of others) { if (U(opp(s), j)) late.push({ s, i, ts: opp(s), t: j, n: -n, kind: 'ENEMY_DEBUFF', label: 'Lưỡng Diện: thắng' }); }
+        else for (const j of others) if (U(s, j)) late.push({ s, i, ts: s, t: j, n, kind: 'ALLY_BUFF', label: 'Lưỡng Diện: thua' });
+      }
+    }
+  for (const l of late) add(l.s, l.i, l.ts, l.t, l.n, l.kind, l.label);
+  restrict();
+
   return { mods, sealed, protectedSlots, restricted, region, finals: totals(), protections, cleanses, nullified };
 }
 
 /** Thiên Chiếu (đợt 12): phe có Thiên Chiếu còn hiệu lực (không bị phong ấn) thì mọi vị trí hòa chiến lực tính thắng. */
 export const DRAW_WIN_KEY = 'light_link';
 export const hasDrawWin = (side: SSide, sealed: boolean[]) => [0, 1, 2].some((i) => side.units[i]?.key === DRAW_WIN_KEY && !sealed[i]);
-
-/**
- * Đợt 14 — Yên Yên La (`anti_scout`): phe có Yên Yên La tham chiến thì kỹ năng xem trước / dò xét đội hình của đối phương
- * không có tác dụng (bước PREVIEW_REORDER, trước phong ấn nên phong ấn không tắt được). Hiện bộ 65 thẻ CHƯA có kỹ năng
- * xem trước/dò xét nào, nên hàm này chưa có nơi gọi; kỹ năng dò xét thêm sau phải kiểm tra `scoutBlocked` của phe bị dò.
- */
-export const ANTI_SCOUT_KEY = 'anti_scout';
-export const scoutBlocked = (side: SSide) => side.units.some((u) => u?.key === ANTI_SCOUT_KEY);
 
 /** RNG xác định cho resolver từ trạng thái RNG bí mật của server + muối (không làm lệch luồng RNG chính). */
 export function saltedRand(rngState: number, salt: string): () => number {

@@ -866,7 +866,7 @@
     ],
     "effectKey": "fox_chain_7",
     "effectText": "Có 50% cộng 1 chiến lực; nếu thành công tiếp tục tung cho tới khi thất bại hoặc chiến lực đạt 7.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/yeu-ho.webp"
   },
   {
     "id": "van-nien-truc",
@@ -881,7 +881,7 @@
     ],
     "effectKey": "guard_wood_chance_3",
     "effectText": "Khi trấn thủ lãnh địa: 30% tự +3 chiến lực; +10% tỉ lệ cho mỗi thức thần hệ Mộc khác trong trận.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/van-nien-truc.webp"
   },
   {
     "id": "yen-yen-la",
@@ -892,11 +892,11 @@
     ],
     "basePower": 5,
     "roles": [
-      "Ẩn thân"
+      "Khống chế"
     ],
-    "effectKey": "anti_scout",
-    "effectText": "Khi tham chiến: đối phương không thể xem trước hoặc dò xét đội hình của bạn bằng kỹ năng thức thần.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "effectKey": "foe_swap_2",
+    "effectText": "Sau khi công khai đội hình (PvP): hoán đổi ngẫu nhiên vị trí 2 thức thần bên đối phương. Hồi chiêu 3 lượt.",
+    "imageUrl": "assets/cards/yen-yen-la.webp"
   },
   {
     "id": "yeu-cam-su",
@@ -911,7 +911,7 @@
     ],
     "effectKey": "dice_24_step_1",
     "effectText": "Gieo ra 2 hoặc 4: có thể đi thêm 1 ô (tính là lần chỉnh xúc xắc của lượt).",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/yeu-cam-su.webp"
   },
   {
     "id": "hai-phuong-chu",
@@ -926,7 +926,7 @@
     ],
     "effectKey": "pve_boost_2",
     "effectText": "Khi giao tranh với Yêu quái hoặc Boss: bản thân +2 chiến lực.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/hai-phuong-chu.webp"
   },
   {
     "id": "hap-huyet-co",
@@ -941,7 +941,7 @@
     ],
     "effectKey": "poor_pvp_3",
     "effectText": "Trong PvP: nếu bạn ít linh thạch hơn đối thủ, bản thân +3 chiến lực.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/hap-huyet-co.webp"
   },
   {
     "id": "nhat-hoa-phuong",
@@ -956,7 +956,7 @@
     ],
     "effectKey": "vp_restore_1",
     "effectText": "Khi xuất chiến: mỗi khi bạn bị mất VP, hồi lại 1 VP. Hồi chiêu 3 lượt.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/nhat-hoa-phuong.webp"
   },
   {
     "id": "khieu-ca",
@@ -971,7 +971,7 @@
     ],
     "effectKey": "pve_loss_song_3",
     "effectText": "Mỗi khi có người chơi thua Yêu quái/Boss: tích 1 điểm. Đủ 3 điểm: trận kế tiếp bản thân +3 chiến lực (dùng hết điểm).",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/khieu-ca.webp"
   },
   {
     "id": "khoi-loi-su",
@@ -988,7 +988,7 @@
     ],
     "effectKey": "puppet_move_1",
     "effectText": "Chỉ định 1 người chơi khác trong phạm vi 3 ô: người đó tiến hoặc lùi 1 ô, không kích hoạt ô đích. Hồi chiêu 3 lượt.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/khoi-loi-su.webp"
   },
   {
     "id": "thuc-mong-mo",
@@ -1003,6 +1003,68 @@
     ],
     "effectKey": "dream_nullify_40",
     "effectText": "Khi giao tranh: 40% vô hiệu hóa kỹ năng từng thức thần đối thủ; mỗi lần thành công tỉ lệ giảm còn một nửa.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/thuc-mong-mo.webp"
+  },
+  {
+    "id": "ngoc-tao-tien",
+    "displayName": "Ngọc Tảo Tiền",
+    "rarity": "SSR",
+    "elements": [
+      "Hỏa"
+    ],
+    "basePower": 6,
+    "roles": [
+      "Chiến đấu",
+      "Hỗ trợ"
+    ],
+    "effectKey": "surplus_transfer",
+    "effectText": "Nếu thắng thức thần đối diện: đồng minh khác nhận thêm chiến lực bằng phần chênh lệch.",
+    "imageUrl": "assets/cards/ngoc-tao-tien.webp"
+  },
+  {
+    "id": "luong-dien-phat",
+    "displayName": "Lưỡng Diện Phật",
+    "rarity": "SSR",
+    "elements": [
+      "Lôi",
+      "Phong"
+    ],
+    "basePower": 6,
+    "roles": [
+      "Chiến đấu"
+    ],
+    "effectKey": "duality_2",
+    "effectText": "Thắng cặp đấu của mình: hai đối thủ còn lại -2 chiến lực. Thua: hai đồng minh còn lại +2 chiến lực.",
+    "imageUrl": "assets/cards/luong-dien-phat.webp"
+  },
+  {
+    "id": "bi-sa-thien-mon",
+    "displayName": "Bì Sa Thiên Môn",
+    "rarity": "SSR",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Kinh tế"
+    ],
+    "effectKey": "coin_seal_vp",
+    "effectText": "Khi xuất chiến: mỗi 200 linh thạch nhận được tích 1 ấn ký; đủ 3 ấn ký thì nhận 1 VP.",
+    "imageUrl": "assets/cards/bi-sa-thien-mon.webp"
+  },
+  {
+    "id": "bat-tuong-ho-thien",
+    "displayName": "Bất Tương Hồ Thiền",
+    "rarity": "SSR",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Tích lũy"
+    ],
+    "effectKey": "dice_face_power_3",
+    "effectText": "Khi xuất chiến: lắc xúc xắc ra 1 hoặc 6 thì trận giao tranh kế tiếp bản thân +3 chiến lực.",
+    "imageUrl": "assets/cards/bat-tuong-ho-thien.webp"
   }
 ]

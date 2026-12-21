@@ -1,5 +1,5 @@
 import { CARD_BY_ID, CARD_DEFINITIONS, REGION_BY_ID, RULES } from './config';
-import { fxCard, getPlayer } from './ctx';
+import { fxCard, getPlayer, log } from './ctx';
 import { newCardInstance } from './cards';
 import type { Rng } from './rng';
 import type { CardInstance, EventStatus, EventStatusKey, GameState, PlayerState, TerritoryState } from './types';
@@ -23,7 +23,30 @@ export function credit(state: GameState, playerId: string, amount: number): numb
   }
   p.debts = p.debts.filter((d) => d.amount > 0);
   p.coins += rest;
+  coinSeal(state, p, Math.max(0, Math.floor(amount)));
   return rest;
+}
+
+/**
+ * Đợt 14b — Bì Sa Thiên Môn (`coin_seal_vp`): khi thẻ ở đội xuất chiến, mọi linh thạch NHẬN ĐƯỢC (qua credit, kể cả phần
+ * dùng trả nợ) cộng vào tiến độ; mỗi coinSealStep -> 1 ấn ký; đủ coinSealNeed ấn ký -> +coinSealVp VP thành tích, ấn ký về 0.
+ * Tiền nhận lúc thẻ không xuất chiến không tính; tiến độ/ấn ký lưu trên instance.
+ */
+function coinSeal(state: GameState, p: PlayerState, amount: number) {
+  if (amount <= 0) return;
+  const c = p.cards.find((x) => x.assignment.kind === 'active' && isUsable(state, x) && CARD_BY_ID.get(x.definitionId)?.effectKey === 'coin_seal_vp');
+  if (!c) return;
+  const S = RULES.skills;
+  c.sealProgress = (c.sealProgress ?? 0) + amount;
+  while (c.sealProgress >= S.coinSealStep) {
+    c.sealProgress -= S.coinSealStep;
+    c.seals = (c.seals ?? 0) + 1;
+    if (c.seals >= S.coinSealNeed) {
+      c.seals = 0;
+      p.achievementVP += S.coinSealVp;
+      log(state, `🏯 ${p.name}: Bì Sa Thiên Môn đủ ${S.coinSealNeed} ấn ký, +${S.coinSealVp} VP.`, p.id);
+    } else log(state, `🏯 ${p.name}: Bì Sa Thiên Môn nhận 1 ấn ký (${c.seals}/${S.coinSealNeed}).`, p.id);
+  }
 }
 
 /** Trừ tối đa `amount` từ số dư hiện có; không nợ. Trả về số thực trừ. */

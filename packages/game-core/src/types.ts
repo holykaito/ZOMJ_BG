@@ -44,6 +44,11 @@ export interface CardInstance {
   cooldowns: Record<string, number>;
   /** Đợt 14: điểm tích của Khiêu Ca (0..songChargeNeed). */
   songCharge?: number;
+  /** Đợt 14b: Bì Sa Thiên Môn — linh thạch đã nhận chưa đủ 1 ấn ký, và số ấn ký. */
+  sealProgress?: number;
+  seals?: number;
+  /** Đợt 14b: Bất Tương Hồ Thiền đã lắc ra 1/6, chờ trận kế tiếp. */
+  primed?: boolean;
 }
 
 export interface PlayerState {
@@ -282,6 +287,8 @@ export interface PvpRecap {
   downgraded?: { from: number; to: number };
   /** Đợt 12: lãnh địa thua nhưng được lá chắn Nhất Mục Liên giữ nguyên (không bị chiếm/hạ cấp). */
   shielded?: boolean;
+  /** Đợt 14b: Yên Yên La hoán đổi 2 vị trí của phe kia (side = phe BỊ đổi). */
+  swaps?: { side: 'A' | 'D'; slots: [number, number] }[];
 }
 
 export interface CardFxEntry {
@@ -378,6 +385,9 @@ export interface CardView {
   runtimeBonus?: number;
   /** Đợt 14: điểm tích Khiêu Ca; chỉ để hiển thị. */
   songCharge?: number;
+  /** Đợt 14b: ấn ký Bì Sa Thiên Môn / Bất Tương Hồ Thiền đã sẵn +3; chỉ để hiển thị. */
+  seals?: number;
+  primed?: boolean;
 }
 
 /** Thông tin public của người chơi; thẻ của đối thủ chỉ hiện số lượng. */

@@ -5,7 +5,7 @@ import { hasDrawWin, resolveSkills, reviveFirstLoss, saltedRand, type SSide, typ
 import { chargeMandatory, credit, debitAvailable, findStatus, garrisonCards, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, transferAvailable } from './economy';
 
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw } from './events';
-import { shieldOf, lossGrowth, consumeSong } from './mapskills';
+import { shieldOf, lossGrowth, consumeSong, consumePrime, foeSwap } from './mapskills';
 import type { BattleSetup, BattleSource, CardInstance, GameState, Interrupt, InterruptView, PlayerState, PvpRecap, PvpSlotRecap, TradeOffer } from './types';
 
 /**
@@ -165,7 +165,7 @@ const regionBonusFor = (state: GameState, slot: number | null) => {
 export function unitOf(pl: PlayerState, cardId: string): SUnit {
   const c = pl.cards.find((x) => x.id === cardId)!;
   const def = CARD_BY_ID.get(c.definitionId)!;
-  return { cardId: c.id, defId: c.definitionId, key: def.effectKey, base: def.basePower, runtime: Math.min(3, c.runtimePowerBonus ?? 0), elements: def.elements as string[], ...(c.songCharge ? { charge: c.songCharge } : {}) };
+  return { cardId: c.id, defId: c.definitionId, key: def.effectKey, base: def.basePower, runtime: Math.min(3, c.runtimePowerBonus ?? 0), elements: def.elements as string[], ...(c.songCharge ? { charge: c.songCharge } : {}), ...(c.primed ? { primed: true } : {}) };
 }
 
 export const sideSetup = (state: GameState, pl: PlayerState, ids: (string | null)[], role: SSide['role'], targets: Record<string, number>): SSide => ({
@@ -184,6 +184,8 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   const D = getPlayer(state, b.defenderId);
   const war = b.territorySlot !== null;
   const elem = regionBonusFor(state, b.territorySlot);
+  // Đợt 14b: Yên Yên La hoán đổi 2 thẻ bên đối phương ngay sau khi công khai đội hình (trước mọi kỹ năng).
+  const swaps = foeSwap(state, b, A, D);
   const sa = sideSetup(state, A, b.lineups[A.id], war ? 'ATTACK' : 'DIRECT', b.targets[A.id] ?? {});
   const sd = sideSetup(state, D, b.lineups[D.id], war ? 'DEFEND' : 'DIRECT', b.targets[D.id] ?? {});
   const regionId = war ? territoryOf(state, b.territorySlot!).regionId : null;
@@ -235,7 +237,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   const aW = slots.filter((x) => x.result === 'A').length;
   const dW = slots.filter((x) => x.result === 'D').length;
   const outcome: PvpRecap['outcome'] = autoWin ? 'ATTACKER' : aW > dW ? 'ATTACKER' : dW > aW ? 'DEFENDER' : war ? 'DEFENDER' : 'DRAW';
-  const rec: PvpRecap = { trace: traceFromSkills([sa, sd], res, elem ? `Hệ ${elem} (lãnh địa)` : null), battleId: b.battleId, source: b.source, attackerId: A.id, defenderId: D.id, territorySlot: b.territorySlot, tableRound: state.tableRound, slots, attackerWins: aW, defenderWins: dW, outcome, coinsMoved: 0, vp: 0, tollPaid: 0, tollDebt: 0, autoWin };
+  const rec: PvpRecap = { trace: traceFromSkills([sa, sd], res, elem ? `Hệ ${elem} (lãnh địa)` : null), battleId: b.battleId, source: b.source, attackerId: A.id, defenderId: D.id, territorySlot: b.territorySlot, tableRound: state.tableRound, slots, attackerWins: aW, defenderWins: dW, outcome, coinsMoved: 0, vp: 0, tollPaid: 0, tollDebt: 0, autoWin, ...(swaps.length ? { swaps } : {}) };
   const winner = outcome === 'ATTACKER' ? A : outcome === 'DEFENDER' ? D : null;
   const loser = outcome === 'ATTACKER' ? D : outcome === 'DEFENDER' ? A : null;
   const ws: 0 | 1 = outcome === 'ATTACKER' ? 0 : 1;
@@ -308,6 +310,8 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   // Đợt 14: Khiêu Ca đủ điểm đã tham chiến (không bị phong ấn) dùng hết điểm.
   consumeSong(state, A, b.lineups[A.id], (i) => res.sealed[0][i]);
   consumeSong(state, D, b.lineups[D.id], (i) => res.sealed[1][i]);
+  consumePrime(state, A, b.lineups[A.id], (i) => res.sealed[0][i]);
+  consumePrime(state, D, b.lineups[D.id], (i) => res.sealed[1][i]);
   state.lastPvpBattle = rec;
   log(state, `⚔️ ${A.name} vs ${D.name}: ${slots.map((x) => x.result).join('/')} → ${outcome === 'DRAW' ? 'HÒA' : outcome === 'ATTACKER' ? `${A.name} thắng` : `${D.name} thắng`}.${note}`, A.id);
   // Thẻ nghỉ: bên thua chọn 1 thẻ thất bại.

@@ -9,7 +9,7 @@ import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { credit, debitAvailable, grantCard, isUsable } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
-import { activeSkillCards, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, vpRestore, vpSnapshot } from './mapskills';
+import { activeSkillCards, consumePrime, dicePrime, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, vpRestore, vpSnapshot } from './mapskills';
 import { DRAW_WIN_KEY, resolveSkills, saltedRand, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
 import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
@@ -223,6 +223,7 @@ function doRoll(state: GameState, rules: Rules, rng: Rng) {
   const p = player(state, currentPlayerId(state)!);
   const value = rng.die(rules.board.diceSides);
   diceFaceCoins(state, p, value);
+  dicePrime(state, p, value);
   // Đợt 10: kẹt ở Khe Nứt Thời Không -> phải ra mặt thoát (1/6) mới đi được (không dùng kỹ năng xúc xắc khi trượt).
   if (isStuck(state, p) && !riftRollEscapes(state, p, value)) {
     state.lastRoll = { playerId: p.id, value, from: p.position, to: p.position, passedStart: false, rollId: (state.lastRoll?.rollId ?? 0) + 1, stuck: true };
@@ -258,6 +259,7 @@ function doRollModify(state: GameState, rules: Rules, rng: Rng, a: Extract<GameA
       face = value;
       log(state, `${p.name} gieo lại: ${ctx.value} → ${value}.`, p.id);
       diceFaceCoins(state, p, value);
+      dicePrime(state, p, value);
     } else if (opt.kind === 'flip') {
       // Giác: kết quả mới là mặt đối diện (tính là mặt thật cho gieo thêm 1/6).
       value = rules.board.diceSides + 1 - ctx.value;
@@ -901,6 +903,7 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
   if (res.overall === 'LOSS') lossGrowth(state, p, order, (i) => i === res.frogSlot || sk.sealed[0][i]);
   // Đợt 14: Khiêu Ca — bản đủ điểm đã tham chiến dùng hết điểm; thua Boss thì mọi Khiêu Ca xuất chiến +1 điểm.
   consumeSong(state, p, order, (i) => i === res.frogSlot || sk.sealed[0][i]);
+  consumePrime(state, p, order, (i) => i === res.frogSlot || sk.sealed[0][i]);
   if (res.overall === 'LOSS') songOnPveLoss(state);
   // Hậu chiến PvE: Anh Hoa (thắng) / Đào Hoa (thua); nguồn bị ếch không phát.
   const post = res.overall === 'DRAW' ? [] : pvePostBattle(state, p, order, res.overall === 'WIN', restCardId, (i) => i === res.frogSlot || sk.sealed[0][i]);

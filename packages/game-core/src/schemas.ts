@@ -112,10 +112,18 @@ export const RulesSchema = z.object({
       songBoost: z.number().int().nonnegative().default(3),
       puppetRange: z.number().int().min(1).default(3),
       dreamNullifyChance: z.number().min(0).max(1).default(0.4),
+      /** Đợt 14b: 4 thức thần SSR (Ngọc Tảo Tiền, Lưỡng Diện Phật, Bì Sa Thiên Môn, Bất Tương Hồ Thiền). */
+      dualityAmount: z.number().int().nonnegative().default(2),
+      coinSealStep: z.number().int().min(1).default(200),
+      coinSealNeed: z.number().int().min(1).default(3),
+      coinSealVp: z.number().int().nonnegative().default(1),
+      diceFacePowerFaces: z.array(z.number().int().min(1)).default([1, 6]),
+      diceFacePower: z.number().int().nonnegative().default(3),
     })
     .default({ startIncomeCoins: 100, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoinFaces: [1, 6], diceFaceCoins: 50, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1, purchaseDiscount: 50, upgradeDiscount: 50, mapleRange: 3,
       summonStepPlus: 1, waterFoeGrowthMax: 3, lossGrowthMax: 3, badEventDodgeChance: 0.5, passStealCoins: 25, passStopChance: 0.3, mirrorDebuffMax: 3, allyRetriggerChance: 0.25, srWeakenAmount: 1, srWeakenMax: 3,
-      foxChainChance: 0.5, foxChainMaxPower: 7, bambooGuardChance: 0.3, bambooWoodBonusChance: 0.1, bambooBoost: 3, diceStepFaces: [2, 4], diceStepPlus: 1, pveBoost: 2, poorPvpBoost: 3, vpRestore: 1, songChargeNeed: 3, songBoost: 3, puppetRange: 3, dreamNullifyChance: 0.4 }),
+      foxChainChance: 0.5, foxChainMaxPower: 7, bambooGuardChance: 0.3, bambooWoodBonusChance: 0.1, bambooBoost: 3, diceStepFaces: [2, 4], diceStepPlus: 1, pveBoost: 2, poorPvpBoost: 3, vpRestore: 1, songChargeNeed: 3, songBoost: 3, puppetRange: 3, dreamNullifyChance: 0.4,
+      dualityAmount: 2, coinSealStep: 200, coinSealNeed: 3, coinSealVp: 1, diceFacePowerFaces: [1, 6], diceFacePower: 3 }),
   /** Đợt 10 (Toàn): 6 ô mới — Điện Dung Hợp, Linh Khố, Thần Xã, Suối Linh Tuyền, Điện Hoán Linh, Khe Nứt Thời Không. */
   specialTiles: z
     .object({

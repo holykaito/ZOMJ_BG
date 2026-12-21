@@ -2,6 +2,7 @@ import { CARD_BY_ID, RULES } from './config';
 import { GameError, log } from './ctx';
 import { credit, isUsable, territoryOf, findStatus, transferAvailable } from './economy';
 import type { Rng } from './rng';
+import { Rng as RngImpl } from './rng';
 import type { CardInstance, DiceOption, GameState, PlayerState, TileMark } from './types';
 
 /** Kỹ năng trên bản đồ (xúc xắc, giảm giá, thương hội, trộm gặp mặt...). Mọi số đọc từ bảng typed, không từ effectText. */
@@ -26,6 +27,7 @@ export const COOLDOWNS: Record<string, number> = {
   dice_24_step_1: 0, // Yêu Cầm Sư (đợt 14): như Cổ Lung Hỏa
   vp_restore_1: 3, // Nhật Hòa Phường (đợt 14)
   puppet_move_1: 3, // Khôi Lỗi Sư (đợt 14)
+  foe_swap_2: 3, // Yên Yên La (đợt 14b)
 };
 export const cdReady = (c: CardInstance, p: PlayerState) => (c.cooldowns[keyOf(c)] ?? 0) <= p.turnCount;
 export const startCooldown = (c: CardInstance, p: PlayerState) => {
@@ -104,6 +106,17 @@ export const hasMerchantRefresh = (state: GameState, p: PlayerState) => activeSk
 export const EVENT_PICK_KEY = 'event_choose_2';
 export const SUMMON_PICK_KEY = 'summon_choose_2_protect';
 export const MOVE_KEY = 'pvp_move_2';
+
+/** Bất Tương Hồ Thiền (đợt 14b): lắc d6 trong lượt mình (cả gieo lại/gieo thêm) ra diceFacePowerFaces -> thẻ xuất chiến được "nạp" +3 cho trận kế (không cộng dồn). */
+export function dicePrime(state: GameState, p: PlayerState, face: number) {
+  if (!RULES.skills.diceFacePowerFaces.includes(face)) return;
+  for (const c of activeSkillCards(state, p, PRIME_KEY)) {
+    if (c.primed) continue;
+    c.primed = true;
+    log(state, `🐸 ${p.name} lắc ra ${face}: Bất Tương Hồ Thiền +${RULES.skills.diceFacePower} ở trận giao tranh kế tiếp.`, p.id);
+  }
+}
+export const PRIME_KEY = 'dice_face_power_3';
 
 /** Truy Nguyệt Thần (đợt 9): mỗi lần lắc d6 trong lượt mình ra mặt 1/6 -> +50 (nhiều bản không cộng dồn). */
 export function diceFaceCoins(state: GameState, p: PlayerState, face: number) {
@@ -436,4 +449,57 @@ export function doPuppetMove(state: GameState, p: PlayerState, targetId: string,
   leaveTile(state, q, from);
   log(state, `🎎 ${p.name}: Khôi Lỗi Sư đẩy ${q.name} ${dir === 1 ? 'tiến' : 'lùi'} 1 ô (ô ${from} → ${q.position}), không kích hoạt ô.`, p.id);
   triggerMarks(state, q);
+}
+
+// ---------------------------------------------------------------------------
+// Đợt 14b (Toàn): Bất Tương Hồ Thiền dùng điểm nạp, Yên Yên La hoán đổi đội hình đối phương
+// ---------------------------------------------------------------------------
+
+/** Bất Tương Hồ Thiền: sau mỗi trận, bản đã nạp có mặt và không bị phong ấn/ếch (đã nhận +3) mất trạng thái nạp. */
+export function consumePrime(state: GameState, p: PlayerState, order: (string | null)[], skip: (slot: number) => boolean) {
+  order.forEach((id, i) => {
+    if (!id || skip(i)) return;
+    const c = p.cards.find((x) => x.id === id);
+    if (!c || keyOf(c) !== PRIME_KEY || !c.primed) return;
+    c.primed = false;
+  });
+}
+
+export const FOE_SWAP_KEY = 'foe_swap_2';
+type SwapBattle = { battleId: string; lineups: Record<string, (string | null)[]> };
+/**
+ * Yên Yên La (PvP gặp mặt / EVT18 / tranh lãnh địa): ngay sau khi hai đội công khai, mỗi phe có Yên Yên La trong đội
+ * (hết hồi chiêu) đổi chỗ ngẫu nhiên 2 thẻ có mặt bên kia (RNG server, muối theo battleId); cần đối phương có ≥ 2 thẻ.
+ * Hai phe cùng có thì đều áp (theo đội đã công khai). Dùng thì hồi chiêu 3 lượt cá nhân của chủ. Trước phong ấn nên không bị chặn.
+ */
+export function foeSwap(state: GameState, b: SwapBattle, A: PlayerState, D: PlayerState): { side: 'A' | 'D'; slots: [number, number] }[] {
+  const out: { side: 'A' | 'D'; slots: [number, number] }[] = [];
+  const plans: { src: PlayerState; foe: PlayerState; side: 'A' | 'D'; slots: [number, number] }[] = [];
+  for (const [src, foe, side] of [[A, D, 'D'], [D, A, 'A']] as const) {
+    const ids = b.lineups[src.id] ?? [];
+    const c = src.cards.find((x) => ids.includes(x.id) && keyOf(x) === FOE_SWAP_KEY && cdReady(x, src));
+    if (!c) continue;
+    const occ = [0, 1, 2].filter((i) => (b.lineups[foe.id] ?? [])[i]);
+    if (occ.length < 2) continue;
+    const r = saltRand(state.rngState, `${b.battleId}:swap:${src.id}`);
+    const x = occ.splice(Math.floor(r() * occ.length), 1)[0];
+    const y = occ[Math.floor(r() * occ.length)];
+    startCooldown(c, src);
+    plans.push({ src, foe, side, slots: [Math.min(x, y), Math.max(x, y)] as [number, number] });
+  }
+  for (const pl of plans) {
+    const l = b.lineups[pl.foe.id].slice();
+    [l[pl.slots[0]], l[pl.slots[1]]] = [l[pl.slots[1]], l[pl.slots[0]]];
+    b.lineups[pl.foe.id] = l;
+    out.push({ side: pl.side, slots: pl.slots });
+    log(state, `🌫️ ${pl.src.name}: Yên Yên La đổi chỗ vị trí ${pl.slots[0] + 1} và ${pl.slots[1] + 1} của ${pl.foe.name}.`, pl.src.id);
+  }
+  return out;
+}
+
+function saltRand(rngState: number, salt: string): () => number {
+  let h = rngState >>> 0;
+  for (let k = 0; k < salt.length; k++) h = Math.imul(h ^ salt.charCodeAt(k), 0x9e3779b1) >>> 0;
+  const r = new RngImpl(h);
+  return () => r.next();
 }

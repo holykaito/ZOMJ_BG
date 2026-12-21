@@ -3,7 +3,7 @@ import { GameError, fxCard, getPlayer, log } from './ctx';
 import { TILE_META } from './board';
 import { newCardInstance } from './cards';
 import { canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, upgradeCost, validDefinitions } from './economy';
-import { consumeSong, songOnPveLoss, lossGrowth, mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
+import { consumePrime, consumeSong, songOnPveLoss, lossGrowth, mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
 import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './events';
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
 import { hasDrawWin, resolveSkills, reviveFirstLoss, saltedRand, type SSide } from './skills';
@@ -333,6 +333,7 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
   if (lost) lossGrowth(state, p, order, (i) => res.sealed[0][i]);
   // Đợt 14: Khiêu Ca.
   consumeSong(state, p, order, (i) => res.sealed[0][i]);
+  consumePrime(state, p, order, (i) => res.sealed[0][i]);
   if (lost) songOnPveLoss(state);
   const post = won || lost ? pvePostBattle(state, p, order, won, rested, (i) => res.sealed[0][i]) : [];
   state.lastMonsterBattle = {

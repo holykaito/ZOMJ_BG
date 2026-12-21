@@ -275,7 +275,13 @@
     "songChargeNeed": 3,
     "songBoost": 3,
     "puppetRange": 3,
-    "dreamNullifyChance": 0.4
+    "dreamNullifyChance": 0.4,
+    "dualityAmount": 2,
+    "coinSealStep": 200,
+    "coinSealNeed": 3,
+    "coinSealVp": 1,
+    "diceFacePowerFaces": [1, 6],
+    "diceFacePower": 3
   },
   "specialTiles": {
     "_note": "Đợt 10 (Toàn): 6 ô mới. Giá trị mặc định chơi thử, chỉnh tại đây.",
