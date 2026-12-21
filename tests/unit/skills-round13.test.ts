@@ -49,14 +49,14 @@ const NEW = {
 } as const;
 
 describe('Đợt 13 — dữ liệu 10 thẻ mới', () => {
-  it('55 thẻ, 10 thẻ mới đúng độ hiếm/chiến lực/key, có trong registry, ảnh placeholder', () => {
+  it('55 thẻ, 10 thẻ mới đúng độ hiếm/chiến lực/key, có trong registry, có ảnh riêng', () => {
     expect(CARD_DEFINITIONS).toHaveLength(55);
     for (const [id, [rarity, base, key]] of Object.entries(NEW)) {
       const d = CARD_BY_ID.get(id)!;
       expect(d, id).toBeDefined();
       expect([d.rarity, d.basePower, d.effectKey]).toEqual([rarity, base, key]);
       expect(EFFECT_REGISTRY[key].status).toBe('implemented');
-      expect(d.imageUrl).toBe('assets/placeholders/shikigami.svg');
+      expect(d.imageUrl).toBe(`assets/cards/${d.id}.webp`);
     }
     expect(COOLDOWNS.summon_step_1).toBe(0);
     // Hệ do Toàn chốt.

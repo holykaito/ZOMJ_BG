@@ -713,7 +713,7 @@
     ],
     "effectKey": "summon_step_1",
     "effectText": "Sau gieo, nếu ô ngay sau điểm đến dự kiến là ô Triệu hồi, có thể tiến thêm 1 ô (tính là lần chỉnh xúc xắc của lượt).",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/co-lung-hoa.webp"
   },
   {
     "id": "co-doc-su",
@@ -728,7 +728,7 @@
     ],
     "effectKey": "weaken_sr_1",
     "effectText": "Giảm 1 chiến lực mỗi thức thần SR bên đối phương có mặt trong trận, tối đa 3.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/co-doc-su.webp"
   },
   {
     "id": "ly-ngu-tinh",
@@ -743,7 +743,7 @@
     ],
     "effectKey": "forced_move_immune",
     "effectText": "Khi xuất chiến: miễn hiệu ứng cưỡng chế di chuyển (lá phong, Khiêu Muội, bị hoán đổi/đảo vị trí bởi sự kiện).",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/ly-ngu-tinh.webp"
   },
   {
     "id": "ha-dong",
@@ -758,7 +758,7 @@
     ],
     "effectKey": "water_foe_growth",
     "effectText": "+1 chiến lực cho mỗi thức thần hệ Thủy bên đối phương có mặt trong trận, tối đa +3.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/ha-dong.webp"
   },
   {
     "id": "khieu-de",
@@ -773,7 +773,7 @@
     ],
     "effectKey": "loss_growth",
     "effectText": "Mỗi lần thua giao tranh khi có mặt trong đội, Khiêu Đệ +1 chiến lực tích lũy (giữ suốt ván), tối đa +3.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/khieu-de.webp"
   },
   {
     "id": "tho-hoan",
@@ -788,7 +788,7 @@
     ],
     "effectKey": "bad_event_dodge_50",
     "effectText": "Khi xuất chiến: 50% hóa giải sự kiện bất lợi bạn rút phải, hoặc sự kiện đối thủ nhắm vào bạn (cướp linh thạch, nguyền, phong tỏa lãnh địa, đoạt thẻ).",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/tho-hoan.webp"
   },
   {
     "id": "cuu-menh-mieu",
@@ -803,7 +803,7 @@
     ],
     "effectKey": "pass_steal_25",
     "effectText": "Khi xuất chiến: gieo xúc xắc đi lướt qua ô có người chơi khác, lấy 25 linh thạch của mỗi người đó (tối đa số họ có).",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/cuu-menh-mieu.webp"
   },
   {
     "id": "khieu-muoi",
@@ -819,7 +819,7 @@
     ],
     "effectKey": "pass_stop_30",
     "effectText": "Khi xuất chiến: đối thủ đi lướt qua ô bạn đang đứng có 30% phải dừng di chuyển tại ô đó.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/khieu-muoi.webp"
   },
   {
     "id": "doc-nhan-tieu-tang",
@@ -835,7 +835,7 @@
     ],
     "effectKey": "mirror_debuff",
     "effectText": "Nếu bản thân bị kỹ năng đối phương/Boss giảm chiến lực, mọi thức thần đối phương cũng bị giảm lượng tương đương (tối đa 3).",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/doc-nhan-tieu-tang.webp"
   },
   {
     "id": "ho-diep-tinh",
@@ -850,6 +850,6 @@
     ],
     "effectKey": "ally_retrigger_25",
     "effectText": "Mỗi đồng minh khác đã kích hoạt kỹ năng cộng/trừ chiến lực trong trận có 25% kích hoạt hiệu ứng đó thêm 1 lần.",
-    "imageUrl": "assets/placeholders/shikigami.svg"
+    "imageUrl": "assets/cards/ho-diep-tinh.webp"
   }
 ]
