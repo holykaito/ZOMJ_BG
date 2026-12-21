@@ -27,9 +27,8 @@ const upgradeDiscounts = (game: GameView, slot: number, cost: number) => {
     if (c.restUntilTurn !== null) continue;
     const k = CARD_BY_ID.get(c.definitionId)!.effectKey;
     const active = c.assignment.kind === 'active';
-    if (active && k === 'upgrade_discount_40') out.push({ source: c.id, price: Math.max(0, cost - 40) });
+    if (active && k === 'upgrade_discount_50') out.push({ source: c.id, price: Math.max(0, cost - RULES.skills.upgradeDiscount) });
     if (active && k === 'attack_upgrade') out.push({ source: c.id, price: Math.max(0, cost - 60) });
-    if (k === 'guard_upgrade_discount_30' && c.assignment.kind === 'garrison' && c.assignment.territorySlot === slot) out.push({ source: c.id, price: Math.max(0, cost - 30) });
   }
   return out;
 };
@@ -546,7 +545,7 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
           intro={{ kicker: 'Yêu quái xuất hiện!', sub: '3 thức thần bí ẩn chặn đường' }}
           verdict={{ text: r.outcome === 'WIN' ? (mine ? 'CHIẾN THẮNG!' : `${who} THẮNG`) : r.outcome === 'LOSS' ? (mine ? 'THẤT BẠI' : `${who} THUA`) : 'HÒA', sub: r.outcome === 'WIN' ? `+${r.coins} linh thạch` : undefined, tone: r.outcome === 'DRAW' ? 'draw' : mine ? (r.outcome === 'WIN' ? 'win' : 'lose') : 'draw' }}
           results={r.slots.map((sl) => (sl.result === 'W' ? '0' : sl.result === 'L' ? '1' : 'T'))}
-          saved={r.slots.map((sl) => (sl.saved ? { side: 0 as const, by: sl.saved } : null))}
+          saved={r.slots.map((sl) => (sl.saved ? { side: 0 as const, by: sl.saved } : sl.lightWin ? { side: 0 as const, by: 'light' as const } : null))}
           footer={(done) => (
             <div className="bs-footer">
               <h2 className="duel-title">

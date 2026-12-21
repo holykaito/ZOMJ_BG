@@ -9,8 +9,8 @@ import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { credit, debitAvailable, grantCard, isUsable } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
-import { activeSkillCards, diceOptions, diceFaceCoins, leaveTile, pvePostBattle, startCooldown, stepCoins } from './mapskills';
-import { resolveSkills, type SSide } from './skills';
+import { activeSkillCards, diceOptions, diceFaceCoins, doPlaceMaple, doShieldTerritory, leaveTile, mapleStop, pvePostBattle, startCooldown, stepCoins } from './mapskills';
+import { DRAW_WIN_KEY, resolveSkills, saltedRand, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
 import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
 import type { GameState, Phase, PlayerState, RoomSettings } from './types';
@@ -33,7 +33,10 @@ export const GameActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('setTeam'), order: z.array(z.string().max(40).nullable()).length(3) }).strict(),
   z.object({ type: z.literal('setGarrison'), territorySlot: z.number().int().min(0).max(7), cardIds: z.array(z.string().max(40)).max(3) }).strict(),
   z.object({ type: z.literal('upgrade'), territorySlot: z.number().int().min(0).max(7), useDiscount: z.boolean().optional(), discount: z.string().max(40).optional() }).strict(),
-  z.object({ type: z.literal('rollModify'), kind: z.enum(['none', 'delta', 'reroll']), cardId: z.string().max(40).optional(), delta: z.number().int().min(-2).max(2).optional() }).strict(),
+  z.object({ type: z.literal('rollModify'), kind: z.enum(['none', 'delta', 'reroll', 'flip', 'warp']), cardId: z.string().max(40).optional(), delta: z.number().int().min(-2).max(2).optional() }).strict(),
+  /** Đợt 12: kỹ năng bản đồ chủ động (Quỷ Nữ Hồng Diệp, Nhất Mục Liên) trước khi gieo hoặc ở bước quản lý. */
+  z.object({ type: z.literal('placeMaple'), tile: z.number().int().min(0).max(63) }).strict(),
+  z.object({ type: z.literal('shieldTerritory'), territorySlot: z.number().int().min(0).max(7) }).strict(),
   z.object({ type: z.literal('summonChoose'), index: z.number().int().min(0).max(1) }).strict(),
   z.object({ type: z.literal('merchantRefresh') }).strict(),
   z.object({ type: z.literal('merchantSell'), cardId: z.string().max(40) }).strict(),
@@ -244,7 +247,7 @@ function doRollModify(state: GameState, rules: Rules, rng: Rng, a: Extract<GameA
   let face = ctx.value;
   state.rollCtx = null;
   if (a.kind !== 'none') {
-    const opt = ctx.options.find((o) => o.cardId === a.cardId && o.kind === a.kind && (a.kind === 'reroll' || o.delta === a.delta));
+    const opt = ctx.options.find((o) => o.cardId === a.cardId && o.kind === a.kind && (a.kind !== 'delta' || o.delta === a.delta));
     if (!opt) throw new GameError('BAD_OPTION', 'Lựa chọn xúc xắc không hợp lệ');
     const card = p.cards.find((c) => c.id === opt.cardId)!;
     startCooldown(card, p);
@@ -254,6 +257,14 @@ function doRollModify(state: GameState, rules: Rules, rng: Rng, a: Extract<GameA
       face = value;
       log(state, `${p.name} gieo lại: ${ctx.value} → ${value}.`, p.id);
       diceFaceCoins(state, p, value);
+    } else if (opt.kind === 'flip') {
+      // Giác: kết quả mới là mặt đối diện (tính là mặt thật cho gieo thêm 1/6).
+      value = rules.board.diceSides + 1 - ctx.value;
+      face = value;
+      log(state, `${p.name}: Giác đổi xúc xắc ${ctx.value} → mặt đối diện ${value}.`, p.id);
+    } else if (opt.kind === 'warp') {
+      warpPlayer(state, rules, rng, opt.to!, face);
+      return;
     } else {
       value = Math.max(1, ctx.value + opt.delta);
       log(state, `${p.name} chỉnh xúc xắc ${ctx.value} → ${value}.`, p.id);
@@ -273,20 +284,38 @@ function markBonusRoll(state: GameState, rules: Rules, p: PlayerState, face: num
   log(state, `🎲 ${p.name} gieo ra ${face}: được gieo thêm 1 lần sau khi xử lý ô.`, p.id);
 }
 
-function movePlayer(state: GameState, rules: Rules, rng: Rng, value: number, face: number) {
+/** Hoa Điểu Quyển (đợt 12): dịch chuyển thẳng tới ô Thần Xã/Suối Linh Tuyền, không thưởng Xuất phát, không bị lá phong chặn. */
+function warpPlayer(state: GameState, rules: Rules, rng: Rng, to: number, face: number) {
   const p = player(state, currentPlayerId(state)!);
   state.phase = 'MOVING';
   const from = p.position;
+  p.position = to;
+  leaveTile(state, p, from);
+  state.turnCtx.displaced = true;
+  state.lastRoll = { playerId: p.id, value: state.lastRoll?.value ?? face, from, to, passedStart: false, rollId: (state.lastRoll?.rollId ?? 0) + 1, warp: true };
+  markBonusRoll(state, rules, p, face);
+  log(state, `🌸 ${p.name}: Hoa Điểu Quyển dịch chuyển tới ô ${to} (${TILE_META[state.tiles[to].type].label}).`, p.id);
+  state.phase = 'TILE_ACTION';
+  enterTile(state, p, rng);
+}
+
+function movePlayer(state: GameState, rules: Rules, rng: Rng, rolled: number, face: number) {
+  const p = player(state, currentPlayerId(state)!);
+  state.phase = 'MOVING';
+  const from = p.position;
+  // Quỷ Nữ Hồng Diệp: lá phong của đối thủ trên đường đi buộc dừng lại tại ô đó.
+  const stop = mapleStop(state, p, from, rolled);
+  const value = stop.steps;
   const mv = moveForward(from, value, rules.board.tileCount);
   p.position = mv.to;
   leaveTile(state, p, from);
   const { reward, startCards } = grantStartPasses(state, rules, rng, p, mv.startPasses);
   // Huy Dạ Cơ: mỗi ô đi qua có cơ hội nhận linh thạch (chỉ di chuyển bằng xúc xắc).
   stepCoins(state, p, rng, Math.max(1, Math.floor(value)));
-  state.lastRoll = { playerId: p.id, value, from, to: mv.to, passedStart: mv.startPasses > 0, rollId: (state.lastRoll?.rollId ?? 0) + 1 };
+  state.lastRoll = { playerId: p.id, value: rolled, from, to: mv.to, passedStart: mv.startPasses > 0, rollId: (state.lastRoll?.rollId ?? 0) + 1, ...(stop.by ? { mapleBy: stop.by } : {}) };
   const tile = state.tiles[mv.to];
   markBonusRoll(state, rules, p, face);
-  log(state, `${p.name} gieo ${value}, tới ô ${mv.to} (${TILE_META[tile.type].label}).${reward ? ` Qua Xuất phát +${reward} linh thạch.` : ''}${startCards.length ? ` Nhận thức thần ${startCards.join(', ')}.` : ''}`, p.id);
+  log(state, `${p.name} gieo ${rolled}, tới ô ${mv.to} (${TILE_META[tile.type].label}).${reward ? ` Qua Xuất phát +${reward} linh thạch.` : ''}${startCards.length ? ` Nhận thức thần ${startCards.join(', ')}.` : ''}`, p.id);
   state.phase = 'TILE_ACTION';
   enterTile(state, p, rng);
 }
@@ -470,6 +499,14 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
       if (state.phase !== 'ROLL_MODIFIER' || !state.rollCtx) throw new GameError('BAD_PHASE', 'Không có lựa chọn xúc xắc');
       doRollModify(state, rules, rng, a);
       break;
+    case 'placeMaple':
+      inManage();
+      doPlaceMaple(state, me(), a.tile);
+      break;
+    case 'shieldTerritory':
+      inManage();
+      doShieldTerritory(state, me(), a.territorySlot);
+      break;
     case 'summonChoose':
       inTile();
       doSummonChoose(state, me(), a.index);
@@ -542,6 +579,7 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
     case 'setTeam':
       inManage();
       doSetTeam(state, me(), a.order);
+      isStuck(state, me()); // Lang Dạ Xoa Cơ vào đội xuất chiến -> thoát Khe Nứt ngay
       break;
     case 'setGarrison':
       inManage();
@@ -796,7 +834,7 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
   const bu = bossUnits(tier, guardSeed);
   const bossSide = { units: bu.map((u) => ({ cardId: `boss${u.slot}`, defId: '', key: '', base: u.basePower, runtime: 0, elements: [] as string[] })), role: 'PVE' as const, targets: {}, sealImmune: true };
   const playerSide = sideSetup(state, p, order, 'PVE', {});
-  const sk = resolveSkills([{ ...playerSide, extra: undefined, extraAllyActivations: support ? 1 : 0 }, bossSide], { regionId: null, regionElement: null, disableGuardBonus: false });
+  const sk = resolveSkills([{ ...playerSide, extra: undefined, extraAllyActivations: support ? 1 : 0 }, bossSide], { regionId: null, regionElement: null, disableGuardBonus: false, rand: saltedRand(state.rngState, `boss${boss.bossInstanceId}:${p.id}:${state.turnSerial}`) });
   const playerSkillEntries: LedgerEntry[] = sk.mods
     .filter((m) => m.side === 0 && (m.kind === 'SELF' || m.kind === 'ALLY_BUFF' || m.kind === 'ENEMY_DEBUFF') && !m.blocked)
     .map((m, i) => ({ id: `S${i}`, sourceSide: 'PLAYER' as const, sourceKind: 'SKILL' as const, sourceId: m.defId, sourceSlot: m.srcSlot, effectKey: m.effectKey, targetSide: (m.targetSide === 0 ? 'PLAYER' : 'BOSS') as 'PLAYER' | 'BOSS', targetSlot: m.targetSlot, amount: m.amount, stage: 'BASE_MODIFIERS' as const }));
@@ -816,7 +854,8 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
   const lossDraw = hasLossDraw(state, p.id);
   const res = resolveBossBattle({ tier, guardSeed, bossDefinitionId: boss.definitionId, slots, support, rng, mirage: hiddenMirage, eventEntries: battleEventEntries(state, p.id, order.map((x) => x !== null)), playerSkillEntries, playerProtections: sk.protections.filter((x) => x.side === 0).map((x) => ({ sourceSlot: x.srcSlot, targetSlot: x.targetSlot })),
     playerCleanses: sk.cleanses.filter((x) => x.side === 0).map((x) => ({ sourceSlot: x.srcSlot, targetSlot: x.targetSlot })), lateEntries,
-    lossDraw, reviveSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'revive_ally' && !sk.sealed[0][i]) });
+    lossDraw, reviveSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'revive_ally' && !sk.sealed[0][i]),
+    drawWinSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === DRAW_WIN_KEY && !sk.sealed[0][i]) });
   consumeBattleStatuses(state, p.id);
 
   let reward: NonNullable<GameState['lastBossBattle']>['reward'] = null;

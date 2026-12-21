@@ -5,7 +5,7 @@ import { encounterTargets, interruptView } from './pvp';
 import { CARD_BY_ID, RULES } from './config';
 import { isUsable } from './economy';
 import { bossUnits, tierFor } from './boss';
-import { liveMarks } from './mapskills';
+import { liveMaples, liveMarks, mapleTargets, shieldOf, shieldTargets } from './mapskills';
 import type { CardInstance, CardView, GameState, GameView } from './types';
 
 const toCardView = (c: CardInstance, turnCount: number): CardView => ({ id: c.id, definitionId: c.definitionId, assignment: c.assignment, restUntilTurn: c.restUntilTurn, restTurns: c.restUntilTurn === null ? null : Math.max(1, c.restUntilTurn - turnCount) });
@@ -22,7 +22,8 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
     settings: state.settings,
     regionIds: state.regionIds,
     tiles: state.tiles,
-    territories: state.territories,
+    // Lá chắn Nhất Mục Liên công khai, chỉ khi còn hiệu lực (đúng chủ hiện tại).
+    territories: state.territories.map((t) => ({ ...t, shield: shieldOf(state, t.regionSlot) })),
     outPlayers: state.out ?? [],
     players: state.players.map((p) => {
       const own = ownershipVP(state, p.id);
@@ -121,5 +122,17 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
     roll: state.rollCtx,
     bonusRoll: { used: state.turnCtx.bonusRolls ?? 0, pending: !!state.turnCtx.bonusPending, waiting: state.phase === 'WAIT_ROLL' && (state.turnCtx.bonusRolls ?? 0) > 0 },
     tileMarks: liveMarks(state),
+    mapleMarks: liveMaples(state),
+    mySkills: mySkills(state, viewerId),
   };
+}
+
+/** Đợt 12: kỹ năng bản đồ chủ động (lá phong, lá chắn) người xem dùng được ngay (lượt mình, trước gieo / bước quản lý). */
+function mySkills(state: GameState, viewerId: string | null): GameView['mySkills'] {
+  if (!viewerId || currentPlayerId(state) !== viewerId || state.interrupt || (state.phase !== 'WAIT_ROLL' && state.phase !== 'TURN_MANAGE')) return undefined;
+  const p = state.players.find((x) => x.id === viewerId);
+  if (!p) return undefined;
+  const maple = mapleTargets(state, p) ?? undefined;
+  const shield = shieldTargets(state, p) ?? undefined;
+  return maple || shield ? { maple, shield } : undefined;
 }

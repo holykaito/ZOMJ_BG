@@ -82,8 +82,12 @@ export const RulesSchema = z.object({
       judgePenalty: z.number().int().nonnegative(),
       allySkillGrowthMax: z.number().int().nonnegative(),
       markTileVpLoss: z.number().int().nonnegative(),
+      /** Đợt 12: Thiết Thử giảm giá mua, Sơn Đồng giảm giá nâng cấp, phạm vi lá phong Quỷ Nữ Hồng Diệp. */
+      purchaseDiscount: z.number().int().nonnegative().default(50),
+      upgradeDiscount: z.number().int().nonnegative().default(50),
+      mapleRange: z.number().int().min(1).default(3),
     })
-    .default({ startIncomeCoins: 100, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoinFaces: [1, 6], diceFaceCoins: 50, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1 }),
+    .default({ startIncomeCoins: 100, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoinFaces: [1, 6], diceFaceCoins: 50, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1, purchaseDiscount: 50, upgradeDiscount: 50, mapleRange: 3 }),
   /** Đợt 10 (Toàn): 6 ô mới — Điện Dung Hợp, Linh Khố, Thần Xã, Suối Linh Tuyền, Điện Hoán Linh, Khe Nứt Thời Không. */
   specialTiles: z
     .object({

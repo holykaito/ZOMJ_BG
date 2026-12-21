@@ -193,9 +193,9 @@ describe('Phán Quan — chọn vị trí đối phương, kích hoạt kỹ nă
     const t = run(side([plain(3), pq2, null], { pq2: 0 }), side([u('seal_opposite', 6), null, null]));
     expect(t.finals[1][0]).toBe(3);
   });
-  it('bảo hộ chặn -3', () => {
-    const r = run(side([pq, null, null]), side([u('weaken_all_1', 6), u('protect_adjacent', 3), null]));
-    expect(r.finals[1][0]).toBe(6);
+  it('Vũ Nữ không xóa được -3 (Phán Quan xử lý sau bước giải trừ; đợt 12 không còn thẻ bảo hộ)', () => {
+    const r = run(side([pq, null, null]), side([u('weaken_all_1', 6), u('cleanse_self_ally', 3), null]));
+    expect(r.finals[1][0]).toBe(3);
   });
   it('Yêu quái/Boss (không kỹ năng thẻ) không bao giờ bị trừ', () => {
     const r = resolveSkills([side([pq, null, null], {}, 'PVE'), { units: [plain(6), null, null], role: 'PVE', targets: {}, sealImmune: true }], { regionId: null, regionElement: null, disableGuardBonus: false });
@@ -210,9 +210,9 @@ describe('Cô Hoạch Điểu — +1 mỗi đồng minh khác kích hoạt kỹ 
     expect(run(side([ch, u('weaken_opposite_2', 4), plain(4)]), side([plain(1), plain(1), plain(1)])).finals[0][0]).toBe(6);
     expect(run(side([ch, u('weaken_opposite_2', 4), u('weaken_all_1', 4)]), side([plain(1), plain(1), plain(1)])).finals[0][0]).toBe(7);
   });
-  it('đồng minh bị phong ấn / bị bảo hộ chặn hết thì không tính', () => {
+  it('đồng minh bị phong ấn / bị Vũ Nữ giải trừ hết thì không tính', () => {
     expect(run(side([ch, u('weaken_opposite_2', 4), null]), side([plain(1), u('seal_opposite', 1), null])).finals[0][0]).toBe(5);
-    expect(run(side([ch, u('weaken_opposite_2', 4), null]), side([plain(1), plain(5), u('protect_adjacent', 1)])).finals[0][0]).toBe(5);
+    expect(run(side([ch, u('weaken_opposite_2', 4), null]), side([u('cleanse_self_ally', 1), plain(5), null])).finals[0][0]).toBe(5);
   });
   it('trận Boss: thẻ hỗ trợ vị trí 4 tính là 1 đồng minh -> đạt được +3', () => {
     const sides = (extra: number): [SSide, SSide] => [
@@ -317,14 +317,15 @@ describe('Bỉ Ngạn Hoa — rời ô thì đánh dấu ô vừa rời, đối 
     expect(a.cards[0].assignment.kind).toBe('active');
     a.position = 6;
     s = act(s, { type: 'roll' });
-    expect(s.tileMarks).toEqual([expect.objectContaining({ tile: 6, ownerId: a.id })]);
     if (s.phase === 'ROLL_MODIFIER') s = act(s, { type: 'rollModify', kind: 'none' });
+    expect(s.tileMarks).toEqual([expect.objectContaining({ tile: 6, ownerId: a.id })]);
     for (let g = 0; g < 5 && s.phase !== 'TURN_MANAGE'; g++) s = act(s, { type: 'resolveTile' });
     s = act(s, { type: 'endTurn' });
     by(s, other.id).achievementVP = 3;
     const die = new Rng(s.rngState).die(RULES.board.diceSides);
     by(s, other.id).position = (6 - die + 28) % 28;
     s = act(s, { type: 'roll' }, other.id);
+    if (s.phase === 'ROLL_MODIFIER') s = act(s, { type: 'rollModify', kind: 'none' }, other.id);
     expect(by(s, other.id).achievementVP).toBe(2);
     expect(s.tileMarks).toHaveLength(1);
   });

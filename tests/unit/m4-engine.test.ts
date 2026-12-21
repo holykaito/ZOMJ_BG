@@ -49,52 +49,46 @@ function duel(k0: string[], k1: string[], prep?: (s: GameState) => void) {
   return lk(lk(s, 'p0'), 'p1');
 }
 
-describe('M4-F. Giảm giá (Thiết Thử, Sơn Đồng, Giác, Linh Lộc) — 1 nguồn/giao dịch', () => {
-  it('Thiết Thử: mua đất chưa chủ 200 -> 160; không dùng cho nâng cấp', () => {
+describe('M4-F. Giảm giá (Thiết Thử, Sơn Đồng, Linh Lộc; đợt 12: 50, Giác bỏ giảm giá) — 1 nguồn/giao dịch', () => {
+  it('Thiết Thử: mua đất chưa chủ 200 -> 150; không dùng cho nâng cấp', () => {
     let s = mk(3, 4);
-    const [tt] = keys(s, cur(s).id, ['purchase_discount_40', FILL, FILL]);
+    const [tt] = keys(s, cur(s).id, ['purchase_discount_50', FILL, FILL]);
     s = landOn(s, 3);
     expect(s.pending?.kind).toBe('buy');
     const view = toGameView(s, cur(s).id, new Set());
     expect(JSON.stringify(view)).toContain(tt);
     const c = cur(s).coins;
     s = act(s, { type: 'buyTerritory', discount: tt });
-    expect(cur(s).coins).toBe(c - 160);
+    expect(cur(s).coins).toBe(c - 150);
     expect(() => act(s, { type: 'upgrade', territorySlot: 0, discount: tt })).toThrow(/giảm giá/);
   });
-  it('Sơn Đồng 180 -> 140 (thiếu 140 bị từ chối); Linh Lộc 180 -> 120; không cộng 2 nguồn', () => {
+  it('Sơn Đồng 180 -> 130 (thiếu 130 bị từ chối); Linh Lộc 180 -> 120; không cộng 2 nguồn', () => {
     let s = mk(3, 4);
     const pid = cur(s).id;
-    const [sd, ll] = keys(s, pid, ['upgrade_discount_40', 'attack_upgrade', FILL]);
+    const [sd, ll] = keys(s, pid, ['upgrade_discount_50', 'attack_upgrade', FILL]);
     own(s, 1, pid, 1);
     s = act(landOn(s, 10), { type: 'resolveTile' });
     expect(s.phase).toBe('TURN_MANAGE');
     const poor = structuredClone(s);
-    cur(poor).coins = 139;
+    cur(poor).coins = 129;
     expect(() => act(poor, { type: 'upgrade', territorySlot: 1, discount: sd })).toThrow(/Không đủ/);
     const c = cur(s).coins;
     const a = act(structuredClone(s), { type: 'upgrade', territorySlot: 1, discount: sd });
-    expect(cur(a).coins).toBe(c - 140);
+    expect(cur(a).coins).toBe(c - 130);
     const b = act(structuredClone(s), { type: 'upgrade', territorySlot: 1, discount: ll });
     expect(cur(b).coins).toBe(c - 120);
     expect(() => act(b, { type: 'upgrade', territorySlot: 1, discount: sd })).toThrow(/1 lần/);
   });
-  it('Giác: chỉ khi trấn thủ đúng lãnh địa đang nâng cấp (-30), không cần active; nghỉ thì không', () => {
+  it('Giác (đợt 12): không còn giảm giá nâng cấp dù trấn thủ đúng lãnh địa', () => {
     let s = mk(3, 4);
     const p = cur(s);
     keys(s, p.id, [FILL, FILL, FILL]);
     own(s, 1, p.id, 1);
-    own(s, 2, p.id, 1);
     const g = p.cards[0];
-    g.definitionId = defOfKey('guard_upgrade_discount_30');
+    g.definitionId = 'giac';
     g.assignment = { kind: 'garrison', territorySlot: 1, slot: 0 };
     s = act(landOn(s, 10), { type: 'resolveTile' });
-    const c = cur(s).coins;
-    expect(cur(act(structuredClone(s), { type: 'upgrade', territorySlot: 1, discount: g.id })).coins).toBe(c - 150);
-    expect(() => act(structuredClone(s), { type: 'upgrade', territorySlot: 2, discount: g.id })).toThrow(/đứng|giảm giá/);
-    const r = structuredClone(s);
-    cur(r).cards.find((x) => x.id === g.id)!.restUntilTurn = cur(r).turnCount + 1;
-    expect(() => act(r, { type: 'upgrade', territorySlot: 1, discount: g.id })).toThrow(/giảm giá/);
+    expect(() => act(structuredClone(s), { type: 'upgrade', territorySlot: 1, discount: g.id })).toThrow(/giảm giá/);
   });
 });
 
@@ -119,18 +113,11 @@ describe('M4-G. Thương hội / sự kiện / triệu hồi', () => {
     t = landOn(t, 6);
     expect(() => act(t, { type: 'merchantRefresh' })).toThrow(/Thanh Oa/);
   });
-  it('Hồng Diệp: xem 2 lá đầu, chọn 1; lá còn lại xuống cuối chồng; timeout lấy lá đầu', () => {
+  it('Hồng Diệp (đợt 12): không còn xem 2 lá sự kiện — rút 1 lá như thường', () => {
     let s = mk(3, 6);
-    keys(s, cur(s).id, ['event_choose_2', FILL, FILL]);
-    const [e0, e1] = s.eventDeck.drawPile;
+    keys(s, cur(s).id, ['maple_stop_mark', FILL, FILL]);
     s = landOn(s, 2);
-    expect(s.pending).toMatchObject({ kind: 'eventPick', options: [e0, e1] });
-    expect(JSON.stringify(toGameView(s, s.players.find((p) => p.id !== cur(s).id)!.id, new Set()))).not.toContain(`"options":["${e0}"`);
-    const r = act(s, { type: 'eventChoose', choice: e1 });
-    expect(r.eventDeck.drawPile.at(-1)).toBe(e0);
-    expect(r.eventDeck.drawPile).not.toContain(e1);
-    const d = act(s, { type: 'resolveTile' });
-    expect(d.eventDeck.drawPile.at(-1)).toBe(e1);
+    expect(s.pending?.kind).not.toBe('eventPick');
   });
 });
 

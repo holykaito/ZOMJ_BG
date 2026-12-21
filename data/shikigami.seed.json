@@ -160,8 +160,8 @@
     "roles": [
       "Giải trừ"
     ],
-    "effectKey": "cleanse_ally",
-    "effectText": "Xóa 1 hiệu ứng giảm chiến lực lớn nhất trên 1 đồng minh liền kề.",
+    "effectKey": "cleanse_self_ally",
+    "effectText": "Xóa mọi hiệu ứng giảm chiến lực từ kỹ năng đối phương trên bản thân và 1 đồng minh ngẫu nhiên.",
     "imageUrl": "assets/cards/vu-nu.webp"
   },
   {
@@ -265,10 +265,11 @@
     ],
     "basePower": 4,
     "roles": [
-      "Tiên Tri"
+      "Khống chế",
+      "Bẫy"
     ],
-    "effectKey": "event_choose_2",
-    "effectText": "Khi vào ô sự kiện, xem 2 thẻ đầu và chọn kích hoạt 1; thẻ còn lại xuống cuối chồng.",
+    "effectKey": "maple_stop_mark",
+    "effectText": "Đặt lá phong lên 1 ô phía trước trong phạm vi 3 ô; đối thủ đầu tiên đi qua phải dừng lại tại ô đó. Hồi chiêu 3 lượt cá nhân.",
     "imageUrl": "assets/cards/quy-nu-hong-diep.webp"
   },
   {
@@ -282,8 +283,8 @@
     "roles": [
       "Xây dựng"
     ],
-    "effectKey": "upgrade_discount_40",
-    "effectText": "Giảm 40 linh thạch nâng cấp lãnh địa, tối đa 1 lần mỗi lượt.",
+    "effectKey": "upgrade_discount_50",
+    "effectText": "Giảm 50 linh thạch nâng cấp lãnh địa, tối đa 1 lần mỗi lượt.",
     "imageUrl": "assets/cards/son-dong.webp"
   },
   {
@@ -310,10 +311,10 @@
     ],
     "basePower": 3,
     "roles": [
-      "Xây dựng"
+      "Di chuyển"
     ],
-    "effectKey": "guard_upgrade_discount_30",
-    "effectText": "Giảm 30 phí nâng cấp nếu bản thân đang trấn thủ lãnh địa đó.",
+    "effectKey": "dice_flip",
+    "effectText": "Sau gieo, có thể đổi kết quả sang mặt đối diện (1↔6, 2↔5, 3↔4); hồi chiêu 2 lượt cá nhân.",
     "imageUrl": "assets/cards/giac.webp"
   },
   {
@@ -372,10 +373,11 @@
     ],
     "basePower": 2,
     "roles": [
-      "Thương mại"
+      "Thương mại",
+      "Xây dựng"
     ],
-    "effectKey": "purchase_discount_40",
-    "effectText": "Giảm 40 linh thạch mua lãnh địa chưa có chủ.",
+    "effectKey": "purchase_discount_50",
+    "effectText": "Giảm 50 linh thạch mua lãnh địa chưa có chủ.",
     "imageUrl": "assets/cards/thiet-thu.webp"
   },
   {
@@ -480,10 +482,10 @@
     "basePower": 5,
     "roles": [
       "Bảo hộ",
-      "trấn thủ"
+      "Lãnh địa"
     ],
-    "effectKey": "protect_adjacent",
-    "effectText": "Đồng minh liền kề miễn giảm chiến lực từ kỹ năng đối phương.",
+    "effectKey": "territory_shield",
+    "effectText": "Bảo vệ 1 lãnh địa đang sở hữu: lần phòng thủ thất bại kế tiếp không bị chiếm hay hạ cấp. Hồi chiêu 3 lượt cá nhân.",
     "imageUrl": "assets/cards/nhat-muc-lien.webp"
   },
   {
@@ -512,11 +514,11 @@
     ],
     "basePower": 5,
     "roles": [
-      "Triệu hồi",
-      "bảo hộ"
+      "Dịch chuyển",
+      "Hỗ trợ"
     ],
-    "effectKey": "summon_choose_2_protect",
-    "effectText": "Tại ô triệu hồi, rút 2 giữ 1; trong giao tranh, một đồng minh liền kề miễn giảm chiến lực.",
+    "effectKey": "warp_shrine_spring",
+    "effectText": "Sau gieo, có thể dịch chuyển tới ô Thần Xã hoặc Suối Linh Tuyền gần nhất thay vì đi; hồi chiêu 2 lượt cá nhân.",
     "imageUrl": "assets/cards/hoa-dieu-quyen.webp"
   },
   {
@@ -562,7 +564,7 @@
       "Di chuyển"
     ],
     "effectKey": "dice_plus_2",
-    "effectText": "Sau gieo, có thể tăng 2 bước; hồi chiêu 3 lượt cá nhân.",
+    "effectText": "Sau gieo, có thể tăng 2 bước; hồi chiêu 2 lượt cá nhân.",
     "imageUrl": "assets/cards/liem-diu.webp"
   },
   {
@@ -623,11 +625,12 @@
     ],
     "basePower": 6,
     "roles": [
-      "Trấn Thủ",
-      "Phong ấn"
+      "Trấn thủ",
+      "Phong ấn",
+      "Miễn khống chế"
     ],
     "effectKey": "guard_seal",
-    "effectText": "Khi trấn thủ, +2 cho bản thân và phong ấn kỹ năng đối diện.",
+    "effectText": "Khi trấn thủ, +2 cho bản thân và phong ấn kỹ năng đối diện. Khi xuất chiến, không bị Khe Nứt Thời Không giam cầm.",
     "imageUrl": "assets/cards/lang-da-xoa-co.webp"
   },
   {
@@ -657,10 +660,11 @@
     "basePower": 7,
     "roles": [
       "Chiến đấu",
-      "Liên kết"
+      "Liên kết",
+      "Phá hòa"
     ],
     "effectKey": "light_link",
-    "effectText": "Mỗi đồng minh hệ Quang hiện diện được +1 và bản thân +1, bản thân tối đa +2.",
+    "effectText": "Mỗi đồng minh hệ Quang hiện diện được +1 và bản thân +1 (tối đa +2). Mọi vị trí hòa của phe ta tính là thắng.",
     "imageUrl": "assets/cards/thien-chieu.webp"
   },
   {

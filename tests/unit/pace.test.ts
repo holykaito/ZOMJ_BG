@@ -15,7 +15,8 @@ describe('Đợt 8 — nhịp trình diễn (server chờ client chiếu xong)',
   it('gieo xúc xắc: xúc xắc + từng bước + popup đến ô', () => {
     const s0 = mk();
     const m = paceMarks(s0);
-    const s1 = applyAction(s0, cur(s0), { type: 'roll' });
+    let s1 = applyAction(s0, cur(s0), { type: 'roll' });
+    if (s1.phase === 'ROLL_MODIFIER') s1 = applyAction(s1, cur(s1), { type: 'rollModify', kind: 'none' });
     const v = s1.lastRoll!.value;
     expect(presentationMs(m, s1)).toBeGreaterThanOrEqual(PACE.diceMs + v * PACE.stepMs + PACE.arriveMs);
   });

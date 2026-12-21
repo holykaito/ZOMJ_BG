@@ -2,7 +2,7 @@ import { CARD_BY_ID, RULES } from './config';
 import { GameError, fxCard, log } from './ctx';
 import { newCardInstance } from './cards';
 import { applyStatus, credit, debitAvailable, isUsable, validDefinitions } from './economy';
-import { assignmentsOf, markOnDeploy } from './mapskills';
+import { assignmentsOf, markOnDeploy, riftImmune } from './mapskills';
 import { pickDefinition } from './interactions';
 import type { Rng } from './rng';
 import type { Rarity } from './schemas';
@@ -60,6 +60,11 @@ export function landSpecial(state: GameState, p: PlayerState, rng: Rng): void {
       landSpring(state, p);
       break;
     case 'rift':
+      // Lang Dạ Xoa Cơ (đợt 12): ở đội xuất chiến thì bỏ qua giam cầm của Khe Nứt.
+      if (riftImmune(state, p)) {
+        log(state, `🕳️ ${p.name} rơi vào Khe Nứt Thời Không nhưng Lang Dạ Xoa Cơ phá giam cầm: không bị kẹt.`, p.id);
+        break;
+      }
       p.rift = { failedRolls: 0 };
       // Kẹt ngay: lần gieo thêm (ra 1/6) của lượt này bị hủy.
       state.turnCtx.bonusPending = false;
@@ -226,6 +231,12 @@ export function isStuck(state: GameState, p: PlayerState): boolean {
   if (!p.rift) return false;
   if (state.tiles[p.position]?.type !== 'rift') {
     p.rift = null;
+    return false;
+  }
+  // Lang Dạ Xoa Cơ (đợt 12): đưa vào đội xuất chiến khi đang kẹt -> được thả ngay.
+  if (riftImmune(state, p)) {
+    p.rift = null;
+    log(state, `🕳️ Lang Dạ Xoa Cơ phá giam cầm: ${p.name} thoát Khe Nứt Thời Không.`, p.id);
     return false;
   }
   return true;

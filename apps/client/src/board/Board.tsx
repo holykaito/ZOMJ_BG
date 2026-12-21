@@ -26,7 +26,8 @@ function useAnimatedPositions(game: GameView) {
     const roll = game.lastRoll;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     // Đợt 10: gieo trượt ở Khe Nứt (stuck) -> quân đứng yên, không chạy hoạt ảnh đi.
-    if (!roll || roll.rollId === lastRollId.current || reduce || roll.stuck) {
+    // Đợt 12: Hoa Điểu Quyển dịch chuyển -> nhảy thẳng, không chạy từng ô.
+    if (!roll || roll.rollId === lastRollId.current || reduce || roll.stuck || roll.warp) {
       lastRollId.current = roll?.rollId ?? 0;
       return;
     }
@@ -170,6 +171,8 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
         const label = region ? region.name : bossName ? `${bossName}${boss!.state === 'DEFEATED_WAIT' ? ' ✝' : ''}` : meta.label;
         const activeHere = here.some((p) => p.id === game.currentPlayerId);
         const marks = (game.tileMarks ?? []).filter((m) => m.tile === tile.index);
+        const maples = (game.mapleMarks ?? []).filter((m) => m.tile === tile.index);
+        const shield = terr?.shield ?? null;
         return (
           <button
             key={tile.index}
@@ -205,6 +208,23 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
                     </span>
                   );
                 })}
+              </span>
+            )}
+            {maples.length > 0 && (
+              <span className="tile-maples">
+                {maples.map((m) => {
+                  const mo = playerById.get(m.ownerId);
+                  return (
+                    <span key={m.ownerId} className="tile-maple" style={{ ['--seat' as string]: mo?.color }} title={`Lá phong của ${mo?.name ?? '?'}: đối thủ đầu tiên đi qua ô này phải dừng lại`} aria-label={`Ô có lá phong của ${mo?.name ?? '?'}`}>
+                      <MapleLeaf />
+                    </span>
+                  );
+                })}
+              </span>
+            )}
+            {shield && (
+              <span className="tile-shield" title="Lá chắn Nhất Mục Liên: lần phòng thủ thất bại kế tiếp không bị chiếm/hạ cấp" aria-label="Lãnh địa có lá chắn">
+                🛡️
               </span>
             )}
             {owner && (
@@ -247,6 +267,22 @@ function SpiderLily() {
         </g>
       ))}
       <circle r="1.6" fill="#9b0b16" />
+    </svg>
+  );
+}
+
+/** Lá phong cam (Quỷ Nữ Hồng Diệp, đợt 12) — SVG code-native. */
+function MapleLeaf() {
+  return (
+    <svg className="maple-leaf" viewBox="0 0 32 32" aria-hidden>
+      <path
+        d="M16 2l2.6 6.2 4.6-2.3-1.2 6 5.8-1.2-2.4 4.6 4.6 2.2-6.6 3.4 1 3.6-6.2-1.3-.6 4.8h-2.2l-.6-4.8-6.2 1.3 1-3.6-6.6-3.4 4.6-2.2-2.4-4.6 5.8 1.2-1.2-6 4.6 2.3z"
+        fill="#f07a1a"
+        stroke="#8a3a06"
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+      <path d="M16 9v21" stroke="#8a3a06" strokeWidth="1.2" />
     </svg>
   );
 }

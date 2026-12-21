@@ -3,10 +3,10 @@ import { GameError, fxCard, getPlayer, log } from './ctx';
 import { TILE_META } from './board';
 import { newCardInstance } from './cards';
 import { canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, upgradeCost, validDefinitions } from './economy';
-import { SUMMON_PICK_KEY, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
+import { mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
 import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './events';
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
-import { resolveSkills, reviveFirstLoss, type SSide } from './skills';
+import { hasDrawWin, resolveSkills, reviveFirstLoss, saltedRand, type SSide } from './skills';
 import { traceFromSkills } from './trace';
 import { landSpecial, vaultPayout } from './specialtiles';
 import type { Rng } from './rng';
@@ -56,14 +56,8 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
   triggerMarks(state, p);
   switch (tile.type) {
     case 'summon': {
+      // Đợt 12: Hoa Điểu Quyển không còn "rút 2 giữ 1" (pending summonPick chỉ còn cho snapshot cũ).
       const pick = pickDefinition(state, rng);
-      if (pick && activeSkillCards(state, p, SUMMON_PICK_KEY).length) {
-        const second = pickDefinition(state, rng, new Set([pick.id]));
-        if (second) {
-          state.pending = { kind: 'summonPick', options: [pick.id, second.id] };
-          break;
-        }
-      }
       if (!pick) {
         credit(state, p.id, 50);
         log(state, `${p.name} triệu hồi: hết thẻ hợp lệ, nhận 50 linh thạch.`, p.id);
@@ -168,8 +162,9 @@ export function doPostMove(state: GameState, p: PlayerState, steps: number): num
   needPending(state, 'postMove');
   state.pending = null;
   if (steps > 0 && !state.turnCtx.postMoveUsed) {
-    const raw = p.position + steps;
     const from = p.position;
+    steps = mapleStop(state, p, from, steps).steps; // Quỷ Nữ Hồng Diệp: đi bộ qua lá phong phải dừng
+    const raw = p.position + steps;
     p.position = raw % state.tiles.length; // không kích hoạt ô
     leaveTile(state, p, from);
     triggerMarks(state, p); // Bỉ Ngạn Hoa: tiến vào ô có dấu vẫn tính
@@ -302,15 +297,17 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
   state.battleUsed = true;
   const side = sideSetup(state, p, order, 'PVE', {});
   const monster: SSide = { units: pend.powers.map((mp, k) => ({ cardId: `m${k}`, defId: '', key: '', base: mp, runtime: 0, elements: [] })), role: 'PVE', targets: {}, sealImmune: true };
-  const res = resolveSkills([side, monster], { regionId: null, regionElement: null, disableGuardBonus: false });
+  const res = resolveSkills([side, monster], { regionId: null, regionElement: null, disableGuardBonus: false, rand: saltedRand(state.rngState, `mon${state.turnSerial}`) });
+  const drawWin = hasDrawWin(side, res.sealed[0]);
   const lossDraw = hasLossDraw(state, p.id);
   consumeBattleStatuses(state, p.id);
   const results = pend.powers.map((_, k) => {
     if (!order[k]) return 'L' as const;
     const a = res.finals[0][k];
     const b = res.finals[1][k];
-    return a > b ? ('W' as const) : a === b ? ('T' as const) : ('L' as const);
+    return a > b ? ('W' as const) : a === b ? (drawWin ? ('W' as const) : ('T' as const)) : ('L' as const);
   });
+  const lightWin = pend.powers.map((_, k) => !!order[k] && drawWin && res.finals[0][k] === res.finals[1][k]);
   const savedBy: (('revive' | 'event') | undefined)[] = [undefined, undefined, undefined];
   if (lossDraw) results.forEach((r, k) => { if (r === 'L' && order[k]) { results[k] = 'T'; savedBy[k] = 'event'; } });
   const rv = reviveFirstLoss(side, res.sealed[0], results.map((r, k) => r === 'L' && !!order[k]));
@@ -340,7 +337,7 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
     monsterCardIds: pend.cardIds.slice(),
     slots: pend.powers.map((_, k) => {
       const card = order[k] ? p.cards.find((c) => c.id === order[k]) : undefined;
-      return { definitionId: card?.definitionId ?? null, base: side.units[k]?.base ?? 0, final: res.finals[0][k], monsterFinal: res.finals[1][k], result: results[k], saved: savedBy[k] };
+      return { definitionId: card?.definitionId ?? null, base: side.units[k]?.base ?? 0, final: res.finals[0][k], monsterFinal: res.finals[1][k], result: results[k], saved: savedBy[k], ...(lightWin[k] ? { lightWin: true } : {}) };
     }),
     wins,
     losses,

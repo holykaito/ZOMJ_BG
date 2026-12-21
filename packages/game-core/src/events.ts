@@ -271,17 +271,7 @@ const finalize = (state: GameState, eventId: string, note: string, playerId: str
 export function drawAndResolveEvent(state: GameState, p: PlayerState, rng: Rng): void {
   if (state.turnCtx.eventDrawUsed) return;
   state.turnCtx.eventDrawUsed = true;
-  // Quỷ Nữ Hồng Diệp: lấy 2 lá đầu, chọn 1; lá còn lại xuống cuối chồng (một override duy nhất dù có nhiều bản).
-  if (p.cards.some((c) => c.assignment.kind === 'active' && isUsable(state, c) && CARD_BY_ID.get(c.definitionId)!.effectKey === 'event_choose_2')) {
-    const a = drawTop(state, rng);
-    const b = state.eventDeck.drawPile.length + state.eventDeck.discardPile.length > 0 ? drawTop(state, rng) : null;
-    if (b) {
-      state.pending = { kind: 'eventPick', options: [a, b] };
-      log(state, `${p.name} xem 2 lá sự kiện đầu chồng và chọn 1.`, p.id);
-      return;
-    }
-    return runEvent(state, p, rng, a);
-  }
+  // Đợt 12: Quỷ Nữ Hồng Diệp đổi kỹ năng (lá phong) -> không còn xem 2 lá; pending eventPick chỉ còn cho snapshot cũ.
   runEvent(state, p, rng, drawTop(state, rng));
 }
 

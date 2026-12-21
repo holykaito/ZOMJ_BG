@@ -162,13 +162,15 @@ export interface BossBattleInput {
   lossDraw?: boolean;
   /** Slot người chơi có Đào Hoa Yêu còn hiệu lực (chưa bị phong ấn/ếch). */
   reviveSrc?: number[];
+  /** Đợt 12: slot người chơi có Thiên Chiếu còn hiệu lực -> vị trí hòa chiến lực tính thắng (nguồn bị ếch thì không). */
+  drawWinSrc?: number[];
   /** Modifier từ kỹ năng người chơi (M4). Boss lọc theo block/bảo hộ/ếch. */
   playerSkillEntries?: LedgerEntry[];
   /** Slot người chơi được bảo hộ khỏi debuff thường của Boss (vd. Nhất Mục Liên, M4). */
   protectedPlayerSlots?: number[];
   /** Bảo hộ có nguồn (M4): nguồn bị biến ếch thì không phát bảo hộ. Có thì dùng thay protectedPlayerSlots. */
   playerProtections?: { sourceSlot: number; targetSlot: number }[];
-  /** Giải trừ (Vũ Nữ): xóa 1 debuff thường lớn nhất của Boss trên slot mục tiêu; nguồn bị ếch thì không. */
+  /** Giải trừ (Vũ Nữ, đợt 12): xóa mọi debuff thường của Boss trên slot mục tiêu; nguồn bị ếch thì không. */
   playerCleanses?: { sourceSlot: number; targetSlot: number }[];
   /** Hook preliminary (vd. Tỳ Mộc): nhận snapshot, trả modifier muộn. */
   lateEntries?: (snap: Snapshot) => LedgerEntry[];
@@ -194,6 +196,8 @@ export interface BossSlotRecap {
   bossFinal: number;
   result: SlotResult;
   saved?: 'revive' | 'event';
+  /** Đợt 12: hòa chiến lực được Thiên Chiếu tính thắng. */
+  lightWin?: boolean;
   playerMods: { effectKey: string; amount: number; kind: string; blocked?: string }[];
   bossMods: { effectKey: string; amount: number; kind: string; blocked?: string }[];
 }
@@ -310,13 +314,11 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
   // Bảo hộ người chơi chặn debuff thường của Boss (không chặn restriction/transform/trait dương).
   for (const e of ledger) if (e.subtype === 'BOSS_SKILL' && e.targetSide === 'PLAYER' && protectedSlots.has(e.targetSlot)) e.blocked = 'Được bảo hộ';
 
-  // CLEANSE: Vũ Nữ xóa đúng 1 debuff thường (BOSS_SKILL) lớn nhất trên đồng minh mục tiêu; không xóa event/transform/trait.
+  // CLEANSE (đợt 12): Vũ Nữ xóa MỌI debuff thường (BOSS_SKILL) trên các vị trí mục tiêu (bản thân + 1 đồng minh ngẫu nhiên);
+  // không xóa event/transform/trait.
   for (const c of input.playerCleanses ?? []) {
     if (c.sourceSlot === frogSlot || !slots[c.targetSlot]) continue;
-    const hit = ledger
-      .filter((e) => e.subtype === 'BOSS_SKILL' && e.targetSide === 'PLAYER' && e.targetSlot === c.targetSlot && e.amount < 0 && !e.blocked)
-      .sort((a, b) => a.amount - b.amount || a.sourceSlot - b.sourceSlot || a.effectKey.localeCompare(b.effectKey))[0];
-    if (hit) hit.blocked = 'Vũ Nữ giải trừ';
+    for (const e of ledger) if (e.subtype === 'BOSS_SKILL' && e.targetSide === 'PLAYER' && e.targetSlot === c.targetSlot && e.amount < 0 && !e.blocked) e.blocked = 'Vũ Nữ giải trừ';
   }
 
   // BOSS07: mỗi modifier buff đồng minh hợp lệ (đếm lượt, không đếm điểm), cap theo slot.
@@ -384,9 +386,11 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
 
   // 8. FINAL_COMPARE
   const fin = totals();
+  const drawWin = (input.drawWinSrc ?? []).some((j) => j !== frogSlot);
   const recaps: BossSlotRecap[] = [0, 1, 2].map((i) => {
     const s = slots[i];
-    const result: SlotResult = !s ? 'L' : fin.player[i] > fin.boss[i] ? 'W' : fin.player[i] < fin.boss[i] ? 'L' : 'T';
+    const tie = !!s && fin.player[i] === fin.boss[i];
+    const result: SlotResult = !s ? 'L' : fin.player[i] > fin.boss[i] ? 'W' : fin.player[i] < fin.boss[i] ? 'L' : drawWin ? 'W' : 'T';
     const mods = (side: 'PLAYER' | 'BOSS') =>
       ledger.filter((e) => e.targetSide === side && e.targetSlot === i).map((e) => ({ effectKey: e.effectKey, amount: e.amount, kind: e.subtype ?? e.sourceKind, blocked: e.blocked }));
     return {
@@ -402,6 +406,7 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
       playerFinal: fin.player[i],
       bossFinal: fin.boss[i],
       result,
+      ...(tie && drawWin ? { lightWin: true } : {}),
       playerMods: mods('PLAYER'),
       bossMods: mods('BOSS'),
     };
