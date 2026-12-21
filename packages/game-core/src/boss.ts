@@ -172,6 +172,9 @@ export interface BossBattleInput {
   playerProtections?: { sourceSlot: number; targetSlot: number }[];
   /** Giải trừ (Vũ Nữ, đợt 12): xóa mọi debuff thường của Boss trên slot mục tiêu; nguồn bị ếch thì không. */
   playerCleanses?: { sourceSlot: number; targetSlot: number }[];
+  /** Đợt 13: slot có Độc Nhãn Tiểu Tăng (bị debuff thường của Boss -X thì mọi đơn vị Boss -X, tối đa mirrorMax). */
+  mirrorSrc?: number[];
+  mirrorMax?: number;
   /** Hook preliminary (vd. Tỳ Mộc): nhận snapshot, trả modifier muộn. */
   lateEntries?: (snap: Snapshot) => LedgerEntry[];
 }
@@ -319,6 +322,18 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
   for (const c of input.playerCleanses ?? []) {
     if (c.sourceSlot === frogSlot || !slots[c.targetSlot]) continue;
     for (const e of ledger) if (e.subtype === 'BOSS_SKILL' && e.targetSide === 'PLAYER' && e.targetSlot === c.targetSlot && e.amount < 0 && !e.blocked) e.blocked = 'Vũ Nữ giải trừ';
+  }
+
+  // Đợt 13: Độc Nhãn Tiểu Tăng phản đòn debuff thường của Boss (không tính ếch).
+  // Phản đòn là debuff kỹ năng của người chơi lên Boss: đi qua filterPlayerEntry (Hộ Hồn Linh Khúc vẫn miễn lần đầu).
+  const bossDebuffsOn = (i: number) => ledger.filter((e) => e.subtype === 'BOSS_SKILL' && e.effectKey !== 'frog_transform' && e.targetSide === 'PLAYER' && e.targetSlot === i && e.amount < 0 && !e.blocked);
+  const mirrorSrc = (input.mirrorSrc ?? []).filter((j) => j !== frogSlot && slots[j]);
+  if (mirrorSrc.length) {
+    const j = mirrorSrc[0];
+    const x = Math.min(input.mirrorMax ?? 3, -bossDebuffsOn(j).reduce((a, e) => a + e.amount, 0));
+    if (x > 0)
+      for (let t = 0; t < 3; t++)
+        filterPlayerEntry(add({ sourceSide: 'PLAYER', sourceKind: 'SKILL', sourceId: slots[j]!.definitionId, sourceSlot: j, effectKey: 'mirror_debuff', targetSide: 'BOSS', targetSlot: t, amount: -x, stage: 'BASE_MODIFIERS' }));
   }
 
   // BOSS07: mỗi modifier buff đồng minh hợp lệ (đếm lượt, không đếm điểm), cap theo slot.

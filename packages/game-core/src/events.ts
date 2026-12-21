@@ -1,16 +1,18 @@
-import { CARD_BY_ID, ENABLED_EVENT_IDS, EVENT_BY_ID } from './config';
+import { CARD_BY_ID, ENABLED_EVENT_IDS, EVENT_BY_ID, EVENT_CONFIG, REGION_BY_ID, RULES } from './config';
 import { GameError, fxCard, getPlayer, log } from './ctx';
-import { canGrant, applyStatus, consumeCharge, credit, debitAvailable, findStatus, grantCard, isLocked, isUsable, transferAvailable } from './economy';
+import { canGrant, applyStatus, consumeCharge, copiesOf, credit, debitAvailable, directPvpBlocked, findStatus, grantCard, isLocked, isUsable, settleVault, transferAvailable } from './economy';
+import { newCardInstance } from './cards';
 import { Rng } from './rng';
-import { leaveTile, triggerMarks } from './mapskills';
+import { dodgeBadEvent, forcedMoveImmune, leaveTile, triggerMarks } from './mapskills';
 import type { LedgerEntry } from './boss';
-import type { EventDeckState, GameState, PendingAction, PlayerState } from './types';
+import type { CardInstance, EventChoiceKind, EventDeckState, GameState, PendingAction, PlayerState } from './types';
+import type { Rarity } from './schemas';
 
 /** Đợt 8: số sự kiện gần nhất giữ lại cho bảng Sự kiện. */
 export const RECENT_EVENTS_MAX = 8;
 
 /**
- * 25 sự kiện V0.2. Handler typed theo effectKey (không phân tích mô tả).
+ * 35 sự kiện (V0.2 EVT01–25 + phụ lục V0.4 EVT26–35). Handler typed theo effectKey (không phân tích mô tả).
  * Bộ bài: mỗi lá 1 bản, mỗi lá luôn ở đúng 1 nơi: drawPile / discardPile / đang resolve (pending.event).
  */
 
@@ -25,7 +27,7 @@ export interface EventHooks {
 export const eventHooks: EventHooks = {};
 
 export function initEventDeck(rng: Rng): EventDeckState {
-  return { drawPile: rng.shuffle(ENABLED_EVENT_IDS), discardPile: [] };
+  return { drawPile: rng.shuffle(ENABLED_EVENT_IDS), discardPile: [], version: EVENT_CONFIG.eventDeckVersion };
 }
 
 /** Rút lá đầu; hết bài thì xáo discard (không chứa lá đang resolve). */
@@ -41,7 +43,7 @@ function drawTop(state: GameState, rng: Rng): string {
 }
 
 interface Choice {
-  choose: 'PLAYER' | 'TERRITORY' | 'STEPS';
+  choose: EventChoiceKind;
   options: (string | number)[];
 }
 interface Ctx {
@@ -142,7 +144,8 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
   },
   swap_positions: {
     prepare: (c) => {
-      const o = others(c).filter((x) => x.position !== c.p.position);
+      // Lý Ngư Tinh (đợt 13): người có thẻ ở đội xuất chiến không thể bị chọn để hoán đổi.
+      const o = others(c).filter((x) => x.position !== c.p.position && !forcedMoveImmune(c.state, x));
       return o.length ? { choose: 'PLAYER', options: o.map((x) => x.id) } : null;
     },
     apply: (c, choice) => {
@@ -211,20 +214,24 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
   teleport_all_random: {
     apply: (c) => {
       const n = c.state.tiles.length;
-      const dest = c.state.players.map((x) => {
+      // Lý Ngư Tinh (đợt 13): người miễn cưỡng chế di chuyển đứng yên (vẫn tung RNG như cũ để không lệch luồng).
+      const immune = c.state.players.map((x) => forcedMoveImmune(c.state, x));
+      const dest = c.state.players.map((x, i) => {
         const t = c.rng.int(n - 1);
-        return t >= x.position ? t + 1 : t;
+        return immune[i] ? x.position : t >= x.position ? t + 1 : t;
       });
       const from = c.state.players.map((x) => x.position);
       c.state.players.forEach((x, i) => (x.position = dest[i]));
       c.state.players.forEach((x, i) => leaveTile(c.state, x, from[i]));
-      c.state.players.forEach((x) => triggerMarks(c.state, x)); // Bỉ Ngạn Hoa: bị đưa vào ô có dấu cũng tính
-      c.state.turnCtx.displaced = true;
-      return 'Mọi người bị đảo vị trí ngẫu nhiên (không kích hoạt ô).';
+      c.state.players.forEach((x, i) => { if (!immune[i]) triggerMarks(c.state, x); }); // Bỉ Ngạn Hoa: bị đưa vào ô có dấu cũng tính
+      if (!immune[c.state.players.indexOf(c.p)]) c.state.turnCtx.displaced = true;
+      const stay = c.state.players.filter((_, i) => immune[i]).map((x) => x.name);
+      return `Mọi người bị đảo vị trí ngẫu nhiên (không kích hoạt ô).${stay.length ? ` ${stay.join(', ')} đứng yên nhờ Lý Ngư Tinh.` : ''}`;
     },
   },
   force_direct_pvp: {
     prepare: (c) => {
+      if (directPvpBlocked(c.state)) return null; // EVT34: đình chiến -> no-op trước khi chọn mục tiêu (runEvent ghi lý do)
       const t = eventHooks.forcedPvpTargets?.(c.state, c.p) ?? [];
       return t.length ? { choose: 'PLAYER', options: t } : null;
     },
@@ -252,9 +259,155 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
       return `Phán Quyết — thấp nhất: ${lowTxt.join('; ')}. Cao nhất: ${highTxt.join(', ')}.`;
     },
   },
+
+  // -------------------------------------------------------------------------
+  // EVENT_SYSTEM_35 — EVT26–EVT35
+  // -------------------------------------------------------------------------
+  fusion_material_discount: {
+    apply: (c) => (self('FUSION_REDUCED_MATERIALS', 1)(c), `${c.p.name}: lần dung hợp tiếp theo chỉ cần ${num(c, 'requiredCount')} thẻ cùng độ hiếm.`),
+  },
+  grant_region_element_sr: {
+    prepare: (c) => {
+      const els = regionElements(c.state);
+      return els.length ? { choose: 'ELEMENT', options: els } : null;
+    },
+    apply: (c, choice) => {
+      const el = String(choice);
+      for (const r of [c.params.rarity, c.params.fallbackRarity] as Rarity[]) {
+        const pool = CARD_DEFS_BY_RARITY(c.state, r).filter((d) => (d.elements as string[]).includes(el));
+        if (!pool.length) continue;
+        const def = pool[c.rng.int(pool.length)];
+        c.p.cards.push(newCardInstance(c.state, def.id, c.p.id));
+        fxCard(c.state, 'summon', def.id, c.p.id);
+        return `${c.p.name} chọn hệ ${el}, nhận ${def.displayName} (${r}).`;
+      }
+      credit(c.state, c.p.id, num(c, 'fallbackCoins'));
+      return `${c.p.name} chọn hệ ${el}: hết thức thần hợp lệ, nhận ${num(c, 'fallbackCoins')} linh thạch.`;
+    },
+  },
+  vault_mature_or_interest: {
+    apply: (c) => {
+      const deps = c.p.vault ?? [];
+      if (deps.length) {
+        const principal = deps.reduce((a, v) => a + v.amount, 0);
+        const total = settleVault(c.state, c.p, deps.slice());
+        return `Linh Khố của ${c.p.name} đáo hạn sớm: nhận ${total} linh thạch (gốc ${principal}).`;
+      }
+      self('VAULT_NEXT_RATE', 1)(c);
+      return `${c.p.name}: lần gửi Linh Khố kế tiếp hưởng lãi ${num(c, 'rateBasisPoints') / 100}% (thay mức thường).`;
+    },
+  },
+  block_next_roll_skills: {
+    apply: (c) => {
+      const t = c.p.turnCount + 1;
+      applyStatus(c.state, { statusKey: 'BLOCK_ROLL_SKILLS', sourceEventId: c.eventId, scope: 'PLAYER', targetId: c.p.id, appliedTurnSerial: c.state.turnSerial, startsOnOwnTurn: t, expiresAfterOwnTurn: t });
+      return `${c.p.name} không dùng được kỹ năng điều chỉnh xúc xắc ở lượt cá nhân kế tiếp.`;
+    },
+  },
+  block_upgrade_next_turn: {
+    apply: (c) => {
+      applyStatus(c.state, { statusKey: 'BLOCK_TERRITORY_UPGRADE', sourceEventId: c.eventId, scope: 'PLAYER', targetId: c.p.id, appliedTurnSerial: c.state.turnSerial, expiresAfterOwnTurn: c.p.turnCount + 1 });
+      return `${c.p.name} không thể nâng cấp lãnh địa từ bây giờ tới hết lượt cá nhân kế tiếp.`;
+    },
+  },
+  swap_random_same_rarity_reserve: {
+    prepare: (c) => {
+      const opts = swapOptions(c);
+      return opts.length ? { choose: 'SWAP', options: opts } : null;
+    },
+    apply: (c, choice) => {
+      const [oppId, myCardId] = String(choice).split(':');
+      const opp = getPlayer(c.state, oppId);
+      const mine = c.p.cards.find((x) => x.id === myCardId);
+      const cands = mine ? swapCounterparts(c, mine, opp) : [];
+      if (!mine || !cands.length) return 'Không còn thẻ hợp lệ để hoán đổi — bỏ qua.';
+      const theirs = cands[c.rng.int(cands.length)];
+      moveCard(c.state, mine, c.p, opp);
+      moveCard(c.state, theirs, opp, c.p);
+      fxCard(c.state, 'trade', theirs.definitionId, c.p.id, opp.id);
+      fxCard(c.state, 'trade', mine.definitionId, opp.id, c.p.id);
+      return `${c.p.name} hoán đổi ${CARD_BY_ID.get(mine.definitionId)!.displayName} lấy ${CARD_BY_ID.get(theirs.definitionId)!.displayName} (${CARD_BY_ID.get(theirs.definitionId)!.rarity}) của ${opp.name}.`;
+    },
+  },
+  mark_pvp_bounty: {
+    prepare: (c) => {
+      const o = others(c);
+      return o.length ? { choose: 'PLAYER', options: o.map((x) => x.id) } : null;
+    },
+    apply: (c, choice) => {
+      applyStatus(c.state, { statusKey: 'PVP_BOUNTY', sourceEventId: c.eventId, scope: 'PLAYER', targetId: String(choice), charges: 1, appliedTurnSerial: c.state.turnSerial, expiresBeforeTurnSerial: c.state.turnSerial + 2 * N(c) });
+      return `${nameOf(c, String(choice))} bị truy nã trong 2 vòng: ai thắng PvP trực tiếp người này đầu tiên nhận thêm ${num(c, 'rewardCoins')} linh thạch.`;
+    },
+  },
+  suppress_next_garrison_card: {
+    prepare: (c) => {
+      const t = c.state.territories.filter((x) => x.ownerId && x.ownerId !== c.p.id);
+      return t.length ? { choose: 'TERRITORY', options: t.map((x) => x.regionSlot) } : null;
+    },
+    apply: (c, choice) => {
+      const t = c.state.territories.find((x) => x.regionSlot === Number(choice))!;
+      applyStatus(c.state, { statusKey: 'NEXT_GARRISON_SUPPRESSION', sourceEventId: c.eventId, scope: 'TERRITORY', targetId: String(t.regionSlot), charges: 1, appliedTurnSerial: c.state.turnSerial, ownerId: t.ownerId! });
+      const ex = findStatus(c.state, 'NEXT_GARRISON_SUPPRESSION', String(t.regionSlot));
+      if (ex) ex.ownerId = t.ownerId!;
+      return `Lãnh địa ${REGION_BY_ID.get(t.regionId)!.name} của ${nameOf(c, t.ownerId!)}: 1 thức thần trấn thủ ngẫu nhiên sẽ vắng mặt ở lần phòng thủ kế tiếp.`;
+    },
+  },
+  block_direct_pvp: { apply: (c) => (globalCycle('BLOCK_DIRECT_PVP')(c), 'Bình An Đình Chiến: cấm PvP trực tiếp toàn bàn trong 1 vòng (tranh lãnh địa, Yêu quái, Boss vẫn diễn ra).') },
+  summon_extra_choice: { apply: (c) => (globalCycle('SUMMON_EXTRA_CHOICE')(c), `Linh Khí Thịnh Thế: trong 1 vòng, ô Triệu hồi cho chọn 1 trong ${Math.min(num(c, 'maxCandidates'), 1 + num(c, 'bonusChoices'))} thức thần.`) },
 };
 
-/** Mọi effectKey của 25 lá (trừ 'disabled') phải có handler. */
+// ---------------------------------------------------------------------------
+// Trợ giúp EVT27/EVT31
+// ---------------------------------------------------------------------------
+
+const CARD_DEFS_BY_RARITY = (state: GameState, r: Rarity) => [...CARD_BY_ID.values()].filter((d) => d.rarity === r && canGrant(state, d.id));
+
+/** EVT27: các hệ (không trùng) của 4 lãnh địa đang có trên bàn, theo thứ tự regionSlot. */
+export function regionElements(state: GameState): string[] {
+  const out: string[] = [];
+  for (const t of state.territories.slice().sort((a, b) => a.regionSlot - b.regionSlot)) {
+    const el = REGION_BY_ID.get(t.regionId)?.element;
+    if (el && !out.includes(el)) out.push(el);
+  }
+  return out;
+}
+
+/** EVT31: thẻ có thể bị đổi — DỰ BỊ, dùng được (không nghỉ/khóa), độ hiếm thuộc params.rarities. */
+const swapEligible = (c: Ctx, x: CardInstance) =>
+  x.assignment.kind === 'reserve' && isUsable(c.state, x) && String(c.params.rarities).split(',').includes(CARD_BY_ID.get(x.definitionId)!.rarity);
+
+/** Thẻ đối thủ có thể nhận về: cùng độ hiếm, khác definition, và sau khi đổi mỗi bên không vượt giới hạn bản sao. */
+function swapCounterparts(c: Ctx, mine: CardInstance, opp: PlayerState): CardInstance[] {
+  const r = CARD_BY_ID.get(mine.definitionId)!.rarity;
+  // Giới hạn bản sao trong engine là toàn bàn -> hoán đổi giữ nguyên tổng; vẫn kiểm tra để an toàn khi cấu hình đổi.
+  const capOk = (defId: string) => copiesOf(c.state, defId) <= (RULES.maxCopiesPerName as Record<string, number>)[r];
+  return opp.cards.filter((x) => swapEligible(c, x) && CARD_BY_ID.get(x.definitionId)!.rarity === r && x.definitionId !== mine.definitionId && capOk(x.definitionId) && capOk(mine.definitionId));
+}
+
+/** EVT31: danh sách "đối thủ:thẻ của mình" có ít nhất 1 thẻ đối ứng hợp lệ (không lộ thẻ cụ thể của đối thủ). */
+function swapOptions(c: Ctx): string[] {
+  const mine = c.p.cards.filter((x) => swapEligible(c, x));
+  const out: string[] = [];
+  for (const o of others(c)) for (const m of mine) if (swapCounterparts(c, m, o).length) out.push(`${o.id}:${m.id}`);
+  return out;
+}
+
+/** Chuyển instance thật sang chủ mới: về dự bị, giữ runtime; hồi chiêu còn lại tính theo lượt cá nhân của chủ mới (như EVT17 không âm). */
+function moveCard(state: GameState, card: CardInstance, from: PlayerState, to: PlayerState) {
+  from.cards = from.cards.filter((x) => x !== card);
+  const cd: Record<string, number> = {};
+  for (const [k, t] of Object.entries(card.cooldowns)) {
+    const left = t - from.turnCount;
+    if (left > 0) cd[k] = to.turnCount + left;
+  }
+  card.cooldowns = cd;
+  card.ownerId = to.id;
+  card.assignment = { kind: 'reserve' };
+  if (state.tileMarks?.length) state.tileMarks = state.tileMarks.filter((m) => m.cardId !== card.id);
+  to.cards.push(card);
+}
+
+/** Mọi effectKey của 35 lá (trừ 'disabled') phải có handler. */
 export function missingEventHandlers(): string[] {
   return ENABLED_EVENT_IDS.map((id) => EVENT_BY_ID.get(id)!.effectKey).filter((k) => !EVENT_HANDLERS[k]);
 }
@@ -300,13 +453,25 @@ function runEvent(state: GameState, p: PlayerState, rng: Rng, eventId: string): 
   const h = EVENT_HANDLERS[def.effectKey];
   const c: Ctx = { state, p, rng, params: def.params, eventId };
   log(state, `${p.name} rút sự kiện: ${def.name} — ${def.description}`, p.id);
+  // Thố Hoàn (đợt 13): sự kiện bất lợi (NEGATIVE) bạn rút phải có 50% bị hóa giải.
+  if (def.category === 'NEGATIVE' && dodgeBadEvent(state, p, rng)) return finalize(state, eventId, `Thố Hoàn của ${p.name} hóa giải — không có hiệu lực.`, p.id);
   if (h.prepare) {
     const ch = h.prepare(c);
-    if (!ch) return finalize(state, eventId, 'không có mục tiêu hợp lệ — bỏ qua.', p.id);
+    if (!ch) return finalize(state, eventId, def.effectKey === 'force_direct_pvp' && directPvpBlocked(state) ? 'Bình An Đình Chiến đang có hiệu lực — không có giao tranh.' : 'không có mục tiêu hợp lệ — bỏ qua.', p.id);
     state.pending = { kind: 'event', eventId, choose: ch.choose, options: ch.options };
     return;
   }
   finalize(state, eventId, h.apply(c), p.id);
+}
+
+/** Đợt 13: sự kiện tương tác nhắm vào người chơi gây bất lợi -> người bị hại (Thố Hoàn có thể hóa giải). */
+// EVENT_SYSTEM_35: truy nã (EVT32) và hộ vệ ly tán (EVT33) cũng là sự kiện nhắm vào đối thủ gây bất lợi.
+const HARMFUL_TARGETED = new Set(['steal_coins', 'curse_next_battle', 'steal_reserve_r', 'block_territory_toll', 'mark_pvp_bounty', 'suppress_next_garrison_card']);
+const TERRITORY_TARGETED = new Set(['block_territory_toll', 'suppress_next_garrison_card']);
+function harmedPlayer(state: GameState, effectKey: string, picked: string | number): PlayerState | null {
+  if (!HARMFUL_TARGETED.has(effectKey)) return null;
+  const id = TERRITORY_TARGETED.has(effectKey) ? state.territories.find((t) => t.regionSlot === Number(picked))?.ownerId : String(picked);
+  return state.players.find((x) => x.id === id) ?? null;
 }
 
 /** Hoàn tất lá đang chờ chọn. `choice` null = mặc định (hết giờ): mục tiêu đầu tiên / 1 bước. */
@@ -317,6 +482,9 @@ export function resolveEventChoice(state: GameState, p: PlayerState, rng: Rng, c
   if (!pend.options.includes(picked)) throw new GameError('BAD_TARGET', 'Mục tiêu không hợp lệ');
   const def = EVENT_BY_ID.get(pend.eventId)!;
   state.pending = null;
+  // Thố Hoàn (đợt 13): sự kiện đối thủ nhắm vào bạn gây bất lợi (cướp linh thạch, nguyền, phong tỏa lãnh địa, đoạt thẻ) có 50% bị hóa giải.
+  const victim = harmedPlayer(state, def.effectKey, picked);
+  if (victim && dodgeBadEvent(state, victim, rng)) return finalize(state, pend.eventId, `Thố Hoàn của ${victim.name} hóa giải — không có hiệu lực.`, p.id);
   const note = EVENT_HANDLERS[def.effectKey].apply({ state, p, rng, params: def.params, eventId: pend.eventId }, picked);
   finalize(state, pend.eventId, note, p.id);
 }
@@ -333,6 +501,8 @@ export function expireStatuses(state: GameState, current: PlayerState) {
       const owner = s.scope === 'PLAYER' ? s.targetId : s.scope === 'CARD' ? state.players.find((x) => x.cards.some((cd) => cd.id === s.targetId))?.id : undefined;
       if (owner === current.id && current.turnCount > s.expiresAfterOwnTurn) return false;
     }
+    // EVT33: gắn với chủ lãnh địa lúc đặt; đổi chủ / vô chủ -> hết hiệu lực.
+    if (s.scope === 'TERRITORY' && s.ownerId !== undefined && state.territories.find((t) => String(t.regionSlot) === s.targetId)?.ownerId !== s.ownerId) return false;
     return true;
   });
 }

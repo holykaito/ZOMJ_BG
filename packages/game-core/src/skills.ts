@@ -3,7 +3,7 @@
  * Dùng chung cho PvP, Yêu quái và Boss (phía người chơi). Không eval text: chỉ registry typed theo effectKey.
  */
 
-import { RULES } from './config';
+import { CARD_BY_ID, RULES } from './config';
 import { Rng } from './rng';
 
 export interface SUnit {
@@ -13,6 +13,10 @@ export interface SUnit {
   base: number;
   runtime: number;
   elements: string[];
+  /** Đợt 14: điểm tích của Khiêu Ca (instance). */
+  charge?: number;
+  /** Đợt 14b: Bất Tương Hồ Thiền đã được kích hoạt (lắc ra 1/6) chờ trận kế tiếp. */
+  primed?: boolean;
 }
 export type Role = 'DIRECT' | 'ATTACK' | 'DEFEND' | 'PVE';
 export interface SSide {
@@ -26,6 +30,8 @@ export interface SSide {
   sealImmune?: boolean;
   /** Trận Boss: thẻ hỗ trợ (vị trí 4) tính là 1 đồng minh đã kích hoạt cho Cô Hoạch Điểu (đợt 9b). */
   extraAllyActivations?: number;
+  /** Đợt 14: linh thạch của chủ phe lúc giao tranh (Hấp Huyết Cơ; chỉ có ở PvP). */
+  coins?: number;
 }
 export interface SInfo {
   regionId: string | null;
@@ -47,6 +53,8 @@ export interface SMod {
   kind: ModKind;
   label: string;
   blocked?: string;
+  /** Đợt 13: modifier sinh ra do Hồ Điệp Tinh tái kích hoạt (không được tái kích hoạt tiếp). */
+  echo?: boolean;
 }
 export interface SResult {
   mods: SMod[];
@@ -58,10 +66,14 @@ export interface SResult {
   /** Nguồn bảo hộ / giải trừ (để Boss lọc nguồn bị ếch và áp giải trừ lên debuff thường của Boss). */
   protections: { side: 0 | 1; srcSlot: number; targetSlot: number }[];
   cleanses: { side: 0 | 1; srcSlot: number; targetSlot: number }[];
+  /** Đợt 14: Thực Mộng Mô vô hiệu hóa kỹ năng thẻ đối thủ (đánh dấu trong `sealed`). */
+  nullified: { side: 0 | 1; srcSlot: number; targetSlot: number }[];
 }
 
 const SEALERS = new Set(['seal_opposite', 'seal_weaken_adjacent_2', 'guard_seal']);
-const GUARD_BUFF_KEYS = new Set(['guard_ally_2', 'guard_self_2', 'guard_self_3', 'step_coin_chance', 'guard_seal']);
+const GUARD_BUFF_KEYS = new Set(['guard_ally_2', 'guard_self_2', 'guard_self_3', 'step_coin_chance', 'guard_seal', 'guard_wood_chance_3']);
+/** Đợt 14: Thực Mộng Mô. */
+export const DREAM_KEY = 'dream_nullify_40';
 
 const adj = (i: number) => [i - 1, i + 1].filter((x) => x >= 0 && x <= 2);
 
@@ -80,6 +92,23 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
       // Yêu quái/Boss (sealImmune) miễn phong ấn.
       if (U(opp(s), i) && !sides[opp(s)].sealImmune) sealed[opp(s)][i] = true;
     }
+  // 1b) Đợt 14 — Thực Mộng Mô: cùng lúc với phong ấn (bản thân bị phong ấn vẫn phát, như phong ấn đồng thời).
+  // Lần lượt từng thẻ đối thủ có kỹ năng, chưa bị phong ấn, trái -> phải: RNG server < tỉ lệ thì vô hiệu hóa (như phong ấn);
+  // mỗi lần thành công tỉ lệ còn một nửa. Nhiều bản cùng phe chỉ tính bản đầu. Không có RNG / Yêu quái-Boss -> không có tác dụng.
+  const nullified: SResult['nullified'] = [];
+  for (const s of [0, 1] as const) {
+    const di = [0, 1, 2].find((i) => U(s, i)?.key === DREAM_KEY);
+    if (di === undefined || !info.rand || sides[opp(s)].sealImmune) continue;
+    let chance = RULES.skills.dreamNullifyChance;
+    for (let j = 0; j < 3; j++) {
+      const e = U(opp(s), j);
+      if (!e || !e.key || sealed[opp(s)][j]) continue;
+      if (info.rand() >= chance) continue;
+      sealed[opp(s)][j] = true;
+      nullified.push({ side: s, srcSlot: di, targetSlot: j });
+      chance /= 2;
+    }
+  }
   const live = (s: 0 | 1, i: number) => {
     const u = U(s, i);
     return u && !sealed[s][i] ? u : null;
@@ -178,6 +207,54 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
         case 'step_coin_chance': if (role === 'DEFEND' && !guardOff(u.key)) self(2); break;
         case 'guard_seal': if (role === 'DEFEND' && !guardOff(u.key)) self(2); break;
         case 'attack_upgrade': if (role === 'ATTACK') self(2); break;
+        // Đợt 13 (Toàn): Cổ Độc Sư — -1 mỗi thức thần SR bên đối phương có mặt, tổng tối đa srWeakenMax.
+        case 'weaken_sr_1': {
+          let left = RULES.skills.srWeakenMax;
+          for (let j = 0; j < 3 && left > 0; j++) {
+            const e = U(opp(s), j);
+            if (!e || CARD_BY_ID.get(e.defId)?.rarity !== 'SR') continue;
+            const n = Math.min(RULES.skills.srWeakenAmount, left);
+            hit(j, -n);
+            left -= n;
+          }
+          break;
+        }
+        // Đợt 13: Hà Đồng — +1 mỗi thức thần hệ Thủy bên đối phương có mặt, tối đa waterFoeGrowthMax.
+        case 'water_foe_growth': {
+          const n = [0, 1, 2].filter((j) => U(opp(s), j)?.elements.includes('Thủy')).length;
+          if (n) self(Math.min(RULES.skills.waterFoeGrowthMax, n));
+          break;
+        }
+        // Đợt 14 (Toàn): Yêu Hồ — tung liên tiếp foxChainChance, mỗi lần thành công +1, dừng khi trượt hoặc base+tích lũy+cộng đạt foxChainMaxPower.
+        case 'fox_chain_7': {
+          if (!info.rand) break;
+          const cap = Math.max(0, RULES.skills.foxChainMaxPower - u.base - u.runtime);
+          let n = 0;
+          while (n < cap && info.rand() < RULES.skills.foxChainChance) n++;
+          if (n) self(n);
+          break;
+        }
+        // Đợt 14: Vạn Niên Trúc — chỉ khi trấn thủ (phòng thủ lãnh địa): bambooGuardChance + bambooWoodBonusChance mỗi thẻ hệ Mộc KHÁC có mặt (cả hai phe).
+        case 'guard_wood_chance_3': {
+          if (role !== 'DEFEND' || guardOff(u.key) || !info.rand) break;
+          let wood = 0;
+          for (const t of [0, 1] as const) for (let j = 0; j < 3; j++) if (!(t === s && j === i) && U(t, j)?.elements.includes('Mộc')) wood++;
+          if (info.rand() < Math.min(1, RULES.skills.bambooGuardChance + wood * RULES.skills.bambooWoodBonusChance)) self(RULES.skills.bambooBoost);
+          break;
+        }
+        // Đợt 14: Hải Phường Chủ — giao tranh với Yêu quái/Boss.
+        case 'pve_boost_2': if (role === 'PVE') self(RULES.skills.pveBoost); break;
+        // Đợt 14: Hấp Huyết Cơ — PvP (gặp mặt, EVT18, tranh lãnh địa): chủ phe ít linh thạch hơn đối thủ.
+        case 'poor_pvp_3': {
+          const mine = sides[s].coins;
+          const theirs = sides[opp(s)].coins;
+          if (role !== 'PVE' && mine !== undefined && theirs !== undefined && mine < theirs) self(RULES.skills.poorPvpBoost);
+          break;
+        }
+        // Đợt 14: Khiêu Ca — đủ điểm tích thì trận này +songBoost (điểm bị dùng hết sau trận, xem mapskills.consumeSong).
+        case 'pve_loss_song_3': if ((u.charge ?? 0) >= RULES.skills.songChargeNeed) self(RULES.skills.songBoost); break;
+        // Đợt 14b: Bất Tương Hồ Thiền — đã lắc ra 1/6 khi xuất chiến -> trận này +diceFacePower (dùng hết sau trận).
+        case 'dice_face_power_3': if (u.primed) self(RULES.skills.diceFacePower); break;
         default: break;
       }
     }
@@ -272,6 +349,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
     if (!u || !u.key) return false;
     const o = opp(s);
     if (SEALERS.has(u.key) && !(u.key === 'guard_seal' && sides[s].role !== 'DEFEND') && U(o, i) && sealed[o][i]) return true;
+    if (u.key === DREAM_KEY && nullified.some((x) => x.side === s && x.srcSlot === i)) return true;
     if (sealed[s][i]) return false;
     if (protections.some((x) => x.side === s && x.srcSlot === i)) return true;
     if (u.key === 'freeze_support' && U(o, i)) return true;
@@ -302,7 +380,76 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
   dedupe();
   restrict();
 
-  return { mods, sealed, protectedSlots, restricted, region, finals: totals(), protections, cleanses };
+  // 8) Đợt 13 — Hồ Điệp Tinh: mỗi đồng minh khác đã kích hoạt kỹ năng có RULES.skills.allyRetriggerChance (RNG server)
+  // tái kích hoạt mọi modifier cộng/trừ chiến lực của đồng minh đó thêm 1 lần. Không tái kích hoạt phong ấn, giải trừ,
+  // hồi sinh, Thiên Chiếu hòa->thắng (không phải số). Nhiều bản cùng phe chỉ tính 1. Không có RNG -> không kích hoạt.
+  const ECHO_KINDS = new Set<ModKind>(['SELF', 'ALLY_BUFF', 'TRIGGER', 'ENEMY_DEBUFF', 'ANTI']);
+  for (const s of [0, 1] as const) {
+    const bi = [0, 1, 2].find((i) => live(s, i)?.key === 'ally_retrigger_25');
+    if (bi === undefined) continue;
+    const bu = U(s, bi)!;
+    for (let j = 0; j < 3; j++) {
+      if (j === bi || !U(s, j) || !fired(s, j)) continue;
+      const src = mods.filter((m) => m.side === s && m.srcSlot === j && m.defId && !m.blocked && !m.echo && m.amount !== 0 && ECHO_KINDS.has(m.kind));
+      if (!src.length || !info.rand || info.rand() >= RULES.skills.allyRetriggerChance) continue;
+      const who = CARD_BY_ID.get(U(s, j)!.defId)?.displayName ?? U(s, j)!.defId;
+      for (const m of src)
+        mods.push({ side: s, srcSlot: bi, targetSide: m.targetSide, targetSlot: m.targetSlot, defId: bu.defId, effectKey: bu.key, amount: m.amount, kind: m.targetSide === s ? 'ALLY_BUFF' : 'ENEMY_DEBUFF', label: `Tái kích hoạt ${who}`, echo: true });
+    }
+  }
+  restrict();
+
+  // Debuff từ kỹ năng đối phương đang có hiệu lực trên (s, i).
+  const debuffsOn = (s: 0 | 1, i: number) => mods.filter((m) => m.targetSide === s && m.targetSlot === i && m.side === opp(s) && !m.blocked && m.amount < 0 && (m.kind === 'ENEMY_DEBUFF' || m.kind === 'ANTI'));
+
+  // 9) Đợt 13 — Độc Nhãn Tiểu Tăng: bản thân bị kỹ năng đối phương giảm X (snapshot trước bước này, không phản đòn dây chuyền)
+  // thì mọi thức thần đối phương có mặt bị -X (X tối đa RULES.skills.mirrorDebuffMax). Nhiều bản cùng phe không cộng.
+  const mirrors: { s: 0 | 1; i: number; x: number }[] = [];
+  for (const s of [0, 1] as const)
+    for (let i = 0; i < 3; i++) {
+      const u = live(s, i);
+      if (!u || u.key !== 'mirror_debuff') continue;
+      const x = Math.min(RULES.skills.mirrorDebuffMax, -debuffsOn(s, i).reduce((a, m) => a + m.amount, 0));
+      if (x > 0) mirrors.push({ s, i, x });
+    }
+  const mirrored = new Set<string>();
+  for (const m of mirrors)
+    for (let j = 0; j < 3; j++) {
+      if (!U(opp(m.s), j) || mirrored.has(`${m.s}|${j}`)) continue;
+      mirrored.add(`${m.s}|${j}`);
+      add(m.s, m.i, opp(m.s), j, -m.x, 'ENEMY_DEBUFF', 'Phản đòn');
+    }
+  restrict();
+
+  // 10) Đợt 14b — POST_COMPARE: so sánh tạm sau mọi bước trên (cùng một snapshot, đồng thời hai phe, không lặp):
+  // Ngọc Tảo Tiền thắng đối diện -> 1 đồng minh khác +phần chênh lệch (bản thân giữ nguyên);
+  // Lưỡng Diện Phật thắng cặp -> 2 đối thủ còn lại -dualityAmount; thua -> 2 đồng minh còn lại +dualityAmount.
+  const cmp = totals();
+  const margin = (s: 0 | 1, j: number) => (U(opp(s), j) ? cmp[s][j] - cmp[opp(s)][j] : Infinity);
+  const late: { s: 0 | 1; i: number; ts: 0 | 1; t: number; n: number; kind: ModKind; label: string }[] = [];
+  for (const s of [0, 1] as const)
+    for (let i = 0; i < 3; i++) {
+      const u = live(s, i);
+      if (!u || !U(opp(s), i)) continue;
+      const d = cmp[s][i] - cmp[opp(s)][i];
+      const others = [0, 1, 2].filter((j) => j !== i);
+      if (u.key === 'surplus_transfer' && d > 0) {
+        const allies = others.filter((j) => U(s, j));
+        // Ưu tiên đồng minh đang KHÔNG thắng gần thắng nhất; nếu mọi đồng minh đang thắng thì đồng minh hiệu số thấp nhất (hòa thì slot nhỏ).
+        const losing = allies.filter((j) => margin(s, j) <= 0).sort((a, b) => margin(s, b) - margin(s, a) || a - b);
+        const t = losing[0] ?? allies.sort((a, b) => margin(s, a) - margin(s, b) || a - b)[0];
+        if (t !== undefined) late.push({ s, i, ts: s, t, n: d, kind: 'ALLY_BUFF', label: 'Chuyển chiến lực chênh lệch' });
+      }
+      if (u.key === 'duality_2' && d !== 0) {
+        const n = RULES.skills.dualityAmount;
+        if (d > 0) for (const j of others) { if (U(opp(s), j)) late.push({ s, i, ts: opp(s), t: j, n: -n, kind: 'ENEMY_DEBUFF', label: 'Lưỡng Diện: thắng' }); }
+        else for (const j of others) if (U(s, j)) late.push({ s, i, ts: s, t: j, n, kind: 'ALLY_BUFF', label: 'Lưỡng Diện: thua' });
+      }
+    }
+  for (const l of late) add(l.s, l.i, l.ts, l.t, l.n, l.kind, l.label);
+  restrict();
+
+  return { mods, sealed, protectedSlots, restricted, region, finals: totals(), protections, cleanses, nullified };
 }
 
 /** Thiên Chiếu (đợt 12): phe có Thiên Chiếu còn hiệu lực (không bị phong ấn) thì mọi vị trí hòa chiến lực tính thắng. */

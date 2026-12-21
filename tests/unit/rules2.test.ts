@@ -1,3 +1,4 @@
+import { legacyHands } from './_legacy';
 import { settleRaid } from './_raid';
 import { rollSkip } from './_roll';
 import { describe, expect, it } from 'vitest';
@@ -8,7 +9,8 @@ import {
 
 /** Đợt đổi luật theo yêu cầu của chủ dự án (chiếm đất, nâng cấp, kinh tế, Boss, triệu hồi). */
 const settings: RoomSettings = { maxPlayers: 8, mode: 'casual', restEnabled: true, manualRegionIds: null };
-const mk = (n = 3, seed = 21) => createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed });
+const mk = (n = 3, seed = 21) =>
+  legacyHands(createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed }));
 const cur = (s: GameState) => s.players.find((p) => p.id === s.turnOrder[s.currentTurnIndex])!;
 const act = (s: GameState, a: GameAction) => applyAction(s, cur(s).id, a);
 function landOn(s: GameState, tile: number): GameState {
@@ -177,11 +179,11 @@ describe('Đổi luật đợt 4', () => {
   });
   it('về lãnh địa của mình: nhận linh thạch; ghi nhận hiệu ứng thẻ khi triệu hồi', () => {
     let s = mk(3, 5);
-    const sum = landOn(s, 1);
+    const sum = landOn(s, 8); // không qua Xuất phát (qua START cũng tặng thẻ)
     expect(sum.cardFx.length).toBe(1);
     expect(sum.cardFx[0]).toMatchObject({ kind: 'summon', toId: cur(s).id });
     s = mk(3, 5);
-    const t = s.territories.find((x) => x.regionSlot === 0)!;
+    const t = s.territories.find((x) => x.regionSlot === 2)!; // ô 17: không qua Xuất phát
     t.ownerId = cur(s).id;
     t.level = 3;
     const c = cur(s).coins;

@@ -66,6 +66,11 @@ export function traceFromSkills(sides: [SSide, SSide], res: SResult, regionLabel
       if (!target || !res.sealed[(1 - s) as 0 | 1][i]) continue;
       steps.push({ stage: 'SEAL', side: s, srcSlot: i, defId: u.defId, effectKey: u.key, label: 'Phong ấn', amount: 0, targetSide: (1 - s) as 0 | 1, targetSlot: i, seal: true });
     }
+  // 1b) Đợt 14: Thực Mộng Mô vô hiệu hóa kỹ năng (hiển thị như phong ấn).
+  for (const n of res.nullified ?? []) {
+    const u = sides[n.side].units[n.srcSlot]!;
+    steps.push({ stage: 'SEAL', side: n.side, srcSlot: n.srcSlot, defId: u.defId, effectKey: u.key, label: 'Vô hiệu hóa', amount: 0, targetSide: (1 - n.side) as 0 | 1, targetSlot: n.targetSlot, seal: true });
+  }
   // 2) Hệ lãnh địa + tích lũy
   for (const s of [0, 1] as const)
     for (let i = 0; i < 3; i++) {

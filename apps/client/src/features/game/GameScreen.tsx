@@ -511,7 +511,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                 const name = c ? CARD_BY_ID.get(c.definitionId)?.displayName : o.cardId;
                 return (
                   <button key={i} className="btn" onClick={() => client.act(o.kind === 'delta' ? { type: 'rollModify', kind: 'delta', cardId: o.cardId, delta: o.delta } : { type: 'rollModify', kind: o.kind, cardId: o.cardId })}>
-                    {name}: {o.kind === 'reroll' ? 'gieo lại' : o.kind === 'flip' ? `mặt đối diện → ${game.roll!.value + o.delta}` : o.kind === 'warp' ? `🌸 dịch chuyển tới ô ${o.to} (${TILE_META[game.tiles[o.to!].type].label})` : `${o.delta > 0 ? '+' : ''}${o.delta} → ${Math.max(1, game.roll!.value + o.delta)}`}
+                    {name}: {o.kind === 'reroll' ? 'gieo lại' : o.kind === 'flip' ? `mặt đối diện → ${game.roll!.value + o.delta}` : o.kind === 'warp' ? `🌸 dịch chuyển tới ô ${o.to} (${TILE_META[game.tiles[o.to!].type].label})` : `${o.delta > 0 ? '+' : ''}${o.delta} → ${Math.max(1, game.roll!.value + o.delta)}${c && CARD_BY_ID.get(c.definitionId)?.effectKey === 'summon_step_1' ? ' (🏮 tới ô Triệu hồi)' : c && CARD_BY_ID.get(c.definitionId)?.effectKey === 'dice_24_step_1' ? ' (🎻 đi thêm 1 ô)' : ''}`}
                   </button>
                 );
               })}
@@ -533,7 +533,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   );
 }
 
-/** Đợt 12: kỹ năng bản đồ chủ động — Quỷ Nữ Hồng Diệp (lá phong) và Nhất Mục Liên (lá chắn lãnh địa). */
+/** Đợt 12: kỹ năng bản đồ chủ động — Quỷ Nữ Hồng Diệp (lá phong), Nhất Mục Liên (lá chắn lãnh địa); đợt 14: Khôi Lỗi Sư (đẩy người chơi). */
 function MapSkillBar({ game, act }: { game: GameView; act: (a: unknown) => void }) {
   const sk = game.mySkills!;
   const tileName = (i: number) => {
@@ -550,6 +550,24 @@ function MapSkillBar({ game, act }: { game: GameView; act: (a: unknown) => void 
               Ô {t} · {tileName(t)}
             </button>
           ))}
+        </div>
+      )}
+      {sk.puppet && (
+        <div className="ms-row">
+          <span className="ms-title">🎎 Khôi Lỗi</span>
+          {sk.puppet.targets.map((t) => {
+            const name = game.players.find((x) => x.id === t.id)?.name ?? t.id;
+            return (
+              <span key={t.id} className="ms-pair">
+                <button className="btn small" onClick={() => act({ type: 'puppetMove', targetId: t.id, dir: -1 })} title={`Đẩy ${name} lùi 1 ô (tới ô ${t.tiles[1]}), không kích hoạt ô`}>
+                  ◀ {name}
+                </button>
+                <button className="btn small" onClick={() => act({ type: 'puppetMove', targetId: t.id, dir: 1 })} title={`Đẩy ${name} tiến 1 ô (tới ô ${t.tiles[0]}), không kích hoạt ô`}>
+                  {name} ▶
+                </button>
+              </span>
+            );
+          })}
         </div>
       )}
       {sk.shield && (

@@ -1,6 +1,6 @@
 import { rollSkip } from './_roll';
 import { describe, expect, it } from 'vitest';
-import { CARD_DEFINITIONS, RULES, Rng, applyAction, createGame, forfeitPlayer, toGameView, type GameAction, type GameState, type RoomSettings } from '@zomj/game-core';
+import { CARD_DEFINITIONS, RULES, Rng, applyAction, createGame, defaultTurnAction, forfeitPlayer, toGameView, type GameAction, type GameState, type RoomSettings } from '@zomj/game-core';
 
 /** Đợt 6: thoát trận / mất kết nối bị xử thua; thắng Yêu quái khi thắng nhiều vị trí hơn thua. */
 const settings: RoomSettings = { maxPlayers: 8, mode: 'casual', restEnabled: false, manualRegionIds: null };
@@ -38,8 +38,17 @@ describe('Đợt 6: xử thua khi thoát trận', () => {
   });
   it('người cuối vòng bỏ cuộc khi đang lượt: sang vòng mới', () => {
     let s = mk(3);
-    s = act(rollSkip(s, cur(s).id), { type: 'endTurn' });
-    s = act(rollSkip(s, cur(s).id), { type: 'endTurn' });
+    // Kết thúc lượt bằng hành động mặc định (tương tác chen ngang tùy RNG cũng được xử lý).
+    const finish = (x: GameState) => {
+      const serial = x.turnSerial;
+      for (let g = 0; g < 40 && x.turnSerial === serial; g++) {
+        const d = defaultTurnAction(x)!;
+        x = applyAction(x, d.playerId, d.action);
+      }
+      return x;
+    };
+    s = finish(rollSkip(s, cur(s).id));
+    s = finish(rollSkip(s, cur(s).id));
     const last = cur(s).id;
     expect(s.turnOrder.indexOf(last)).toBe(2);
     const n = forfeitPlayer(s, last, 'leave');

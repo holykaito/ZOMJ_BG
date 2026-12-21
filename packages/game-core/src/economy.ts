@@ -1,5 +1,5 @@
 import { CARD_BY_ID, CARD_DEFINITIONS, REGION_BY_ID, RULES } from './config';
-import { fxCard, getPlayer } from './ctx';
+import { fxCard, getPlayer, log } from './ctx';
 import { newCardInstance } from './cards';
 import type { Rng } from './rng';
 import type { CardInstance, EventStatus, EventStatusKey, GameState, PlayerState, TerritoryState } from './types';
@@ -23,7 +23,30 @@ export function credit(state: GameState, playerId: string, amount: number): numb
   }
   p.debts = p.debts.filter((d) => d.amount > 0);
   p.coins += rest;
+  coinSeal(state, p, Math.max(0, Math.floor(amount)));
   return rest;
+}
+
+/**
+ * Đợt 14b — Bì Sa Thiên Môn (`coin_seal_vp`): khi thẻ ở đội xuất chiến, mọi linh thạch NHẬN ĐƯỢC (qua credit, kể cả phần
+ * dùng trả nợ) cộng vào tiến độ; mỗi coinSealStep -> 1 ấn ký; đủ coinSealNeed ấn ký -> +coinSealVp VP thành tích, ấn ký về 0.
+ * Tiền nhận lúc thẻ không xuất chiến không tính; tiến độ/ấn ký lưu trên instance.
+ */
+function coinSeal(state: GameState, p: PlayerState, amount: number) {
+  if (amount <= 0) return;
+  const c = p.cards.find((x) => x.assignment.kind === 'active' && isUsable(state, x) && CARD_BY_ID.get(x.definitionId)?.effectKey === 'coin_seal_vp');
+  if (!c) return;
+  const S = RULES.skills;
+  c.sealProgress = (c.sealProgress ?? 0) + amount;
+  while (c.sealProgress >= S.coinSealStep) {
+    c.sealProgress -= S.coinSealStep;
+    c.seals = (c.seals ?? 0) + 1;
+    if (c.seals >= S.coinSealNeed) {
+      c.seals = 0;
+      p.achievementVP += S.coinSealVp;
+      log(state, `🏯 ${p.name}: Bì Sa Thiên Môn đủ ${S.coinSealNeed} ấn ký, +${S.coinSealVp} VP.`, p.id);
+    } else log(state, `🏯 ${p.name}: Bì Sa Thiên Môn nhận 1 ấn ký (${c.seals}/${S.coinSealNeed}).`, p.id);
+  }
 }
 
 /** Trừ tối đa `amount` từ số dư hiện có; không nợ. Trả về số thực trừ. */
@@ -132,6 +155,32 @@ export function consumeCharge(state: GameState, key: EventStatusKey, targetId: s
   s.charges = (s.charges ?? 1) - 1;
   if (s.charges <= 0) state.statuses = state.statuses.filter((x) => x !== s);
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// EVENT_SYSTEM_35: trạng thái chặn (dùng chung engine/interactions/pvp/bot/view)
+// ---------------------------------------------------------------------------
+
+/** EVT29: lượt cá nhân hiện tại của p bị chặn kỹ năng điều chỉnh xúc xắc (ROLL_MODIFIER). */
+export const rollSkillsBlocked = (state: GameState, p: PlayerState) =>
+  state.statuses.some((s) => s.statusKey === 'BLOCK_ROLL_SKILLS' && s.targetId === p.id && (s.startsOnOwnTurn ?? 0) <= p.turnCount && p.turnCount <= (s.expiresAfterOwnTurn ?? Infinity));
+
+/** EVT30: không được nâng cấp lãnh địa (từ lúc rút tới hết lượt cá nhân kế tiếp). */
+export const upgradeBlocked = (state: GameState, playerId: string) => !!findStatus(state, 'BLOCK_TERRITORY_UPGRADE', playerId);
+
+/** EVT34: đình chiến — cấm mở PvP trực tiếp (gặp mặt + EVT18). */
+export const directPvpBlocked = (state: GameState) => hasGlobal(state, 'BLOCK_DIRECT_PVP');
+
+/**
+ * Linh Khố: tất toán các khoản gửi (gốc + lãi đã khóa lúc gửi) qua credit (trả nợ trước). Dùng chung cho
+ * đáo hạn tự động đầu lượt và EVT28 (đáo hạn sớm). Trả về tổng đã trả.
+ */
+export function settleVault(state: GameState, p: PlayerState, due: NonNullable<PlayerState['vault']>): number {
+  if (!due.length || !p.vault) return 0;
+  p.vault = p.vault.filter((v) => !due.includes(v));
+  const total = due.reduce((s, v) => s + v.payout, 0);
+  credit(state, p.id, total);
+  return total;
 }
 
 export const isLocked = (state: GameState, cardId: string) => state.statuses.some((s) => s.statusKey === 'EVENT_CARD_LOCK' && s.targetId === cardId);

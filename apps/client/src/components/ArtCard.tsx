@@ -60,13 +60,17 @@ export function ArtCard({
       <span className="ac-plate">
         <span className="ac-name">{def.displayName}</span>
         <span className="ac-power" title="Chiến lực">
-          <UiIcon name="battle" /> {power ?? def.basePower}
+          <UiIcon name="battle" /> {power ?? def.basePower + (card?.runtimeBonus ?? 0)}
+          {power === undefined && card?.runtimeBonus ? <small className="ac-runtime" title="Chiến lực tích lũy">+{card.runtimeBonus}</small> : null}
+          {power === undefined && card?.songCharge ? <small className="ac-runtime" title="Điểm tích Khiêu Ca (đủ 3: trận kế tiếp +3)">♪{card.songCharge}</small> : null}
+          {power === undefined && card?.seals ? <small className="ac-runtime" title="Ấn ký Bì Sa Thiên Môn (đủ 3: +1 VP)">印{card.seals}</small> : null}
+          {power === undefined && card?.primed ? <small className="ac-runtime" title="Bất Tương Hồ Thiền: trận kế tiếp +3">+3!</small> : null}
         </span>
       </span>
     </>
   );
   const cls = `card art-card ${usage ? `has-usage u-${usage.kind}` : ''} rarity-${def.rarity} ${selected ? 'selected' : ''} ${resting ? 'resting' : ''} ${className ?? ''}`;
-  const aria = `${def.displayName}, ${def.rarity}, chiến lực ${power ?? def.basePower}${usage ? `, ${usage.title} ${usage.detail}` : ''}`;
+  const aria = `${def.displayName}, ${def.rarity}, chiến lực ${power ?? def.basePower + (card?.runtimeBonus ?? 0)}${usage ? `, ${usage.title} ${usage.detail}` : ''}`;
   return onOpen ? (
     <button className={cls} onClick={onOpen} aria-label={aria} title={def.effectText}>
       {body}

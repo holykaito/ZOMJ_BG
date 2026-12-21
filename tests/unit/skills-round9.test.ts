@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CARD_BY_ID, CARD_DEFINITIONS, RULES, Rng, applyAction, assignmentsOf, createGame, diceFaceCoins, effectStatus, markOnDeploy, leaveTile, resolveSkills, stepCoins, toGameView, tollQuote, triggerMarks,
+  CARD_BY_ID, CARD_DEFINITIONS, RULES, Rng, applyAction, defaultTurnAction, assignmentsOf, createGame, diceFaceCoins, effectStatus, markOnDeploy, leaveTile, resolveSkills, stepCoins, toGameView, tollQuote, triggerMarks,
   type GameAction, type GameState, type RoomSettings, type SSide, type SUnit,
 } from '@zomj/game-core';
 
@@ -319,8 +319,11 @@ describe('Bỉ Ngạn Hoa — rời ô thì đánh dấu ô vừa rời, đối 
     s = act(s, { type: 'roll' });
     if (s.phase === 'ROLL_MODIFIER') s = act(s, { type: 'rollModify', kind: 'none' });
     expect(s.tileMarks).toEqual([expect.objectContaining({ tile: 6, ownerId: a.id })]);
-    for (let g = 0; g < 5 && s.phase !== 'TURN_MANAGE'; g++) s = act(s, { type: 'resolveTile' });
-    s = act(s, { type: 'endTurn' });
+    // Kết thúc lượt bằng hành động mặc định (giao tranh/Boss chen ngang tùy RNG cũng được xử lý).
+    for (let g = 0, serial = s.turnSerial; g < 40 && s.turnSerial === serial; g++) {
+      const d = defaultTurnAction(s)!;
+      s = applyAction(s, d.playerId, d.action);
+    }
     by(s, other.id).achievementVP = 3;
     const die = new Rng(s.rngState).die(RULES.board.diceSides);
     by(s, other.id).position = (6 - die + 28) % 28;

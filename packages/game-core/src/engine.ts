@@ -7,14 +7,14 @@ import { drawStartingDefinitions, newCardInstance } from './cards';
 import { Rng } from './rng';
 import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
-import { credit, debitAvailable, grantCard, isUsable } from './economy';
+import { credit, debitAvailable, grantCard, isUsable, rollSkillsBlocked } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
-import { activeSkillCards, diceOptions, diceFaceCoins, doPlaceMaple, doShieldTerritory, leaveTile, mapleStop, pvePostBattle, startCooldown, stepCoins } from './mapskills';
+import { activeSkillCards, consumePrime, dicePrime, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, vpRestore, vpSnapshot } from './mapskills';
 import { DRAW_WIN_KEY, resolveSkills, saltedRand, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
 import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
 import type { GameState, Phase, PlayerState, RoomSettings } from './types';
-import { doExchange, doFuse, doRiftPay, doVaultDeposit, isStuck, payMaturedVault, riftRollEscapes } from './specialtiles';
+import { doExchange, doFuse, doRiftPay, doVaultDeposit, isStuck, payMaturedVault, refundVaultAtEnd, riftRollEscapes } from './specialtiles';
 
 export { GameError };
 
@@ -37,7 +37,8 @@ export const GameActionSchema = z.discriminatedUnion('type', [
   /** Đợt 12: kỹ năng bản đồ chủ động (Quỷ Nữ Hồng Diệp, Nhất Mục Liên) trước khi gieo hoặc ở bước quản lý. */
   z.object({ type: z.literal('placeMaple'), tile: z.number().int().min(0).max(63) }).strict(),
   z.object({ type: z.literal('shieldTerritory'), territorySlot: z.number().int().min(0).max(7) }).strict(),
-  z.object({ type: z.literal('summonChoose'), index: z.number().int().min(0).max(1) }).strict(),
+  z.object({ type: z.literal('puppetMove'), targetId: z.string().min(1).max(64), dir: z.union([z.literal(1), z.literal(-1)]) }).strict(),
+  z.object({ type: z.literal('summonChoose'), index: z.number().int().min(0).max(2) }).strict(),
   z.object({ type: z.literal('merchantRefresh') }).strict(),
   z.object({ type: z.literal('merchantSell'), cardId: z.string().max(40) }).strict(),
   z.object({ type: z.literal('postMove'), steps: z.number().int().min(0).max(2) }).strict(),
@@ -222,6 +223,7 @@ function doRoll(state: GameState, rules: Rules, rng: Rng) {
   const p = player(state, currentPlayerId(state)!);
   const value = rng.die(rules.board.diceSides);
   diceFaceCoins(state, p, value);
+  dicePrime(state, p, value);
   // Đợt 10: kẹt ở Khe Nứt Thời Không -> phải ra mặt thoát (1/6) mới đi được (không dùng kỹ năng xúc xắc khi trượt).
   if (isStuck(state, p) && !riftRollEscapes(state, p, value)) {
     state.lastRoll = { playerId: p.id, value, from: p.position, to: p.position, passedStart: false, rollId: (state.lastRoll?.rollId ?? 0) + 1, stuck: true };
@@ -229,7 +231,10 @@ function doRoll(state: GameState, rules: Rules, rng: Rng) {
     state.phase = 'TURN_MANAGE';
     return;
   }
-  const options = diceOptions(state, p, value);
+  // EVT29 Linh Mạch Nghịch Chuyển: chặn mọi kỹ năng ROLL_MODIFIER (sau cổng thoát Khe Nứt dùng mặt thô ở trên).
+  const blocked = rollSkillsBlocked(state, p);
+  const options = blocked ? [] : diceOptions(state, p, value);
+  if (blocked && diceOptions(state, p, value).length) log(state, `${p.name}: Linh Mạch Nghịch Chuyển — không dùng được kỹ năng xúc xắc lượt này.`, p.id);
   if (options.length) {
     state.rollCtx = { value, options };
     state.phase = 'ROLL_MODIFIER';
@@ -257,6 +262,7 @@ function doRollModify(state: GameState, rules: Rules, rng: Rng, a: Extract<GameA
       face = value;
       log(state, `${p.name} gieo lại: ${ctx.value} → ${value}.`, p.id);
       diceFaceCoins(state, p, value);
+      dicePrime(state, p, value);
     } else if (opt.kind === 'flip') {
       // Giác: kết quả mới là mặt đối diện (tính là mặt thật cho gieo thêm 1/6).
       value = rules.board.diceSides + 1 - ctx.value;
@@ -304,15 +310,19 @@ function movePlayer(state: GameState, rules: Rules, rng: Rng, rolled: number, fa
   state.phase = 'MOVING';
   const from = p.position;
   // Quỷ Nữ Hồng Diệp: lá phong của đối thủ trên đường đi buộc dừng lại tại ô đó.
-  const stop = mapleStop(state, p, from, rolled);
+  // Khiêu Muội (đợt 13): đi lướt qua ô của chủ thẻ có thể bị giữ lại; lá phong gặp trước vẫn chặn trước.
+  const trap = passStop(state, p, rng, from, rolled);
+  const stop = mapleStop(state, p, from, trap.steps);
   const value = stop.steps;
+  // Cửu Mệnh Miêu (đợt 13): lấy linh thạch người bị đi lướt qua trên đoạn đường thực đi.
+  passSteal(state, p, from, value);
   const mv = moveForward(from, value, rules.board.tileCount);
   p.position = mv.to;
   leaveTile(state, p, from);
   const { reward, startCards } = grantStartPasses(state, rules, rng, p, mv.startPasses);
   // Huy Dạ Cơ: mỗi ô đi qua có cơ hội nhận linh thạch (chỉ di chuyển bằng xúc xắc).
   stepCoins(state, p, rng, Math.max(1, Math.floor(value)));
-  state.lastRoll = { playerId: p.id, value: rolled, from, to: mv.to, passedStart: mv.startPasses > 0, rollId: (state.lastRoll?.rollId ?? 0) + 1, ...(stop.by ? { mapleBy: stop.by } : {}) };
+  state.lastRoll = { playerId: p.id, value: rolled, from, to: mv.to, passedStart: mv.startPasses > 0, rollId: (state.lastRoll?.rollId ?? 0) + 1, ...(stop.by ? { mapleBy: stop.by } : trap.by ? { trapBy: trap.by } : {}) };
   const tile = state.tiles[mv.to];
   markBonusRoll(state, rules, p, face);
   log(state, `${p.name} gieo ${rolled}, tới ô ${mv.to} (${TILE_META[tile.type].label}).${reward ? ` Qua Xuất phát +${reward} linh thạch.` : ''}${startCards.length ? ` Nhận thức thần ${startCards.join(', ')}.` : ''}`, p.id);
@@ -410,6 +420,7 @@ function roundEnd(state: GameState, rules: Rules) {
   const scores = state.players.map((p) => ({ p, vp: totalVP(state, p.id) }));
   const reachedTarget = scores.some((s) => s.vp >= targetVPFor(state.players.length + (state.out?.length ?? 0), rules));
   if (state.tableRound >= rules.gameEnd.maxTableRounds || reachedTarget) {
+    refundVaultAtEnd(state);
     state.winnerIds = decideWinners(state);
     state.phase = 'GAME_OVER';
     state.deadline = null;
@@ -506,6 +517,10 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
     case 'shieldTerritory':
       inManage();
       doShieldTerritory(state, me(), a.territorySlot);
+      break;
+    case 'puppetMove':
+      inManage();
+      doPuppetMove(state, me(), a.targetId, a.dir);
       break;
     case 'summonChoose':
       inTile();
@@ -640,6 +655,8 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
   }
   state.rngState = rng.state;
   settle(state);
+  // Đợt 14: Nhật Hòa Phường — ai bị mất VP trong hành động này thì hồi 1 (hồi chiêu 3).
+  vpRestore(state, vpSnapshot(prev));
   state.version = prev.version + 1;
   return state;
 }
@@ -832,7 +849,8 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
   const support = sc ? { cardId: sc.id, definitionId: sc.definitionId, basePower: CARD_BY_ID.get(sc.definitionId)!.basePower, runtimePowerBonus: Math.min(3, sc.runtimePowerBonus ?? 0) } : null;
   // Kỹ năng thức thần phía người chơi: chạy resolver với đội Boss giả (không kỹ năng), chuyển thành ledger entry.
   const bu = bossUnits(tier, guardSeed);
-  const bossSide = { units: bu.map((u) => ({ cardId: `boss${u.slot}`, defId: '', key: '', base: u.basePower, runtime: 0, elements: [] as string[] })), role: 'PVE' as const, targets: {}, sealImmune: true };
+  // Đợt 13: hộ vệ là thức thần -> lộ độ hiếm/hệ cho Cổ Độc Sư, Hà Đồng (không có kỹ năng). Boss chính không có hệ.
+  const bossSide = { units: bu.map((u) => ({ cardId: `boss${u.slot}`, defId: u.guardCardId ?? '', key: '', base: u.basePower, runtime: 0, elements: (u.guardCardId ? CARD_BY_ID.get(u.guardCardId)?.elements ?? [] : []) as string[] })), role: 'PVE' as const, targets: {}, sealImmune: true };
   const playerSide = sideSetup(state, p, order, 'PVE', {});
   const sk = resolveSkills([{ ...playerSide, extra: undefined, extraAllyActivations: support ? 1 : 0 }, bossSide], { regionId: null, regionElement: null, disableGuardBonus: false, rand: saltedRand(state.rngState, `boss${boss.bossInstanceId}:${p.id}:${state.turnSerial}`) });
   const playerSkillEntries: LedgerEntry[] = sk.mods
@@ -855,7 +873,8 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
   const res = resolveBossBattle({ tier, guardSeed, bossDefinitionId: boss.definitionId, slots, support, rng, mirage: hiddenMirage, eventEntries: battleEventEntries(state, p.id, order.map((x) => x !== null)), playerSkillEntries, playerProtections: sk.protections.filter((x) => x.side === 0).map((x) => ({ sourceSlot: x.srcSlot, targetSlot: x.targetSlot })),
     playerCleanses: sk.cleanses.filter((x) => x.side === 0).map((x) => ({ sourceSlot: x.srcSlot, targetSlot: x.targetSlot })), lateEntries,
     lossDraw, reviveSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'revive_ally' && !sk.sealed[0][i]),
-    drawWinSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === DRAW_WIN_KEY && !sk.sealed[0][i]) });
+    drawWinSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === DRAW_WIN_KEY && !sk.sealed[0][i]),
+    mirrorSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'mirror_debuff' && !sk.sealed[0][i]), mirrorMax: RULES.skills.mirrorDebuffMax });
   consumeBattleStatuses(state, p.id);
 
   let reward: NonNullable<GameState['lastBossBattle']>['reward'] = null;
@@ -884,6 +903,12 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
       restCardId = c.id;
     }
   }
+  // Đợt 13: Khiêu Đệ +1 tích lũy khi thua Boss (nguồn bị ếch/phong ấn không phát).
+  if (res.overall === 'LOSS') lossGrowth(state, p, order, (i) => i === res.frogSlot || sk.sealed[0][i]);
+  // Đợt 14: Khiêu Ca — bản đủ điểm đã tham chiến dùng hết điểm; thua Boss thì mọi Khiêu Ca xuất chiến +1 điểm.
+  consumeSong(state, p, order, (i) => i === res.frogSlot || sk.sealed[0][i]);
+  consumePrime(state, p, order, (i) => i === res.frogSlot || sk.sealed[0][i]);
+  if (res.overall === 'LOSS') songOnPveLoss(state);
   // Hậu chiến PvE: Anh Hoa (thắng) / Đào Hoa (thua); nguồn bị ếch không phát.
   const post = res.overall === 'DRAW' ? [] : pvePostBattle(state, p, order, res.overall === 'WIN', restCardId, (i) => i === res.frogSlot || sk.sealed[0][i]);
   if (post.length) log(state, post.join('; '), p.id);

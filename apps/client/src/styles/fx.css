@@ -340,5 +340,6 @@
 .map-skills { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
 .map-skills .ms-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .map-skills .ms-title { font-weight: 600; color: #f3d9a4; }
+.map-skills .ms-pair { display: inline-flex; gap: 4px; }
 .map-skills .btn.small { min-height: 36px; padding: 4px 10px; font-size: 0.85em; }
 @media (prefers-reduced-motion: reduce) { .tile .maple-leaf { animation: none; } }

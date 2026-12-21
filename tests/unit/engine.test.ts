@@ -1,16 +1,25 @@
+import { legacyHands } from './_legacy';
 import { rollSkip } from './_roll';
 import { describe, expect, it } from 'vitest';
-import { RULES, applyAction, createGame, defaultActionForPhase, toGameView, type GameState, type RoomSettings } from '@zomj/game-core';
+import { RULES, applyAction, createGame, defaultActionForPhase, defaultTurnAction, toGameView, type GameState, type RoomSettings } from '@zomj/game-core';
 
 const settings: RoomSettings = { maxPlayers: 4, mode: 'casual', restEnabled: true, manualRegionIds: null };
 const mk = (n: number, seed = 7) =>
-  createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Người ${i}`, seat: i })), settings, seed });
+  legacyHands(createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Người ${i}`, seat: i })), settings, seed }));
 
+/** Chơi hết 1 lượt bằng hành động mặc định (kể cả giao tranh/Boss/tương tác chen ngang tùy RNG). */
 function playTurn(s: GameState): GameState {
-  const pid = s.turnOrder[s.currentTurnIndex];
-  if (s.phase === 'WAIT_ROLL') s = rollSkip(s, pid);
-  if (s.phase === 'TILE_ACTION') s = applyAction(s, pid, { type: 'resolveTile' });
-  return applyAction(s, pid, { type: 'endTurn' });
+  const serial = s.turnSerial;
+  for (let k = 0; k < 60 && s.turnSerial === serial && s.phase !== 'GAME_OVER'; k++) {
+    const pid = s.turnOrder[s.currentTurnIndex];
+    if (!s.interrupt && s.phase === 'WAIT_ROLL') {
+      s = rollSkip(s, pid);
+      continue;
+    }
+    const d = defaultTurnAction(s)!;
+    s = applyAction(s, d.playerId, d.action);
+  }
+  return s;
 }
 
 describe('engine', () => {
@@ -45,12 +54,17 @@ describe('engine', () => {
     for (let i = 0; i < 60 && s.phase !== 'GAME_OVER'; i++) {
       const pid = s.turnOrder[s.currentTurnIndex];
       if (s.phase !== 'WAIT_ROLL') {
-        s = applyAction(s, pid, { type: 'endTurn' }); // bỏ di chuyển do sự kiện
+        s = playTurn(s); // bỏ di chuyển do sự kiện / đang chờ tương tác
         continue;
       }
       const before = s.players.find((p) => p.id === pid)!;
       const next = rollSkip(s, pid);
       const r = next.lastRoll!;
+      if (r.stuck) {
+        // Kẹt Khe Nứt Thời Không (đợt 10): không di chuyển.
+        s = playTurn(next);
+        continue;
+      }
       expect(r.value).toBeGreaterThanOrEqual(1);
       expect(r.value).toBeLessThanOrEqual(6);
       expect(r.to).toBe((before.position + r.value) % 28);
@@ -58,7 +72,7 @@ describe('engine', () => {
       const bonus = Math.min(RULES.starting.passStartMaxBonus, RULES.starting.passStartRoundBonus * (s.tableRound - 1));
       if (r.passedStart) expect(after.coins - before.coins).toBeGreaterThanOrEqual(RULES.starting.passStartReward + bonus - 200); // tile effects (event, tolls...) may shift coins
       if (r.passedStart) rewarded++;
-      s = applyAction(applyAction(next, pid, { type: 'resolveTile' }), pid, { type: 'endTurn' });
+      s = playTurn(next);
     }
     expect(rewarded).toBeGreaterThan(0);
   });
@@ -111,11 +125,8 @@ describe('ngưỡng thắng theo số người', () => {
   it('kết thúc sớm đúng ngưỡng: 3 người đạt 15 VP thắng, 4 người 15 VP chưa thắng', () => {
     for (const [n, ends] of [[3, true], [4, false]] as const) {
       let s = mk(n);
-      s.territories[0].ownerId = 'p0';
-      s.territories[0].level = 3;
-      s.territories[1].ownerId = 'p0';
-      s.territories[1].level = 3;
-      s.players[0].achievementVP = 9; // 6 + 9 = 15
+      // VP thành tích (không dùng lãnh địa: đối thủ có thể tuyên chiến hạ cấp tùy RNG).
+      s.players[0].achievementVP = 15;
       for (let i = 0; i < n; i++) if (s.phase !== 'GAME_OVER') s = playTurn(s);
       expect(s.phase === 'GAME_OVER').toBe(ends);
     }

@@ -1,3 +1,4 @@
+import { legacyHands } from './_legacy';
 import { rollSkip } from './_roll';
 import { describe, expect, it } from 'vitest';
 import {
@@ -6,7 +7,8 @@ import {
 } from '@zomj/game-core';
 
 const settings: RoomSettings = { maxPlayers: 8, mode: 'casual', restEnabled: true, manualRegionIds: null };
-const mk = (n = 3, seed = 11) => createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed });
+const mk = (n = 3, seed = 11) =>
+  legacyHands(createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed }));
 const cur = (s: GameState) => s.players.find((p) => p.id === s.turnOrder[s.currentTurnIndex])!;
 const by = (s: GameState, id: string) => s.players.find((p) => p.id === id)!;
 const act = (s: GameState, a: GameAction, who?: string) => applyAction(s, who ?? cur(s).id, a);
@@ -59,14 +61,15 @@ function invariants(s: GameState) {
 }
 
 describe('M2-A. Dữ liệu sự kiện', () => {
-  it('25 lá; id/key duy nhất; mọi lá trong bộ bài đều có handler', () => {
-    expect(EVENT_CONFIG.events).toHaveLength(25);
-    expect(new Set(EVENT_CONFIG.events.map((e) => e.id)).size).toBe(25);
+  it('35 lá (EVENT_SYSTEM_35); id/key duy nhất; mọi lá trong bộ bài đều có handler; 25 lá gốc giữ nguyên id', () => {
+    expect(EVENT_CONFIG.events).toHaveLength(35);
+    expect(new Set(EVENT_CONFIG.events.map((e) => e.id)).size).toBe(35);
     expect(missingEventHandlers()).toEqual([]);
-    expect(ENABLED_EVENT_IDS).toHaveLength(25);
-    expect(Object.keys(EVENT_HANDLERS).length).toBeGreaterThanOrEqual(25);
+    expect(ENABLED_EVENT_IDS).toHaveLength(35);
+    expect(Object.keys(EVENT_HANDLERS).length).toBeGreaterThanOrEqual(35);
+    for (let i = 1; i <= 25; i++) expect(EVENT_BY_ID.has(`EVT${String(i).padStart(2, '0')}`)).toBe(true);
   });
-  it('bộ bài khởi tạo đủ 25 lá, mỗi lá 1 bản', () => {
+  it('bộ bài khởi tạo đủ 35 lá, mỗi lá 1 bản', () => {
     const s = mk(4, 5);
     expect([...s.eventDeck.drawPile].sort()).toEqual([...ENABLED_EVENT_IDS].sort());
     expect(s.eventDeck.discardPile).toEqual([]);
@@ -229,7 +232,7 @@ describe('M2-D. Ô triệu hồi / thương hội / yêu quái / dịch chuyển
     for (const d of CARD_DEFINITIONS) for (let i = 0; i < RULES.maxCopiesPerName[d.rarity]; i++)
       by(x, 'p2').cards.push({ id: `c${seq++}`, definitionId: d.id, ownerId: 'p2', assignment: { kind: 'reserve' }, restUntilTurn: null, cooldowns: {} });
     const coins = cur(x).coins;
-    const y = landOn(x, 1);
+    const y = landOn(x, 8); // ô Triệu hồi không cần qua Xuất phát (thưởng thẻ qua START cũng sẽ hết thẻ -> +50)
     expect(cur(y).coins).toBe(coins + 50);
   });
 
@@ -414,6 +417,12 @@ describe('M2-E. 25 sự kiện', () => {
   });
 
   it('EVT13 trộm 100, EVT14 đổi vị trí, EVT15 nguyền, EVT17 đoạt thẻ R dự bị, EVT19 thuế, EVT22 đảo vị trí', () => {
+    // Đợt 13: Thố Hoàn (hóa giải 50%) / Lý Ngư Tinh (miễn đảo vị trí) trong tay khởi đầu làm lệch kỳ vọng -> đổi thành thẻ không kỹ năng bản đồ.
+    const mk = (n: number, seed: number) => {
+      const g = createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed });
+      for (const p of g.players) for (const c of p.cards) if (['bad_event_dodge_50', 'forced_move_immune'].includes(CARD_BY_ID.get(c.definitionId)!.effectKey)) c.definitionId = 'tieu-do';
+      return g;
+    };
     let s = trigger(mk(3, 71), 'EVT13');
     expect(s.pending).toMatchObject({ choose: 'PLAYER' });
     const [a, v] = [by(s, 'p0').coins, by(s, 'p1').coins];
@@ -483,7 +492,10 @@ describe('M2-E. 25 sự kiện', () => {
       s = landOn(s, 2);
       if (s.pending?.kind === 'event') s = act(s, { type: 'resolveTile' });
       invariants(s);
-      s = act(s, { type: 'endTurn' });
+      for (let g = 0, serial = s.turnSerial; g < 40 && s.turnSerial === serial; g++) {
+        const d = defaultTurnAction(s)!;
+        s = applyAction(s, d.playerId, d.action);
+      }
     }
   });
 });

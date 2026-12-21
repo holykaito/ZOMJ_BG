@@ -103,7 +103,7 @@ export function useFlow(game: GameView, botIds: Set<string>) {
       push({ kind: 'roll', title: `${name} gieo được ${r.value}`, sub: 'Vẫn kẹt ở Khe Nứt Thời Không', color: colorOf(r.playerId) }, 2100);
       return;
     }
-    const sub = r.warp ? `🌸 Hoa Điểu Quyển dịch chuyển tới ô ${r.to}` : r.mapleBy ? `🍁 Bị lá phong của ${nameOf(r.mapleBy)} chặn tại ô ${r.to}` : r.passedStart ? 'Sẽ đi qua ô Xuất phát' : undefined;
+    const sub = r.warp ? `🌸 Hoa Điểu Quyển dịch chuyển tới ô ${r.to}` : r.mapleBy ? `🍁 Bị lá phong của ${nameOf(r.mapleBy)} chặn tại ô ${r.to}` : r.trapBy ? `🐇 Bị Khiêu Muội của ${nameOf(r.trapBy)} giữ lại tại ô ${r.to}` : r.passedStart ? 'Sẽ đi qua ô Xuất phát' : undefined;
     push({ kind: 'roll', title: `${name} gieo được ${r.value}`, sub, color: colorOf(r.playerId) }, 2100);
     const tile = game.tiles[r.to];
     const terr = game.territories.find((t) => t.tileIndex === r.to);

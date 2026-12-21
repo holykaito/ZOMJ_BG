@@ -9,6 +9,30 @@ export type EffectStatus = 'implemented' | 'partial' | 'disabled';
  */
 /** Ghi chú phạm vi Boss (BOSS_SYSTEM_7 §7) — đều 'implemented'; Boss/Yêu quái miễn phong ấn, không có cường hóa đồng minh. */
 const NOTES: Record<string, string> = {
+  fox_chain_7: 'Đợt 14. Tung liên tiếp 50% (RNG server), mỗi lần thành công +1; dừng khi trượt hoặc base + tích lũy + phần cộng đạt 7. Mọi loại trận.',
+  guard_wood_chance_3: 'Đợt 14. Chỉ khi phòng thủ lãnh địa (trấn thủ): 30% + 10%/thẻ hệ Mộc khác có mặt (cả hai phe) để +3. EVT24 tắt.',
+  foe_swap_2: 'Đợt 14b. PvP (gặp mặt, EVT18, tranh lãnh địa): sau khi công khai đội hình, đổi chỗ ngẫu nhiên 2 thẻ có mặt bên đối phương (RNG server); hồi chiêu 3. Không áp Yêu quái/Boss.',
+  surplus_transfer: 'Đợt 14b. Bước POST_COMPARE: thắng đối diện -> 1 đồng minh khác (đang không thắng, gần thắng nhất) +chênh lệch; bản thân giữ nguyên. Boss: so với chiến lực gốc Boss/hộ vệ.',
+  duality_2: 'Đợt 14b. Bước POST_COMPARE: thắng cặp -> 2 đối thủ còn lại -2; thua -> 2 đồng minh còn lại +2; hòa không gì.',
+  coin_seal_vp: 'Đợt 14b. Xuất chiến: mỗi 200 linh thạch nhận được (credit) -> 1 ấn ký; 3 ấn ký -> +1 VP.',
+  dice_face_power_3: 'Đợt 14b. Xuất chiến: lắc ra 1/6 trong lượt mình -> trận giao tranh kế tiếp +3 (không cộng dồn).',
+  dice_24_step_1: 'Đợt 14. Sau gieo ra 2 hoặc 4: lựa chọn +1 bước (lần chỉnh xúc xắc duy nhất của lượt, không hồi chiêu).',
+  pve_boost_2: 'Đợt 14. +2 bản thân khi đánh Yêu quái/Boss (kể cả bị ép đánh Boss).',
+  poor_pvp_3: 'Đợt 14. PvP (gặp mặt, EVT18, tranh lãnh địa công/thủ): linh thạch của chủ ít hơn đối thủ lúc giao tranh -> +3.',
+  vp_restore_1: 'Đợt 14. Xuất chiến: sau hành động làm tổng VP giảm (dấu Bỉ Ngạn, mất/hạ cấp lãnh địa) -> +1 VP thành tích; hồi chiêu 3 lượt.',
+  pve_loss_song_3: 'Đợt 14. Xuất chiến: mỗi người chơi thua Yêu quái/Boss -> +1 điểm (tối đa 3). Đủ 3: trận kế tiếp có mặt +3, dùng hết điểm.',
+  puppet_move_1: 'Đợt 14. Trước gieo / bước quản lý: đẩy 1 người chơi khác trong 3 ô tiến/lùi 1 ô, không kích hoạt ô, không thưởng Xuất phát; hồi chiêu 3. Lý Ngư Tinh miễn.',
+  dream_nullify_40: 'Đợt 14. Cùng bước phong ấn: 40% vô hiệu hóa từng thẻ đối thủ (trái->phải), mỗi lần thành công tỉ lệ /2. Yêu quái/Boss miễn.',
+  summon_step_1: 'Đợt 13. Sau gieo: ô ngay sau điểm đến dự kiến là Triệu hồi -> lựa chọn +1 bước (tính là lần chỉnh xúc xắc duy nhất của lượt, không hồi chiêu).',
+  weaken_sr_1: 'Đợt 13 (Toàn). -1 mỗi đối thủ hạng SR có mặt (tối đa 3). Gồm hộ vệ SR của Boss trung bình; Boss chính/quái R không bị.',
+  forced_move_immune: 'Đợt 13 (Toàn: chỉ hiệu ứng thứ 2). Xuất chiến: miễn cưỡng chế di chuyển (lá phong, Khiêu Muội, bị chọn trong EVT14, EVT22). Không có kỹ năng trong trận.',
+  water_foe_growth: 'Đợt 13. +1 mỗi đối thủ hệ Thủy có mặt (gồm quái/hộ vệ là thẻ), tối đa +3.',
+  loss_growth: 'Đợt 13. Thua trận (PvP, lãnh địa, Yêu quái, Boss) khi có mặt và không bị phong ấn/ếch: +1 tích lũy, tối đa +3 (chung trần runtime).',
+  bad_event_dodge_50: 'Đợt 13. Xuất chiến: 50% hóa giải sự kiện NEGATIVE tự rút, hoặc EVT13/15/16/17 đối thủ nhắm vào mình.',
+  pass_steal_25: 'Đợt 13. Xuất chiến: gieo xúc xắc đi lướt qua người khác thì lấy 25 của mỗi người (không tạo nợ).',
+  pass_stop_30: 'Đợt 13. Xuất chiến: đối thủ gieo xúc xắc đi lướt qua ô của chủ thẻ có 30% phải dừng tại đó (Lý Ngư Tinh miễn).',
+  mirror_debuff: 'Đợt 13. Bị kỹ năng đối phương/Boss giảm X (tối đa 3) thì mọi đối thủ có mặt -X; không phản đòn dây chuyền.',
+  ally_retrigger_25: 'Đợt 13. Mỗi đồng minh đã kích hoạt kỹ năng: 25% nhân đôi modifier cộng/trừ chiến lực của nó (không lặp lại phong ấn/giải trừ/hồi sinh).',
   cleanse_self_ally: 'Đợt 12. Xóa mọi debuff từ kỹ năng đối phương trên bản thân + 1 đồng minh ngẫu nhiên (server RNG); ở Boss xóa mọi debuff thường (BOSS_SKILL) trên 2 vị trí đó (không xóa ếch/event/trait).',
   light_link: 'Đợt 12: thêm "mọi vị trí hòa chiến lực của phe ta tính thắng" (PvP, lãnh địa, Yêu quái, Boss); hai bên cùng có thì giữ luật hòa thường.',
   guard_seal: 'Đợt 12: thêm — ở đội xuất chiến thì không bị Khe Nứt Thời Không giam (rơi vào không bị kẹt; đang kẹt thì được thả).',
@@ -26,10 +50,12 @@ const NOTES: Record<string, string> = {
   dice_face_coins: 'Đợt 9. Mỗi lần lắc d6 ra 1/6 trong lượt mình +50.',
   step_coin_chance: 'Đợt 9. Xuất chiến: 25%/ô đi qua bằng xúc xắc nhận 10; trấn thủ: +2 khi phòng thủ lãnh địa.',
 };
+/** Hiệu ứng chỉ triển khai một phần (hiện không có). */
+const PARTIAL = new Set<string>([]);
 export const EFFECT_REGISTRY: Record<string, { status: EffectStatus; note: string }> = Object.fromEntries(
   Array.from(new Set(CARD_DEFINITIONS.map((c) => c.effectKey)))
     .sort()
-    .map((key) => [key, { status: 'implemented' as EffectStatus, note: NOTES[key] ?? 'Đã triển khai (M4)' }]),
+    .map((key) => [key, { status: (PARTIAL.has(key) ? 'partial' : 'implemented') as EffectStatus, note: NOTES[key] ?? 'Đã triển khai (M4)' }]),
 );
 
 export function effectStatus(effectKey: string): EffectStatus | 'missing' {

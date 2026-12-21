@@ -5,10 +5,10 @@ import { encounterTargets, interruptView } from './pvp';
 import { CARD_BY_ID, RULES } from './config';
 import { isUsable } from './economy';
 import { bossUnits, tierFor } from './boss';
-import { liveMaples, liveMarks, mapleTargets, shieldOf, shieldTargets } from './mapskills';
+import { liveMaples, liveMarks, mapleTargets, puppetTargets, shieldOf, shieldTargets } from './mapskills';
 import type { CardInstance, CardView, GameState, GameView } from './types';
 
-const toCardView = (c: CardInstance, turnCount: number): CardView => ({ id: c.id, definitionId: c.definitionId, assignment: c.assignment, restUntilTurn: c.restUntilTurn, restTurns: c.restUntilTurn === null ? null : Math.max(1, c.restUntilTurn - turnCount) });
+const toCardView = (c: CardInstance, turnCount: number): CardView => ({ id: c.id, definitionId: c.definitionId, assignment: c.assignment, restUntilTurn: c.restUntilTurn, restTurns: c.restUntilTurn === null ? null : Math.max(1, c.restUntilTurn - turnCount), ...(c.runtimePowerBonus ? { runtimeBonus: Math.min(3, c.runtimePowerBonus) } : {}), ...(c.songCharge ? { songCharge: c.songCharge } : {}), ...(c.seals ? { seals: c.seals } : {}), ...(c.primed ? { primed: true } : {}) });
 
 /**
  * Projection gửi cho từng client: loại bỏ rngState, chỉ gửi thẻ của chính
@@ -134,5 +134,6 @@ function mySkills(state: GameState, viewerId: string | null): GameView['mySkills
   if (!p) return undefined;
   const maple = mapleTargets(state, p) ?? undefined;
   const shield = shieldTargets(state, p) ?? undefined;
-  return maple || shield ? { maple, shield } : undefined;
+  const puppet = puppetTargets(state, p) ?? undefined;
+  return maple || shield || puppet ? { maple, shield, puppet } : undefined;
 }

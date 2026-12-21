@@ -698,5 +698,373 @@
     "effectKey": "weaken_dice_minus",
     "effectText": "Giảm 2 chiến lực đối diện; sau gieo có thể giảm tối đa 2 bước, tối thiểu 1, hồi chiêu 2 lượt cá nhân.",
     "imageUrl": "assets/cards/lam-phong-quan.webp"
+  },
+  {
+    "id": "co-lung-hoa",
+    "displayName": "Cổ Lung Hỏa",
+    "rarity": "R",
+    "elements": [
+      "Hỏa"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Di chuyển",
+      "Triệu hồi"
+    ],
+    "effectKey": "summon_step_1",
+    "effectText": "Sau gieo, nếu ô ngay sau điểm đến dự kiến là ô Triệu hồi, có thể tiến thêm 1 ô (tính là lần chỉnh xúc xắc của lượt).",
+    "imageUrl": "assets/cards/co-lung-hoa.webp"
+  },
+  {
+    "id": "co-doc-su",
+    "displayName": "Cổ Độc Sư",
+    "rarity": "R",
+    "elements": [
+      "Ám"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Suy yếu"
+    ],
+    "effectKey": "weaken_sr_1",
+    "effectText": "Giảm 1 chiến lực mỗi thức thần SR bên đối phương có mặt trong trận, tối đa 3.",
+    "imageUrl": "assets/cards/co-doc-su.webp"
+  },
+  {
+    "id": "ly-ngu-tinh",
+    "displayName": "Lý Ngư Tinh",
+    "rarity": "R",
+    "elements": [
+      "Thủy"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Miễn khống chế"
+    ],
+    "effectKey": "forced_move_immune",
+    "effectText": "Khi xuất chiến: miễn hiệu ứng cưỡng chế di chuyển (lá phong, Khiêu Muội, bị hoán đổi/đảo vị trí bởi sự kiện).",
+    "imageUrl": "assets/cards/ly-ngu-tinh.webp"
+  },
+  {
+    "id": "ha-dong",
+    "displayName": "Hà Đồng",
+    "rarity": "R",
+    "elements": [
+      "Thủy"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Chiến đấu"
+    ],
+    "effectKey": "water_foe_growth",
+    "effectText": "+1 chiến lực cho mỗi thức thần hệ Thủy bên đối phương có mặt trong trận, tối đa +3.",
+    "imageUrl": "assets/cards/ha-dong.webp"
+  },
+  {
+    "id": "khieu-de",
+    "displayName": "Khiêu Đệ",
+    "rarity": "R",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Tích lũy"
+    ],
+    "effectKey": "loss_growth",
+    "effectText": "Mỗi lần thua giao tranh khi có mặt trong đội, Khiêu Đệ +1 chiến lực tích lũy (giữ suốt ván), tối đa +3.",
+    "imageUrl": "assets/cards/khieu-de.webp"
+  },
+  {
+    "id": "tho-hoan",
+    "displayName": "Thố Hoàn",
+    "rarity": "R",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 2,
+    "roles": [
+      "May mắn"
+    ],
+    "effectKey": "bad_event_dodge_50",
+    "effectText": "Khi xuất chiến: 50% hóa giải sự kiện bất lợi bạn rút phải, hoặc sự kiện đối thủ nhắm vào bạn (cướp linh thạch, nguyền, phong tỏa lãnh địa, đoạt thẻ).",
+    "imageUrl": "assets/cards/tho-hoan.webp"
+  },
+  {
+    "id": "cuu-menh-mieu",
+    "displayName": "Cửu Mệnh Miêu",
+    "rarity": "R",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Trộm cắp"
+    ],
+    "effectKey": "pass_steal_25",
+    "effectText": "Khi xuất chiến: gieo xúc xắc đi lướt qua ô có người chơi khác, lấy 25 linh thạch của mỗi người đó (tối đa số họ có).",
+    "imageUrl": "assets/cards/cuu-menh-mieu.webp"
+  },
+  {
+    "id": "khieu-muoi",
+    "displayName": "Khiêu Muội",
+    "rarity": "R",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Khống chế",
+      "Bẫy"
+    ],
+    "effectKey": "pass_stop_30",
+    "effectText": "Khi xuất chiến: đối thủ đi lướt qua ô bạn đang đứng có 30% phải dừng di chuyển tại ô đó.",
+    "imageUrl": "assets/cards/khieu-muoi.webp"
+  },
+  {
+    "id": "doc-nhan-tieu-tang",
+    "displayName": "Độc Nhãn Tiểu Tăng",
+    "rarity": "R",
+    "elements": [
+      "Thổ",
+      "Quang"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Phản đòn"
+    ],
+    "effectKey": "mirror_debuff",
+    "effectText": "Nếu bản thân bị kỹ năng đối phương/Boss giảm chiến lực, mọi thức thần đối phương cũng bị giảm lượng tương đương (tối đa 3).",
+    "imageUrl": "assets/cards/doc-nhan-tieu-tang.webp"
+  },
+  {
+    "id": "ho-diep-tinh",
+    "displayName": "Hồ Điệp Tinh",
+    "rarity": "R",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Hỗ trợ"
+    ],
+    "effectKey": "ally_retrigger_25",
+    "effectText": "Mỗi đồng minh khác đã kích hoạt kỹ năng cộng/trừ chiến lực trong trận có 25% kích hoạt hiệu ứng đó thêm 1 lần.",
+    "imageUrl": "assets/cards/ho-diep-tinh.webp"
+  },
+  {
+    "id": "yeu-ho",
+    "displayName": "Yêu Hồ",
+    "rarity": "SR",
+    "elements": [
+      "Phong"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Chiến đấu",
+      "May rủi"
+    ],
+    "effectKey": "fox_chain_7",
+    "effectText": "Có 50% cộng 1 chiến lực; nếu thành công tiếp tục tung cho tới khi thất bại hoặc chiến lực đạt 7.",
+    "imageUrl": "assets/cards/yeu-ho.webp"
+  },
+  {
+    "id": "van-nien-truc",
+    "displayName": "Vạn Niên Trúc",
+    "rarity": "SR",
+    "elements": [
+      "Mộc"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Trấn thủ"
+    ],
+    "effectKey": "guard_wood_chance_3",
+    "effectText": "Khi trấn thủ lãnh địa: 30% tự +3 chiến lực; +10% tỉ lệ cho mỗi thức thần hệ Mộc khác trong trận.",
+    "imageUrl": "assets/cards/van-nien-truc.webp"
+  },
+  {
+    "id": "yen-yen-la",
+    "displayName": "Yên Yên La",
+    "rarity": "SR",
+    "elements": [
+      "Hỏa"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Khống chế"
+    ],
+    "effectKey": "foe_swap_2",
+    "effectText": "Sau khi công khai đội hình (PvP): hoán đổi ngẫu nhiên vị trí 2 thức thần bên đối phương. Hồi chiêu 3 lượt.",
+    "imageUrl": "assets/cards/yen-yen-la.webp"
+  },
+  {
+    "id": "yeu-cam-su",
+    "displayName": "Yêu Cầm Sư",
+    "rarity": "SR",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Di chuyển"
+    ],
+    "effectKey": "dice_24_step_1",
+    "effectText": "Gieo ra 2 hoặc 4: có thể đi thêm 1 ô (tính là lần chỉnh xúc xắc của lượt).",
+    "imageUrl": "assets/cards/yeu-cam-su.webp"
+  },
+  {
+    "id": "hai-phuong-chu",
+    "displayName": "Hải Phường Chủ",
+    "rarity": "SR",
+    "elements": [
+      "Thủy"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Săn quái"
+    ],
+    "effectKey": "pve_boost_2",
+    "effectText": "Khi giao tranh với Yêu quái hoặc Boss: bản thân +2 chiến lực.",
+    "imageUrl": "assets/cards/hai-phuong-chu.webp"
+  },
+  {
+    "id": "hap-huyet-co",
+    "displayName": "Hấp Huyết Cơ",
+    "rarity": "SR",
+    "elements": [
+      "Ám"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Chiến đấu"
+    ],
+    "effectKey": "poor_pvp_3",
+    "effectText": "Trong PvP: nếu bạn ít linh thạch hơn đối thủ, bản thân +3 chiến lực.",
+    "imageUrl": "assets/cards/hap-huyet-co.webp"
+  },
+  {
+    "id": "nhat-hoa-phuong",
+    "displayName": "Nhật Hòa Phường",
+    "rarity": "SR",
+    "elements": [
+      "Quang"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Hồi phục"
+    ],
+    "effectKey": "vp_restore_1",
+    "effectText": "Khi xuất chiến: mỗi khi bạn bị mất VP, hồi lại 1 VP. Hồi chiêu 3 lượt.",
+    "imageUrl": "assets/cards/nhat-hoa-phuong.webp"
+  },
+  {
+    "id": "khieu-ca",
+    "displayName": "Khiêu Ca",
+    "rarity": "SR",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Tích lũy"
+    ],
+    "effectKey": "pve_loss_song_3",
+    "effectText": "Mỗi khi có người chơi thua Yêu quái/Boss: tích 1 điểm. Đủ 3 điểm: trận kế tiếp bản thân +3 chiến lực (dùng hết điểm).",
+    "imageUrl": "assets/cards/khieu-ca.webp"
+  },
+  {
+    "id": "khoi-loi-su",
+    "displayName": "Khôi Lỗi Sư",
+    "rarity": "SR",
+    "elements": [
+      "Kim",
+      "Mộc"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Khống chế",
+      "Di chuyển"
+    ],
+    "effectKey": "puppet_move_1",
+    "effectText": "Chỉ định 1 người chơi khác trong phạm vi 3 ô: người đó tiến hoặc lùi 1 ô, không kích hoạt ô đích. Hồi chiêu 3 lượt.",
+    "imageUrl": "assets/cards/khoi-loi-su.webp"
+  },
+  {
+    "id": "thuc-mong-mo",
+    "displayName": "Thực Mộng Mô",
+    "rarity": "SR",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Phong Ấn"
+    ],
+    "effectKey": "dream_nullify_40",
+    "effectText": "Khi giao tranh: 40% vô hiệu hóa kỹ năng từng thức thần đối thủ; mỗi lần thành công tỉ lệ giảm còn một nửa.",
+    "imageUrl": "assets/cards/thuc-mong-mo.webp"
+  },
+  {
+    "id": "ngoc-tao-tien",
+    "displayName": "Ngọc Tảo Tiền",
+    "rarity": "SSR",
+    "elements": [
+      "Hỏa"
+    ],
+    "basePower": 6,
+    "roles": [
+      "Chiến đấu",
+      "Hỗ trợ"
+    ],
+    "effectKey": "surplus_transfer",
+    "effectText": "Nếu thắng thức thần đối diện: đồng minh khác nhận thêm chiến lực bằng phần chênh lệch.",
+    "imageUrl": "assets/cards/ngoc-tao-tien.webp"
+  },
+  {
+    "id": "luong-dien-phat",
+    "displayName": "Lưỡng Diện Phật",
+    "rarity": "SSR",
+    "elements": [
+      "Lôi",
+      "Phong"
+    ],
+    "basePower": 6,
+    "roles": [
+      "Chiến đấu"
+    ],
+    "effectKey": "duality_2",
+    "effectText": "Thắng cặp đấu của mình: hai đối thủ còn lại -2 chiến lực. Thua: hai đồng minh còn lại +2 chiến lực.",
+    "imageUrl": "assets/cards/luong-dien-phat.webp"
+  },
+  {
+    "id": "bi-sa-thien-mon",
+    "displayName": "Bì Sa Thiên Môn",
+    "rarity": "SSR",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Kinh tế"
+    ],
+    "effectKey": "coin_seal_vp",
+    "effectText": "Khi xuất chiến: mỗi 200 linh thạch nhận được tích 1 ấn ký; đủ 3 ấn ký thì nhận 1 VP.",
+    "imageUrl": "assets/cards/bi-sa-thien-mon.webp"
+  },
+  {
+    "id": "bat-tuong-ho-thien",
+    "displayName": "Bất Tương Hồ Thiền",
+    "rarity": "SSR",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Tích lũy"
+    ],
+    "effectKey": "dice_face_power_3",
+    "effectText": "Khi xuất chiến: lắc xúc xắc ra 1 hoặc 6 thì trận giao tranh kế tiếp bản thân +3 chiến lực.",
+    "imageUrl": "assets/cards/bat-tuong-ho-thien.webp"
   }
 ]

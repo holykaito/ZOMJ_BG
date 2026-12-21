@@ -25,6 +25,14 @@ const STATUS_ICON: Record<string, string> = {
   DISABLE_REGION_BONUS: '🌫️',
   MERCHANT_DISCOUNT: '🏮',
   DISABLE_GUARD_COMBAT_BONUS: '🪨',
+  FUSION_REDUCED_MATERIALS: '🔥',
+  VAULT_NEXT_RATE: '🏦',
+  BLOCK_ROLL_SKILLS: '🎲',
+  BLOCK_TERRITORY_UPGRADE: '🏚️',
+  PVP_BOUNTY: '🎯',
+  NEXT_GARRISON_SUPPRESSION: '🌫️',
+  BLOCK_DIRECT_PVP: '🕊️',
+  SUMMON_EXTRA_CHOICE: '🔮',
 };
 
 function durationText(game: GameView, s: EventStatus, ownerName: string | undefined, ownerTurns: number | undefined): string {

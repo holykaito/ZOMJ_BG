@@ -1,6 +1,6 @@
 # PROJECT_STATE — ZOMJ BG
 
-_Cập nhật: 2026-12-21 (đợt 10: 6 ô mới) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
+_Cập nhật: 2026-12-21 (Event System 35: +10 lá sự kiện, 35 lá) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
 
 Đọc file này trước khi làm tiếp. Chi tiết kiến trúc ở `ARCHITECTURE.md`, kế hoạch ở `ROADMAP.md`, luật gốc ở `CLAUDE.md`.
 
@@ -14,6 +14,26 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m2                         # ô tư
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
+
+## Event System 35 — EVT26–EVT35 (2026-12-21)
+
+Đặc tả: `EVENT_SYSTEM_35_ADDON.md` (phụ lục V0.4) của Toàn. Bộ bài 25 → 35 lá (10/7/9/9), `data/events.json eventDeckVersion=3`, schema `length(35)`; 25 lá cũ giữ nguyên id/handler. Trận cũ đã lưu giữ đúng bộ 25 lá đã xáo (bộ bài lưu id trong state; `EventDeckState.version` chỉ có ở trận mới).
+Handler mới 10/10 (tổng 35/35, `missingEventHandlers()` rỗng): `events.ts` (EVT26–35, `regionElements`, swap EVT31 `moveCard` dời hồi chiêu theo lượt chủ mới), `economy.ts` (`rollSkillsBlocked`, `upgradeBlocked`, `directPvpBlocked`, `settleVault`), `specialtiles.ts` (`fusionNeed` EVT26, `vaultRateFor` EVT28, `refundVaultAtEnd`), `engine.ts doRoll` (EVT29 sau cổng thoát Khe Nứt mặt thô), `interactions.ts` (EVT30 chặn `doUpgrade` + không mở hộp nâng cấp; EVT35 `summonCandidates` → pending `summonPick` tối đa 3), `pvp.ts` (EVT32 thưởng truy nã trong PvP trực tiếp thật; EVT33 `suppressGarrison` RNG muối theo battleId, `BattleSetup.absentCardId`, `PvpRecap.absentDefinitionId/bounty`; EVT34 chặn `encounterTargets`/EVT18). Status mới: `FUSION_REDUCED_MATERIALS, VAULT_NEXT_RATE, BLOCK_ROLL_SKILLS, BLOCK_TERRITORY_UPGRADE, PVP_BOUNTY, NEXT_GARRISON_SUPPRESSION (ownerId), BLOCK_DIRECT_PVP, SUMMON_EXTRA_CHOICE`. Lựa chọn sự kiện mới `ELEMENT` (EVT27), `SWAP` = "đối thủ:thẻ của mình" (EVT31). Suối Linh Tuyền xóa thêm BLOCK_ROLL_SKILLS/BLOCK_TERRITORY_UPGRADE/PVP_BOUNTY (rules.json). Bot: dùng `fusionNeed`, không nâng cấp khi EVT30. Client: nhãn/icon status, hộp chọn hệ/hoán đổi, nút nâng cấp tắt khi EVT30, recap PvP ghi vắng mặt/truy nã, tiêu đề chọn thẻ triệu hồi.
+Thay đổi chung theo đặc tả: thắng tự động do trấn thủ rỗng KHÔNG còn tiêu trạng thái "trận kế tiếp" (EVT06/07/10/15, Thần Xã); hết trận còn khoản Linh Khố chưa đáo hạn → hoàn gốc không lãi trước khi xét tie-break (không sinh VP). Thố Hoàn hóa giải được cả EVT32/EVT33 nhắm vào mình (Toàn đồng ý).
+Khác đặc tả (giữ luật Toàn đã chốt): Dung Hợp R cần 2 (đặc tả 3) và không thu phí → EVT26 có lợi khi ghép SR ra SSR (3→2 SR, Toàn xác nhận); ghép R vốn đã 2 thẻ nên phiếu giữ lại; Linh Khố lãi 30%, tối đa 2 khoản, đáo hạn đầu LƯỢT của chủ → EVT28 đáo hạn sớm mọi khoản; phiếu lãi 50% (Toàn chốt, `rateBasisPoints` 5000, thay mức thường, không cộng dồn); Hoa Điểu Quyển không còn "rút 2 giữ 1" → EVT35 luôn 2 ứng viên (không có nhánh 3); Khe Nứt phí 150, tự thả lần trượt thứ 3; Hoán Linh không phí; 1 ô Boss (không phải 2); Thần Xã 40/30/30.
+Test: `tests/unit/events35.test.ts` (24: schema/deck, từng lá kích hoạt/no-op/hạn/tiêu, Suối Linh Tuyền, Thần Xã, mô phỏng bot 4 và 6 người x 15 trận: 0 action bị từ chối, bộ bài bảo toàn 35). Tổng 356/356 vitest; build + typecheck Cloudflare OK; E2E m2 PASS.
+
+## Đợt 14b — 4 thức thần SSR + Yên Yên La mới (2026-12-21)
+
+Luật: cuối `CLAUDE.md`, `SHIKIGAMI_SKILLS.md` #58, #66–#69, số liệu `rules.json skills` (dualityAmount, coinSeal*, diceFacePower*). Engine: `skills.ts` bước 10 POST_COMPARE (Ngọc Tảo Tiền, Lưỡng Diện Phật), `SUnit.primed`; `economy.ts credit → coinSeal` (Bì Sa, `CardInstance.sealProgress/seals`); `mapskills.ts dicePrime/consumePrime` (Bất Tương, `CardInstance.primed`), `foeSwap` (Yên Yên La, gọi trong `pvp.ts`, `PvpRecap.swaps`, `COOLDOWNS.foe_swap_2`=3). Bỏ `anti_scout`/`scoutBlocked`; registry không còn partial. Client: ArtCard "印N", "+3!"; Pvp.tsx ghi chú đổi chỗ. Test: `skills-round14.test.ts` describe "Đợt 14b". 332 test. Mô phỏng 40 trận 4 bot (14 thẻ mới): 40/40 kết thúc, 0 action bị từ chối, mọi kỹ năng mới đều kích hoạt. Ảnh 14 thẻ đợt 14/14b: ảnh của Toàn, WebP 768×1024.
+
+## Đợt 14 — 10 thức thần SR mới (2026-12-21)
+
+Luật: cuối `CLAUDE.md`, từng thẻ `SHIKIGAMI_SKILLS.md` #56–#65, số liệu `rules.json skills` (foxChain*, bamboo*, diceStep*, pveBoost, poorPvpBoost, vpRestore, song*, puppetRange, dreamNullifyChance). Engine: `skills.ts` (Thực Mộng Mô ở bước SEAL → `SResult.nullified`; Yêu Hồ, Vạn Niên Trúc, Hải Phường Chủ, Hấp Huyết Cơ (`SSide.coins`), Khiêu Ca (`SUnit.charge`) ở BASE; `scoutBlocked` cho Yên Yên La), `mapskills.ts` (Yêu Cầm Sư trong `diceOptions`, `vpRestore`/`vpSnapshot` gọi cuối `applyAction`, `songOnPveLoss`/`consumeSong`, `puppetTargets`/`doPuppetMove`), action `puppetMove`, `CardInstance.songCharge`, `CardView.songCharge` (ArtCard "♪N"), `GameView.mySkills.puppet` (nút 🎎 trong `MapSkillBar`), trace "Vô hiệu hóa". Bot: dùng Khôi Lỗi Sư đẩy lùi người nhiều VP nhất. `anti_scout` = partial (chưa có thẻ dò xét). Test: `tests/unit/skills-round14.test.ts` (13). Mô phỏng 40 trận 4 bot (mỗi bot 1 thẻ mới xuất chiến): 40/40 kết thúc, 0 action bị từ chối. Ảnh: xem đợt 14b.
+
+## Đợt 13 — 10 thức thần mới, đều hạng R (2026-12-21)
+
+Luật: cuối `CLAUDE.md`, từng thẻ `SHIKIGAMI_SKILLS.md` #46–#55, số liệu `rules.json skills` (summonStepPlus, waterFoeGrowthMax, lossGrowthMax, badEventDodgeChance, passStealCoins, passStopChance, mirrorDebuffMax, allyRetriggerChance, srWeaken*). Engine: `skills.ts` (Cổ Độc Sư, Hà Đồng ở BASE; bước 8–9: Hồ Điệp Tinh echo → Độc Nhãn mirror; `SMod.echo`), `boss.ts` (`mirrorSrc` cho debuff thường của Boss), `mapskills.ts` (`passStop`, `passSteal`, `forcedMoveImmune`, `dodgeBadEvent`, `lossGrowth`, Cổ Lung Hỏa trong `diceOptions`), `engine.ts movePlayer` (Khiêu Muội → lá phong → Cửu Mệnh Miêu), `events.ts` (Thố Hoàn, Lý Ngư với EVT14/22), `pvp.ts`/`interactions.ts`/`engine.ts` (Khiêu Đệ sau trận thua), hộ vệ Boss/quái lộ hệ cho resolver. `LastRoll.trapBy`, `CardView.runtimeBonus` (ArtCard hiện "+N"). Bot: chọn Cổ Lung Hỏa. Test: `tests/unit/skills-round13.test.ts`; test cũ phụ thuộc may rủi của tay khởi đầu được làm chắc (kết thúc lượt bằng `defaultTurnAction`; `tests/unit/_legacy.ts legacyHands` thay thẻ mới trong tay khởi đầu ở test cơ chế cũ). Ảnh 10 thẻ: ảnh của Toàn, cắt giữa về 3:4, WebP 768×1024 q85 ở `assets/cards/<id>.webp`.
 
 ## Đợt 10 — 6 ô mới trên bàn cờ (2026-12-21)
 
