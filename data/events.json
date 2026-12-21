@@ -361,7 +361,7 @@
         "requiredCount": 2,
         "charges": 1
       },
-      "description": "Lần dung hợp tiếp theo ở Điện Dung Hợp chỉ cần 2 thẻ cùng độ hiếm (giữ nguyên công thức).",
+      "description": "Lần dung hợp tiếp theo ở Điện Dung Hợp chỉ cần 2 thẻ cùng độ hiếm (ghép SR ra SSR chỉ cần 2 SR).",
       "status": "implemented"
     },
     {
@@ -389,11 +389,11 @@
       "targetType": "SELF",
       "duration": "INSTANT",
       "params": {
-        "rateBasisPoints": 3000,
+        "rateBasisPoints": 5000,
         "tokenDuration": "UNTIL_USE",
         "charges": 1
       },
-      "description": "Các khoản gửi Linh Khố đáo hạn ngay, nhận đủ lãi; nếu chưa gửi, lần gửi tiếp theo hưởng lãi ưu đãi.",
+      "description": "Các khoản gửi Linh Khố đáo hạn ngay, nhận đủ lãi; nếu chưa gửi, lần gửi tiếp theo hưởng lãi 50%.",
       "status": "implemented"
     },
     {

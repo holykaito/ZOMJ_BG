@@ -185,24 +185,24 @@ describe('E35-4. EVT28 Linh Khố Sinh Lộc', () => {
   });
   it('không có khoản gửi -> phiếu; lần gửi kế tiếp dùng lãi ưu đãi (lấy mức cao hơn, không cộng), tiêu phiếu', () => {
     const base = RULES.specialTiles.vault.interestRate;
-    RULES.specialTiles.vault.interestRate = 0.2; // mô phỏng mức đặc tả 20% để thấy ưu đãi 30%
+    RULES.specialTiles.vault.interestRate = 0.2; // mức thường bất kỳ thấp hơn phiếu
     try {
       let s = trigger(mk(3, 42), 'EVT28');
       const p = cur(s);
       expect(st(s, 'VAULT_NEXT_RATE', p.id)?.charges).toBe(1);
-      expect(vaultRateFor(s, by(s, p.id))).toEqual({ rate: 0.3, token: true });
+      expect(vaultRateFor(s, by(s, p.id))).toEqual({ rate: 0.5, token: true });
       s = toTurnOf(s, p.id);
       by(s, p.id).coins = 1000;
       s = landOn(s, tileOf('vault'));
       s = act(s, { type: 'vaultDeposit', amount: 300 });
-      expect(by(s, p.id).vault![0].payout).toBe(390);
+      expect(by(s, p.id).vault![0].payout).toBe(450);
       expect(st(s, 'VAULT_NEXT_RATE', p.id)).toBeUndefined();
     } finally {
       RULES.specialTiles.vault.interestRate = base;
     }
-    // Với mức hiện tại của Toàn (30%) phiếu không cộng thêm.
+    // Toàn chốt: phiếu = 50% (thay mức thường 30%, không cộng thành 80%).
     const s = trigger(mk(3, 42), 'EVT28');
-    expect(vaultRateFor(s, cur(s)).rate).toBe(Math.max(RULES.specialTiles.vault.interestRate, 0.3));
+    expect(vaultRateFor(s, cur(s)).rate).toBe(0.5);
   });
   it('kết thúc trận trước hạn: hoàn gốc không lãi, không sinh VP', () => {
     const s = mk(3, 43);

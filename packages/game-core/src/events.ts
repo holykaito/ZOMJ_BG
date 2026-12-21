@@ -294,7 +294,7 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
         return `Linh Khố của ${c.p.name} đáo hạn sớm: nhận ${total} linh thạch (gốc ${principal}).`;
       }
       self('VAULT_NEXT_RATE', 1)(c);
-      return `${c.p.name}: lần gửi Linh Khố kế tiếp hưởng lãi ${num(c, 'rateBasisPoints') / 100}% (nếu cao hơn mức thường).`;
+      return `${c.p.name}: lần gửi Linh Khố kế tiếp hưởng lãi ${num(c, 'rateBasisPoints') / 100}% (thay mức thường).`;
     },
   },
   block_next_roll_skills: {
