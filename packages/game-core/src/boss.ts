@@ -408,8 +408,10 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
   });
   if (input.lossDraw)
     recaps.forEach((r) => { if (r.result === 'L' && r.playerCardId) { r.result = 'T'; r.saved = 'event'; } });
-  if (input.reviveSrc?.length) {
-    const r = recaps.find((x) => x.result === 'L' && x.playerCardId && (input.reviveSrc as number[]).some((j) => j !== x.slot));
+  // Đào Hoa Yêu: nguồn bị biến thành ếch không phát kỹ năng (BOSS_SYSTEM_7 §7, SHIKIGAMI_SKILLS #01).
+  const revivers = (input.reviveSrc ?? []).filter((j) => j !== frogSlot);
+  if (revivers.length) {
+    const r = recaps.find((x) => x.result === 'L' && x.playerCardId && revivers.some((j) => j !== x.slot));
     if (r) { r.result = 'T'; r.saved = 'revive'; }
   }
   const playerWins = recaps.filter((r) => r.result === 'W').length;
