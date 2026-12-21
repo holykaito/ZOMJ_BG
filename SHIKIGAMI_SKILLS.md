@@ -410,11 +410,11 @@ TURN_PREP_BEFORE_ROLL [ASSIGN: Bỉ Ngạn Hoa đánh dấu] -> WAIT_ROLL [Truy 
 - ID: `bi-ngan-hoa`
 - Registry key: `mark_tile_vp` (đợt 9; trước là `preview_swap_steal`, đã bỏ xem/đổi chỗ và lấy 40)
 - Vai trò: Tiên tri, trộm cắp
-- Mô tả trên thẻ: Khi được đưa vào đội xuất chiến, đánh dấu ô đang đứng. Đối thủ đầu tiên dừng tại ô đó mất 1 VP (dấu mất khi rời đội xuất chiến).
-- Stage: `ASSIGN` (đổi đội / trấn thủ) + `LAND` (khi dừng ô)
-- Điều kiện: CHỈ hoạt động trong đội xuất chiến (Toàn chốt đợt 9b). "Triển khai" = thẻ được đưa vào đội xuất chiến từ dự bị/trấn thủ. Đổi slot trong đội không tính.
-- Logic: Đánh dấu ô chủ thẻ đang đứng lúc triển khai. Mỗi thẻ 1 dấu; triển khai lại thì dời dấu. Dấu công khai trên bàn cờ (🌺). Dấu tồn tại cho tới khi đối thủ đầu tiên DỪNG tại ô đó (gieo xúc xắc, dịch chuyển, sự kiện di chuyển; đi ngang không tính; chủ thẻ không bị) -> đối thủ mất 1 VP thành tích (`rules.skills.markTileVpLoss`, tối thiểu 0; VP lãnh địa không bị trừ), dấu biến mất. Dấu mất khi thẻ rời đội xuất chiến (về dự bị/trấn thủ) hoặc rời chủ (bán, giao dịch, bỏ cuộc); lúc đối thủ dừng mà thẻ không còn xuất chiến thì dấu không kích hoạt và bị bỏ.
-- Kiểm thử: Vào đội ở ô 9 -> dấu ô 9; đổi slot không dời; chuyển sang trấn thủ -> mất dấu; vào lại đội ở ô 12 -> dấu ô 12. Chủ thẻ dừng không mất; đối thủ VP 2 -> 1, dấu mất; VP 0 giữ 0.
+- Mô tả trên thẻ: Khi rời ô đang đứng, ô vừa rời nở hoa bỉ ngạn (mỗi người tối đa 1 dấu). Đối thủ tiến vào ô có hoa mất 1 VP, hoa không tàn (mất khi thẻ rời đội xuất chiến).
+- Stage: `MOVE` (khi chủ thẻ rời ô) + `LAND` (khi đối thủ tiến vào ô) + `ASSIGN` (đổi đội / trấn thủ: kiểm tra mất dấu)
+- Điều kiện: CHỈ hoạt động khi thẻ ở đội xuất chiến (Toàn chốt đợt 9b, giữ ở đợt 11).
+- Logic (đợt 11, Toàn 2026-12-21): Mỗi khi chủ thẻ RỜI ô đang đứng (gieo xúc xắc, dịch chuyển, sự kiện di chuyển/đảo vị trí, bước tiến Tu Tá) thì ô vừa rời bị đánh dấu, hiện hoa bỉ ngạn đỏ trên ô (`GameView.tileMarks`). Mỗi người chơi tối đa 1 dấu: rời ô mới thì dấu cũ dời sang ô vừa rời. Vào đội xuất chiến không tự đánh dấu (chờ lần rời ô kế tiếp). Đối thủ TIẾN VÀO ô có dấu (dừng tại ô sau xúc xắc, dịch chuyển, sự kiện, bước tiến Tu Tá, bị đảo vị trí; đi ngang không tính; người đã đứng sẵn ở ô lúc dấu xuất hiện không bị; chủ thẻ không bị) mất 1 VP thành tích (`rules.skills.markTileVpLoss`, tối thiểu 0; VP lãnh địa không bị trừ). Dấu KHÔNG biến mất sau khi kích hoạt, mỗi lần tiến vào đều mất VP. Dấu mất khi thẻ rời đội xuất chiến (về dự bị/trấn thủ) hoặc rời chủ (bán, giao dịch, bỏ cuộc).
+- Kiểm thử: Thẻ xuất chiến, chủ ở ô 9 đi tới 12 -> hoa ô 9; đi tiếp tới 15 -> hoa dời về ô 12. Thẻ dự bị rời ô không đánh dấu. Về dự bị/trấn thủ/bán -> mất dấu. Đối thủ đứng sẵn ở ô không bị; tiến vào VP 2 -> 1 -> 0 -> 0, dấu vẫn còn; chủ thẻ không bị. Engine: chủ gieo rời ô 6 -> dấu ô 6; đối thủ gieo tới ô 6 mất 1 VP, dấu còn.
 
 ### 39. Truy Nguyệt Thần — SR | Quang | Chiến lực 4
 - ID: `truy-nguyet-than`

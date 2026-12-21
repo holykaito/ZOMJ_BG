@@ -246,6 +246,7 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Phán Quan (`judge_skill_user_3`): bỏ xem trước sự kiện. Ở màn xếp đội chọn 1 vị trí đối phương (mặc định/hết giờ/PvE: đối diện). Nếu thẻ ở đó kích hoạt kỹ năng trong trận -> -3 (debuff, bảo hộ chặn được), xét ở bước cuối sau Cô Hoạch Điểu.
 - Bỉ Ngạn Hoa (`mark_tile_vp`): bỏ xem/đổi chỗ và lấy 40. CHỈ hoạt động trong đội xuất chiến (9b): khi được đưa vào đội xuất chiến đánh dấu ô chủ đang đứng (mỗi thẻ 1 dấu, vào lại đội thì dời; rời đội xuất chiến thì mất dấu). Đối thủ ĐẦU TIÊN dừng tại ô đó mất 1 VP thành tích (tối thiểu 0), dấu biến mất. Dấu công khai trên bàn cờ (`GameView.tileMarks`).
 - Cô Hoạch Điểu (`ally_skill_growth`): +1 mỗi đồng minh khác kích hoạt kỹ năng thành công trong trận, tối đa +3. Trận Boss (9b): thẻ hỗ trợ vị trí 4 luôn tính là 1 đồng minh đã kích hoạt (`SSide.extraAllyActivations`); trận thường tối đa +2. "Kích hoạt" = phát phong ấn, bảo hộ, chặn hỗ trợ, giải trừ được, hoặc có modifier không bị chặn; kỹ năng bản đồ/hậu chiến không tính.
+- Bỉ Ngạn Hoa đợt 11 (Toàn 2026-12-21): thay luật dấu ở trên. Chủ thẻ RỜI ô thì ô vừa rời bị đánh dấu (hoa bỉ ngạn đỏ), mỗi người tối đa 1 dấu (dời theo); đối thủ TIẾN VÀO (dừng tại) ô đó mất 1 VP, dấu không mất; người đứng sẵn không bị. Vẫn chỉ khi thẻ ở đội xuất chiến; rời đội/rời chủ thì mất dấu. Chi tiết SHIKIGAMI_SKILLS.md mục 38.
 - §9 dòng "Bỉ Ngạn chỉ nhìn một thẻ đối diện..." không còn áp dụng.
 
 ## Đợt 8d — nhịp game & giao diện (2026-12-20, theo yêu cầu của Toàn)
