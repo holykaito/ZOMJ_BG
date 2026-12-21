@@ -5,6 +5,7 @@ import { encounterTargets, interruptView } from './pvp';
 import { CARD_BY_ID, RULES } from './config';
 import { isUsable } from './economy';
 import { bossUnits, tierFor } from './boss';
+import { liveMarks } from './mapskills';
 import type { CardInstance, CardView, GameState, GameView } from './types';
 
 const toCardView = (c: CardInstance, turnCount: number): CardView => ({ id: c.id, definitionId: c.definitionId, assignment: c.assignment, restUntilTurn: c.restUntilTurn, restTurns: c.restUntilTurn === null ? null : Math.max(1, c.restUntilTurn - turnCount) });
@@ -117,6 +118,6 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
     lastPvpBattle: state.lastPvpBattle,
     roll: state.rollCtx,
     bonusRoll: { used: state.turnCtx.bonusRolls ?? 0, pending: !!state.turnCtx.bonusPending, waiting: state.phase === 'WAIT_ROLL' && (state.turnCtx.bonusRolls ?? 0) > 0 },
-    tileMarks: (state.tileMarks ?? []).slice(),
+    tileMarks: liveMarks(state),
   };
 }

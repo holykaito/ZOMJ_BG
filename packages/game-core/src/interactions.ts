@@ -3,7 +3,7 @@ import { GameError, fxCard, getPlayer, log } from './ctx';
 import { TILE_META } from './board';
 import { newCardInstance } from './cards';
 import { canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, upgradeCost, validDefinitions } from './economy';
-import { SUMMON_PICK_KEY, assignmentsOf, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
+import { SUMMON_PICK_KEY, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
 import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './events';
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
 import { resolveSkills, reviveFirstLoss, type SSide } from './skills';
@@ -160,7 +160,10 @@ export function doPostMove(state: GameState, p: PlayerState, steps: number): num
   state.pending = null;
   if (steps > 0 && !state.turnCtx.postMoveUsed) {
     const raw = p.position + steps;
+    const from = p.position;
     p.position = raw % state.tiles.length; // không kích hoạt ô
+    leaveTile(state, p, from);
+    triggerMarks(state, p); // Bỉ Ngạn Hoa: tiến vào ô có dấu vẫn tính
     state.turnCtx.postMoveUsed = true;
     log(state, `${p.name} tiến thêm ${steps} ô sau chiến thắng (không kích hoạt ô).`, p.id);
     return Math.floor(raw / state.tiles.length);

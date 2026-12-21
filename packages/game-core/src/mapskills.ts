@@ -74,44 +74,53 @@ export function stepCoins(state: GameState, p: PlayerState, rng: Rng, steps: num
 }
 
 /**
- * Bỉ Ngạn Hoa (đợt 9b): chỉ hoạt động trong đội xuất chiến. Khi thẻ được đưa vào đội xuất chiến (từ dự bị/trấn thủ) đánh dấu ô chủ thẻ đang đứng.
- * Mỗi thẻ 1 dấu: triển khai lại thì dời dấu. Dấu tồn tại tới khi đối thủ đầu tiên dừng tại ô đó (mất 1 VP thành tích, tối thiểu 0);
- * thẻ rời đội xuất chiến (về dự bị/trấn thủ, bán, giao dịch, bỏ cuộc) thì dấu mất.
+ * Bỉ Ngạn Hoa (đợt 11, Toàn): chỉ hoạt động khi thẻ ở đội xuất chiến.
+ * - Khi chủ thẻ RỜI ô đang đứng (xúc xắc, sự kiện, dịch chuyển, Tu Tá, đảo vị trí...) thì ô vừa rời bị đánh dấu.
+ * - Mỗi người chơi tối đa 1 dấu: đánh dấu mới thì dấu cũ của người đó bị dời đi.
+ * - Đối thủ TIẾN VÀO (dừng tại) ô có dấu mất 1 VP thành tích (tối thiểu 0); người đã đứng sẵn ở ô không bị.
+ *   Dấu KHÔNG biến mất sau khi kích hoạt.
+ * - Thẻ rời đội xuất chiến (về dự bị/trấn thủ) hoặc rời chủ (bán, giao dịch, bỏ cuộc) thì dấu mất.
  */
 export const MARK_KEY = 'mark_tile_vp';
+
+/** Dấu còn hiệu lực: thẻ nguồn vẫn thuộc chủ và đang ở đội xuất chiến. */
+const markAlive = (state: GameState, m: TileMark) => {
+  const owner = state.players.find((x) => x.id === m.ownerId);
+  return !!owner && owner.cards.some((c) => c.id === m.cardId && c.assignment.kind === 'active');
+};
+export const liveMarks = (state: GameState): TileMark[] => (state.tileMarks ?? []).filter((m) => markAlive(state, m));
+const pruneMarks = (state: GameState) => {
+  if (state.tileMarks?.length) state.tileMarks = liveMarks(state);
+};
+
+/** Gọi sau khi đổi đội/trấn thủ: thẻ Bỉ Ngạn không còn ở đội xuất chiến thì dấu mất. */
 export function markOnDeploy(state: GameState, p: PlayerState, before: Map<string, string>) {
-  for (const c of p.cards) {
-    if (keyOf(c) !== MARK_KEY) continue;
-    const was = before.get(c.id) ?? 'reserve';
-    const now = c.assignment.kind;
-    if (now !== 'active') {
-      if (state.tileMarks?.length) state.tileMarks = state.tileMarks.filter((m) => m.cardId !== c.id);
-      continue;
-    }
-    if (was === 'active') continue;
-    state.tileMarks = (state.tileMarks ?? []).filter((m) => m.cardId !== c.id);
-    state.tileMarks.push({ tile: p.position, ownerId: p.id, cardId: c.id, definitionId: c.definitionId });
-    log(state, `${p.name} triển khai Bỉ Ngạn Hoa: đánh dấu ô ${p.position}.`, p.id);
-  }
+  void p;
+  void before;
+  pruneMarks(state);
+}
+
+/** Gọi khi người chơi rời ô `from` (trước hoặc sau khi đổi vị trí). Đặt/dời dấu của người đó về ô vừa rời. */
+export function leaveTile(state: GameState, p: PlayerState, from: number) {
+  if (from === p.position) return;
+  const c = activeSkillCards(state, p, MARK_KEY)[0];
+  if (!c) return;
+  state.tileMarks = (state.tileMarks ?? []).filter((m) => m.ownerId !== p.id && markAlive(state, m));
+  state.tileMarks.push({ tile: from, ownerId: p.id, cardId: c.id, definitionId: c.definitionId });
+  log(state, `${p.name}: Bỉ Ngạn Hoa nở tại ô ${from}.`, p.id);
 }
 export const assignmentsOf = (p: PlayerState) => new Map(p.cards.map((c) => [c.id, c.assignment.kind]));
 
-/** Gọi khi người chơi dừng tại 1 ô (landOn). Dấu của đối thủ tại ô này kích hoạt (mỗi dấu 1 lần). */
+/** Gọi khi người chơi tiến vào (dừng tại) 1 ô. Mỗi dấu của đối thủ tại ô này trừ 1 VP; dấu vẫn giữ nguyên. */
 export function triggerMarks(state: GameState, p: PlayerState) {
-  if (!state.tileMarks?.length) return;
-  const keep: TileMark[] = [];
-  for (const m of state.tileMarks) {
-    const owner = state.players.find((x) => x.id === m.ownerId);
-    if (!owner || !owner.cards.some((c) => c.id === m.cardId && c.assignment.kind === 'active')) continue; // thẻ rời đội xuất chiến/rời chủ -> bỏ dấu
-    if (m.tile !== p.position || m.ownerId === p.id) {
-      keep.push(m);
-      continue;
-    }
+  pruneMarks(state);
+  for (const m of state.tileMarks ?? []) {
+    if (m.tile !== p.position || m.ownerId === p.id) continue;
+    const owner = state.players.find((x) => x.id === m.ownerId)!;
     const lost = Math.min(p.achievementVP, RULES.skills.markTileVpLoss);
     p.achievementVP -= lost;
-    log(state, `${p.name} dừng tại ô bị Bỉ Ngạn Hoa của ${owner.name} đánh dấu: ${lost ? `mất ${lost} VP` : 'không còn VP để mất'}.`, p.id);
+    log(state, `${p.name} tiến vào ô có Bỉ Ngạn Hoa của ${owner.name}: ${lost ? `mất ${lost} VP` : 'không còn VP để mất'}.`, p.id);
   }
-  state.tileMarks = keep;
 }
 
 /**

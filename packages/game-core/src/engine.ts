@@ -9,7 +9,7 @@ import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { credit, debitAvailable, grantCard, isUsable } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
-import { activeSkillCards, diceOptions, diceFaceCoins, pvePostBattle, startCooldown, stepCoins } from './mapskills';
+import { activeSkillCards, diceOptions, diceFaceCoins, leaveTile, pvePostBattle, startCooldown, stepCoins } from './mapskills';
 import { resolveSkills, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
 import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
@@ -265,6 +265,7 @@ function movePlayer(state: GameState, rules: Rules, rng: Rng, value: number, fac
   const from = p.position;
   const mv = moveForward(from, value, rules.board.tileCount);
   p.position = mv.to;
+  leaveTile(state, p, from);
   const { reward, startCards } = grantStartPasses(state, rules, rng, p, mv.startPasses);
   // Huy Dạ Cơ: mỗi ô đi qua có cơ hội nhận linh thạch (chỉ di chuyển bằng xúc xắc).
   stepCoins(state, p, rng, Math.max(1, Math.floor(value)));
@@ -492,7 +493,11 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
       break;
     case 'teleportTo':
       inTile();
-      doTeleport(state, me(), a.territorySlot);
+      {
+        const from = me().position;
+        doTeleport(state, me(), a.territorySlot);
+        leaveTile(state, me(), from);
+      }
       enterTile(state, me(), rng, { viaEvent: true });
       break;
     case 'eventChoose':

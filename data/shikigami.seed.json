@@ -579,7 +579,7 @@
       "trộm cắp"
     ],
     "effectKey": "mark_tile_vp",
-    "effectText": "Khi được đưa vào đội xuất chiến, đánh dấu ô đang đứng. Đối thủ đầu tiên dừng tại ô đó mất 1 VP (dấu mất khi rời đội xuất chiến).",
+    "effectText": "Khi rời ô đang đứng, ô vừa rời nở hoa bỉ ngạn (mỗi người tối đa 1 dấu). Đối thủ tiến vào ô có hoa mất 1 VP, hoa không tàn (mất khi thẻ rời đội xuất chiến).",
     "imageUrl": "assets/cards/bi-ngan-hoa.webp"
   },
   {

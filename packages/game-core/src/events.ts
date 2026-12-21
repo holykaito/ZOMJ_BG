@@ -2,6 +2,7 @@ import { CARD_BY_ID, ENABLED_EVENT_IDS, EVENT_BY_ID } from './config';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { canGrant, applyStatus, consumeCharge, credit, debitAvailable, findStatus, grantCard, isLocked, isUsable, transferAvailable } from './economy';
 import { Rng } from './rng';
+import { leaveTile, triggerMarks } from './mapskills';
 import type { LedgerEntry } from './boss';
 import type { EventDeckState, GameState, PendingAction, PlayerState } from './types';
 
@@ -87,7 +88,9 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
     apply: (c, choice) => {
       const steps = Number(choice);
       const to = (c.p.position + steps) % c.state.tiles.length;
+      const from = c.p.position;
       c.p.position = to; // không thưởng START
+      leaveTile(c.state, c.p, from);
       c.state.turnCtx.displaced = true;
       eventHooks.enterTile?.(c.state, c.p, c.rng, { viaEvent: true });
       return `${c.p.name} tiến ${steps} ô tới ô ${to}.`;
@@ -212,7 +215,10 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
         const t = c.rng.int(n - 1);
         return t >= x.position ? t + 1 : t;
       });
+      const from = c.state.players.map((x) => x.position);
       c.state.players.forEach((x, i) => (x.position = dest[i]));
+      c.state.players.forEach((x, i) => leaveTile(c.state, x, from[i]));
+      c.state.players.forEach((x) => triggerMarks(c.state, x)); // Bỉ Ngạn Hoa: bị đưa vào ô có dấu cũng tính
       c.state.turnCtx.displaced = true;
       return 'Mọi người bị đảo vị trí ngẫu nhiên (không kích hoạt ô).';
     },
