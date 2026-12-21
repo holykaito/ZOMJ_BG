@@ -280,7 +280,7 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 
 ## Đổi kỹ năng đợt 12 (2026-12-21, theo yêu cầu của Toàn; số liệu ở `rules.json skills`, hồi chiêu ở `mapskills.ts COOLDOWNS`; chi tiết SHIKIGAMI_SKILLS.md)
 - Sơn Đồng (`upgrade_discount_50`) giảm nâng cấp 50 (trước 40); Thiết Thử (`purchase_discount_50`) giảm mua 50 (trước 40).
-- Vũ Nữ (`cleanse_self_ally`): xóa MỌI debuff từ kỹ năng đối phương trên bản thân + 1 đồng minh ngẫu nhiên (RNG server). Liêm Dứu: hồi chiêu 2 (trước 3).
+- Vũ Nữ (`cleanse_self_ally`): xóa MỌI debuff từ kỹ năng đối phương trên bản thân + 1 đồng minh ngẫu nhiên (RNG server). Liêm Dứu và Tiểu Lộc Nam: hồi chiêu 2 (trước 3).
 - Lang Dạ Xoa Cơ: thêm — ở đội xuất chiến thì không bị Khe Nứt Thời Không giam (đang kẹt mà đưa vào đội thì được thả).
 - Thiên Chiếu: thêm — mọi vị trí hòa chiến lực của phe có Thiên Chiếu (không bị phong ấn/ếch) tính thắng, ở mọi loại trận; hai phe cùng có thì như thường. `PvpSlotRecap.lightWin`, `lightWin` ở recap Yêu quái/Boss.
 - Giác (`dice_flip`): sau gieo đổi sang mặt đối diện (7 - x), hồi chiêu 2. Không còn giảm giá nâng cấp.

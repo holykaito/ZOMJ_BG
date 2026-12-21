@@ -15,7 +15,7 @@ export const activeSkillCards = (state: GameState, p: PlayerState, key: string) 
 /** Hồi chiêu theo lượt cá nhân của chủ thẻ: dùng ở lượt t thì sớm nhất dùng lại ở lượt t+N. */
 export const COOLDOWNS: Record<string, number> = {
   dice_adjust_1: 2,
-  dice_adjust_2: 3,
+  dice_adjust_2: 2,
   dice_plus_2: 2, // Liêm Dứu (đợt 12: 3 -> 2)
   weaken_dice_minus: 2,
   reroll: 3,

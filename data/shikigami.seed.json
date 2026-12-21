@@ -392,7 +392,7 @@
       "Di chuyển"
     ],
     "effectKey": "dice_adjust_2",
-    "effectText": "Sau gieo, điều chỉnh -2 đến +2 bước, tối thiểu 1; hồi chiêu 3 lượt cá nhân.",
+    "effectText": "Sau gieo, điều chỉnh -2 đến +2 bước, tối thiểu 1; hồi chiêu 2 lượt cá nhân.",
     "imageUrl": "assets/cards/tieu-loc-nam.webp"
   },
   {
