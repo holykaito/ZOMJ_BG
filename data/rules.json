@@ -321,7 +321,10 @@
         "SKIP_MOVE",
         "NEXT_BATTLE_EVENT_WEAKEN",
         "NEXT_BATTLE_EVENT_CURSE",
-        "EVENT_CARD_LOCK"
+        "EVENT_CARD_LOCK",
+        "BLOCK_ROLL_SKILLS",
+        "BLOCK_TERRITORY_UPGRADE",
+        "PVP_BOUNTY"
       ]
     },
     "exchange": {

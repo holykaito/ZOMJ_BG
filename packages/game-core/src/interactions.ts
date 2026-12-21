@@ -1,14 +1,14 @@
-import { CARD_BY_ID, CARD_DEFINITIONS, REGION_BY_ID, RULES } from './config';
+import { CARD_BY_ID, CARD_DEFINITIONS, EVENT_BY_ID, REGION_BY_ID, RULES } from './config';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { TILE_META } from './board';
 import { newCardInstance } from './cards';
-import { canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, upgradeCost, validDefinitions } from './economy';
+import { canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, upgradeBlocked, upgradeCost, validDefinitions } from './economy';
 import { consumePrime, consumeSong, songOnPveLoss, lossGrowth, mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
 import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './events';
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
 import { hasDrawWin, resolveSkills, reviveFirstLoss, saltedRand, type SSide } from './skills';
 import { traceFromSkills } from './trace';
-import { landSpecial, vaultPayout } from './specialtiles';
+import { fusionNeed, landSpecial, vaultPayout, vaultRateFor } from './specialtiles';
 import type { Rng } from './rng';
 import type { Rarity } from './schemas';
 import type { CardInstance, GameState, PendingActionView, PlayerState } from './types';
@@ -56,8 +56,15 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
   triggerMarks(state, p);
   switch (tile.type) {
     case 'summon': {
-      // Đợt 12: Hoa Điểu Quyển không còn "rút 2 giữ 1" (pending summonPick chỉ còn cho snapshot cũ).
-      const pick = pickDefinition(state, rng);
+      // Đợt 12: Hoa Điểu Quyển không còn "rút 2 giữ 1".
+      // EVT35 Linh Khí Thịnh Thế: rút 1 + bonusChoices ứng viên khác tên (tối đa maxCandidates), giữ 1 (pending summonPick).
+      const extra = hasGlobal(state, 'SUMMON_EXTRA_CHOICE') ? summonCandidates(state, rng) : null;
+      if (extra && extra.length >= 2) {
+        state.pending = { kind: 'summonPick', options: extra };
+        log(state, `${p.name} triệu hồi (Linh Khí Thịnh Thế): chọn 1 trong ${extra.length} thức thần.`, p.id);
+        break;
+      }
+      const pick = extra ? (extra.length ? { id: extra[0], rarity: CARD_BY_ID.get(extra[0])!.rarity } : null) : pickDefinition(state, rng);
       if (!pick) {
         credit(state, p.id, 50);
         log(state, `${p.name} triệu hồi: hết thẻ hợp lệ, nhận 50 linh thạch.`, p.id);
@@ -94,7 +101,7 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
         credit(state, p.id, c);
         log(state, `${p.name} về lãnh địa của mình, nhận ${c} linh thạch.`, p.id);
         // Đợt 9: hỏi nâng cấp ngay khi về (trước đây chỉ có trong bảng Lãnh địa ở bước quản lý, dễ bị bỏ lỡ).
-        if (t.level < 3 && !state.turnCtx.upgradeUsed) state.pending = { kind: 'upgrade', territorySlot: t.regionSlot };
+        if (t.level < 3 && !state.turnCtx.upgradeUsed && !upgradeBlocked(state, p.id)) state.pending = { kind: 'upgrade', territorySlot: t.regionSlot };
       } else {
         // Lãnh địa đối thủ: tự động nộp phí trước, rồi giao tranh (không còn lựa chọn).
         payTollAuto(state, p, t);
@@ -117,6 +124,22 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
     default:
       break;
   }
+}
+
+/** EVT35: k ứng viên khác definition, cùng RNG triệu hồi gốc (tier + x2 hệ vùng), không cấp thẻ. */
+function summonCandidates(state: GameState, rng: Rng): string[] {
+  const st = state.statuses.find((x) => x.statusKey === 'SUMMON_EXTRA_CHOICE' && x.scope === 'GLOBAL');
+  const params = st ? EVENT_BY_ID.get(st.sourceEventId)?.params : undefined;
+  const k = Math.min(Number(params?.maxCandidates ?? 3), 1 + Number(params?.bonusChoices ?? 1));
+  const out: string[] = [];
+  const ex = new Set<string>();
+  for (let i = 0; i < k; i++) {
+    const pick = pickDefinition(state, rng, ex);
+    if (!pick) break;
+    ex.add(pick.id);
+    out.push(pick.id);
+  }
+  return out;
 }
 
 export function merchantOffers(state: GameState, rng: Rng): string[] {
@@ -144,9 +167,11 @@ export function doMerchantRefresh(state: GameState, p: PlayerState, rng: Rng) {
 
 export function doSummonChoose(state: GameState, p: PlayerState, index: number) {
   const pend = needPending(state, 'summonPick');
-  const defId = pend.options[index];
+  let defId = pend.options[index];
   if (!defId) throw new GameError('BAD_OFFER', 'Lựa chọn không hợp lệ');
   state.pending = null;
+  // EVT35: hết bản lúc xác nhận -> lấy ứng viên hợp lệ khác trong cùng lựa chọn (không rút lại), hết hẳn mới 50 linh thạch.
+  if (!canGrant(state, defId)) defId = pend.options.find((o) => canGrant(state, o)) ?? defId;
   if (!canGrant(state, defId)) {
     credit(state, p.id, 50);
     log(state, `${p.name} triệu hồi: thẻ đã hết bản, nhận 50 linh thạch.`, p.id);
@@ -362,6 +387,8 @@ export function doUpgrade(state: GameState, p: PlayerState, slot: number, discou
   if (t.ownerId !== p.id) throw new GameError('NOT_OWNER', 'Không phải lãnh địa của bạn');
   if (p.position !== t.tileIndex) throw new GameError('NOT_HERE', 'Phải đứng tại lãnh địa của mình mới nâng cấp được');
   if (state.turnCtx.upgradeUsed) throw new GameError('UPGRADE_USED', 'Mỗi lượt chỉ nâng cấp 1 lần');
+  // EVT30 Thiên Công Đình Trệ: chặn trước khi báo giá -> không tiêu EVT04/giảm giá kỹ năng.
+  if (upgradeBlocked(state, p.id)) throw new GameError('UPGRADE_BLOCKED', 'Thiên Công Đình Trệ: không thể nâng cấp lãnh địa tới hết lượt cá nhân kế tiếp');
   if (t.level >= 3) throw new GameError('MAX_LEVEL', 'Đã đạt cấp tối đa');
   const { price, source } = priceWith(state, p, 'upgrade', slot, upgradeCost(t.level), discount);
   if (p.coins < price) throw new GameError('NO_FUNDS', 'Không đủ linh thạch');
@@ -457,13 +484,14 @@ export function pendingView(state: GameState): PendingActionView | null {
     case 'event':
       return { kind: 'event', eventId: pd.eventId, choose: pd.choose, options: pd.options };
     case 'fusion':
-      return { kind: 'fusion', fusionInputs: { ...RULES.specialTiles.fusion.inputCount } };
+      // EVT26: hiển thị số nguyên liệu thực tế (phiếu Linh Hợp Thiên Cơ).
+      return { kind: 'fusion', fusionInputs: { R: fusionNeed(state, getPlayer(state, cur), 'R'), SR: fusionNeed(state, getPlayer(state, cur), 'SR') } };
     case 'exchange':
       return { kind: 'exchange' };
     case 'vault': {
       const v = RULES.specialTiles.vault;
       const me = getPlayer(state, cur);
-      return { kind: 'vault', vaultQuote: { amounts: v.amounts.filter((a) => vaultPayout(a) > 0), interestRate: v.interestRate, rounds: v.roundsToMature, slotsLeft: Math.max(0, v.maxActiveDeposits - (me.vault?.length ?? 0)) } };
+      return { kind: 'vault', vaultQuote: { amounts: v.amounts.filter((a) => vaultPayout(a) > 0), interestRate: vaultRateFor(state, me).rate, rounds: v.roundsToMature, slotsLeft: Math.max(0, v.maxActiveDeposits - (me.vault?.length ?? 0)) } };
     }
   }
 }

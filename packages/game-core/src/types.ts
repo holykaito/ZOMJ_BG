@@ -228,6 +228,8 @@ export interface BattleSetup {
   locked: string[];
   /** playerId -> cardId -> slot mục tiêu kỹ năng (bí mật). */
   targets: Record<string, Record<string, number>>;
+  /** EVT33: thẻ trấn thủ vắng mặt (không tham chiến) ở trận phòng thủ này. */
+  absentCardId?: string;
 }
 
 export interface TradeOffer {
@@ -287,6 +289,10 @@ export interface PvpRecap {
   downgraded?: { from: number; to: number };
   /** Đợt 12: lãnh địa thua nhưng được lá chắn Nhất Mục Liên giữ nguyên (không bị chiếm/hạ cấp). */
   shielded?: boolean;
+  /** EVT33 Hộ Vệ Ly Tán: definition của thẻ trấn thủ vắng mặt (tính là ô trống). */
+  absentDefinitionId?: string;
+  /** EVT32 Bách Quỷ Truy Nã: tiền thưởng truy nã người thắng nhận thêm. */
+  bounty?: number;
   /** Đợt 14b: Yên Yên La hoán đổi 2 vị trí của phe kia (side = phe BỊ đổi). */
   swaps?: { side: 'A' | 'D'; slots: [number, number] }[];
 }
@@ -317,11 +323,19 @@ export interface MonsterRecap {
 export interface EventDeckState {
   drawPile: string[];
   discardPile: string[];
+  /** Phiên bản bộ bài lúc tạo trận (3 = 35 lá). Trận cũ (không có trường này) giữ nguyên bộ 25 lá đã xáo. */
+  version?: number;
 }
 
 export type EventStatusKey =
   | 'WAIVE_TOLL' | 'TERRITORY_DISCOUNT' | 'NEXT_BATTLE_EVENT_BUFF' | 'NEXT_BATTLE_EVENT_WEAKEN' | 'NEXT_BATTLE_EVENT_CURSE' | 'NEXT_BATTLE_LOSS_DRAW'
-  | 'SKIP_MOVE' | 'EVENT_CARD_LOCK' | 'BLOCK_TERRITORY_TOLL' | 'DISABLE_REGION_BONUS' | 'MERCHANT_DISCOUNT' | 'DISABLE_GUARD_COMBAT_BONUS';
+  | 'SKIP_MOVE' | 'EVENT_CARD_LOCK' | 'BLOCK_TERRITORY_TOLL' | 'DISABLE_REGION_BONUS' | 'MERCHANT_DISCOUNT' | 'DISABLE_GUARD_COMBAT_BONUS'
+  // EVENT_SYSTEM_35 (EVT26–EVT35)
+  | 'FUSION_REDUCED_MATERIALS' | 'VAULT_NEXT_RATE' | 'BLOCK_ROLL_SKILLS' | 'BLOCK_TERRITORY_UPGRADE' | 'PVP_BOUNTY'
+  | 'NEXT_GARRISON_SUPPRESSION' | 'BLOCK_DIRECT_PVP' | 'SUMMON_EXTRA_CHOICE';
+
+/** Loại lựa chọn của lá sự kiện: ELEMENT (EVT27), SWAP = "đối thủ:thẻ của mình" (EVT31). */
+export type EventChoiceKind = 'PLAYER' | 'TERRITORY' | 'STEPS' | 'ELEMENT' | 'SWAP';
 
 export interface EventStatus {
   statusKey: EventStatusKey;
@@ -337,6 +351,8 @@ export interface EventStatus {
   expiresAfterOwnTurn?: number;
   /** Chỉ có hiệu lực ở đúng lượt cá nhân thứ N của owner. */
   startsOnOwnTurn?: number;
+  /** EVT33: chủ lãnh địa lúc đặt hiệu ứng (đổi chủ -> hiệu ứng mất). */
+  ownerId?: string;
 }
 
 export interface TurnContext {
@@ -372,7 +388,7 @@ export type PendingAction =
   | { kind: 'fusion'; used: number }
   | { kind: 'exchange'; used: number }
   | { kind: 'vault' }
-  | { kind: 'event'; eventId: string; choose: 'PLAYER' | 'TERRITORY' | 'STEPS'; options: (string | number)[] };
+  | { kind: 'event'; eventId: string; choose: EventChoiceKind; options: (string | number)[] };
 
 export interface CardView {
   id: string;
@@ -506,7 +522,7 @@ export interface PendingActionView {
   buyQuote?: { base: number; discounted: number | null };
   tollQuote?: { toll: number; blocked: boolean; waiveAvailable: boolean };
   eventId?: string;
-  choose?: 'PLAYER' | 'TERRITORY' | 'STEPS';
+  choose?: EventChoiceKind;
   options?: (string | number)[];
   teleportSlots?: number[];
   /** Đợt 10: Điện Dung Hợp — số thẻ cần cho mỗi độ hiếm. */

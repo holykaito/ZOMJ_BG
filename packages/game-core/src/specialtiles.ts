@@ -1,7 +1,7 @@
-import { CARD_BY_ID, RULES } from './config';
+import { CARD_BY_ID, EVENT_BY_ID, RULES } from './config';
 import { GameError, fxCard, log } from './ctx';
 import { newCardInstance } from './cards';
-import { applyStatus, credit, debitAvailable, isUsable, validDefinitions } from './economy';
+import { applyStatus, consumeCharge, credit, debitAvailable, findStatus, isUsable, settleVault, validDefinitions } from './economy';
 import { assignmentsOf, markOnDeploy, riftImmune } from './mapskills';
 import { pickDefinition } from './interactions';
 import type { Rng } from './rng';
@@ -149,8 +149,12 @@ export function doFuse(state: GameState, p: PlayerState, cardIds: string[], rng:
   if (!rarity || cards.some((c) => CARD_BY_ID.get(c.definitionId)!.rarity !== rarity)) throw new GameError('BAD_CARD', 'Các thẻ phải cùng độ hiếm');
   const next = NEXT_RARITY[rarity];
   if (!next) throw new GameError('BAD_CARD', 'Độ hiếm này không thể dung hợp');
-  const need = cfg.inputCount[rarity as 'R' | 'SR'];
-  if (cards.length !== need) throw new GameError('BAD_COUNT', `Cần đúng ${need} thẻ ${rarity}`);
+  const base = cfg.inputCount[rarity as 'R' | 'SR'];
+  // EVT26 Linh Hợp Thiên Cơ: phiếu giảm nguyên liệu (không giảm dưới requiredCount, không cộng dồn). Chỉ tiêu khi dùng thật.
+  const reduced = fusionNeed(state, p, rarity as 'R' | 'SR');
+  const useCoupon = reduced < base && cards.length === reduced;
+  const need = useCoupon ? reduced : base;
+  if (cards.length !== need) throw new GameError('BAD_COUNT', reduced < base ? `Cần ${reduced} (phiếu Linh Hợp) hoặc ${base} thẻ ${rarity}` : `Cần đúng ${need} thẻ ${rarity}`);
   if (p.cards.length - need + 1 < RULES.merchant.minCardsAfterSell) throw new GameError('TOO_FEW_CARDS', `Phải giữ tối thiểu ${RULES.merchant.minCardsAfterSell} thức thần`);
   const pool = validDefinitions(state, next);
   if (!pool.length) throw new GameError('SOLD_OUT', `Hết thức thần ${next} hợp lệ`);
@@ -164,9 +168,19 @@ export function doFuse(state: GameState, p: PlayerState, cardIds: string[], rng:
   p.cards.push(inst);
   markOnDeploy(state, p, before);
   fxCard(state, 'reward', def.id, p.id);
+  if (useCoupon) consumeCharge(state, 'FUSION_REDUCED_MATERIALS', p.id);
   pend.used += 1;
   if (pend.used >= cfg.maxPerVisit) state.pending = null;
-  log(state, `🔥 ${p.name} dung hợp ${need} thẻ ${rarity} (${cards.map((c) => CARD_BY_ID.get(c.definitionId)!.displayName).join(', ')}) thành ${def.displayName} (${next}).`, p.id);
+  log(state, `🔥 ${p.name} dung hợp ${need} thẻ ${rarity}${useCoupon ? ' (phiếu Linh Hợp Thiên Cơ)' : ''} (${cards.map((c) => CARD_BY_ID.get(c.definitionId)!.displayName).join(', ')}) thành ${def.displayName} (${next}).`, p.id);
+}
+
+/** Số nguyên liệu cần cho 1 lần dung hợp (có tính phiếu EVT26 nếu đang giữ). */
+export function fusionNeed(state: GameState, p: PlayerState, rarity: 'R' | 'SR'): number {
+  const base = ST().fusion.inputCount[rarity];
+  const st = findStatus(state, 'FUSION_REDUCED_MATERIALS', p.id);
+  if (!st) return base;
+  const min = Number(EVENT_BY_ID.get(st.sourceEventId)?.params.requiredCount ?? 2);
+  return Math.max(2, Math.min(base, min));
 }
 
 export function doExchange(state: GameState, p: PlayerState, cardId: string, rng: Rng) {
@@ -194,8 +208,17 @@ export function doExchange(state: GameState, p: PlayerState, cardId: string, rng
   log(state, `🔁 ${p.name} hoán linh ${old.displayName} lấy ${def.displayName} (${def.rarity}).`, p.id);
 }
 
-export function vaultPayout(amount: number) {
-  return amount + Math.floor(amount * ST().vault.interestRate);
+export function vaultPayout(amount: number, rate = ST().vault.interestRate) {
+  return amount + Math.floor(amount * rate);
+}
+
+/** Lãi suất cho lần gửi kế tiếp: EVT28 (phiếu VAULT_NEXT_RATE) nâng lên rateBasisPoints nếu cao hơn mức cơ bản (không cộng dồn). */
+export function vaultRateFor(state: GameState, p: PlayerState): { rate: number; token: boolean } {
+  const base = ST().vault.interestRate;
+  const st = findStatus(state, 'VAULT_NEXT_RATE', p.id);
+  if (!st) return { rate: base, token: false };
+  const bp = Number(EVENT_BY_ID.get(st.sourceEventId)?.params.rateBasisPoints ?? 0);
+  return { rate: Math.max(base, bp / 10000), token: true };
 }
 
 export function doVaultDeposit(state: GameState, p: PlayerState, amount: number) {
@@ -205,7 +228,9 @@ export function doVaultDeposit(state: GameState, p: PlayerState, amount: number)
   if ((p.vault?.length ?? 0) >= cfg.maxActiveDeposits) throw new GameError('VAULT_FULL', `Tối đa ${cfg.maxActiveDeposits} khoản gửi chưa đáo hạn`);
   if (p.coins < amount) throw new GameError('NO_FUNDS', 'Không đủ linh thạch');
   p.coins -= amount;
-  const dep = { amount, payout: vaultPayout(amount), depositedRound: state.tableRound, maturesAtRound: state.tableRound + cfg.roundsToMature };
+  const { rate, token } = vaultRateFor(state, p);
+  if (token) consumeCharge(state, 'VAULT_NEXT_RATE', p.id);
+  const dep = { amount, payout: vaultPayout(amount, rate), depositedRound: state.tableRound, maturesAtRound: state.tableRound + cfg.roundsToMature };
   (p.vault ??= []).push(dep);
   state.pending = null;
   log(state, `🏦 ${p.name} gửi ${amount} linh thạch vào Linh Khố, nhận ${dep.payout} khi tới vòng ${dep.maturesAtRound}.`, p.id);
@@ -216,10 +241,24 @@ export function payMaturedVault(state: GameState, p: PlayerState) {
   if (!p.vault?.length) return;
   const due = p.vault.filter((v) => state.tableRound >= v.maturesAtRound);
   if (!due.length) return;
-  p.vault = p.vault.filter((v) => !due.includes(v));
-  const total = due.reduce((s, v) => s + v.payout, 0);
-  credit(state, p.id, total);
+  const total = settleVault(state, p, due);
   log(state, `🏦 Linh Khố đáo hạn: ${p.name} nhận ${total} linh thạch (gốc ${due.reduce((s, v) => s + v.amount, 0)}).`, p.id);
+}
+
+/**
+ * EVENT_SYSTEM_35 §3.2: trận kết thúc trước hạn -> hoàn GỐC (không lãi) các khoản chưa đáo hạn trước khi xét linh thạch
+ * ở tie-break. Không tạo lượt/VP mới.
+ */
+export function refundVaultAtEnd(state: GameState) {
+  const vp = state.players.map((x) => x.achievementVP); // hoàn gốc không được sinh VP (vd. Bì Sa Thiên Môn)
+  for (const p of state.players) {
+    if (!p.vault?.length) continue;
+    const principal = p.vault.reduce((s, v) => s + v.amount, 0);
+    p.vault = [];
+    credit(state, p.id, principal);
+    log(state, `🏦 Kết thúc trận: Linh Khố hoàn gốc ${principal} linh thạch cho ${p.name} (chưa đáo hạn, không lãi).`, p.id);
+  }
+  state.players.forEach((x, i) => (x.achievementVP = vp[i]));
 }
 
 // ---------------------------------------------------------------------------

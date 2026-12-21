@@ -61,14 +61,15 @@ function invariants(s: GameState) {
 }
 
 describe('M2-A. Dữ liệu sự kiện', () => {
-  it('25 lá; id/key duy nhất; mọi lá trong bộ bài đều có handler', () => {
-    expect(EVENT_CONFIG.events).toHaveLength(25);
-    expect(new Set(EVENT_CONFIG.events.map((e) => e.id)).size).toBe(25);
+  it('35 lá (EVENT_SYSTEM_35); id/key duy nhất; mọi lá trong bộ bài đều có handler; 25 lá gốc giữ nguyên id', () => {
+    expect(EVENT_CONFIG.events).toHaveLength(35);
+    expect(new Set(EVENT_CONFIG.events.map((e) => e.id)).size).toBe(35);
     expect(missingEventHandlers()).toEqual([]);
-    expect(ENABLED_EVENT_IDS).toHaveLength(25);
-    expect(Object.keys(EVENT_HANDLERS).length).toBeGreaterThanOrEqual(25);
+    expect(ENABLED_EVENT_IDS).toHaveLength(35);
+    expect(Object.keys(EVENT_HANDLERS).length).toBeGreaterThanOrEqual(35);
+    for (let i = 1; i <= 25; i++) expect(EVENT_BY_ID.has(`EVT${String(i).padStart(2, '0')}`)).toBe(true);
   });
-  it('bộ bài khởi tạo đủ 25 lá, mỗi lá 1 bản', () => {
+  it('bộ bài khởi tạo đủ 35 lá, mỗi lá 1 bản', () => {
     const s = mk(4, 5);
     expect([...s.eventDeck.drawPile].sort()).toEqual([...ENABLED_EVENT_IDS].sort());
     expect(s.eventDeck.discardPile).toEqual([]);

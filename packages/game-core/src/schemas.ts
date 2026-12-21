@@ -138,7 +138,7 @@ export const RulesSchema = z.object({
       fusion: { inputCount: { R: 2, SR: 3 }, maxPerVisit: 1 },
       vault: { amounts: [100, 200, 300], roundsToMature: 3, interestRate: 0.3, maxActiveDeposits: 2 },
       shrine: { weights: { coins: 40, card: 30, buff: 30 }, coins: [60, 100, 150], cardFallbackCoins: 50 },
-      spring: { resetCooldowns: true, cleanseStatuses: ['SKIP_MOVE', 'NEXT_BATTLE_EVENT_WEAKEN', 'NEXT_BATTLE_EVENT_CURSE', 'EVENT_CARD_LOCK'] },
+      spring: { resetCooldowns: true, cleanseStatuses: ['SKIP_MOVE', 'NEXT_BATTLE_EVENT_WEAKEN', 'NEXT_BATTLE_EVENT_CURSE', 'EVENT_CARD_LOCK', 'BLOCK_ROLL_SKILLS', 'BLOCK_TERRITORY_UPGRADE', 'PVP_BOUNTY'] },
       exchange: { maxPerVisit: 1 },
       rift: { escapeFaces: [1, 6], escapeCost: 150, maxStuckTurns: 3 },
     }),
@@ -221,11 +221,11 @@ export const EventDefinitionSchema = z.object({
   name: z.string(),
   effectKey: z.string(),
   targetType: z.enum(['SELF', 'OPPONENT', 'OPPONENT_TERRITORY', 'ALL', 'VP_GROUP']),
-  duration: z.enum(['INSTANT', 'UNTIL_USE', 'NEXT_BATTLE', 'NEXT_OWN_TURN', 'TWO_OWN_TURNS', 'ONE_TABLE_CYCLE']),
+  duration: z.enum(['INSTANT', 'UNTIL_USE', 'NEXT_BATTLE', 'NEXT_OWN_TURN', 'TWO_OWN_TURNS', 'ONE_TABLE_CYCLE', 'NOW_THROUGH_NEXT_OWN_TURN', 'TWO_TABLE_CYCLES']),
   params: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])),
   description: z.string(),
   /** implemented | partial (hiệu lực đầy đủ khi có battle PvP/kỹ năng) | disabled (không vào bộ bài). */
   status: z.enum(['implemented', 'partial', 'disabled']),
 });
-export const EventConfigSchema = z.object({ eventDeckVersion: z.number().int(), events: z.array(EventDefinitionSchema).length(25) });
+export const EventConfigSchema = z.object({ eventDeckVersion: z.number().int(), events: z.array(EventDefinitionSchema).length(35) });
 export type EventDefinition = z.infer<typeof EventDefinitionSchema>;

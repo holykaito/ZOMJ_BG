@@ -307,3 +307,7 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Bì Sa Thiên Môn `coin_seal_vp` (Bách Tướng 5): xuất chiến, mỗi 200 linh thạch NHẬN được (credit) → 1 ấn ký; 3 ấn → +1 VP thành tích, về 0.
 - Bất Tương Hồ Thiền `dice_face_power_3` (Bách Tướng 5): xuất chiến, chủ lắc ra 1/6 trong lượt mình → trận kế tiếp +3 (không cộng dồn).
 - Ảnh 14 thẻ đợt 14/14b: ảnh của Toàn, WebP 768×1024 ở `assets/cards/<id>.webp`.
+
+## Event System 35 (2026-12-21, theo yêu cầu của Toàn; đặc tả EVENT_SYSTEM_35_ADDON.md, giá trị mặc định chơi thử ở data/events.json)
+- Bộ sự kiện 25 → 35 lá (thêm EVT26–EVT35), 1 bộ chung, mỗi lá 1 bản. Lá mới: Linh Hợp Thiên Cơ (dung hợp kế chỉ cần 2 thẻ), Thần Vực Triệu Linh (chọn hệ lãnh địa trên bàn → 1 SR hệ đó, fallback R cùng hệ → 50), Linh Khố Sinh Lộc (đáo hạn sớm mọi khoản, hoặc phiếu lãi ưu đãi lần gửi kế), Linh Mạch Nghịch Chuyển (lượt cá nhân kế không dùng kỹ năng xúc xắc), Thiên Công Đình Trệ (không nâng cấp từ bây giờ tới hết lượt kế), Linh Hồn Hoán Đổi (đổi 1 thẻ R/SR dự bị lấy thẻ dự bị ngẫu nhiên cùng độ hiếm khác tên của đối thủ), Bách Quỷ Truy Nã (2 vòng; người đầu tiên thắng PvP trực tiếp người bị truy nã +150), Hộ Vệ Ly Tán (lần phòng thủ kế 1 trấn thủ ngẫu nhiên vắng mặt), Bình An Đình Chiến (1 vòng cấm PvP trực tiếp kể cả EVT18), Linh Khí Thịnh Thế (1 vòng, ô Triệu hồi chọn 1 trong 2).
+- Thắng tự động khi trấn thủ rỗng không tiêu trạng thái "trận kế tiếp". Trận kết thúc khi còn khoản Linh Khố chưa đáo hạn: hoàn gốc không lãi.

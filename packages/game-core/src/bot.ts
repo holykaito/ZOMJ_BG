@@ -1,5 +1,6 @@
 import { CARD_BY_ID, RULES } from './config';
-import { isStuck, tradableCard } from './specialtiles';
+import { fusionNeed, isStuck, tradableCard } from './specialtiles';
+import { upgradeBlocked } from './economy';
 import { merchantPrice } from './interactions';
 import { encounterTargets } from './pvp';
 import { puppetTargets } from './mapskills';
@@ -72,7 +73,7 @@ export function botAction(state: GameState, playerId: string, def: GameAction): 
     const t = encounterTargets(state, p).find((x) => x.canChallenge);
     if (t && state.version % 3 === 0) return { type: 'challenge', targetId: t.id };
   }
-  if (state.phase === 'TURN_MANAGE' && !state.turnCtx.upgradeUsed) {
+  if (state.phase === 'TURN_MANAGE' && !state.turnCtx.upgradeUsed && !upgradeBlocked(state, p.id)) {
     const mine = state.territories.filter((t) => t.ownerId === p.id && t.level < 3 && t.tileIndex === p.position).sort((a, b) => a.level - b.level)[0];
     if (mine && p.coins >= RULES.territory.upgradeCosts[String(mine.level + 1)] + 250) return { type: 'upgrade', territorySlot: mine.regionSlot };
   }
@@ -81,9 +82,8 @@ export function botAction(state: GameState, playerId: string, def: GameAction): 
 
 /** Bot dung hợp: ưu tiên thẻ DỰ BỊ yếu nhất cùng độ hiếm (R trước), giữ đủ số thẻ tối thiểu. */
 function botFusionPick(state: GameState, p: PlayerState): string[] | null {
-  const ST = RULES.specialTiles.fusion;
   for (const r of ['R', 'SR'] as const) {
-    const need = ST.inputCount[r];
+    const need = fusionNeed(state, p, r); // EVT26: phiếu giảm nguyên liệu
     if (p.cards.length - need + 1 < RULES.merchant.minCardsAfterSell) continue;
     const pool = p.cards.filter((c) => c.assignment.kind === 'reserve' && tradableCard(state, c) && CARD_BY_ID.get(c.definitionId)!.rarity === r).sort((a, b) => CARD_BY_ID.get(a.definitionId)!.basePower - CARD_BY_ID.get(b.definitionId)!.basePower);
     if (pool.length >= need) return pool.slice(0, need).map((c) => c.id);

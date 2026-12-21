@@ -7,14 +7,14 @@ import { drawStartingDefinitions, newCardInstance } from './cards';
 import { Rng } from './rng';
 import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
-import { credit, debitAvailable, grantCard, isUsable } from './economy';
+import { credit, debitAvailable, grantCard, isUsable, rollSkillsBlocked } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
 import { activeSkillCards, consumePrime, dicePrime, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, vpRestore, vpSnapshot } from './mapskills';
 import { DRAW_WIN_KEY, resolveSkills, saltedRand, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
 import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
 import type { GameState, Phase, PlayerState, RoomSettings } from './types';
-import { doExchange, doFuse, doRiftPay, doVaultDeposit, isStuck, payMaturedVault, riftRollEscapes } from './specialtiles';
+import { doExchange, doFuse, doRiftPay, doVaultDeposit, isStuck, payMaturedVault, refundVaultAtEnd, riftRollEscapes } from './specialtiles';
 
 export { GameError };
 
@@ -38,7 +38,7 @@ export const GameActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('placeMaple'), tile: z.number().int().min(0).max(63) }).strict(),
   z.object({ type: z.literal('shieldTerritory'), territorySlot: z.number().int().min(0).max(7) }).strict(),
   z.object({ type: z.literal('puppetMove'), targetId: z.string().min(1).max(64), dir: z.union([z.literal(1), z.literal(-1)]) }).strict(),
-  z.object({ type: z.literal('summonChoose'), index: z.number().int().min(0).max(1) }).strict(),
+  z.object({ type: z.literal('summonChoose'), index: z.number().int().min(0).max(2) }).strict(),
   z.object({ type: z.literal('merchantRefresh') }).strict(),
   z.object({ type: z.literal('merchantSell'), cardId: z.string().max(40) }).strict(),
   z.object({ type: z.literal('postMove'), steps: z.number().int().min(0).max(2) }).strict(),
@@ -231,7 +231,10 @@ function doRoll(state: GameState, rules: Rules, rng: Rng) {
     state.phase = 'TURN_MANAGE';
     return;
   }
-  const options = diceOptions(state, p, value);
+  // EVT29 Linh Mạch Nghịch Chuyển: chặn mọi kỹ năng ROLL_MODIFIER (sau cổng thoát Khe Nứt dùng mặt thô ở trên).
+  const blocked = rollSkillsBlocked(state, p);
+  const options = blocked ? [] : diceOptions(state, p, value);
+  if (blocked && diceOptions(state, p, value).length) log(state, `${p.name}: Linh Mạch Nghịch Chuyển — không dùng được kỹ năng xúc xắc lượt này.`, p.id);
   if (options.length) {
     state.rollCtx = { value, options };
     state.phase = 'ROLL_MODIFIER';
@@ -417,6 +420,7 @@ function roundEnd(state: GameState, rules: Rules) {
   const scores = state.players.map((p) => ({ p, vp: totalVP(state, p.id) }));
   const reachedTarget = scores.some((s) => s.vp >= targetVPFor(state.players.length + (state.out?.length ?? 0), rules));
   if (state.tableRound >= rules.gameEnd.maxTableRounds || reachedTarget) {
+    refundVaultAtEnd(state);
     state.winnerIds = decideWinners(state);
     state.phase = 'GAME_OVER';
     state.deadline = null;

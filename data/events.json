@@ -1,5 +1,5 @@
 {
-  "eventDeckVersion": 2,
+  "eventDeckVersion": 3,
   "events": [
     {
       "id": "EVT01",
@@ -348,6 +348,153 @@
         "highLoss": 100
       },
       "description": "Nhóm VP thấp nhất nhận 150 Linh Ngọc và 1 SR; nhóm VP cao nhất mất tối đa 100. Nếu mọi người bằng VP, không xử lý thưởng/phạt.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT26",
+      "category": "BENEFICIAL",
+      "name": "Linh Hợp Thiên Cơ",
+      "effectKey": "fusion_material_discount",
+      "targetType": "SELF",
+      "duration": "UNTIL_USE",
+      "params": {
+        "requiredCount": 2,
+        "charges": 1
+      },
+      "description": "Lần dung hợp tiếp theo ở Điện Dung Hợp chỉ cần 2 thẻ cùng độ hiếm (giữ nguyên công thức).",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT27",
+      "category": "BENEFICIAL",
+      "name": "Thần Vực Triệu Linh",
+      "effectKey": "grant_region_element_sr",
+      "targetType": "SELF",
+      "duration": "INSTANT",
+      "params": {
+        "rarity": "SR",
+        "count": 1,
+        "elementsFrom": "ACTIVE_REGIONS",
+        "fallbackRarity": "R",
+        "fallbackCoins": 50
+      },
+      "description": "Chọn một hệ của 4 lãnh địa trên bàn, nhận 1 thức thần SR ngẫu nhiên thuộc hệ đó (hết SR thì R cùng hệ, hết nữa thì 50 linh thạch).",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT28",
+      "category": "BENEFICIAL",
+      "name": "Linh Khố Sinh Lộc",
+      "effectKey": "vault_mature_or_interest",
+      "targetType": "SELF",
+      "duration": "INSTANT",
+      "params": {
+        "rateBasisPoints": 3000,
+        "tokenDuration": "UNTIL_USE",
+        "charges": 1
+      },
+      "description": "Các khoản gửi Linh Khố đáo hạn ngay, nhận đủ lãi; nếu chưa gửi, lần gửi tiếp theo hưởng lãi ưu đãi.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT29",
+      "category": "NEGATIVE",
+      "name": "Linh Mạch Nghịch Chuyển",
+      "effectKey": "block_next_roll_skills",
+      "targetType": "SELF",
+      "duration": "NEXT_OWN_TURN",
+      "params": {
+        "stage": "ROLL_MODIFIER"
+      },
+      "description": "Không dùng được kỹ năng điều chỉnh xúc xắc trong lượt cá nhân tiếp theo.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT30",
+      "category": "NEGATIVE",
+      "name": "Thiên Công Đình Trệ",
+      "effectKey": "block_upgrade_next_turn",
+      "targetType": "SELF",
+      "duration": "NOW_THROUGH_NEXT_OWN_TURN",
+      "params": {
+        "blockAction": "UPGRADE_TERRITORY"
+      },
+      "description": "Không nâng cấp lãnh địa từ bây giờ đến hết lượt cá nhân tiếp theo.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT31",
+      "category": "INTERACTION",
+      "name": "Linh Hồn Hoán Đổi",
+      "effectKey": "swap_random_same_rarity_reserve",
+      "targetType": "OPPONENT",
+      "duration": "INSTANT",
+      "params": {
+        "rarities": "R,SR",
+        "reserveOnly": true,
+        "count": 1,
+        "forced": true,
+        "differentDefinition": true
+      },
+      "description": "Đổi 1 thức thần R/SR dự bị của mình lấy 1 thẻ dự bị ngẫu nhiên cùng độ hiếm (khác tên) của đối thủ.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT32",
+      "category": "INTERACTION",
+      "name": "Bách Quỷ Truy Nã",
+      "effectKey": "mark_pvp_bounty",
+      "targetType": "OPPONENT",
+      "duration": "TWO_TABLE_CYCLES",
+      "params": {
+        "rewardCoins": 150,
+        "charges": 1,
+        "requiredBattleType": "DIRECT_PVP"
+      },
+      "description": "Truy nã một đối thủ trong 2 vòng; người đầu tiên thắng PvP trực tiếp với người đó nhận thêm 150 linh thạch.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT33",
+      "category": "INTERACTION",
+      "name": "Hộ Vệ Ly Tán",
+      "effectKey": "suppress_next_garrison_card",
+      "targetType": "OPPONENT_TERRITORY",
+      "duration": "UNTIL_USE",
+      "params": {
+        "count": 1,
+        "charges": 1,
+        "ownerBound": true
+      },
+      "description": "Một thức thần trấn thủ ngẫu nhiên của lãnh địa được chọn không tham chiến trong lần phòng thủ tiếp theo.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT34",
+      "category": "GLOBAL",
+      "name": "Bình An Đình Chiến",
+      "effectKey": "block_direct_pvp",
+      "targetType": "ALL",
+      "duration": "ONE_TABLE_CYCLE",
+      "params": {
+        "blockedBattleType": "DIRECT_PVP"
+      },
+      "description": "Cấm PvP trực tiếp toàn bàn trong 1 vòng (kể cả Bách Quỷ Khiêu Chiến); tranh lãnh địa, Yêu quái và Boss vẫn diễn ra.",
+      "status": "implemented"
+    },
+    {
+      "id": "EVT35",
+      "category": "GLOBAL",
+      "name": "Linh Khí Thịnh Thế",
+      "effectKey": "summon_extra_choice",
+      "targetType": "ALL",
+      "duration": "ONE_TABLE_CYCLE",
+      "params": {
+        "bonusChoices": 1,
+        "maxCandidates": 3,
+        "rewardCount": 1
+      },
+      "description": "Trong 1 vòng, dừng ở ô Triệu hồi được rút thêm 1 ứng viên và giữ 1 thẻ.",
       "status": "implemented"
     }
   ]

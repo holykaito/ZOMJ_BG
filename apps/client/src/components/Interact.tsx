@@ -340,7 +340,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
       </>
     );
   } else if (pd.kind === 'summonPick') {
-    title = '🔮 Hoa Điểu Quyển — chọn 1 trong 2 thẻ';
+    title = `🔮 Linh Khí Thịnh Thế — chọn 1 trong ${pd.pickOptions!.length} thẻ`;
     body = (
       <div className="offers">
         {pd.pickOptions!.map((id, i) => (
@@ -373,11 +373,30 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
   } else if (pd.kind === 'event') {
     const def = EVENT_BY_ID.get(pd.eventId!)!;
     title = `📜 ${def.name}`;
-    const label = (o: string | number) => (pd.choose === 'PLAYER' ? (game.players.find((p) => p.id === o)?.name ?? String(o)) : pd.choose === 'TERRITORY' ? regionName(game, Number(o)) : `${o} ô`);
+    const pname = (id: string) => game.players.find((p) => p.id === id)?.name ?? id;
+    const label = (o: string | number) => {
+      if (pd.choose === 'PLAYER') return pname(String(o));
+      if (pd.choose === 'TERRITORY') return regionName(game, Number(o));
+      if (pd.choose === 'ELEMENT') return `Hệ ${o}`;
+      if (pd.choose === 'SWAP') {
+        // EVT31: "đối thủ:thẻ của mình" — chỉ lộ tên đối thủ và thẻ của chính mình.
+        const [opp, cardId] = String(o).split(':');
+        const c = game.myCards.find((x) => x.id === cardId);
+        return `${c ? CARD_BY_ID.get(c.definitionId)?.displayName ?? cardId : cardId} ⇄ ${pname(opp)}`;
+      }
+      return `${o} ô`;
+    };
+    const HINT: Record<string, string> = {
+      PLAYER: 'Chọn người chơi mục tiêu.',
+      TERRITORY: 'Chọn lãnh địa mục tiêu.',
+      ELEMENT: 'Chọn hệ (từ 4 lãnh địa trên bàn).',
+      SWAP: 'Chọn thẻ dự bị của bạn và đối thủ để hoán đổi (thẻ nhận về là ngẫu nhiên, cùng độ hiếm).',
+      STEPS: 'Chọn số ô tiến thêm (không thưởng Xuất phát).',
+    };
     body = (
       <>
         <p>{def.description}</p>
-        <p className="hint">{pd.choose === 'PLAYER' ? 'Chọn người chơi mục tiêu.' : pd.choose === 'TERRITORY' ? 'Chọn lãnh địa mục tiêu.' : 'Chọn số ô tiến thêm (không thưởng Xuất phát).'} Quá giờ = lựa chọn đầu tiên.</p>
+        <p className="hint">{HINT[pd.choose ?? 'STEPS']} Quá giờ = lựa chọn đầu tiên.</p>
         <div className="modal-actions">
           {pd.options!.map((o) => (
             <button key={String(o)} className="btn" onClick={() => act({ type: 'eventChoose', choice: o })}>
@@ -404,6 +423,8 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
   const mine = game.territories.filter((t) => t.ownerId === game.myId && (onlySlot === undefined || t.regionSlot === onlySlot));
   const locked = (c: CardView) => game.statuses.some((s) => s.statusKey === 'EVENT_CARD_LOCK' && s.targetId === c.id);
   const team = [0, 1, 2].map((i) => game.myCards.find((c) => c.assignment.kind === 'active' && c.assignment.slot === i)?.id ?? null);
+  // EVT30 Thiên Công Đình Trệ: server từ chối nâng cấp; tắt nút và nêu lý do.
+  const upBlocked = game.statuses.some((s) => s.statusKey === 'BLOCK_TERRITORY_UPGRADE' && s.targetId === game.myId);
   const canUpgrade = game.phase === 'TURN_MANAGE' || game.phase === 'OPTIONAL_ENCOUNTER' || (game.phase === 'WAIT_ROLL' && !!game.bonusRoll?.waiting);
   const canEdit = game.currentPlayerId === game.myId && (game.phase === 'WAIT_ROLL' || game.phase === 'TURN_MANAGE');
   const [upSrc, setUpSrc] = useState<Record<number, string>>({});
@@ -453,7 +474,7 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
               />
               {cost !== null ? (
                 <div className="terr-up">
-                  <button className="btn primary" disabled={!canUpgrade || game.currentPlayerId !== game.myId || !here || me.coins < (price ?? 0)} onClick={() => act(pick ? { type: 'upgrade', territorySlot: t.regionSlot, discount: pick.source } : { type: 'upgrade', territorySlot: t.regionSlot })}>
+                  <button className="btn primary" title={upBlocked ? 'Thiên Công Đình Trệ: không thể nâng cấp tới hết lượt cá nhân kế tiếp' : undefined} disabled={upBlocked || !canUpgrade || game.currentPlayerId !== game.myId || !here || me.coins < (price ?? 0)} onClick={() => act(pick ? { type: 'upgrade', territorySlot: t.regionSlot, discount: pick.source } : { type: 'upgrade', territorySlot: t.regionSlot })}>
                     Nâng cấp lên cấp {t.level + 1} — {price} <UiIcon name="currency" label="linh thạch" />{pick ? ' (giảm giá)' : ''}
                   </button>
                   {ups.length > 0 && (
@@ -495,6 +516,14 @@ export const STATUS_LABEL: Record<string, string> = {
   DISABLE_REGION_BONUS: 'Tắt buff hệ lãnh địa',
   MERCHANT_DISCOUNT: 'Thương hội -50%',
   DISABLE_GUARD_COMBAT_BONUS: 'Tắt buff trấn thủ',
+  FUSION_REDUCED_MATERIALS: 'Dung hợp kế: chỉ cần 2 thẻ',
+  VAULT_NEXT_RATE: 'Linh Khố: lãi ưu đãi lần gửi kế',
+  BLOCK_ROLL_SKILLS: 'Khóa kỹ năng xúc xắc',
+  BLOCK_TERRITORY_UPGRADE: 'Không thể nâng cấp lãnh địa',
+  PVP_BOUNTY: 'Bị truy nã',
+  NEXT_GARRISON_SUPPRESSION: '1 trấn thủ vắng mặt lần thủ kế',
+  BLOCK_DIRECT_PVP: 'Đình chiến: cấm PvP trực tiếp',
+  SUMMON_EXTRA_CHOICE: 'Triệu hồi: chọn 1 trong 2',
 };
 
 /** Dải trạng thái sự kiện + nợ + lá sự kiện gần nhất. */

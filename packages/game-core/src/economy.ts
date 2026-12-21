@@ -157,6 +157,32 @@ export function consumeCharge(state: GameState, key: EventStatusKey, targetId: s
   return true;
 }
 
+// ---------------------------------------------------------------------------
+// EVENT_SYSTEM_35: trạng thái chặn (dùng chung engine/interactions/pvp/bot/view)
+// ---------------------------------------------------------------------------
+
+/** EVT29: lượt cá nhân hiện tại của p bị chặn kỹ năng điều chỉnh xúc xắc (ROLL_MODIFIER). */
+export const rollSkillsBlocked = (state: GameState, p: PlayerState) =>
+  state.statuses.some((s) => s.statusKey === 'BLOCK_ROLL_SKILLS' && s.targetId === p.id && (s.startsOnOwnTurn ?? 0) <= p.turnCount && p.turnCount <= (s.expiresAfterOwnTurn ?? Infinity));
+
+/** EVT30: không được nâng cấp lãnh địa (từ lúc rút tới hết lượt cá nhân kế tiếp). */
+export const upgradeBlocked = (state: GameState, playerId: string) => !!findStatus(state, 'BLOCK_TERRITORY_UPGRADE', playerId);
+
+/** EVT34: đình chiến — cấm mở PvP trực tiếp (gặp mặt + EVT18). */
+export const directPvpBlocked = (state: GameState) => hasGlobal(state, 'BLOCK_DIRECT_PVP');
+
+/**
+ * Linh Khố: tất toán các khoản gửi (gốc + lãi đã khóa lúc gửi) qua credit (trả nợ trước). Dùng chung cho
+ * đáo hạn tự động đầu lượt và EVT28 (đáo hạn sớm). Trả về tổng đã trả.
+ */
+export function settleVault(state: GameState, p: PlayerState, due: NonNullable<PlayerState['vault']>): number {
+  if (!due.length || !p.vault) return 0;
+  p.vault = p.vault.filter((v) => !due.includes(v));
+  const total = due.reduce((s, v) => s + v.payout, 0);
+  credit(state, p.id, total);
+  return total;
+}
+
 export const isLocked = (state: GameState, cardId: string) => state.statuses.some((s) => s.statusKey === 'EVENT_CARD_LOCK' && s.targetId === cardId);
 
 /** Thẻ có thể xuất chiến/trấn thủ: không nghỉ, không bị khóa sự kiện. */
