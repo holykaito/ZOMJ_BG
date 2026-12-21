@@ -9,7 +9,7 @@ export const RARITIES = ['R', 'SR', 'SSR', 'SP'] as const;
 export const RaritySchema = z.enum(RARITIES);
 export type Rarity = z.infer<typeof RaritySchema>;
 
-export const TILE_TYPES = ['start', 'summon', 'event', 'territory', 'monster', 'merchant', 'boss', 'teleport'] as const;
+export const TILE_TYPES = ['start', 'summon', 'event', 'territory', 'monster', 'merchant', 'boss', 'teleport', 'fusion', 'vault', 'shrine', 'spring', 'exchange', 'rift'] as const;
 export const TileTypeSchema = z.enum(TILE_TYPES);
 export type TileType = z.infer<typeof TileTypeSchema>;
 
@@ -84,6 +84,24 @@ export const RulesSchema = z.object({
       markTileVpLoss: z.number().int().nonnegative(),
     })
     .default({ startIncomeCoins: 100, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoinFaces: [1, 6], diceFaceCoins: 50, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1 }),
+  /** Đợt 10 (Toàn): 6 ô mới — Điện Dung Hợp, Linh Khố, Thần Xã, Suối Linh Tuyền, Điện Hoán Linh, Khe Nứt Thời Không. */
+  specialTiles: z
+    .object({
+      fusion: z.object({ inputCount: z.object({ R: z.number().int().min(2), SR: z.number().int().min(2) }), maxPerVisit: z.number().int().min(1) }),
+      vault: z.object({ amounts: z.array(z.number().int().positive()).min(1), roundsToMature: z.number().int().min(1), interestRate: z.number().min(0), maxActiveDeposits: z.number().int().min(1) }),
+      shrine: z.object({ weights: z.object({ coins: z.number().nonnegative(), card: z.number().nonnegative(), buff: z.number().nonnegative() }), coins: z.array(z.number().int().positive()).min(1), cardFallbackCoins: z.number().int().nonnegative() }),
+      spring: z.object({ resetCooldowns: z.boolean(), cleanseStatuses: z.array(z.string()) }),
+      exchange: z.object({ maxPerVisit: z.number().int().min(1) }),
+      rift: z.object({ escapeFaces: z.array(z.number().int().min(1)).min(1), escapeCost: z.number().int().nonnegative(), maxStuckTurns: z.number().int().min(1) }),
+    })
+    .default({
+      fusion: { inputCount: { R: 2, SR: 3 }, maxPerVisit: 1 },
+      vault: { amounts: [100, 200, 300], roundsToMature: 3, interestRate: 0.3, maxActiveDeposits: 2 },
+      shrine: { weights: { coins: 40, card: 30, buff: 30 }, coins: [60, 100, 150], cardFallbackCoins: 50 },
+      spring: { resetCooldowns: true, cleanseStatuses: ['SKIP_MOVE', 'NEXT_BATTLE_EVENT_WEAKEN', 'NEXT_BATTLE_EVENT_CURSE', 'EVENT_CARD_LOCK'] },
+      exchange: { maxPerVisit: 1 },
+      rift: { escapeFaces: [1, 6], escapeCost: 150, maxStuckTurns: 3 },
+    }),
 });
 export type Rules = z.infer<typeof RulesSchema>;
 

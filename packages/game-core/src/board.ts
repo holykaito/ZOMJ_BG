@@ -3,6 +3,8 @@ import type { Region, Rules } from './schemas';
 import type { Rng } from './rng';
 import type { Tile, TileType } from './types';
 
+const ST = RULES.specialTiles;
+
 /** Nhãn ngắn + icon cho từng loại ô (UI). */
 export const TILE_META: Record<TileType, { label: string; icon: string; description: string }> = {
   start: { label: 'Xuất phát', icon: '⛩️', description: `Đi qua hoặc dừng tại đây nhận +${RULES.starting.passStartReward} linh thạch (+${RULES.starting.passStartRoundBonus} mỗi vòng bàn, tối đa thêm ${RULES.starting.passStartMaxBonus}) và 1 thức thần ngẫu nhiên.` },
@@ -13,6 +15,12 @@ export const TILE_META: Record<TileType, { label: string; icon: string; descript
   merchant: { label: 'Thương hội', icon: '🏮', description: 'Mua tối đa 1 thẻ từ 3 thẻ chào bán; bán thẻ dự bị lấy nửa giá.' },
   boss: { label: 'Boss', icon: '🎭', description: 'Bắt buộc giao tranh với Boss; mọi người chơi khác cũng bị ép đánh cùng lúc. Thắng nhận linh thạch, VP và thẻ SR; thua mất một ít linh thạch.' },
   teleport: { label: 'Dịch chuyển', icon: '🌀', description: 'Dịch chuyển tới 1 trong 4 lãnh địa hoặc bỏ qua.' },
+  fusion: { label: 'Điện Dung Hợp', icon: '🔥', description: `Ghép ${ST.fusion.inputCount.R} thức thần R thành 1 SR, hoặc ${ST.fusion.inputCount.SR} SR thành 1 SSR ngẫu nhiên (thẻ dự bị/xuất chiến). Có thể bỏ qua.` },
+  vault: { label: 'Linh Khố', icon: '🏦', description: `Gửi ${ST.vault.amounts.join('/')} linh thạch vào kho; sau ${ST.vault.roundsToMature} vòng bàn nhận lại gốc + ${Math.round(ST.vault.interestRate * 100)}% lợi tức. Tối đa ${ST.vault.maxActiveDeposits} khoản cùng lúc.` },
+  shrine: { label: 'Thần Xã', icon: '⛩️', description: 'Thần ban phúc ngẫu nhiên: linh thạch, 1 thức thần, hoặc cường hóa trận giao tranh kế tiếp (+1 chiến lực mỗi thẻ).' },
+  spring: { label: 'Suối Linh Tuyền', icon: '💧', description: 'Làm mới hồi chiêu kỹ năng của mọi thức thần và xóa các hiệu ứng sự kiện bất lợi của bản thân.' },
+  exchange: { label: 'Điện Hoán Linh', icon: '🔁', description: 'Đổi 1 thức thần đang sở hữu lấy 1 thức thần khác cùng độ hiếm (ngẫu nhiên). Có thể bỏ qua.' },
+  rift: { label: 'Khe Nứt Thời Không', icon: '🕳️', description: `Bị kẹt cho tới khi gieo ra ${ST.rift.escapeFaces.join(' hoặc ')}, hoặc trả ${ST.rift.escapeCost} linh thạch để thoát trước khi gieo. Kẹt ${ST.rift.maxStuckTurns} lượt thì được thả.` },
 };
 
 /** Board 28 ô từ rules.json; kiểm tra tính hợp lệ. */

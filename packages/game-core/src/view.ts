@@ -43,6 +43,8 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
         garrisonSlots: p.cards.flatMap((c) => (c.assignment.kind === 'garrison' ? [{ territorySlot: c.assignment.territorySlot, slot: c.assignment.slot }] : [])),
         online: onlineIds.has(p.id),
         debtTotal: debtTotal(p),
+        riftFailed: p.rift ? p.rift.failedRolls : null,
+        vault: (p.vault ?? []).map((v) => ({ ...v })),
       };
     }),
     turnOrder: state.turnOrder,

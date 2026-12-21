@@ -17,5 +17,6 @@ export { usableActive, pairUsed, encounterTargets, capturePriceOf, awaiting } fr
 export * from './skills';
 export { diceOptions, discountOptions, activeSkillCards, cdReady, COOLDOWNS, MARK_KEY, diceFaceCoins, stepCoins, markOnDeploy, triggerMarks, assignmentsOf } from './mapskills';
 export { botAction } from './bot';
+export { adverseStatusesOf, isStuck, payMaturedVault, tradableCard, vaultPayout } from './specialtiles';
 export * from './characters';
 export * from './pace';

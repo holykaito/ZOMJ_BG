@@ -13,11 +13,14 @@ describe('board', () => {
     const count = (type: string) => tiles.filter((t) => t.type === type).length;
     expect(count('start')).toBe(1);
     expect(count('teleport')).toBe(1);
-    expect(count('summon')).toBe(8);
-    expect(count('event')).toBe(6);
-    expect(count('monster')).toBe(4);
-    expect(count('merchant')).toBe(3);
+    // Đợt 10: 6 ô mới thay 2 Triệu hồi, 2 Sự kiện, 1 Yêu quái, 1 Thương hội (ô góc 14).
+    expect(count('summon')).toBe(6);
+    expect(count('event')).toBe(4);
+    expect(count('monster')).toBe(3);
+    expect(count('merchant')).toBe(2);
     expect(count('boss')).toBe(1);
+    for (const t of ['fusion', 'vault', 'shrine', 'spring', 'exchange', 'rift']) expect(count(t), t).toBe(1);
+    expect(tiles[14].type).toBe('rift');
     expect(tiles[21].type).toBe('teleport');
   });
 

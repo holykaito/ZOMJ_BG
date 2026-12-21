@@ -55,9 +55,94 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
       return n;
     });
 
+  // Đợt 10: thẻ đem ghép/đổi được (dự bị/xuất chiến, không nghỉ/khóa).
+  const tradable = game.myCards.filter((c) => (c.assignment.kind === 'reserve' || c.assignment.kind === 'active') && c.restUntilTurn === null && !game.statuses.some((s) => s.statusKey === 'EVENT_CARD_LOCK' && s.targetId === c.id));
+  const [fuseSel, setFuseSel] = useState<string[]>([]);
+  const rarityOf = (c: CardView) => CARD_BY_ID.get(c.definitionId)!.rarity;
+
   let title = '';
   let body: React.ReactNode = null;
-  if (pd.kind === 'monster') {
+  if (pd.kind === 'fusion') {
+    const inputs = pd.fusionInputs ?? RULES.specialTiles.fusion.inputCount;
+    const selCards = fuseSel.map((id) => tradable.find((c) => c.id === id)).filter((c): c is CardView => !!c);
+    const selRarity = selCards[0] ? rarityOf(selCards[0]) : null;
+    const need = selRarity === 'R' || selRarity === 'SR' ? inputs[selRarity] : null;
+    const nextOf: Record<string, string> = { R: 'SR', SR: 'SSR' };
+    const keepOk = game.myCards.length - (need ?? 0) + 1 >= RULES.merchant.minCardsAfterSell;
+    const toggle = (c: CardView) =>
+      setFuseSel((sel) => (sel.includes(c.id) ? sel.filter((x) => x !== c.id) : selRarity && rarityOf(c) !== selRarity ? [c.id] : [...sel, c.id].slice(-(inputs[rarityOf(c) as 'R'] ?? 3))));
+    title = '🔥 Điện Dung Hợp';
+    body = (
+      <>
+        <p>
+          Ghép <strong>{inputs.R} thẻ R</strong> thành 1 SR, hoặc <strong>{inputs.SR} thẻ SR</strong> thành 1 SSR ngẫu nhiên. Dùng thẻ dự bị hoặc xuất chiến (thẻ mới vào vị trí xuất chiến trống). 1 lần mỗi lần ghé. <Countdown deadline={game.deadline} />
+        </p>
+        <div className="pick-grid fuse-grid">
+          {tradable
+            .filter((c) => rarityOf(c) === 'R' || rarityOf(c) === 'SR')
+            .sort((a, b) => rarityOf(a).localeCompare(rarityOf(b)) || CARD_BY_ID.get(a.definitionId)!.basePower - CARD_BY_ID.get(b.definitionId)!.basePower)
+            .map((c) => (
+              <button key={c.id} type="button" className={`sell-item fuse-item ${fuseSel.includes(c.id) ? 'selected' : ''}`} aria-pressed={fuseSel.includes(c.id)} onClick={() => toggle(c)}>
+                <ArtCard definitionId={c.definitionId} card={c} className="pickable" usage={cardUsageInfo(game, c)} />
+              </button>
+            ))}
+        </div>
+        {!keepOk && <p className="hint">Phải giữ tối thiểu {RULES.merchant.minCardsAfterSell} thức thần sau khi dung hợp.</p>}
+        <div className="modal-actions">
+          <button className="btn primary" disabled={!need || selCards.length !== need || !keepOk} onClick={() => act({ type: 'fuse', cardIds: fuseSel })}>
+            {need ? `Dung hợp ${selCards.length}/${need} thẻ ${selRarity} → 1 ${nextOf[selRarity!]}` : 'Chọn thẻ cùng độ hiếm'}
+          </button>
+          <button className="btn" onClick={skip}>
+            Bỏ qua
+          </button>
+        </div>
+      </>
+    );
+  } else if (pd.kind === 'exchange') {
+    title = '🔁 Điện Hoán Linh';
+    body = (
+      <>
+        <p>
+          Chọn 1 thức thần để đổi lấy 1 thức thần <strong>khác, cùng độ hiếm</strong> (ngẫu nhiên). Thẻ mới giữ nguyên vị trí. 1 lần mỗi lần ghé. <Countdown deadline={game.deadline} />
+        </p>
+        <div className="pick-grid">
+          {tradable.map((c) => (
+            <div key={c.id} className="sell-item">
+              <ArtCard definitionId={c.definitionId} card={c} className="pickable" usage={cardUsageInfo(game, c)} />
+              <button className="btn" onClick={() => act({ type: 'exchangeCard', cardId: c.id })}>
+                Đổi ({rarityOf(c)})
+              </button>
+            </div>
+          ))}
+        </div>
+        <div className="modal-actions">
+          <button className="btn" onClick={skip}>
+            Bỏ qua
+          </button>
+        </div>
+      </>
+    );
+  } else if (pd.kind === 'vault') {
+    const q = pd.vaultQuote!;
+    title = '🏦 Linh Khố';
+    body = (
+      <>
+        <p>
+          Gửi linh thạch vào kho: sau <strong>{q.rounds} vòng bàn</strong> (đầu lượt của bạn ở vòng {game.tableRound + q.rounds}) nhận lại gốc + <strong>{Math.round(q.interestRate * 100)}%</strong> lợi tức. Còn {q.slotsLeft} chỗ gửi. <Countdown deadline={game.deadline} />
+        </p>
+        <div className="modal-actions">
+          {q.amounts.map((a) => (
+            <button key={a} className="btn primary" disabled={me.coins < a} onClick={() => act({ type: 'vaultDeposit', amount: a })}>
+              Gửi {a} → nhận {a + Math.floor(a * q.interestRate)} <UiIcon name="currency" label="linh thạch" />
+            </button>
+          ))}
+          <button className="btn" onClick={skip}>
+            Không gửi
+          </button>
+        </div>
+      </>
+    );
+  } else if (pd.kind === 'monster') {
     title = 'Yêu quái';
     body = (
       <>

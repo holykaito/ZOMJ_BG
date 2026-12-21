@@ -343,8 +343,8 @@ describe('M2-E. 25 sự kiện', () => {
     let s = trigger(mk(3, 31), 'EVT05');
     expect(s.pending).toMatchObject({ kind: 'event', choose: 'STEPS' });
     const coins = cur(s).coins;
-    s = act(s, { type: 'eventChoose', choice: 3 }); // ô 2 -> 5 (triệu hồi)
-    expect(cur(s).position).toBe(5);
+    s = act(s, { type: 'eventChoose', choice: 6 }); // ô 2 -> 8 (triệu hồi)
+    expect(cur(s).position).toBe(8);
     expect(cur(s).cards.length).toBe(4);
     expect(cur(s).coins).toBe(coins);
     expect(() => act(trigger(mk(3, 31), 'EVT05'), { type: 'eventChoose', choice: 9 })).toThrow();

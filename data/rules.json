@@ -10,7 +10,10 @@
     "tileCount": 28,
     "regionsPerGame": 4,
     "diceSides": 6,
-    "bonusRollFaces": [1, 6],
+    "bonusRollFaces": [
+      1,
+      6
+    ],
     "maxBonusRollsPerTurn": 2,
     "tiles": [
       {
@@ -36,7 +39,7 @@
       },
       {
         "index": 5,
-        "type": "summon"
+        "type": "shrine"
       },
       {
         "index": 6,
@@ -52,7 +55,7 @@
       },
       {
         "index": 9,
-        "type": "event"
+        "type": "vault"
       },
       {
         "index": 10,
@@ -65,7 +68,7 @@
       },
       {
         "index": 12,
-        "type": "summon"
+        "type": "fusion"
       },
       {
         "index": 13,
@@ -73,7 +76,7 @@
       },
       {
         "index": 14,
-        "type": "merchant"
+        "type": "rift"
       },
       {
         "index": 15,
@@ -81,7 +84,7 @@
       },
       {
         "index": 16,
-        "type": "monster"
+        "type": "exchange"
       },
       {
         "index": 17,
@@ -98,7 +101,7 @@
       },
       {
         "index": 20,
-        "type": "event"
+        "type": "spring"
       },
       {
         "index": 21,
@@ -237,10 +240,66 @@
     "startIncomeCoins": 100,
     "stepCoinChance": 0.25,
     "stepCoinAmount": 10,
-    "diceFaceCoinFaces": [1, 6],
+    "diceFaceCoinFaces": [
+      1,
+      6
+    ],
     "diceFaceCoins": 50,
     "judgePenalty": 3,
     "allySkillGrowthMax": 3,
     "markTileVpLoss": 1
+  },
+  "specialTiles": {
+    "_note": "Đợt 10 (Toàn): 6 ô mới. Giá trị mặc định chơi thử, chỉnh tại đây.",
+    "fusion": {
+      "inputCount": {
+        "R": 2,
+        "SR": 3
+      },
+      "maxPerVisit": 1
+    },
+    "vault": {
+      "amounts": [
+        100,
+        200,
+        300
+      ],
+      "roundsToMature": 3,
+      "interestRate": 0.3,
+      "maxActiveDeposits": 2
+    },
+    "shrine": {
+      "weights": {
+        "coins": 40,
+        "card": 30,
+        "buff": 30
+      },
+      "coins": [
+        60,
+        100,
+        150
+      ],
+      "cardFallbackCoins": 50
+    },
+    "spring": {
+      "resetCooldowns": true,
+      "cleanseStatuses": [
+        "SKIP_MOVE",
+        "NEXT_BATTLE_EVENT_WEAKEN",
+        "NEXT_BATTLE_EVENT_CURSE",
+        "EVENT_CARD_LOCK"
+      ]
+    },
+    "exchange": {
+      "maxPerVisit": 1
+    },
+    "rift": {
+      "escapeFaces": [
+        1,
+        6
+      ],
+      "escapeCost": 150,
+      "maxStuckTurns": 3
+    }
   }
 }

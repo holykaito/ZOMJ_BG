@@ -18,6 +18,14 @@ export const TILE_ART: Partial<Record<TileType, string>> = {
   teleport: `${UI}/tiles/teleport.webp`,
   merchant: `${UI}/tiles/shop.webp`,
   monster: `${UI}/tiles/monster.webp`,
+  // Đợt 10: 6 ô mới — 256×256 WebP nền trong suốt, ghi đè file cùng tên để thay ảnh.
+  // Ảnh của Toàn: cắt từ assets/source/tiles-round10.png (sheet 3×2, mỗi ô 512px -> 256px).
+  fusion: `${UI}/tiles/fusion.webp`,
+  vault: `${UI}/tiles/vault.webp`,
+  shrine: `${UI}/tiles/shrine.webp`,
+  spring: `${UI}/tiles/spring.webp`,
+  exchange: `${UI}/tiles/exchange.webp`,
+  rift: `${UI}/tiles/rift.webp`,
 };
 /** Đợt 7f: tranh Boss dọc 5:7 của Toàn. full = 720×1008 (màn lớn), thumb = 300×420 (ô bàn cờ, chỗ nhỏ). Chưa có asset -> undefined, UI dùng hình chung của ô Boss. */
 const BOSS_IDS = new Set(['01', '02', '03', '04', '05', '06', '07'].map((n) => `BOSS${n}`));

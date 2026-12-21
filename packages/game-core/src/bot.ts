@@ -1,8 +1,9 @@
-import { RULES } from './config';
+import { CARD_BY_ID, RULES } from './config';
+import { isStuck, tradableCard } from './specialtiles';
 import { merchantPrice } from './interactions';
 import { encounterTargets } from './pvp';
 import type { GameAction } from './engine';
-import type { GameState } from './types';
+import type { GameState, PlayerState } from './types';
 
 /**
  * Chính sách bot (server-side): chỉ chọn trong các hành động HỢP LỆ theo engine, không có đặc quyền.
@@ -14,6 +15,25 @@ export function botAction(state: GameState, playerId: string, def: GameAction): 
   const p = state.players.find((x) => x.id === playerId);
   if (!p) return def;
   const pd = state.pending;
+  const ST = RULES.specialTiles;
+  // Đợt 10: kẹt ở Khe Nứt -> trả phí thoát nếu dư dả, còn lại thử vận may gieo 1/6.
+  if (state.phase === 'WAIT_ROLL' && isStuck(state, p) && p.coins >= ST.rift.escapeCost + 300) return { type: 'riftPay' };
+  if (state.phase === 'TILE_ACTION') {
+    if (pd?.kind === 'fusion') {
+      const ids = botFusionPick(state, p);
+      if (ids) return { type: 'fuse', cardIds: ids };
+    }
+    if (pd?.kind === 'exchange') {
+      // Đổi thẻ dự bị yếu nhất nếu nó yếu hơn hẳn mức trung bình cùng độ hiếm.
+      const weak = p.cards.filter((c) => c.assignment.kind === 'reserve' && tradableCard(state, c)).map((c) => ({ c, d: CARD_BY_ID.get(c.definitionId)! })).sort((a, b) => a.d.basePower - b.d.basePower)[0];
+      const best = weak ? Math.max(...[...CARD_BY_ID.values()].filter((d) => d.rarity === weak.d.rarity).map((d) => d.basePower)) : 0;
+      if (weak && weak.d.basePower <= best - 2) return { type: 'exchangeCard', cardId: weak.c.id };
+    }
+    if (pd?.kind === 'vault') {
+      const amt = ST.vault.amounts.filter((a) => p.coins - a >= 400).sort((a, b) => b - a)[0];
+      if (amt) return { type: 'vaultDeposit', amount: amt };
+    }
+  }
   if (state.phase === 'TILE_ACTION' || state.phase === 'OPTIONAL_ENCOUNTER') {
     if (pd?.kind === 'buy' && p.coins >= RULES.territory.purchasePrice + 150) return { type: 'buyTerritory' };
     if (pd?.kind === 'upgrade') {
@@ -39,4 +59,16 @@ export function botAction(state: GameState, playerId: string, def: GameAction): 
     if (mine && p.coins >= RULES.territory.upgradeCosts[String(mine.level + 1)] + 250) return { type: 'upgrade', territorySlot: mine.regionSlot };
   }
   return def;
+}
+
+/** Bot dung hợp: ưu tiên thẻ DỰ BỊ yếu nhất cùng độ hiếm (R trước), giữ đủ số thẻ tối thiểu. */
+function botFusionPick(state: GameState, p: PlayerState): string[] | null {
+  const ST = RULES.specialTiles.fusion;
+  for (const r of ['R', 'SR'] as const) {
+    const need = ST.inputCount[r];
+    if (p.cards.length - need + 1 < RULES.merchant.minCardsAfterSell) continue;
+    const pool = p.cards.filter((c) => c.assignment.kind === 'reserve' && tradableCard(state, c) && CARD_BY_ID.get(c.definitionId)!.rarity === r).sort((a, b) => CARD_BY_ID.get(a.definitionId)!.basePower - CARD_BY_ID.get(b.definitionId)!.basePower);
+    if (pool.length >= need) return pool.slice(0, need).map((c) => c.id);
+  }
+  return null;
 }

@@ -57,6 +57,18 @@ export interface PlayerState {
   cards: CardInstance[];
   /** Nợ phí bắt buộc chưa trả (chủ nợ nhận lại khi người này có thu nhập). */
   debts: { creditorId: string; amount: number }[];
+  /** Đợt 10: đang kẹt ở Khe Nứt Thời Không (failedRolls = số lượt đã gieo trượt); null/undefined = tự do. */
+  rift?: { failedRolls: number } | null;
+  /** Đợt 10: các khoản gửi Linh Khố đang chờ đáo hạn. */
+  vault?: VaultDeposit[];
+}
+
+/** Khoản gửi Linh Khố: trả `payout` linh thạch ở đầu lượt cá nhân đầu tiên khi vòng bàn >= maturesAtRound. */
+export interface VaultDeposit {
+  amount: number;
+  payout: number;
+  depositedRound: number;
+  maturesAtRound: number;
 }
 
 export interface OutPlayer {
@@ -101,6 +113,8 @@ export interface LastRoll {
   to: number;
   passedStart: boolean;
   rollId: number;
+  /** Đợt 10: gieo để thoát Khe Nứt Thời Không nhưng trượt (không di chuyển). */
+  stuck?: boolean;
 }
 
 export interface RecentEvent {
@@ -323,6 +337,10 @@ export type PendingAction =
   | { kind: 'summonPick'; options: string[] }
   | { kind: 'postMove' }
   | { kind: 'teleport' }
+  /** Đợt 10: ô mới. used = số lần đã thực hiện trong lần ghé này. */
+  | { kind: 'fusion'; used: number }
+  | { kind: 'exchange'; used: number }
+  | { kind: 'vault' }
   | { kind: 'event'; eventId: string; choose: 'PLAYER' | 'TERRITORY' | 'STEPS'; options: (string | number)[] };
 
 export interface CardView {
@@ -354,6 +372,10 @@ export interface PlayerPublicView {
   garrisonSlots: { territorySlot: number; slot: number }[];
   online: boolean;
   debtTotal: number;
+  /** Đợt 10: số lượt đã gieo trượt ở Khe Nứt (null = không kẹt). */
+  riftFailed: number | null;
+  /** Đợt 10: các khoản gửi Linh Khố (công khai). */
+  vault: VaultDeposit[];
 }
 
 export interface GameView {
@@ -445,6 +467,10 @@ export interface PendingActionView {
   choose?: 'PLAYER' | 'TERRITORY' | 'STEPS';
   options?: (string | number)[];
   teleportSlots?: number[];
+  /** Đợt 10: Điện Dung Hợp — số thẻ cần cho mỗi độ hiếm. */
+  fusionInputs?: { R: number; SR: number };
+  /** Đợt 10: Linh Khố — các mức gửi hợp lệ, lợi tức, số vòng. */
+  vaultQuote?: { amounts: number[]; interestRate: number; rounds: number; slotsLeft: number };
 }
 
 export interface BossView {

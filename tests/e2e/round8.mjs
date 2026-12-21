@@ -83,7 +83,7 @@ try {
   const die = new Rng(g().rngState).die(6);
   const me = g().players.find((p) => p.id === curId);
   let to = (me.position + die) % 28;
-  const bad = (i) => [2, 3, 7, 9, 10, 13, 17, 18, 20, 21, 23, 24].includes(i);
+  const bad = (i) => [2, 3, 7, 9, 10, 12, 13, 14, 16, 17, 18, 20, 21, 23, 24].includes(i); // đợt 10: + ô mới có hộp thoại/kẹt
   while (bad(to)) { me.position = (me.position + 1) % 28; to = (me.position + die) % 28; }
   g().players.find((p) => p.id === otherId).position = to;
   for (const id of [curId, otherId]) { const c = g().players.find((p) => p.id === id).cards; c[0].assignment = { kind: 'reserve' }; }
