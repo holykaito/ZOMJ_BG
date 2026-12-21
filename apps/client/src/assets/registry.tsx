@@ -19,7 +19,7 @@ export const TILE_ART: Partial<Record<TileType, string>> = {
   merchant: `${UI}/tiles/shop.webp`,
   monster: `${UI}/tiles/monster.webp`,
   // Đợt 10: 6 ô mới — 256×256 WebP nền trong suốt, ghi đè file cùng tên để thay ảnh.
-  // Tạm thời: vault/spring/shrine/rift/exchange = bản sao ảnh dự phòng (treasure/healing/protection/underworld/pvp), fusion = ảnh Triệu hồi đổi màu.
+  // Ảnh của Toàn: cắt từ assets/source/tiles-round10.png (sheet 3×2, mỗi ô 512px -> 256px).
   fusion: `${UI}/tiles/fusion.webp`,
   vault: `${UI}/tiles/vault.webp`,
   shrine: `${UI}/tiles/shrine.webp`,

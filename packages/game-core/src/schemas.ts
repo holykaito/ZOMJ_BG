@@ -96,11 +96,11 @@ export const RulesSchema = z.object({
     })
     .default({
       fusion: { inputCount: { R: 2, SR: 3 }, maxPerVisit: 1 },
-      vault: { amounts: [100, 200, 300], roundsToMature: 3, interestRate: 0.5, maxActiveDeposits: 2 },
+      vault: { amounts: [100, 200, 300], roundsToMature: 3, interestRate: 0.3, maxActiveDeposits: 2 },
       shrine: { weights: { coins: 40, card: 30, buff: 30 }, coins: [60, 100, 150], cardFallbackCoins: 50 },
       spring: { resetCooldowns: true, cleanseStatuses: ['SKIP_MOVE', 'NEXT_BATTLE_EVENT_WEAKEN', 'NEXT_BATTLE_EVENT_CURSE', 'EVENT_CARD_LOCK'] },
       exchange: { maxPerVisit: 1 },
-      rift: { escapeFaces: [1, 6], escapeCost: 100, maxStuckTurns: 3 },
+      rift: { escapeFaces: [1, 6], escapeCost: 150, maxStuckTurns: 3 },
     }),
 });
 export type Rules = z.infer<typeof RulesSchema>;

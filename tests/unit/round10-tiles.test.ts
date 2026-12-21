@@ -32,6 +32,10 @@ const rOf = (r: string) => CARD_DEFINITIONS.filter((d) => d.rarity === r);
 describe('Đợt 10: bố trí bàn cờ', () => {
   it('6 ô mới mỗi loại đúng 1 ô, Khe Nứt ở ô góc 14, có nhãn UI', () => {
     expect(tileOf('rift')).toBe(14);
+    // Toàn chốt: Linh Khố +30%, Khe Nứt trả 150 để thoát, ra 1/6 thì thoát và đi luôn.
+    expect(vaultPayout(200)).toBe(260);
+    expect(RULES.specialTiles.rift.escapeCost).toBe(150);
+    expect(RULES.specialTiles.rift.escapeFaces).toEqual([1, 6]);
     for (const t of ['fusion', 'vault', 'shrine', 'spring', 'exchange', 'rift'] as const) {
       expect(RULES.board.tiles.filter((x) => x.type === t)).toHaveLength(1);
       expect(TILE_META[t].label.length).toBeGreaterThan(0);

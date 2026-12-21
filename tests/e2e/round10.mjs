@@ -129,7 +129,7 @@ try {
     g().rngState = rngFor(3);
     push();
     await page.waitForTimeout(500);
-    await page.getByRole('button', { name: /Trả 100/ }).waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: /Trả 150/ }).waitFor({ timeout: 8000 });
     await page.screenshot({ path: OUT + 'r10-rift-stuck.png' });
     await page.getByRole('button', { name: /Gieo thoát/ }).click();
     await page.getByRole('button', { name: 'Kết thúc lượt' }).waitFor({ timeout: 10000 });
@@ -138,9 +138,9 @@ try {
     await endTurn(await rollTo(1));
     // Trả phí thoát rồi gieo bình thường
     const coins = turn().me.coins;
-    await page.getByRole('button', { name: /Trả 100/ }).click({ timeout: 10000 });
+    await page.getByRole('button', { name: /Trả 150/ }).click({ timeout: 10000 });
     await page.getByRole('button', { name: 'Gieo xúc xắc' }).waitFor({ timeout: 8000 });
-    if (turn().me.rift || turn().me.coins !== coins - 100) throw new Error('Trả phí thoát không đúng');
+    if (turn().me.rift || turn().me.coins !== coins - 150) throw new Error('Trả phí thoát không đúng');
     await rollTo(5);
     await page.waitForFunction(() => !document.querySelector('.pill.rift'), null, { timeout: 15000 });
   }
