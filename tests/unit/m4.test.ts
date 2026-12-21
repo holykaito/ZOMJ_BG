@@ -122,13 +122,13 @@ describe('M4-B. Phong ấn, bảo hộ, hạn chế, giải trừ, phản buff',
 });
 
 describe('M4-C. Coverage bảng registry', () => {
-  it('mọi effectKey của 45 thẻ có trong registry với status hợp lệ', () => {
+  it('mọi effectKey của 55 thẻ (đợt 13) có trong registry với status hợp lệ', () => {
     const keys = new Set(CARD_DEFINITIONS.map((c) => c.effectKey));
     for (const k of keys) {
       expect(EFFECT_REGISTRY[k], k).toBeDefined();
       expect(['implemented', 'partial'], k).toContain(EFFECT_REGISTRY[k].status);
     }
-    expect(CARD_DEFINITIONS).toHaveLength(45);
+    expect(CARD_DEFINITIONS).toHaveLength(55);
   });
 });
 void P;

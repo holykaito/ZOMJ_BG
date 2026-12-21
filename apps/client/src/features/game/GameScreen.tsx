@@ -511,7 +511,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                 const name = c ? CARD_BY_ID.get(c.definitionId)?.displayName : o.cardId;
                 return (
                   <button key={i} className="btn" onClick={() => client.act(o.kind === 'delta' ? { type: 'rollModify', kind: 'delta', cardId: o.cardId, delta: o.delta } : { type: 'rollModify', kind: o.kind, cardId: o.cardId })}>
-                    {name}: {o.kind === 'reroll' ? 'gieo lại' : o.kind === 'flip' ? `mặt đối diện → ${game.roll!.value + o.delta}` : o.kind === 'warp' ? `🌸 dịch chuyển tới ô ${o.to} (${TILE_META[game.tiles[o.to!].type].label})` : `${o.delta > 0 ? '+' : ''}${o.delta} → ${Math.max(1, game.roll!.value + o.delta)}`}
+                    {name}: {o.kind === 'reroll' ? 'gieo lại' : o.kind === 'flip' ? `mặt đối diện → ${game.roll!.value + o.delta}` : o.kind === 'warp' ? `🌸 dịch chuyển tới ô ${o.to} (${TILE_META[game.tiles[o.to!].type].label})` : `${o.delta > 0 ? '+' : ''}${o.delta} → ${Math.max(1, game.roll!.value + o.delta)}${c && CARD_BY_ID.get(c.definitionId)?.effectKey === 'summon_step_1' ? ' (🏮 tới ô Triệu hồi)' : ''}`}
                   </button>
                 );
               })}

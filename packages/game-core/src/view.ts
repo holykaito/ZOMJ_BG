@@ -8,7 +8,7 @@ import { bossUnits, tierFor } from './boss';
 import { liveMaples, liveMarks, mapleTargets, shieldOf, shieldTargets } from './mapskills';
 import type { CardInstance, CardView, GameState, GameView } from './types';
 
-const toCardView = (c: CardInstance, turnCount: number): CardView => ({ id: c.id, definitionId: c.definitionId, assignment: c.assignment, restUntilTurn: c.restUntilTurn, restTurns: c.restUntilTurn === null ? null : Math.max(1, c.restUntilTurn - turnCount) });
+const toCardView = (c: CardInstance, turnCount: number): CardView => ({ id: c.id, definitionId: c.definitionId, assignment: c.assignment, restUntilTurn: c.restUntilTurn, restTurns: c.restUntilTurn === null ? null : Math.max(1, c.restUntilTurn - turnCount), ...(c.runtimePowerBonus ? { runtimeBonus: Math.min(3, c.runtimePowerBonus) } : {}) });
 
 /**
  * Projection gửi cho từng client: loại bỏ rngState, chỉ gửi thẻ của chính

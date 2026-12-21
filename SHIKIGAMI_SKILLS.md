@@ -1,18 +1,20 @@
-# SHIKIGAMI_SKILLS.md — Đặc tả triển khai 45 thức thần (V0.1.2)
+# SHIKIGAMI_SKILLS.md — Đặc tả triển khai 55 thức thần (V0.1.3)
 
-> Cập nhật 2026-12-21 (đợt 12): chỉnh 10 thức thần theo Toàn — Sơn Đồng, Thiết Thử, Vũ Nữ, Liêm Dứu, Lang Dạ Xoa Cơ, Thiên Chiếu, Giác, Quỷ Nữ Hồng Diệp, Hoa Điểu Quyển, Nhất Mục Liên (Tiểu Lộc Nam giữ nguyên, chờ Toàn). Trước đó: đối chiếu với `data/shikigami.seed.json`, `packages/game-core/src/{skills,mapskills,pvp,boss,engine,events,interactions}.ts` và `data/rules.json` trên nhánh main (gồm đợt 5, đợt 9/9b, PR 5–11). Tên, độ hiếm, hệ, chiến lực, vai trò, effectKey và mô tả trên thẻ ở mục 3 khớp đúng seed. Mọi điều chỉnh kỹ năng thức thần về sau phải cập nhật file này cùng lúc với seed/code.
+> Cập nhật 2026-12-21 (đợt 13): thêm 10 thức thần mới #46–#55 (Cổ Lung Hỏa, Cổ Độc Sư, Lý Ngư Tinh, Hà Đồng, Khiêu Đệ, Thố Hoàn, Cửu Mệnh Miêu, Khiêu Muội, Độc Nhãn Tiểu Tăng, Hồ Điệp Tinh). Hiệu ứng do Toàn gợi ý; độ hiếm/hệ/chiến lực/vai trò/ID do Claude đặt (chờ Toàn duyệt). Bộ thẻ 45 → 55 (16 R + 21 SR + 18 SSR). Số liệu ở `rules.json skills`.
+>
+> Đợt 12 (2026-12-21): chỉnh 10 thức thần theo Toàn — Sơn Đồng, Thiết Thử, Vũ Nữ, Liêm Dứu, Lang Dạ Xoa Cơ, Thiên Chiếu, Giác, Quỷ Nữ Hồng Diệp, Hoa Điểu Quyển, Nhất Mục Liên (Tiểu Lộc Nam giữ nguyên, chờ Toàn). Trước đó: đối chiếu với `data/shikigami.seed.json`, `packages/game-core/src/{skills,mapskills,pvp,boss,engine,events,interactions}.ts` và `data/rules.json` trên nhánh main (gồm đợt 5, đợt 9/9b, PR 5–11). Tên, độ hiếm, hệ, chiến lực, vai trò, effectKey và mô tả trên thẻ ở mục 3 khớp đúng seed. Mọi điều chỉnh kỹ năng thức thần về sau phải cập nhật file này cùng lúc với seed/code.
 
 Dành cho Claude Code / Claude Desktop. Đây là phụ lục **thực thi kỹ năng**, không phải code game. Giữ nguyên id, hệ, độ hiếm, basePower và effectKey từ data/shikigami.seed.json đã gửi. Nếu dự án hiện tại khác, đối chiếu theo id, không xóa dữ liệu đang có. Các luật được thiết kế cho board game riêng của người dùng, không sao chép kỹ năng RPG. Không thêm khắc chế hệ, HP, tốc độ hay quỷ hỏa.
 
 ## 1. Hợp đồng triển khai
-- Registry typed: 45 effectKey, có thể mỗi effectKey chứa nhiều handler ở các stage khác nhau. Không eval effectText, không dùng AI trong runtime, không hardcode theo tên hiển thị. Lưu runtime theo cardInstance, không sửa definition.
+- Registry typed: 55 effectKey (đợt 13), có thể mỗi effectKey chứa nhiều handler ở các stage khác nhau. Không eval effectText, không dùng AI trong runtime, không hardcode theo tên hiển thị. Lưu runtime theo cardInstance, không sửa definition.
 - Source phải thuộc đội tham gia (active/garrison đúng battle; trận Boss: đội 4 vị trí chọn ở màn gặp Boss từ xuất chiến + dự bị, thẻ vị trí 4 không có kỹ năng); đối với skill map, source active trong lượt owner, ngoại lệ garrison kinh tế được nêu riêng. Hậu chiến dùng validity của source tại lúc khóa battle.
 - Target index 0,1,2; opposite cùng index; adjacent là index ±1 hợp lệ; không tính ô trống. Khi cần chọn target trước lật, ghi target instanceId, kiểm tra lại adjacency trên bố trí cuối; nếu không hợp lệ fallback trái trước phải. Không tự buff nếu mô tả chỉ định đồng minh.
 - Tất cả lựa chọn do client gửi intent; server kiểm tra quyền, target, phase, duplicate actionId. Timeout chọn phương án mặc định hoặc bỏ qua nếu optional. Ghi log modifier với sourceId, targetId, effectKey, amount, stage.
 - BasePower là số gốc trong seed; runtimePowerBonus là điểm tích lũy của instance; regionPowerBonus = +2 nếu giao tranh tại lãnh địa đúng hệ, dual-element nhận tối đa +2. Không áp dụng điểm buff ở ô thường. Skill không được tự sửa basePower.
 - Số cuối = max(0, basePower + runtimePowerBonus + regionPowerBonus + tổng modifier skill hợp lệ). Không tính slot rỗng là thẻ; slot có thẻ thắng slot rỗng. Tie lãnh địa: vị trí bằng điểm thuộc defender, hai ô rỗng neutral; PvP trực tiếp/PvE điểm bằng là neutral. Bên thắng nhiều vị trí hơn thắng; nếu bằng số vị trí, defender giữ lãnh địa, PvP trực tiếp/PvE hòa không thưởng. Không làm khác nếu dự án đã chốt rule hòa khác; phải thông báo xung đột để owner quyết định.
 - Một stage, cùng definitionId + effectKey + target chỉ áp dụng một lần; các hiệu ứng khác tên có thể cộng. Các buff từ nhiều bản sao Tọa Phu không cộng lặp; cooldown theo instance nhưng một modifier xúc xắc/lượt (kể cả khi được gieo thêm do ra mặt 1/6, đợt 9b). Tất cả các mục điều chỉnh cooldown N dùng lại sớm nhất lượt cá nhân t+N. Bỏ qua không tốn; clamp không đổi bước không tốn trừ reroll đã tung.
-- Một discount mỗi lần mua/nâng cấp; một override rút hoặc chọn event/summon; không cộng hai override thành nhiều thẻ. Nhiều skill đủ điều kiện: UI chọn 1, timeout default hành động không skill. Cộng tiền không âm, trả nợ tiền thu theo luật. (Đợt 9: không còn kỹ năng trộm linh thạch nào; Truy Nguyệt Thần và Bỉ Ngạn Hoa đã bỏ nhánh lấy tiền.) Giảm giá kỹ năng không cộng với EVT04 (giảm 50%): mỗi lần mua/nâng cấp chọn đúng 1 nguồn.
+- Một discount mỗi lần mua/nâng cấp; một override rút hoặc chọn event/summon; không cộng hai override thành nhiều thẻ. Nhiều skill đủ điều kiện: UI chọn 1, timeout default hành động không skill. Cộng tiền không âm, trả nợ tiền thu theo luật. (Đợt 9: Truy Nguyệt Thần và Bỉ Ngạn Hoa đã bỏ nhánh lấy tiền. Đợt 13: Cửu Mệnh Miêu lấy 25 khi đi lướt qua, không tạo nợ.) Giảm giá kỹ năng không cộng với EVT04 (giảm 50%): mỗi lần mua/nâng cấp chọn đúng 1 nguồn.
 - (Đợt 5) Không còn hệ thống nghỉ: thẻ thua không phải nghỉ (`rules.combat.restEnabledDefault = false`, `restEnabled` luôn tắt). Đào Hoa Yêu và Anh Hoa Yêu đã đổi kỹ năng tương ứng (xem #01, #28). Thẻ không bị mất vĩnh viễn.
 - Sự kiện EVT24 Loạn Thế Tranh Hùng (`DISABLE_GUARD_COMBAT_BONUS`) tắt trong 1 vòng các buff chiến lực có điều kiện trấn thủ: Khuyển Thần, Binh Dũng, Bạch Lang, Huy Dạ Cơ (+2 phòng thủ), Lang Dạ Xoa Cơ (+2 tự thân; phong ấn vẫn phát).
 - Yêu quái và Boss không có kỹ năng thẻ và miễn phong ấn (`sealImmune`). Ở Boss, kỹ năng phía người chơi vẫn chạy qua cùng resolver; thẻ bị Lung Xa biến ếch không phát kỹ năng (kể cả bảo hộ, giải trừ, Đào Hoa Yêu).
@@ -26,13 +28,14 @@ Dành cho Claude Code / Claude Desktop. Đây là phụ lục **thực thi kỹ 
 5. BASE_MODIFIERS: thu ledger từ các source hợp lệ, áp dụng bảo hộ và chặn support; CLEANSE rồi ANTI_BUFF: resolve theo target, không xóa buff vùng. Giải trừ chỉ loại đúng modifier âm.
 6. PRELIMINARY_COMPARE: snapshot chiến lực tạm. PRELIMINARY_TRIGGER: Tỳ Mộc tạo buff một lần. Áp dụng hạn chế support và Trậm cap 3 trên ledger hoàn chỉnh; không tính lại trigger.
 7. SKILL_REACTION (7a, đợt 9): Cô Hoạch Điểu đếm đồng minh đã kích hoạt kỹ năng. JUDGE (7b): Phán Quan xét vị trí đã chọn, -3 nếu thẻ đó đã kích hoạt kỹ năng (bảo hộ chặn được).
+   Đợt 13 (thứ tự cố định sau 7b): ECHO (7c) Hồ Điệp Tinh tái kích hoạt modifier của đồng minh → MIRROR (7d) Độc Nhãn Tiểu Tăng phản đòn → ABSORB (7e) Lý Ngư Tinh hấp thụ (hấp thụ cả phản đòn của đối phương). Không bước nào kích hoạt lại bước trước (không chuỗi vô hạn).
 8. FINAL_COMPARE: điểm cuối và kết quả từng vị trí. Sau đó cứu vị trí thua → hòa theo thứ tự: EVT07 Thần Điện Ban Ân (mọi vị trí thua) rồi Đào Hoa Yêu (1 vị trí); kết quả không đảo ngược thêm.
 9. POST_RESULT / POST_REWARD: xử lý tiền/VP cơ bản và bonus theo thứ tự ổn định (Tửu Thôn, Thanh Hành Đăng). Trừ tiền atomic.
 10. POST_REWARD_MOVE: bước tiến Tu Tá Chi Nam nếu có, không kích hoạt ô mới (vẫn nhận thưởng Xuất phát, đợt 9).
 11. Lưu snapshot và broadcast kết quả + log. Mỗi handler idempotent theo battleId/eventId + sourceId + stage.
 
 ### Các stage trên bản đồ
-TURN_PREP_BEFORE_ROLL [ASSIGN; lá phong Hồng Diệp, lá chắn Nhất Mục Liên] -> WAIT_ROLL [Truy Nguyệt Thần] -> ROLL_MODIFIER [Sơn Thố, Tiểu Lộc Nam, Liêm Dứu, Phong Dương Quân, Dĩ Tân, Giác, Hoa Điểu Quyển] -> MOVING/PASS_START [lá phong chặn, Huy Dạ Cơ, Tọa Phu] -> LAND [dấu Bỉ Ngạn, Lang Dạ Xoa Cơ ở Khe Nứt] -> TILE_ACTION [MERCHANT_OFFER/PURCHASE_QUOTE/TOLL_QUOTE] -> ENCOUNTER -> TURN_MANAGE [UPGRADE_QUOTE; lá phong, lá chắn] -> (gieo thêm nếu mặt 1/6, tối đa 2 lần/lượt) -> END_TURN. ASSIGN có thể xảy ra ở mọi lúc đổi đội hợp lệ. Dùng phase engine hiện có, không tạo các lượt phụ trùng tiền hoặc trùng rút.
+TURN_PREP_BEFORE_ROLL [ASSIGN; lá phong Hồng Diệp, lá chắn Nhất Mục Liên] -> WAIT_ROLL [Truy Nguyệt Thần] -> ROLL_MODIFIER [Sơn Thố, Tiểu Lộc Nam, Liêm Dứu, Phong Dương Quân, Dĩ Tân, Giác, Hoa Điểu Quyển, Cổ Lung Hỏa] -> MOVING/PASS_START [Khiêu Muội giữ lại, lá phong chặn (Lý Ngư Tinh miễn cả hai), Cửu Mệnh Miêu, Huy Dạ Cơ, Tọa Phu] -> LAND [dấu Bỉ Ngạn, Lang Dạ Xoa Cơ ở Khe Nứt] -> TILE_ACTION [Thố Hoàn hóa giải sự kiện; MERCHANT_OFFER/PURCHASE_QUOTE/TOLL_QUOTE] -> ENCOUNTER -> TURN_MANAGE [UPGRADE_QUOTE; lá phong, lá chắn] -> (gieo thêm nếu mặt 1/6, tối đa 2 lần/lượt) -> END_TURN. ASSIGN có thể xảy ra ở mọi lúc đổi đội hợp lệ. Dùng phase engine hiện có, không tạo các lượt phụ trùng tiền hoặc trùng rút.
 
 ## 3. Đặc tả từng thẻ
 
@@ -486,13 +489,70 @@ TURN_PREP_BEFORE_ROLL [ASSIGN; lá phong Hồng Diệp, lá chắn Nhất Mục 
 - Logic: Battle -2 đối diện. Map sau d6: có thể giảm 1 hoặc 2 bước, tối thiểu 1; dùng thành công hồi chiêu 2 lượt. Không cộng modifier khác.
 - Kiểm thử: Đối diện 7 ->5; gieo 4 chọn -2 ->2; gieo 1 không sử dụng được.
 
+### 46. Cổ Lung Hỏa — R | Hỏa | Chiến lực 2
+- ID: `co-lung-hoa` · Registry key: `summon_step_1` · Vai trò: Di chuyển, Triệu hồi
+- Mô tả trên thẻ: Sau gieo, nếu ô ngay sau điểm đến dự kiến là ô Triệu hồi, có thể tiến thêm 1 ô (tính là lần chỉnh xúc xắc của lượt).
+- Stage: `ROLL_MODIFIER` · Điều kiện: thẻ ở đội xuất chiến, lượt của chủ.
+- Logic: "Cách điểm đến dự kiến đúng 1 ô về phía trước" hiểu là ô (vị trí + kết quả gieo + 1) là ô Triệu hồi → lựa chọn +1 bước (tùy chọn). Dùng chung giới hạn 1 lần chỉnh xúc xắc/lượt với Sơn Thố, Liêm Dứu…; không hồi chiêu (`COOLDOWNS.summon_step_1 = 0`). Bot luôn chọn.
+- Kiểm thử: đứng ô 3 gieo 4 (tới 7, ô 8 Triệu hồi) có lựa chọn +1 → dừng ô 8, nhận thẻ; gieo 3 không có lựa chọn.
+
+### 47. Cổ Độc Sư — SR | Mộc | Chiến lực 4
+- ID: `co-doc-su` · Registry key: `weaken_ssr_1` · Vai trò: Suy yếu
+- Mô tả trên thẻ: Giảm 1 chiến lực mỗi thức thần SSR (hoặc SP) bên đối phương có mặt trong trận, tối đa 3.
+- Stage: `BASE_MODIFIERS` (debuff, Vũ Nữ giải trừ / Lý Ngư Tinh hấp thụ được). "SS" hiểu là SSR (game không có hạng SS; SP tính luôn khi có).
+- Logic: đếm cả 3 vị trí đối phương (không cần đối diện); tổng tối đa `ssrWeakenMax` = 3. Trận Boss: hộ vệ khó (SSR) bị trừ; Boss chính và quái Yêu quái không có độ hiếm.
+- Kiểm thử: đối thủ SSR/R/SSR → -1/0/-1.
+
+### 48. Lý Ngư Tinh — SR | Thủy | Chiến lực 3
+- ID: `ly-ngu-tinh` · Registry key: `absorb_debuff_2` · Vai trò: Bảo hộ, Miễn khống chế
+- Mô tả trên thẻ: Giao tranh: hấp thụ tối đa 2 điểm giảm chiến lực mà kỹ năng đối phương/Boss gây cho cả đội. Khi xuất chiến: miễn hiệu ứng cưỡng chế di chuyển.
+- Một thẻ, HAI hiệu ứng (Toàn gửi 2 dòng Lý Ngư Tinh). Hợp luật hệ thống: đã có tiền lệ 1 effectKey nhiều nhánh ở stage khác nhau (Huy Dạ Cơ, Phong Dương Quân, Lang Dạ Xoa Cơ).
+- (1) Giao tranh — stage `ABSORB` (cuối pipeline): mọi debuff từ kỹ năng đối phương (gồm Trậm, Phán Quan, phản đòn Độc Nhãn) trên cả đội, theo thứ tự vị trí, bị hấp thụ tổng tối đa `absorbDebuffMax` = 2 điểm; hấp thụ một phần thì phần còn lại vẫn tính. Trận Boss: hấp thụ debuff thường (BOSS_SKILL) của Boss, không gồm biến ếch. Không hấp thụ debuff sự kiện (EVT10/15). Bị phong ấn/biến ếch thì không có tác dụng; nhiều bản cùng phe không cộng.
+- (2) Bản đồ — chỉ khi ở đội xuất chiến: không bị lá phong Hồng Diệp chặn (lá không mất), không bị Khiêu Muội giữ lại, không thể bị chọn làm mục tiêu EVT14 Không Gian Đảo Chuyển, đứng yên khi EVT22 Âm Dương Đảo Loạn. Không tính: Khe Nứt (giam, không phải di chuyển), sự kiện do chính mình chọn (EVT05, EVT14 khi mình rút).
+- Kiểm thử: Đại Thiên Cẩu -1×3 → 2 điểm đầu bị hấp thụ; -1 và -2 → hấp thụ 1 + 1/2; đi xuyên lá phong.
+
+### 49. Hà Đồng — R | Thủy | Chiến lực 2
+- ID: `ha-dong` · Registry key: `water_foe_growth` · Vai trò: Chiến đấu
+- Mô tả trên thẻ: +1 chiến lực cho mỗi thức thần hệ Thủy bên đối phương có mặt trong trận, tối đa +3.
+- Stage: `BASE_MODIFIERS`. Đếm cả 3 vị trí đối phương (thẻ đa hệ có Thủy tính 1). Quái Yêu quái và hộ vệ Boss là thẻ nên có hệ; Boss chính không có hệ.
+
+### 50. Khiêu Đệ — R | Lôi | Chiến lực 2
+- ID: `khieu-de` · Registry key: `loss_growth` · Vai trò: Tích lũy
+- Mô tả trên thẻ: Mỗi lần thua giao tranh khi có mặt trong đội, Khiêu Đệ +1 chiến lực tích lũy (giữ suốt ván), tối đa +3.
+- Stage: `POST_RESULT`. "Thua giao tranh" = phe của Khiêu Đệ thua TRẬN (PvP gặp mặt, tranh lãnh địa cả công lẫn thủ, Yêu quái, Boss kể cả bị ép đánh); hòa không tính. Khiêu Đệ phải có mặt trong 3 vị trí và không bị phong ấn/biến ếch (luật hậu chiến). Lưu ở `runtimePowerBonus` của instance (chung trần +3 với Tửu Thôn). Thẻ hiện "+N" cạnh chiến lực.
+
+### 51. Thố Hoàn — R | Hàn | Chiến lực 2
+- ID: `tho-hoan` · Registry key: `bad_event_dodge_50` · Vai trò: May mắn
+- Mô tả trên thẻ: Khi xuất chiến: 50% hóa giải sự kiện bất lợi bạn rút phải, hoặc sự kiện đối thủ nhắm vào bạn.
+- "Sự kiện bất lợi" hiểu là: lá nhóm NEGATIVE bạn rút (EVT08–EVT12), và lá tương tác đối thủ chọn bạn làm mục tiêu: EVT13 cướp linh thạch, EVT15 nguyền, EVT16 phong tỏa lãnh địa của bạn, EVT17 đoạt thẻ. Không tính lá toàn cục (EVT19, EVT25), EVT14 (thuộc Lý Ngư Tinh), EVT18. Hóa giải = lá vào chồng bỏ, không có hiệu lực. RNG server `badEventDodgeChance` = 0.5.
+
+### 52. Cửu Mệnh Miêu — SR | Ám | Chiến lực 4
+- ID: `cuu-menh-mieu` · Registry key: `pass_steal_25` · Vai trò: Trộm cắp
+- Mô tả trên thẻ: Khi xuất chiến: gieo xúc xắc đi lướt qua ô có người chơi khác, lấy 25 linh thạch của mỗi người đó (tối đa số họ có).
+- "Đi lướt qua" = ô trung gian trên đường đi bằng xúc xắc (không tính ô xuất phát và ô dừng). Mỗi người tối đa 1 lần mỗi lần đi; không tạo nợ. Không áp cho dịch chuyển, sự kiện, bước tiến Tu Tá.
+
+### 53. Khiêu Muội — SR | Lôi | Chiến lực 3
+- ID: `khieu-muoi` · Registry key: `pass_stop_30` · Vai trò: Khống chế, Bẫy
+- Mô tả trên thẻ: Khi xuất chiến: đối thủ đi lướt qua ô bạn đang đứng có 30% phải dừng di chuyển tại ô đó.
+- Áp cho đối thủ đi bằng xúc xắc qua ô trung gian có chủ Khiêu Muội (thẻ ở đội xuất chiến; chủ không cần đang lượt). Dừng ở ô đó và xử lý ô đó như dừng bình thường (có thể gặp mặt chủ Khiêu Muội). Lá phong ở phía trước vẫn chặn trước nếu gặp trước. Lý Ngư Tinh miễn. `lastRoll.trapBy`.
+
+### 54. Độc Nhãn Tiểu Tăng — R | Bách Tướng | Chiến lực 3
+- ID: `doc-nhan-tieu-tang` · Registry key: `mirror_debuff` · Vai trò: Phản đòn
+- Mô tả trên thẻ: Nếu bản thân bị kỹ năng đối phương/Boss giảm chiến lực, mọi thức thần đối phương cũng bị giảm lượng tương đương (tối đa 3).
+- "Bị giảm chiến lực" hiểu là tổng debuff từ KỸ NĂNG đối phương (gồm Trậm, Phán Quan) hoặc nội tại thường của Boss trên chính nó, sau bảo hộ/giải trừ, trước hấp thụ Lý Ngư Tinh. Không tính sự kiện, buff lãnh địa, biến ếch. X tối đa `mirrorDebuffMax` = 3. Phản đòn là debuff kỹ năng (Lý Ngư Tinh đối phương hấp thụ được, Hộ Hồn Linh Khúc miễn lần đầu). Không phản đòn dây chuyền; nhiều bản cùng phe không cộng.
+
+### 55. Hồ Điệp Tinh — SR | Quang | Chiến lực 3
+- ID: `ho-diep-tinh` · Registry key: `ally_retrigger_25` · Vai trò: Hỗ trợ
+- Mô tả trên thẻ: Mỗi đồng minh khác đã kích hoạt kỹ năng cộng/trừ chiến lực trong trận có 25% kích hoạt hiệu ứng đó thêm 1 lần.
+- "Tái kích hoạt" hiểu là: với mỗi đồng minh khác đã kích hoạt kỹ năng (định nghĩa như Cô Hoạch Điểu), RNG server 25% → mọi modifier cộng/trừ chiến lực của đồng minh đó được áp thêm 1 lần (nguồn ghi Hồ Điệp Tinh). Không lặp phong ấn, giải trừ, hồi sinh Đào Hoa, Thiên Chiếu hòa→thắng, kỹ năng bản đồ. Không tái kích hoạt chính modifier tái kích hoạt. Không được đếm thêm cho Cô Hoạch Điểu/Phán Quan (chạy sau). Bị phong ấn/ếch thì không có tác dụng; nhiều bản cùng phe chỉ 1.
+
 ## 4. Yêu cầu tích hợp và kiểm thử
-1. Đối chiếu toàn bộ 45 ID và effectKey với seed đang dùng. Tạo bảng coverage: effectKey, handler stages, test case, implemented/partial/disabled. Không tạo thêm bản sao definition.
+1. Đối chiếu toàn bộ 55 ID và effectKey với seed đang dùng. Tạo bảng coverage: effectKey, handler stages, test case, implemented/partial/disabled. Không tạo thêm bản sao definition.
 2. Viết test đơn vị cho từng thẻ ở mục 3. Mỗi thẻ ít nhất một điều kiện kích hoạt và một điều kiện không hợp lệ. Kiểm tra cả map-only và battle-only.
 3. Test kết hợp: Bát Nhã vs Diêm Ma (seal đồng thời, nhánh suy yếu bị hủy); Cô Hoạch Điểu + Phán Quan (Phán Quan xét sau phần tăng của Cô Hoạch Điểu); Tuyết Nữ vs Bất Tri Hỏa; (đợt 12: không còn thẻ bảo hộ trong trận) Vũ Nữ xóa mọi debuff trên bản thân + 1 đồng minh ngẫu nhiên; Thiên Chiếu đổi hòa thành thắng; Trậm không xóa +2 lãnh địa; Tỳ Mộc chỉ tính sơ bộ một lần; dual-element không cộng buff gấp đôi.
 4. Test map: Sơn Thố + Liêm Dứu không stack, reroll dùng kết quả mới; cooldown hết ở lượt đúng; Thiết Thử không giảm capture; Giác đổi mặt đối diện; Hoa Điểu Quyển dịch chuyển tới Thần Xã/Suối gần nhất; lá phong Hồng Diệp chặn đối thủ đầu tiên; lá chắn Nhất Mục Liên; Lang Dạ Xoa Cơ không bị kẹt Khe Nứt; Truy Nguyệt +50 khi ra 1/6 (cả gieo lại, gieo thêm); Huy Dạ Cơ chỉ khi xuất chiến; dấu Bỉ Ngạn mất khi rời đội xuất chiến; không đi vượt START hai lần, Tu Tá không kích hoạt ô mới.
 5. Test hậu chiến: Tửu Thôn không tăng sau thắng ô trống; PvP hòa không thưởng; Thanh Hành Đăng +50 chỉ PvP trực tiếp; Đào Hoa cứu đúng 1 vị trí (sau EVT07), không cứu khi bị phong ấn/biến ếch; seal ngăn skill hậu chiến; không có vòng lặp/hành động lặp. (Không còn test nghỉ/phục hồi và trộm tiền.)
-6. Chạy unit test và integration hiện có, báo số pass/fail và đúng tên effectKey chưa triển khai. Không tuyên bố đủ 45 nếu thiếu handler hoặc test. Chỉ đọc file nguồn liên quan, không tạo lại game, không thay UI ngoài phạm vi. Cập nhật PROJECT_STATE.md.
+6. Chạy unit test và integration hiện có, báo số pass/fail và đúng tên effectKey chưa triển khai. Không tuyên bố đủ 55 nếu thiếu handler hoặc test. Chỉ đọc file nguồn liên quan, không tạo lại game, không thay UI ngoài phạm vi. Cập nhật PROJECT_STATE.md.
 
 ## 5. Ghi chú cân bằng
 Đây là thông số chơi thử, chưa qua playtest. Các quy ước cụ thể về hồi chiêu, bảo hộ, giải trừ, tie, giới hạn trộm, preview và việc chỉ di chuyển hậu chiến trong lượt owner được bổ sung để tránh mơ hồ khi lập trình. Không tự điều chỉnh chiến lực/hiệu ứng khác. Nếu có xung đột với luật đang chạy, báo tên rule và đề nghị quyết định trước khi sửa rộng.

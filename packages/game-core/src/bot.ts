@@ -18,6 +18,11 @@ export function botAction(state: GameState, playerId: string, def: GameAction): 
   const ST = RULES.specialTiles;
   // Đợt 10: kẹt ở Khe Nứt -> trả phí thoát nếu dư dả, còn lại thử vận may gieo 1/6.
   if (state.phase === 'WAIT_ROLL' && isStuck(state, p) && p.coins >= ST.rift.escapeCost + 300) return { type: 'riftPay' };
+  // Đợt 13: Cổ Lung Hỏa — luôn tiến thêm 1 ô tới ô Triệu hồi khi được.
+  if (state.phase === 'ROLL_MODIFIER' && state.rollCtx) {
+    const o = state.rollCtx.options.find((x) => x.kind === 'delta' && CARD_BY_ID.get(p.cards.find((c) => c.id === x.cardId)?.definitionId ?? '')?.effectKey === 'summon_step_1');
+    if (o) return { type: 'rollModify', kind: 'delta', cardId: o.cardId, delta: o.delta };
+  }
   if (state.phase === 'TILE_ACTION') {
     if (pd?.kind === 'fusion') {
       const ids = botFusionPick(state, p);

@@ -9,7 +9,7 @@ import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { credit, debitAvailable, grantCard, isUsable } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
-import { activeSkillCards, diceOptions, diceFaceCoins, doPlaceMaple, doShieldTerritory, leaveTile, mapleStop, pvePostBattle, startCooldown, stepCoins } from './mapskills';
+import { activeSkillCards, diceOptions, diceFaceCoins, doPlaceMaple, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, startCooldown, stepCoins } from './mapskills';
 import { DRAW_WIN_KEY, resolveSkills, saltedRand, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
 import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
@@ -304,15 +304,19 @@ function movePlayer(state: GameState, rules: Rules, rng: Rng, rolled: number, fa
   state.phase = 'MOVING';
   const from = p.position;
   // Quỷ Nữ Hồng Diệp: lá phong của đối thủ trên đường đi buộc dừng lại tại ô đó.
-  const stop = mapleStop(state, p, from, rolled);
+  // Khiêu Muội (đợt 13): đi lướt qua ô của chủ thẻ có thể bị giữ lại; lá phong gặp trước vẫn chặn trước.
+  const trap = passStop(state, p, rng, from, rolled);
+  const stop = mapleStop(state, p, from, trap.steps);
   const value = stop.steps;
+  // Cửu Mệnh Miêu (đợt 13): lấy linh thạch người bị đi lướt qua trên đoạn đường thực đi.
+  passSteal(state, p, from, value);
   const mv = moveForward(from, value, rules.board.tileCount);
   p.position = mv.to;
   leaveTile(state, p, from);
   const { reward, startCards } = grantStartPasses(state, rules, rng, p, mv.startPasses);
   // Huy Dạ Cơ: mỗi ô đi qua có cơ hội nhận linh thạch (chỉ di chuyển bằng xúc xắc).
   stepCoins(state, p, rng, Math.max(1, Math.floor(value)));
-  state.lastRoll = { playerId: p.id, value: rolled, from, to: mv.to, passedStart: mv.startPasses > 0, rollId: (state.lastRoll?.rollId ?? 0) + 1, ...(stop.by ? { mapleBy: stop.by } : {}) };
+  state.lastRoll = { playerId: p.id, value: rolled, from, to: mv.to, passedStart: mv.startPasses > 0, rollId: (state.lastRoll?.rollId ?? 0) + 1, ...(stop.by ? { mapleBy: stop.by } : trap.by ? { trapBy: trap.by } : {}) };
   const tile = state.tiles[mv.to];
   markBonusRoll(state, rules, p, face);
   log(state, `${p.name} gieo ${rolled}, tới ô ${mv.to} (${TILE_META[tile.type].label}).${reward ? ` Qua Xuất phát +${reward} linh thạch.` : ''}${startCards.length ? ` Nhận thức thần ${startCards.join(', ')}.` : ''}`, p.id);
@@ -832,7 +836,8 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
   const support = sc ? { cardId: sc.id, definitionId: sc.definitionId, basePower: CARD_BY_ID.get(sc.definitionId)!.basePower, runtimePowerBonus: Math.min(3, sc.runtimePowerBonus ?? 0) } : null;
   // Kỹ năng thức thần phía người chơi: chạy resolver với đội Boss giả (không kỹ năng), chuyển thành ledger entry.
   const bu = bossUnits(tier, guardSeed);
-  const bossSide = { units: bu.map((u) => ({ cardId: `boss${u.slot}`, defId: '', key: '', base: u.basePower, runtime: 0, elements: [] as string[] })), role: 'PVE' as const, targets: {}, sealImmune: true };
+  // Đợt 13: hộ vệ là thức thần -> lộ độ hiếm/hệ cho Cổ Độc Sư, Hà Đồng (không có kỹ năng). Boss chính không có hệ.
+  const bossSide = { units: bu.map((u) => ({ cardId: `boss${u.slot}`, defId: u.guardCardId ?? '', key: '', base: u.basePower, runtime: 0, elements: (u.guardCardId ? CARD_BY_ID.get(u.guardCardId)?.elements ?? [] : []) as string[] })), role: 'PVE' as const, targets: {}, sealImmune: true };
   const playerSide = sideSetup(state, p, order, 'PVE', {});
   const sk = resolveSkills([{ ...playerSide, extra: undefined, extraAllyActivations: support ? 1 : 0 }, bossSide], { regionId: null, regionElement: null, disableGuardBonus: false, rand: saltedRand(state.rngState, `boss${boss.bossInstanceId}:${p.id}:${state.turnSerial}`) });
   const playerSkillEntries: LedgerEntry[] = sk.mods
@@ -855,7 +860,9 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
   const res = resolveBossBattle({ tier, guardSeed, bossDefinitionId: boss.definitionId, slots, support, rng, mirage: hiddenMirage, eventEntries: battleEventEntries(state, p.id, order.map((x) => x !== null)), playerSkillEntries, playerProtections: sk.protections.filter((x) => x.side === 0).map((x) => ({ sourceSlot: x.srcSlot, targetSlot: x.targetSlot })),
     playerCleanses: sk.cleanses.filter((x) => x.side === 0).map((x) => ({ sourceSlot: x.srcSlot, targetSlot: x.targetSlot })), lateEntries,
     lossDraw, reviveSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'revive_ally' && !sk.sealed[0][i]),
-    drawWinSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === DRAW_WIN_KEY && !sk.sealed[0][i]) });
+    drawWinSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === DRAW_WIN_KEY && !sk.sealed[0][i]),
+    absorbSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'absorb_debuff_2' && !sk.sealed[0][i]), absorbMax: RULES.skills.absorbDebuffMax,
+    mirrorSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'mirror_debuff' && !sk.sealed[0][i]), mirrorMax: RULES.skills.mirrorDebuffMax });
   consumeBattleStatuses(state, p.id);
 
   let reward: NonNullable<GameState['lastBossBattle']>['reward'] = null;
@@ -884,6 +891,8 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
       restCardId = c.id;
     }
   }
+  // Đợt 13: Khiêu Đệ +1 tích lũy khi thua Boss (nguồn bị ếch/phong ấn không phát).
+  if (res.overall === 'LOSS') lossGrowth(state, p, order, (i) => i === res.frogSlot || sk.sealed[0][i]);
   // Hậu chiến PvE: Anh Hoa (thắng) / Đào Hoa (thua); nguồn bị ếch không phát.
   const post = res.overall === 'DRAW' ? [] : pvePostBattle(state, p, order, res.overall === 'WIN', restCardId, (i) => i === res.frogSlot || sk.sealed[0][i]);
   if (post.length) log(state, post.join('; '), p.id);

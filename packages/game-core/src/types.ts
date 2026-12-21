@@ -127,6 +127,8 @@ export interface LastRoll {
   warp?: boolean;
   /** Đợt 12 — Quỷ Nữ Hồng Diệp: bị lá phong chặn lại tại `to` (chủ dấu). */
   mapleBy?: string;
+  /** Đợt 13: bị Khiêu Muội của người này giữ lại. */
+  trapBy?: string;
 }
 
 export interface RecentEvent {
@@ -370,6 +372,8 @@ export interface CardView {
   restUntilTurn: number | null;
   /** Số lượt (của chủ thẻ) còn phải nghỉ; chỉ để hiển thị. */
   restTurns?: number | null;
+  /** Đợt 13: chiến lực tích lũy của instance (Tửu Thôn, Khiêu Đệ), tối đa +3; chỉ để hiển thị. */
+  runtimeBonus?: number;
 }
 
 /** Thông tin public của người chơi; thẻ của đối thủ chỉ hiện số lượng. */

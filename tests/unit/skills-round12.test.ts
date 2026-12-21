@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CARD_BY_ID, CARD_DEFINITIONS, COOLDOWNS, EFFECT_REGISTRY, RULES, Rng, applyAction, createGame, nearestWarpTile, newCardInstance, resolveBossBattle, toGameView,
+  CARD_BY_ID, CARD_DEFINITIONS, COOLDOWNS, EFFECT_REGISTRY, RULES, Rng, applyAction, createGame, defaultTurnAction, nearestWarpTile, newCardInstance, resolveBossBattle, toGameView,
   type BossPlayerSlot, type GameAction, type GameState, type RoomSettings,
 } from '@zomj/game-core';
 import { legacyTier } from './_tiers';
@@ -23,9 +23,14 @@ function team(s: GameState, id: string, defs: string[]) {
 /** RNG sao cho lần gieo kế tiếp ra `face`. */
 const rngFor = (face: number) => { for (let n = 1; ; n++) if (new Rng(n).die(6) === face) return n; };
 const tileOf = (type: string) => RULES.board.tiles.find((t) => t.type === type)!.index;
+/** Kết thúc lượt bằng hành động mặc định (kể cả giao tranh/Boss/tương tác chen ngang tùy RNG). */
 const finishTurn = (s: GameState) => {
-  for (let g = 0; g < 6 && s.phase !== 'TURN_MANAGE'; g++) s = s.phase === 'ROLL_MODIFIER' ? act(s, { type: 'rollModify', kind: 'none' }) : act(s, { type: 'resolveTile' });
-  return act(s, { type: 'endTurn' });
+  const serial = s.turnSerial;
+  for (let g = 0; g < 40 && s.turnSerial === serial && s.phase !== 'GAME_OVER'; g++) {
+    const d = defaultTurnAction(s)!;
+    s = applyAction(s, d.playerId, d.action);
+  }
+  return s;
 };
 /** Bỏ qua lượt của những người khác cho tới khi tới lượt `id`. */
 const until = (s: GameState, id: string) => {

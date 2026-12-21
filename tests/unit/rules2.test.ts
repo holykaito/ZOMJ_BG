@@ -177,7 +177,7 @@ describe('Đổi luật đợt 4', () => {
   });
   it('về lãnh địa của mình: nhận linh thạch; ghi nhận hiệu ứng thẻ khi triệu hồi', () => {
     let s = mk(3, 5);
-    const sum = landOn(s, 1);
+    const sum = landOn(s, 8); // không qua Xuất phát (qua START cũng tặng thẻ)
     expect(sum.cardFx.length).toBe(1);
     expect(sum.cardFx[0]).toMatchObject({ kind: 'summon', toId: cur(s).id });
     s = mk(3, 5);

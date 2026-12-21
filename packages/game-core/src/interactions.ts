@@ -3,7 +3,7 @@ import { GameError, fxCard, getPlayer, log } from './ctx';
 import { TILE_META } from './board';
 import { newCardInstance } from './cards';
 import { canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, upgradeCost, validDefinitions } from './economy';
-import { mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
+import { lossGrowth, mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
 import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './events';
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
 import { hasDrawWin, resolveSkills, reviveFirstLoss, saltedRand, type SSide } from './skills';
@@ -296,7 +296,8 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
   if (ids.length === 0) throw new GameError('EMPTY_SQUAD', 'Cần ít nhất 1 thẻ xuất chiến');
   state.battleUsed = true;
   const side = sideSetup(state, p, order, 'PVE', {});
-  const monster: SSide = { units: pend.powers.map((mp, k) => ({ cardId: `m${k}`, defId: '', key: '', base: mp, runtime: 0, elements: [] })), role: 'PVE', targets: {}, sealImmune: true };
+  // Đợt 13: quái là thẻ R -> lộ hệ cho Hà Đồng (không có kỹ năng thẻ).
+  const monster: SSide = { units: pend.powers.map((mp, k) => ({ cardId: `m${k}`, defId: '', key: '', base: mp, runtime: 0, elements: (CARD_BY_ID.get(pend.cardIds[k] ?? '')?.elements ?? []) as string[] })), role: 'PVE', targets: {}, sealImmune: true };
   const res = resolveSkills([side, monster], { regionId: null, regionElement: null, disableGuardBonus: false, rand: saltedRand(state.rngState, `mon${state.turnSerial}`) });
   const drawWin = hasDrawWin(side, res.sealed[0]);
   const lossDraw = hasLossDraw(state, p.id);
@@ -329,6 +330,7 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
       elig.get(rested)!.restUntilTurn = p.turnCount + 1;
     }
   }
+  if (lost) lossGrowth(state, p, order, (i) => res.sealed[0][i]);
   const post = won || lost ? pvePostBattle(state, p, order, won, rested, (i) => res.sealed[0][i]) : [];
   state.lastMonsterBattle = {
     battleId: `mb${state.nextBossSeq++}`,

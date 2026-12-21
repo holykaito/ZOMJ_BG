@@ -5,7 +5,7 @@ import { hasDrawWin, resolveSkills, reviveFirstLoss, saltedRand, type SSide, typ
 import { chargeMandatory, credit, debitAvailable, findStatus, garrisonCards, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, transferAvailable } from './economy';
 
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw } from './events';
-import { shieldOf } from './mapskills';
+import { shieldOf, lossGrowth } from './mapskills';
 import type { BattleSetup, BattleSource, CardInstance, GameState, Interrupt, InterruptView, PlayerState, PvpRecap, PvpSlotRecap, TradeOffer } from './types';
 
 /**
@@ -298,6 +298,11 @@ function resolveBattle(state: GameState, autoWin: boolean) {
     for (const sl of slots) if (sl.saved) extra.push(sl.saved.by === 'revive' ? 'Đào Hoa Yêu hồi sinh 1 vị trí → hòa' : 'Thần Điện Ban Ân: vị trí thua → hòa');
     if (!war && winner.id === A.id && state.turnOrder[state.currentTurnIndex] === A.id && !state.turnCtx.postMoveUsed && liveKeys(0, 'pvp_move_2').length) state.pending = { kind: 'postMove' };
     if (extra.length) note += ` (${extra.join('; ')})`;
+  }
+  // Đợt 13: Khiêu Đệ của bên thua (có mặt, không bị phong ấn) +1 tích lũy.
+  if (winner && loser) {
+    const ls: 0 | 1 = loser.id === A.id ? 0 : 1;
+    lossGrowth(state, loser, b.lineups[loser.id], (i) => res.sealed[ls][i]);
   }
   state.lastPvpBattle = rec;
   log(state, `⚔️ ${A.name} vs ${D.name}: ${slots.map((x) => x.result).join('/')} → ${outcome === 'DRAW' ? 'HÒA' : outcome === 'ATTACKER' ? `${A.name} thắng` : `${D.name} thắng`}.${note}`, A.id);

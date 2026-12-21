@@ -1,6 +1,6 @@
 import { CARD_BY_ID, RULES } from './config';
 import { GameError, log } from './ctx';
-import { credit, isUsable, territoryOf, findStatus } from './economy';
+import { credit, isUsable, territoryOf, findStatus, transferAvailable } from './economy';
 import type { Rng } from './rng';
 import type { CardInstance, DiceOption, GameState, PlayerState, TileMark } from './types';
 
@@ -22,6 +22,7 @@ export const COOLDOWNS: Record<string, number> = {
   warp_shrine_spring: 2, // Hoa Điểu Quyển (đợt 12)
   maple_stop_mark: 3, // Quỷ Nữ Hồng Diệp (đợt 12)
   territory_shield: 3, // Nhất Mục Liên (đợt 12)
+  summon_step_1: 0, // Cổ Lung Hỏa (đợt 13): không hồi chiêu, chỉ giới hạn 1 lần chỉnh xúc xắc mỗi lượt
 };
 export const cdReady = (c: CardInstance, p: PlayerState) => (c.cooldowns[keyOf(c)] ?? 0) <= p.turnCount;
 export const startCooldown = (c: CardInstance, p: PlayerState) => {
@@ -43,6 +44,9 @@ export function diceOptions(state: GameState, p: PlayerState, value: number): Di
       const f = RULES.board.diceSides + 1 - value;
       if (f !== value) out.push({ cardId: c.id, kind: 'flip', delta: f - value });
     }
+    // Cổ Lung Hỏa (đợt 13): ô ngay sau điểm đến dự kiến (theo kết quả gieo) là ô Triệu hồi -> được tiến thêm 1 ô.
+    if (k === SUMMON_STEP_KEY && state.tiles[(p.position + value + RULES.skills.summonStepPlus) % state.tiles.length]?.type === 'summon')
+      out.push({ cardId: c.id, kind: 'delta', delta: RULES.skills.summonStepPlus });
     // Hoa Điểu Quyển (đợt 12): dịch chuyển tới Thần Xã / Suối Linh Tuyền gần nhất thay vì đi theo xúc xắc.
     if (k === WARP_KEY) {
       const to = nearestWarpTile(state, p.position);
@@ -228,6 +232,8 @@ export function doPlaceMaple(state: GameState, p: PlayerState, tile: number) {
 export function mapleStop(state: GameState, p: PlayerState, from: number, steps: number): { steps: number; by: string | null } {
   const marks = liveMaples(state).filter((m) => m.ownerId !== p.id);
   if (!marks.length || steps <= 0) return { steps, by: null };
+  // Lý Ngư Tinh (đợt 13): miễn cưỡng chế di chuyển -> đi xuyên lá phong, lá phong không bị tiêu.
+  if (forcedMoveImmune(state, p)) return { steps, by: null };
   const n = state.tiles.length;
   for (let k = 1; k <= steps; k++) {
     const tile = (from + k) % n;
@@ -265,4 +271,73 @@ export function doShieldTerritory(state: GameState, p: PlayerState, slot: number
   const terr = territoryOf(state, slot);
   terr.shield = { ownerId: p.id, cardId: c.id, definitionId: c.definitionId };
   log(state, `🛡️ ${p.name}: Nhất Mục Liên bảo vệ lãnh địa ô ${terr.tileIndex} cho lần phòng thủ thất bại kế tiếp.`, p.id);
+}
+
+// ---------------------------------------------------------------------------
+// Đợt 13 (Toàn): 10 thức thần mới — phần bản đồ / hậu chiến
+// ---------------------------------------------------------------------------
+
+export const SUMMON_STEP_KEY = 'summon_step_1';
+/** Lý Ngư Tinh: ở đội xuất chiến thì miễn hiệu ứng cưỡng chế di chuyển. */
+export const FORCED_MOVE_IMMUNE_KEY = 'absorb_debuff_2';
+export const forcedMoveImmune = (state: GameState, p: PlayerState) => activeSkillCards(state, p, FORCED_MOVE_IMMUNE_KEY).length > 0;
+export const PASS_STEAL_KEY = 'pass_steal_25';
+export const PASS_STOP_KEY = 'pass_stop_30';
+export const DODGE_KEY = 'bad_event_dodge_50';
+export const LOSS_GROWTH_KEY = 'loss_growth';
+
+/** Các người chơi khác đứng ở ô bị ĐI LƯỚT QUA (không tính ô xuất phát và ô dừng) khi đi bộ `steps` ô từ `from`. */
+function passedPlayers(state: GameState, p: PlayerState, from: number, steps: number): { k: number; q: PlayerState }[] {
+  const n = state.tiles.length;
+  const out: { k: number; q: PlayerState }[] = [];
+  for (let k = 1; k < steps; k++) {
+    const tile = (from + k) % n;
+    for (const q of state.players) if (q.id !== p.id && q.position === tile) out.push({ k, q });
+  }
+  return out;
+}
+
+/**
+ * Khiêu Muội: đối thủ đi lướt qua ô chủ thẻ đang đứng (thẻ ở đội xuất chiến) có passStopChance (RNG server) phải dừng tại đó.
+ * Chỉ tung RNG khi thật sự đi qua một chủ Khiêu Muội (không làm lệch RNG ván không có thẻ này). Lý Ngư Tinh miễn.
+ */
+export function passStop(state: GameState, p: PlayerState, rng: Rng, from: number, steps: number): { steps: number; by: string | null } {
+  if (forcedMoveImmune(state, p)) return { steps, by: null };
+  for (const { k, q } of passedPlayers(state, p, from, steps)) {
+    if (!activeSkillCards(state, q, PASS_STOP_KEY).length) continue;
+    if (rng.next() >= RULES.skills.passStopChance) continue;
+    log(state, `🐇 ${p.name} bị Khiêu Muội của ${q.name} giữ lại tại ô ${(from + k) % state.tiles.length}.`, p.id);
+    return { steps: k, by: q.id };
+  }
+  return { steps, by: null };
+}
+
+/** Cửu Mệnh Miêu: đi lướt qua (bằng xúc xắc) ô có người chơi khác -> lấy passStealCoins của mỗi người (1 lần/người/lần đi, không tạo nợ). */
+export function passSteal(state: GameState, p: PlayerState, from: number, steps: number) {
+  if (!activeSkillCards(state, p, PASS_STEAL_KEY).length) return;
+  const seen = new Set<string>();
+  for (const { q } of passedPlayers(state, p, from, steps)) {
+    if (seen.has(q.id)) continue;
+    seen.add(q.id);
+    const got = transferAvailable(state, q.id, p.id, RULES.skills.passStealCoins);
+    log(state, `🐈‍⬛ ${p.name}: Cửu Mệnh Miêu lấy ${got} linh thạch của ${q.name} khi đi ngang.`, p.id);
+  }
+}
+
+/** Thố Hoàn: chủ thẻ (thẻ ở đội xuất chiến) có badEventDodgeChance hóa giải 1 sự kiện bất lợi. RNG chỉ tung khi có thẻ. */
+export function dodgeBadEvent(state: GameState, p: PlayerState, rng: Rng): boolean {
+  if (!activeSkillCards(state, p, DODGE_KEY).length) return false;
+  return rng.next() < RULES.skills.badEventDodgeChance;
+}
+
+/** Khiêu Đệ: đội có Khiêu Đệ (có mặt, không bị phong ấn/ếch) thua trận -> mỗi bản +1 tích lũy, tối đa lossGrowthMax (chung trần +3 runtime). */
+export function lossGrowth(state: GameState, p: PlayerState, order: (string | null)[], skip: (slot: number) => boolean) {
+  const cap = Math.min(3, RULES.skills.lossGrowthMax);
+  order.forEach((id, i) => {
+    if (!id || skip(i)) return;
+    const c = p.cards.find((x) => x.id === id);
+    if (!c || keyOf(c) !== LOSS_GROWTH_KEY || (c.runtimePowerBonus ?? 0) >= cap) return;
+    c.runtimePowerBonus = (c.runtimePowerBonus ?? 0) + 1;
+    log(state, `${p.name}: Khiêu Đệ thua trận, +1 chiến lực tích lũy (${c.runtimePowerBonus}/${cap}).`, p.id);
+  });
 }

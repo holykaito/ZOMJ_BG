@@ -698,5 +698,158 @@
     "effectKey": "weaken_dice_minus",
     "effectText": "Giảm 2 chiến lực đối diện; sau gieo có thể giảm tối đa 2 bước, tối thiểu 1, hồi chiêu 2 lượt cá nhân.",
     "imageUrl": "assets/cards/lam-phong-quan.webp"
+  },
+  {
+    "id": "co-lung-hoa",
+    "displayName": "Cổ Lung Hỏa",
+    "rarity": "R",
+    "elements": [
+      "Hỏa"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Di chuyển",
+      "Triệu hồi"
+    ],
+    "effectKey": "summon_step_1",
+    "effectText": "Sau gieo, nếu ô ngay sau điểm đến dự kiến là ô Triệu hồi, có thể tiến thêm 1 ô (tính là lần chỉnh xúc xắc của lượt).",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "co-doc-su",
+    "displayName": "Cổ Độc Sư",
+    "rarity": "SR",
+    "elements": [
+      "Mộc"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Suy yếu"
+    ],
+    "effectKey": "weaken_ssr_1",
+    "effectText": "Giảm 1 chiến lực mỗi thức thần SSR (hoặc SP) bên đối phương có mặt trong trận, tối đa 3.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "ly-ngu-tinh",
+    "displayName": "Lý Ngư Tinh",
+    "rarity": "SR",
+    "elements": [
+      "Thủy"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Bảo hộ",
+      "Miễn khống chế"
+    ],
+    "effectKey": "absorb_debuff_2",
+    "effectText": "Giao tranh: hấp thụ tối đa 2 điểm giảm chiến lực mà kỹ năng đối phương/Boss gây cho cả đội. Khi xuất chiến: miễn hiệu ứng cưỡng chế di chuyển (lá phong, Khiêu Muội, bị hoán đổi/đảo vị trí bởi sự kiện).",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "ha-dong",
+    "displayName": "Hà Đồng",
+    "rarity": "R",
+    "elements": [
+      "Thủy"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Chiến đấu"
+    ],
+    "effectKey": "water_foe_growth",
+    "effectText": "+1 chiến lực cho mỗi thức thần hệ Thủy bên đối phương có mặt trong trận, tối đa +3.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "khieu-de",
+    "displayName": "Khiêu Đệ",
+    "rarity": "R",
+    "elements": [
+      "Lôi"
+    ],
+    "basePower": 2,
+    "roles": [
+      "Tích lũy"
+    ],
+    "effectKey": "loss_growth",
+    "effectText": "Mỗi lần thua giao tranh khi có mặt trong đội, Khiêu Đệ +1 chiến lực tích lũy (giữ suốt ván), tối đa +3.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "tho-hoan",
+    "displayName": "Thố Hoàn",
+    "rarity": "R",
+    "elements": [
+      "Hàn"
+    ],
+    "basePower": 2,
+    "roles": [
+      "May mắn"
+    ],
+    "effectKey": "bad_event_dodge_50",
+    "effectText": "Khi xuất chiến: 50% hóa giải sự kiện bất lợi bạn rút phải, hoặc sự kiện đối thủ nhắm vào bạn (cướp linh thạch, nguyền, phong tỏa lãnh địa, đoạt thẻ).",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "cuu-menh-mieu",
+    "displayName": "Cửu Mệnh Miêu",
+    "rarity": "SR",
+    "elements": [
+      "Ám"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Trộm cắp"
+    ],
+    "effectKey": "pass_steal_25",
+    "effectText": "Khi xuất chiến: gieo xúc xắc đi lướt qua ô có người chơi khác, lấy 25 linh thạch của mỗi người đó (tối đa số họ có).",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "khieu-muoi",
+    "displayName": "Khiêu Muội",
+    "rarity": "SR",
+    "elements": [
+      "Lôi"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Khống chế",
+      "Bẫy"
+    ],
+    "effectKey": "pass_stop_30",
+    "effectText": "Khi xuất chiến: đối thủ đi lướt qua ô bạn đang đứng có 30% phải dừng di chuyển tại ô đó.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "doc-nhan-tieu-tang",
+    "displayName": "Độc Nhãn Tiểu Tăng",
+    "rarity": "R",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Phản đòn"
+    ],
+    "effectKey": "mirror_debuff",
+    "effectText": "Nếu bản thân bị kỹ năng đối phương/Boss giảm chiến lực, mọi thức thần đối phương cũng bị giảm lượng tương đương (tối đa 3).",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "ho-diep-tinh",
+    "displayName": "Hồ Điệp Tinh",
+    "rarity": "SR",
+    "elements": [
+      "Quang"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Hỗ trợ"
+    ],
+    "effectKey": "ally_retrigger_25",
+    "effectText": "Mỗi đồng minh khác đã kích hoạt kỹ năng cộng/trừ chiến lực trong trận có 25% kích hoạt hiệu ứng đó thêm 1 lần.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
   }
 ]

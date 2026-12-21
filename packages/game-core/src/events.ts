@@ -2,7 +2,7 @@ import { CARD_BY_ID, ENABLED_EVENT_IDS, EVENT_BY_ID } from './config';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { canGrant, applyStatus, consumeCharge, credit, debitAvailable, findStatus, grantCard, isLocked, isUsable, transferAvailable } from './economy';
 import { Rng } from './rng';
-import { leaveTile, triggerMarks } from './mapskills';
+import { dodgeBadEvent, forcedMoveImmune, leaveTile, triggerMarks } from './mapskills';
 import type { LedgerEntry } from './boss';
 import type { EventDeckState, GameState, PendingAction, PlayerState } from './types';
 
@@ -142,7 +142,8 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
   },
   swap_positions: {
     prepare: (c) => {
-      const o = others(c).filter((x) => x.position !== c.p.position);
+      // Lý Ngư Tinh (đợt 13): người có thẻ ở đội xuất chiến không thể bị chọn để hoán đổi.
+      const o = others(c).filter((x) => x.position !== c.p.position && !forcedMoveImmune(c.state, x));
       return o.length ? { choose: 'PLAYER', options: o.map((x) => x.id) } : null;
     },
     apply: (c, choice) => {
@@ -211,16 +212,19 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
   teleport_all_random: {
     apply: (c) => {
       const n = c.state.tiles.length;
-      const dest = c.state.players.map((x) => {
+      // Lý Ngư Tinh (đợt 13): người miễn cưỡng chế di chuyển đứng yên (vẫn tung RNG như cũ để không lệch luồng).
+      const immune = c.state.players.map((x) => forcedMoveImmune(c.state, x));
+      const dest = c.state.players.map((x, i) => {
         const t = c.rng.int(n - 1);
-        return t >= x.position ? t + 1 : t;
+        return immune[i] ? x.position : t >= x.position ? t + 1 : t;
       });
       const from = c.state.players.map((x) => x.position);
       c.state.players.forEach((x, i) => (x.position = dest[i]));
       c.state.players.forEach((x, i) => leaveTile(c.state, x, from[i]));
-      c.state.players.forEach((x) => triggerMarks(c.state, x)); // Bỉ Ngạn Hoa: bị đưa vào ô có dấu cũng tính
-      c.state.turnCtx.displaced = true;
-      return 'Mọi người bị đảo vị trí ngẫu nhiên (không kích hoạt ô).';
+      c.state.players.forEach((x, i) => { if (!immune[i]) triggerMarks(c.state, x); }); // Bỉ Ngạn Hoa: bị đưa vào ô có dấu cũng tính
+      if (!immune[c.state.players.indexOf(c.p)]) c.state.turnCtx.displaced = true;
+      const stay = c.state.players.filter((_, i) => immune[i]).map((x) => x.name);
+      return `Mọi người bị đảo vị trí ngẫu nhiên (không kích hoạt ô).${stay.length ? ` ${stay.join(', ')} đứng yên nhờ Lý Ngư Tinh.` : ''}`;
     },
   },
   force_direct_pvp: {
@@ -300,6 +304,8 @@ function runEvent(state: GameState, p: PlayerState, rng: Rng, eventId: string): 
   const h = EVENT_HANDLERS[def.effectKey];
   const c: Ctx = { state, p, rng, params: def.params, eventId };
   log(state, `${p.name} rút sự kiện: ${def.name} — ${def.description}`, p.id);
+  // Thố Hoàn (đợt 13): sự kiện bất lợi (NEGATIVE) bạn rút phải có 50% bị hóa giải.
+  if (def.category === 'NEGATIVE' && dodgeBadEvent(state, p, rng)) return finalize(state, eventId, `Thố Hoàn của ${p.name} hóa giải — không có hiệu lực.`, p.id);
   if (h.prepare) {
     const ch = h.prepare(c);
     if (!ch) return finalize(state, eventId, 'không có mục tiêu hợp lệ — bỏ qua.', p.id);
@@ -307,6 +313,14 @@ function runEvent(state: GameState, p: PlayerState, rng: Rng, eventId: string): 
     return;
   }
   finalize(state, eventId, h.apply(c), p.id);
+}
+
+/** Đợt 13: sự kiện tương tác nhắm vào người chơi gây bất lợi -> người bị hại (Thố Hoàn có thể hóa giải). */
+const HARMFUL_TARGETED = new Set(['steal_coins', 'curse_next_battle', 'steal_reserve_r', 'block_territory_toll']);
+function harmedPlayer(state: GameState, effectKey: string, picked: string | number): PlayerState | null {
+  if (!HARMFUL_TARGETED.has(effectKey)) return null;
+  const id = effectKey === 'block_territory_toll' ? state.territories.find((t) => t.regionSlot === Number(picked))?.ownerId : String(picked);
+  return state.players.find((x) => x.id === id) ?? null;
 }
 
 /** Hoàn tất lá đang chờ chọn. `choice` null = mặc định (hết giờ): mục tiêu đầu tiên / 1 bước. */
@@ -317,6 +331,9 @@ export function resolveEventChoice(state: GameState, p: PlayerState, rng: Rng, c
   if (!pend.options.includes(picked)) throw new GameError('BAD_TARGET', 'Mục tiêu không hợp lệ');
   const def = EVENT_BY_ID.get(pend.eventId)!;
   state.pending = null;
+  // Thố Hoàn (đợt 13): sự kiện đối thủ nhắm vào bạn gây bất lợi (cướp linh thạch, nguyền, phong tỏa lãnh địa, đoạt thẻ) có 50% bị hóa giải.
+  const victim = harmedPlayer(state, def.effectKey, picked);
+  if (victim && dodgeBadEvent(state, victim, rng)) return finalize(state, pend.eventId, `Thố Hoàn của ${victim.name} hóa giải — không có hiệu lực.`, p.id);
   const note = EVENT_HANDLERS[def.effectKey].apply({ state, p, rng, params: def.params, eventId: pend.eventId }, picked);
   finalize(state, pend.eventId, note, p.id);
 }

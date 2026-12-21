@@ -229,7 +229,7 @@ describe('M2-D. Ô triệu hồi / thương hội / yêu quái / dịch chuyển
     for (const d of CARD_DEFINITIONS) for (let i = 0; i < RULES.maxCopiesPerName[d.rarity]; i++)
       by(x, 'p2').cards.push({ id: `c${seq++}`, definitionId: d.id, ownerId: 'p2', assignment: { kind: 'reserve' }, restUntilTurn: null, cooldowns: {} });
     const coins = cur(x).coins;
-    const y = landOn(x, 1);
+    const y = landOn(x, 8); // ô Triệu hồi không cần qua Xuất phát (thưởng thẻ qua START cũng sẽ hết thẻ -> +50)
     expect(cur(y).coins).toBe(coins + 50);
   });
 
@@ -414,6 +414,12 @@ describe('M2-E. 25 sự kiện', () => {
   });
 
   it('EVT13 trộm 100, EVT14 đổi vị trí, EVT15 nguyền, EVT17 đoạt thẻ R dự bị, EVT19 thuế, EVT22 đảo vị trí', () => {
+    // Đợt 13: Thố Hoàn (hóa giải 50%) / Lý Ngư Tinh (miễn đảo vị trí) trong tay khởi đầu làm lệch kỳ vọng -> đổi thành thẻ không kỹ năng bản đồ.
+    const mk = (n: number, seed: number) => {
+      const g = createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed });
+      for (const p of g.players) for (const c of p.cards) if (['bad_event_dodge_50', 'absorb_debuff_2'].includes(CARD_BY_ID.get(c.definitionId)!.effectKey)) c.definitionId = 'tieu-do';
+      return g;
+    };
     let s = trigger(mk(3, 71), 'EVT13');
     expect(s.pending).toMatchObject({ choose: 'PLAYER' });
     const [a, v] = [by(s, 'p0').coins, by(s, 'p1').coins];

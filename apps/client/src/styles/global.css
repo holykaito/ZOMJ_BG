@@ -560,6 +560,7 @@ button.art-card:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px #000a
 .ac-name { font-family: var(--font-title); font-weight: 700; font-size: clamp(0.72rem, 1.6cqi, 0.95rem); color: var(--paper); text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .ac-power { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; color: var(--gold-2); font-size: 0.95rem; }
 .ac-power .ui-ico { width: 15px; height: 15px; }
+.ac-power .ac-runtime { font-size: 0.7rem; color: #9fe39a; margin-left: 2px; }
 .art-card.empty-slot { display: grid; place-items: center; color: var(--muted); border-style: dashed; border-color: var(--gold-dim); background: #0d1226; font-size: 0.85rem; }
 .art-card.mini { width: 64px; flex: none; }
 .art-card.mini .ac-plate, .art-card.mini .ac-elements, .art-card.mini .ac-rarity, .art-card.mini .ac-badge { display: none; }

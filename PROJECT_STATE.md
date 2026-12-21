@@ -1,6 +1,6 @@
 # PROJECT_STATE — ZOMJ BG
 
-_Cập nhật: 2026-12-21 (đợt 10: 6 ô mới) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
+_Cập nhật: 2026-12-21 (đợt 13: +10 thức thần, 55 thẻ) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
 
 Đọc file này trước khi làm tiếp. Chi tiết kiến trúc ở `ARCHITECTURE.md`, kế hoạch ở `ROADMAP.md`, luật gốc ở `CLAUDE.md`.
 
@@ -14,6 +14,10 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m2                         # ô tư
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
+
+## Đợt 13 — 10 thức thần mới (2026-12-21)
+
+Luật: cuối `CLAUDE.md`, từng thẻ `SHIKIGAMI_SKILLS.md` #46–#55, số liệu `rules.json skills` (summonStepPlus, absorbDebuffMax, waterFoeGrowthMax, lossGrowthMax, badEventDodgeChance, passStealCoins, passStopChance, mirrorDebuffMax, allyRetriggerChance, ssrWeaken*). Engine: `skills.ts` (Cổ Độc Sư, Hà Đồng ở BASE; bước 8–10: Hồ Điệp Tinh echo → Độc Nhãn mirror → Lý Ngư absorb; `SMod.echo`, `SResult.absorbs`), `boss.ts` (`absorbSrc`/`mirrorSrc` cho debuff thường của Boss), `mapskills.ts` (`passStop`, `passSteal`, `forcedMoveImmune`, `dodgeBadEvent`, `lossGrowth`, Cổ Lung Hỏa trong `diceOptions`), `engine.ts movePlayer` (Khiêu Muội → lá phong → Cửu Mệnh Miêu), `events.ts` (Thố Hoàn, Lý Ngư với EVT14/22), `pvp.ts`/`interactions.ts`/`engine.ts` (Khiêu Đệ sau trận thua), hộ vệ Boss/quái lộ hệ cho resolver. `LastRoll.trapBy`, `CardView.runtimeBonus` (ArtCard hiện "+N"). Bot: chọn Cổ Lung Hỏa. Test: `tests/unit/skills-round13.test.ts`; test cũ phụ thuộc may rủi của tay khởi đầu được làm chắc (kết thúc lượt bằng `defaultTurnAction`). Ảnh 10 thẻ: chưa có (placeholder).
 
 ## Đợt 10 — 6 ô mới trên bàn cờ (2026-12-21)
 
