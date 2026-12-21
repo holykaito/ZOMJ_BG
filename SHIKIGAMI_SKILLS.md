@@ -1,6 +1,6 @@
 # SHIKIGAMI_SKILLS.md — Đặc tả triển khai 45 thức thần (V0.1.2)
 
-> Cập nhật 2026-12-21 (đợt 12): chỉnh 10 thức thần theo Toàn — Sơn Đồng, Thiết Thử, Vũ Nữ, Liêm Dứu, Lang Dạ Xoa Cơ, Thiên Chiếu, Giác, Quỷ Nữ Hồng Diệp, Hoa Điểu Quyển, Nhất Mục Liên (Tiểu Lộc Nam giữ nguyên, chờ Toàn). Trước đó: đối chiếu với `data/shikigami.seed.json`, `packages/game-core/src/{skills,mapskills,pvp,boss,engine,events,interactions}.ts` và `data/rules.json` trên nhánh main (gồm đợt 5, đợt 9/9b, PR 5–11). Tên, độ hiếm, hệ, chiến lực, vai trò, effectKey và mô tả trên thẻ ở mục 3 khớp đúng seed. Mọi điều chỉnh kỹ năng thức thần về sau phải cập nhật file này cùng lúc với seed/code.
+> Cập nhật 2026-12-21 (đợt 12): chỉnh 11 thức thần theo Toàn — Sơn Đồng, Thiết Thử, Vũ Nữ, Liêm Dứu, Tiểu Lộc Nam (hồi chiêu 2), Lang Dạ Xoa Cơ, Thiên Chiếu, Giác, Quỷ Nữ Hồng Diệp, Hoa Điểu Quyển, Nhất Mục Liên. Trước đó: đối chiếu với `data/shikigami.seed.json`, `packages/game-core/src/{skills,mapskills,pvp,boss,engine,events,interactions}.ts` và `data/rules.json` trên nhánh main (gồm đợt 5, đợt 9/9b, PR 5–11). Tên, độ hiếm, hệ, chiến lực, vai trò, effectKey và mô tả trên thẻ ở mục 3 khớp đúng seed. Mọi điều chỉnh kỹ năng thức thần về sau phải cập nhật file này cùng lúc với seed/code.
 
 Dành cho Claude Code / Claude Desktop. Đây là phụ lục **thực thi kỹ năng**, không phải code game. Giữ nguyên id, hệ, độ hiếm, basePower và effectKey từ data/shikigami.seed.json đã gửi. Nếu dự án hiện tại khác, đối chiếu theo id, không xóa dữ liệu đang có. Các luật được thiết kế cho board game riêng của người dùng, không sao chép kỹ năng RPG. Không thêm khắc chế hệ, HP, tốc độ hay quỷ hỏa.
 
@@ -290,10 +290,10 @@ TURN_PREP_BEFORE_ROLL [ASSIGN; lá phong Hồng Diệp, lá chắn Nhất Mục 
 - ID: `tieu-loc-nam`
 - Registry key: `dice_adjust_2`
 - Vai trò: Di chuyển
-- Mô tả trên thẻ: Sau gieo, điều chỉnh -2 đến +2 bước, tối thiểu 1; hồi chiêu 3 lượt cá nhân.
+- Mô tả trên thẻ: Sau gieo, điều chỉnh -2 đến +2 bước, tối thiểu 1; hồi chiêu 2 lượt cá nhân.
 - Stage: `ROLL_MODIFIER`
 - Điều kiện: Đội xuất chiến người đang lượt
-- Logic: Sau d6 chọn một số nguyên -2,-1,+1,+2; clamp bước tối thiểu 1; dùng thành công hồi chiêu 3 lượt. Không thêm modifier khác.
+- Logic: Sau d6 chọn một số nguyên -2,-1,+1,+2; clamp bước tối thiểu 1; dùng thành công hồi chiêu 2 lượt (đợt 12, Toàn; trước 3). Không thêm modifier khác.
 - Kiểm thử: Gieo 5 chọn +2 -> 7, hoặc -2 -> 3.
 
 ### 27. Bạch Lang — SR | Bách Tướng | Chiến lực 5
