@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CARD_BY_ID, CARD_DEFINITIONS, RULES, Rng, applyAction, assignmentsOf, createGame, diceFaceCoins, effectStatus, markOnDeploy, resolveSkills, stepCoins, toGameView, tollQuote, triggerMarks,
+  CARD_BY_ID, CARD_DEFINITIONS, RULES, Rng, applyAction, assignmentsOf, createGame, diceFaceCoins, effectStatus, markOnDeploy, leaveTile, resolveSkills, stepCoins, toGameView, tollQuote, triggerMarks,
   type GameAction, type GameState, type RoomSettings, type SSide, type SUnit,
 } from '@zomj/game-core';
 
@@ -230,103 +230,102 @@ describe('Cô Hoạch Điểu — +1 mỗi đồng minh khác kích hoạt kỹ 
   });
 });
 
-describe('Bỉ Ngạn Hoa — đánh dấu ô khi triển khai, đối thủ đầu tiên dừng lại mất 1 VP', () => {
+describe('Bỉ Ngạn Hoa — rời ô thì đánh dấu ô vừa rời, đối thủ tiến vào mất 1 VP, dấu giữ nguyên', () => {
   function setup() {
     const s = mk();
     const p = by(s, 'p0');
     const c = p.cards[0];
     c.definitionId = 'bi-ngan-hoa';
-    c.assignment = { kind: 'reserve' };
+    c.assignment = { kind: 'active', slot: 0 };
     p.position = 9;
     return { s, p, c };
   }
-  it('vào đội xuất chiến -> đánh dấu ô đang đứng; đổi slot không đánh dấu lại; trấn thủ/dự bị -> mất dấu', () => {
+  const move = (s: ReturnType<typeof mk>, p: ReturnType<typeof by>, to: number) => {
+    const from = p.position;
+    p.position = to;
+    leaveTile(s, p, from);
+  };
+  it('vào đội không đánh dấu; rời ô thì đánh dấu ô vừa rời; mỗi người tối đa 1 dấu (dời theo)', () => {
     const { s, p, c } = setup();
-    const before = assignmentsOf(p);
-    c.assignment = { kind: 'active', slot: 0 };
-    markOnDeploy(s, p, before);
+    markOnDeploy(s, p, new Map([[c.id, 'reserve']]));
+    expect(s.tileMarks ?? []).toHaveLength(0);
+    move(s, p, 12);
     expect(s.tileMarks).toEqual([{ tile: 9, ownerId: 'p0', cardId: c.id, definitionId: 'bi-ngan-hoa' }]);
-    p.position = 12;
-    const b2 = assignmentsOf(p);
-    c.assignment = { kind: 'active', slot: 1 };
-    markOnDeploy(s, p, b2);
-    expect(s.tileMarks![0].tile).toBe(9);
+    move(s, p, 15);
+    expect(s.tileMarks).toEqual([{ tile: 12, ownerId: 'p0', cardId: c.id, definitionId: 'bi-ngan-hoa' }]);
     expect(toGameView(s, 'p1', new Set()).tileMarks).toHaveLength(1);
-    // Chuyển sang trấn thủ: không đánh dấu, dấu cũ mất.
-    const b3 = assignmentsOf(p);
-    c.assignment = { kind: 'garrison', territorySlot: 0, slot: 0 };
-    markOnDeploy(s, p, b3);
-    expect(s.tileMarks).toHaveLength(0);
-    // Từ trấn thủ vào lại đội xuất chiến -> dấu mới ở ô hiện tại.
-    const b4 = assignmentsOf(p);
-    c.assignment = { kind: 'active', slot: 0 };
-    markOnDeploy(s, p, b4);
-    expect(s.tileMarks![0].tile).toBe(12);
   });
-  it('chủ thẻ không bị; đối thủ đầu tiên mất 1 VP (không âm), dấu biến mất', () => {
+  it('thẻ không ở đội xuất chiến thì rời ô không đánh dấu', () => {
     const { s, p, c } = setup();
-    const before = assignmentsOf(p);
-    c.assignment = { kind: 'active', slot: 0 };
+    c.assignment = { kind: 'reserve' };
+    move(s, p, 12);
+    expect(s.tileMarks ?? []).toHaveLength(0);
+  });
+  it('về dự bị / đi trấn thủ / rời chủ -> dấu mất', () => {
+    const { s, p, c } = setup();
+    move(s, p, 12);
+    let before = assignmentsOf(p);
+    c.assignment = { kind: 'garrison', territorySlot: 0, slot: 0 };
     markOnDeploy(s, p, before);
-    triggerMarks(s, p);
+    expect(s.tileMarks).toHaveLength(0);
+    c.assignment = { kind: 'active', slot: 0 };
+    move(s, p, 14);
+    before = assignmentsOf(p);
+    c.assignment = { kind: 'reserve' };
+    markOnDeploy(s, p, before);
+    expect(s.tileMarks).toHaveLength(0);
+    c.assignment = { kind: 'active', slot: 0 };
+    move(s, p, 16);
     expect(s.tileMarks).toHaveLength(1);
+    p.cards = p.cards.filter((x) => x.id !== c.id); // bán/giao dịch
+    expect(toGameView(s, 'p1', new Set()).tileMarks).toHaveLength(0);
     const q = by(s, 'p1');
     q.achievementVP = 2;
+    q.position = 14;
+    triggerMarks(s, q);
+    expect(q.achievementVP).toBe(2);
+    expect(s.tileMarks).toHaveLength(0);
+  });
+  it('đối thủ tiến vào mất 1 VP mỗi lần, dấu không mất; chủ thẻ và người đứng sẵn không bị; VP không âm', () => {
+    const { s, p } = setup();
+    const q = by(s, 'p1');
+    q.position = 9; // đứng sẵn
+    q.achievementVP = 2;
+    move(s, p, 12);
+    expect(q.achievementVP).toBe(2);
+    q.position = 10;
     q.position = 9;
     triggerMarks(s, q);
     expect(q.achievementVP).toBe(1);
-    expect(s.tileMarks).toHaveLength(0);
-    const r = by(s, 'p2');
-    r.position = 9;
-    triggerMarks(s, r);
-    expect(r.achievementVP).toBe(0);
-  });
-  it('VP 0 -> không âm; thẻ đã rời chủ -> dấu tự hủy', () => {
-    const { s, p, c } = setup();
-    const before = assignmentsOf(p);
-    c.assignment = { kind: 'active', slot: 0 };
-    markOnDeploy(s, p, before);
-    const q = by(s, 'p1');
+    expect(s.tileMarks).toHaveLength(1);
     q.position = 9;
-    q.achievementVP = 0;
     triggerMarks(s, q);
     expect(q.achievementVP).toBe(0);
-    // Rời đội xuất chiến mà không qua đổi đội (vd sự kiện) -> dấu không kích hoạt và bị bỏ.
-    markOnDeploy(s, p, new Map([[c.id, 'reserve']]));
-    c.assignment = { kind: 'reserve' };
-    const r = by(s, 'p2');
-    r.position = 9;
-    r.achievementVP = 2;
-    triggerMarks(s, r);
-    expect(r.achievementVP).toBe(2);
-    expect(s.tileMarks).toHaveLength(0);
-    c.assignment = { kind: 'active', slot: 0 };
-    markOnDeploy(s, p, new Map([[c.id, 'reserve']]));
-    p.cards = p.cards.filter((x) => x.id !== c.id);
-    triggerMarks(s, by(s, 'p2'));
-    expect(s.tileMarks).toHaveLength(0);
+    triggerMarks(s, q);
+    expect(q.achievementVP).toBe(0);
+    expect(s.tileMarks).toHaveLength(1);
+    p.position = 9;
+    p.achievementVP = 3;
+    triggerMarks(s, p);
+    expect(p.achievementVP).toBe(3);
   });
-  it('qua engine: setTeam đưa Bỉ Ngạn vào đội ở TURN_MANAGE, đối thủ gieo tới ô đó mất VP', () => {
+  it('qua engine: chủ thẻ gieo rời ô -> ô cũ có dấu; đối thủ gieo tới đó mất VP, dấu vẫn còn', () => {
     let s = mk(2, 3);
     const a = cur(s);
     const other = s.players.find((x) => x.id !== a.id)!;
-    const extra = { ...structuredClone(a.cards[0]), id: `${a.id}-bn`, definitionId: 'bi-ngan-hoa', assignment: { kind: 'reserve' as const } };
-    a.cards.push(extra);
+    a.cards[0].definitionId = 'bi-ngan-hoa';
+    expect(a.cards[0].assignment.kind).toBe('active');
     a.position = 6;
     s = act(s, { type: 'roll' });
+    expect(s.tileMarks).toEqual([expect.objectContaining({ tile: 6, ownerId: a.id })]);
     if (s.phase === 'ROLL_MODIFIER') s = act(s, { type: 'rollModify', kind: 'none' });
     for (let g = 0; g < 5 && s.phase !== 'TURN_MANAGE'; g++) s = act(s, { type: 'resolveTile' });
-    expect(s.phase).toBe('TURN_MANAGE');
-    const tile = by(s, a.id).position;
-    const team = [extra.id, ...by(s, a.id).cards.filter((c) => c.assignment.kind === 'active').map((c) => c.id).slice(0, 2)];
-    s = act(s, { type: 'setTeam', order: team });
-    expect(s.tileMarks?.[0]).toMatchObject({ tile, ownerId: a.id });
     s = act(s, { type: 'endTurn' });
     by(s, other.id).achievementVP = 3;
     const die = new Rng(s.rngState).die(RULES.board.diceSides);
-    by(s, other.id).position = (tile - die + 28) % 28;
+    by(s, other.id).position = (6 - die + 28) % 28;
     s = act(s, { type: 'roll' }, other.id);
     expect(by(s, other.id).achievementVP).toBe(2);
-    expect(s.tileMarks).toHaveLength(0);
+    expect(s.tileMarks).toHaveLength(1);
   });
 });

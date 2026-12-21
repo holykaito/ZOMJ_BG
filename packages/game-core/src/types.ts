@@ -214,7 +214,7 @@ export interface TradeOffer {
   wantCardIds: string[];
 }
 
-/** Dấu Bỉ Ngạn Hoa: đối thủ đầu tiên dừng tại `tile` mất VP. */
+/** Dấu Bỉ Ngạn Hoa (đợt 11): ô chủ thẻ vừa rời; đối thủ tiến vào `tile` mất VP, dấu giữ nguyên. Tối đa 1 dấu/người. */
 export interface TileMark {
   tile: number;
   ownerId: string;

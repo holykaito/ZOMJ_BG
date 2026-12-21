@@ -169,8 +169,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
         const isCorner = (row === 0 || row === GRID - 1) && (col === 0 || col === GRID - 1);
         const label = region ? region.name : bossName ? `${bossName}${boss!.state === 'DEFEATED_WAIT' ? ' ✝' : ''}` : meta.label;
         const activeHere = here.some((p) => p.id === game.currentPlayerId);
-        const mark = (game.tileMarks ?? []).find((m) => m.tile === tile.index);
-        const markOwner = mark ? playerById.get(mark.ownerId) : undefined;
+        const marks = (game.tileMarks ?? []).filter((m) => m.tile === tile.index);
         return (
           <button
             key={tile.index}
@@ -196,9 +195,16 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
             ) : (
               <span className="tile-name">{label}</span>
             )}
-            {mark && (
-              <span className="tile-mark" style={{ ['--seat' as string]: markOwner?.color }} title={`Bỉ Ngạn Hoa của ${markOwner?.name ?? '?'}: đối thủ đầu tiên dừng ở đây mất 1 VP`} aria-label="Ô bị Bỉ Ngạn Hoa đánh dấu">
-                🌺
+            {marks.length > 0 && (
+              <span className="tile-marks">
+                {marks.map((m) => {
+                  const mo = playerById.get(m.ownerId);
+                  return (
+                    <span key={m.ownerId} className="tile-mark" style={{ ['--seat' as string]: mo?.color }} title={`Bỉ Ngạn Hoa của ${mo?.name ?? '?'}: đối thủ tiến vào ô này mất 1 VP`} aria-label={`Ô có dấu Bỉ Ngạn Hoa của ${mo?.name ?? '?'}`}>
+                      <SpiderLily />
+                    </span>
+                  );
+                })}
               </span>
             )}
             {owner && (
@@ -225,5 +231,22 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
         );
       })}
     </div>
+  );
+}
+
+/** Hoa bỉ ngạn đỏ (SVG vẽ bằng code): 6 cánh cong + nhị dài. */
+function SpiderLily() {
+  const petals = [0, 60, 120, 180, 240, 300];
+  return (
+    <svg className="spider-lily" viewBox="-12 -12 24 24" aria-hidden="true" focusable="false">
+      {petals.map((a) => (
+        <g key={a} transform={`rotate(${a})`}>
+          <path d="M0 -0.6 Q1.2 -7 8.6 -7.2" fill="none" stroke="#ff4a3d" strokeWidth="0.5" strokeLinecap="round" />
+          <circle cx="8.6" cy="-7.2" r="0.7" fill="#ffcf5a" />
+          <path d="M0 0 C2.6 -1.6 4.2 -4.6 3.2 -8.2 C4.6 -8.6 5.4 -7.2 4.4 -6.2 C4.6 -3.4 2.6 -0.6 0 0Z" fill="#e01b24" stroke="#80060f" strokeWidth="0.4" />
+        </g>
+      ))}
+      <circle r="1.6" fill="#9b0b16" />
+    </svg>
   );
 }
