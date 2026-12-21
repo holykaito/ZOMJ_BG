@@ -123,18 +123,32 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     );
   } else if (pd.kind === 'vault') {
     const q = pd.vaultQuote!;
+    const matureAt = game.tableRound + q.rounds;
+    const late = matureAt > game.maxTableRounds;
+    const mine = game.players.find((x) => x.id === game.myId)?.vault ?? [];
     title = '🏦 Linh Khố';
     body = (
       <>
         <p>
-          Gửi linh thạch vào kho: sau <strong>{q.rounds} vòng bàn</strong> (đầu lượt của bạn ở vòng {game.tableRound + q.rounds}) nhận lại gốc + <strong>{Math.round(q.interestRate * 100)}%</strong> lợi tức. Còn {q.slotsLeft} chỗ gửi. <Countdown deadline={game.deadline} />
+          Gửi linh thạch, <strong>đầu lượt của bạn ở vòng bàn {matureAt}</strong> (sau {q.rounds} vòng, giờ đang vòng {game.tableRound}) tự nhận lại gốc + <strong>{Math.round(q.interestRate * 100)}%</strong> lãi. Không rút sớm. Còn {q.slotsLeft} chỗ gửi. <Countdown deadline={game.deadline} />
         </p>
+        {late && (
+          <p className="vault-warn">⚠️ Vòng {matureAt} quá vòng cuối ({game.maxTableRounds}): nếu trận kết thúc trước, chỉ được hoàn gốc, không lãi.</p>
+        )}
+        {mine.length > 0 && <VaultList deposits={mine} round={game.tableRound} title="Đang gửi" />}
+        <div className="vault-tiers" role="group" aria-label="Chọn mức gửi">
+          {q.amounts.map((a) => {
+            const out = a + Math.floor(a * q.interestRate);
+            return (
+              <button key={a} className="btn primary vault-tier" disabled={me.coins < a} onClick={() => act({ type: 'vaultDeposit', amount: a })} aria-label={`Gửi ${a}, nhận ${out} ở vòng ${matureAt}`}>
+                <span>Gửi <strong>{a}</strong></span>
+                <span className="vt-out">→ nhận <strong>{out}</strong> <UiIcon name="currency" label="linh thạch" /></span>
+                <small>+{out - a} lãi · vòng {matureAt}</small>
+              </button>
+            );
+          })}
+        </div>
         <div className="modal-actions">
-          {q.amounts.map((a) => (
-            <button key={a} className="btn primary" disabled={me.coins < a} onClick={() => act({ type: 'vaultDeposit', amount: a })}>
-              Gửi {a} → nhận {a + Math.floor(a * q.interestRate)} <UiIcon name="currency" label="linh thạch" />
-            </button>
-          ))}
           <button className="btn" onClick={skip}>
             Không gửi
           </button>
@@ -597,3 +611,20 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
   );
 }
 
+/** Danh sách khoản Linh Khố: gốc → nhận khi đáo hạn, vòng đáo hạn, còn mấy vòng. Dùng ở hộp thoại ô và bảng người chơi. */
+export function VaultList({ deposits, round, title }: { deposits: GameView['players'][number]['vault']; round: number; title?: string }) {
+  return (
+    <div className="vault-list">
+      {title && <div className="vl-title">{title}</div>}
+      {deposits.map((v, i) => {
+        const left = v.maturesAtRound - round;
+        return (
+          <div key={i} className="vl-row">
+            🏦 Gốc <strong>{v.amount}</strong> → nhận <strong>{v.payout}</strong> · vòng {v.maturesAtRound}{' '}
+            <span className="vl-left">{left > 0 ? `(còn ${left} vòng)` : '(đáo hạn đầu lượt tới)'}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

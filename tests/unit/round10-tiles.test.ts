@@ -34,6 +34,9 @@ describe('Đợt 10: bố trí bàn cờ', () => {
     expect(tileOf('rift')).toBe(14);
     // Toàn chốt: Linh Khố +30%, Khe Nứt trả 150 để thoát, ra 1/6 thì thoát và đi luôn.
     expect(vaultPayout(200)).toBe(260);
+    // Đợt 20: 6 bậc gửi 100/200/300/500/700/1000, lãi 30%, 3 vòng
+    expect(RULES.specialTiles.vault.amounts).toEqual([100, 200, 300, 500, 700, 1000]);
+    expect(RULES.specialTiles.vault.amounts.map((a) => vaultPayout(a))).toEqual([130, 260, 390, 650, 910, 1300]);
     expect(RULES.specialTiles.rift.escapeCost).toBe(150);
     expect(RULES.specialTiles.rift.escapeFaces).toEqual([1, 6]);
     for (const t of ['fusion', 'vault', 'shrine', 'spring', 'exchange', 'rift'] as const) {
@@ -128,6 +131,23 @@ describe('Linh Khố', () => {
     expect(p.coins).toBe(coins - 200 + vaultPayout(200));
     expect(p.vault).toEqual([]);
     expect(vaultPayout(200)).toBe(200 + Math.floor(200 * RULES.specialTiles.vault.interestRate));
+  });
+
+  it('bậc 1000: log ghi rõ gốc, số nhận, vòng đáo hạn; log khi nhận ghi gốc + lãi; quote có đủ bậc', () => {
+    let s = mk();
+    cur(s).coins = 1200;
+    s = landOn(s, tileOf('vault'));
+    const view = toGameView(s, cur(s).id, new Set());
+    expect(view.pending?.vaultQuote?.amounts).toEqual(RULES.specialTiles.vault.amounts);
+    s = act(s, { type: 'vaultDeposit', amount: 1000 });
+    const p = cur(s);
+    const due = p.vault![0].maturesAtRound;
+    expect(p.coins).toBe(200);
+    expect(s.log.some((l) => l.text.includes('gửi 1000') && l.text.includes('nhận 1300 (+300)') && l.text.includes(`vòng bàn ${due}`))).toBe(true);
+    s.tableRound = due;
+    payMaturedVault(s, p);
+    expect(p.coins).toBe(1500);
+    expect(s.log.some((l) => l.text.includes('nhận 1300 linh thạch (gốc 1000 + lãi 300)'))).toBe(true);
   });
 
   it('đủ số khoản gửi hoặc thiếu tiền: không mở hộp thoại', () => {

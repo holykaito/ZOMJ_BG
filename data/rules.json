@@ -301,7 +301,10 @@
       "amounts": [
         100,
         200,
-        300
+        300,
+        500,
+        700,
+        1000
       ],
       "roundsToMature": 3,
       "interestRate": 0.3,

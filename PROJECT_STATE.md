@@ -1,6 +1,6 @@
 # PROJECT_STATE — ZOMJ BG
 
-_Cập nhật: 2026-12-21 (đợt 19: phí từ chối thách đấu, Yêu quái mạnh dần, recap Boss của bản thân, chỉnh 2 thẻ) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
+_Cập nhật: 2026-12-21 (đợt 20: Linh Khố hiển thị rõ + 6 bậc gửi) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
 
 Đọc file này trước khi làm tiếp. Chi tiết kiến trúc ở `ARCHITECTURE.md`, kế hoạch ở `ROADMAP.md`, luật gốc ở `CLAUDE.md`.
 
@@ -14,6 +14,10 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m2                         # ô tư
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
+
+## Đợt 20 — Linh Khố (2026-12-21)
+
+Luật: cuối `CLAUDE.md`. Bậc gửi `rules.specialTiles.vault.amounts` = 100/200/300/500/700/1000 (trước 100/200/300); lãi 30%, 3 vòng, tối đa 2 khoản giữ nguyên. Hộp thoại ô (`Interact.tsx`): mỗi bậc ghi "Gửi X → nhận Y, +lãi, vòng đáo hạn", dòng vòng đáo hạn + vòng hiện tại, cảnh báo khi đáo hạn sau vòng cuối (chỉ hoàn gốc), danh sách khoản đang gửi. Bảng người chơi (`GameScreen.tsx` + `VaultList`): mỗi khoản 1 dòng "Gốc → nhận · vòng N (còn K vòng)", ai cũng thấy. Log khi gửi ghi lãi %, số nhận, +lãi, vòng bàn đáo hạn; khi nhận ghi gốc + lãi. Test: `round10-tiles.test.ts` (+bậc, +log), E2E `test:e2e:round10` kiểm tra nhãn bậc và dòng ở bảng người chơi (PASS). 358 test.
 
 ## Đợt 19 — gameplay (2026-12-21)
 

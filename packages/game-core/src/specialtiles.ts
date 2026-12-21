@@ -233,7 +233,13 @@ export function doVaultDeposit(state: GameState, p: PlayerState, amount: number)
   const dep = { amount, payout: vaultPayout(amount, rate), depositedRound: state.tableRound, maturesAtRound: state.tableRound + cfg.roundsToMature };
   (p.vault ??= []).push(dep);
   state.pending = null;
-  log(state, `🏦 ${p.name} gửi ${amount} linh thạch vào Linh Khố, nhận ${dep.payout} khi tới vòng ${dep.maturesAtRound}.`, p.id);
+  const late = dep.maturesAtRound > RULES.gameEnd.maxTableRounds;
+  log(
+    state,
+    `🏦 ${p.name} gửi ${amount} linh thạch vào Linh Khố (lãi ${Math.round(rate * 100)}%): nhận ${dep.payout} (+${dep.payout - amount}) đầu lượt ở vòng bàn ${dep.maturesAtRound}` +
+      (late ? ` — sau vòng cuối ${RULES.gameEnd.maxTableRounds}, nếu trận kết thúc trước chỉ hoàn gốc ${amount}.` : '.'),
+    p.id,
+  );
 }
 
 /** Đầu lượt cá nhân: trả các khoản Linh Khố đã đáo hạn (qua credit: trả nợ trước). */
@@ -242,7 +248,8 @@ export function payMaturedVault(state: GameState, p: PlayerState) {
   const due = p.vault.filter((v) => state.tableRound >= v.maturesAtRound);
   if (!due.length) return;
   const total = settleVault(state, p, due);
-  log(state, `🏦 Linh Khố đáo hạn: ${p.name} nhận ${total} linh thạch (gốc ${due.reduce((s, v) => s + v.amount, 0)}).`, p.id);
+  const principal = due.reduce((s, v) => s + v.amount, 0);
+  log(state, `🏦 Linh Khố đáo hạn: ${p.name} nhận ${total} linh thạch (gốc ${principal} + lãi ${total - principal}).`, p.id);
 }
 
 /**
