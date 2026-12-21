@@ -720,7 +720,7 @@
     "displayName": "Cổ Độc Sư",
     "rarity": "R",
     "elements": [
-      "Mộc"
+      "Ám"
     ],
     "basePower": 2,
     "roles": [
@@ -765,7 +765,7 @@
     "displayName": "Khiêu Đệ",
     "rarity": "R",
     "elements": [
-      "Lôi"
+      "Bách Tướng"
     ],
     "basePower": 2,
     "roles": [
@@ -780,7 +780,7 @@
     "displayName": "Thố Hoàn",
     "rarity": "R",
     "elements": [
-      "Hàn"
+      "Bách Tướng"
     ],
     "basePower": 2,
     "roles": [
@@ -795,7 +795,7 @@
     "displayName": "Cửu Mệnh Miêu",
     "rarity": "R",
     "elements": [
-      "Ám"
+      "Bách Tướng"
     ],
     "basePower": 2,
     "roles": [
@@ -810,7 +810,7 @@
     "displayName": "Khiêu Muội",
     "rarity": "R",
     "elements": [
-      "Lôi"
+      "Bách Tướng"
     ],
     "basePower": 2,
     "roles": [
@@ -826,7 +826,8 @@
     "displayName": "Độc Nhãn Tiểu Tăng",
     "rarity": "R",
     "elements": [
-      "Bách Tướng"
+      "Thổ",
+      "Quang"
     ],
     "basePower": 3,
     "roles": [
@@ -841,7 +842,7 @@
     "displayName": "Hồ Điệp Tinh",
     "rarity": "R",
     "elements": [
-      "Quang"
+      "Bách Tướng"
     ],
     "basePower": 2,
     "roles": [

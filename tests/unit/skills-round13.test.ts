@@ -59,6 +59,9 @@ describe('Đợt 13 — dữ liệu 10 thẻ mới', () => {
       expect(d.imageUrl).toBe('assets/placeholders/shikigami.svg');
     }
     expect(COOLDOWNS.summon_step_1).toBe(0);
+    // Hệ do Toàn chốt.
+    const EL: Record<string, string[]> = { 'co-lung-hoa': ['Hỏa'], 'co-doc-su': ['Ám'], 'ly-ngu-tinh': ['Thủy'], 'ha-dong': ['Thủy'], 'khieu-de': ['Bách Tướng'], 'khieu-muoi': ['Bách Tướng'], 'tho-hoan': ['Bách Tướng'], 'cuu-menh-mieu': ['Bách Tướng'], 'ho-diep-tinh': ['Bách Tướng'], 'doc-nhan-tieu-tang': ['Thổ', 'Quang'] };
+    for (const [id, el] of Object.entries(EL)) expect(CARD_BY_ID.get(id)!.elements, id).toEqual(el);
   });
 });
 
@@ -74,6 +77,9 @@ describe('Đợt 13 — kỹ năng giao tranh', () => {
     expect(run(['ha-dong', null, null], ['vu-nu', 'tieu-do', FILL]).finals[0][0]).toBe(4);
     expect(run(['ha-dong', null, null], ['vu-nu', 'tieu-do', 'hoang-xuyen-chu']).finals[0][0]).toBe(5);
     expect(run(['ha-dong', null, null], [FILL, FILL, FILL]).finals[0][0]).toBe(2);
+    // Thẻ mới hệ Thủy (Lý Ngư Tinh, Hà Đồng) cũng được đếm; thẻ đa hệ có Thủy (Thanh Cơ) tính 1; Hà Đồng phe mình không tính.
+    expect(run(['ha-dong', 'ha-dong', null], ['ly-ngu-tinh', 'ha-dong', 'thanh-co']).finals[0][0]).toBe(5);
+    expect(run(['ha-dong', null, null], ['khieu-de', 'doc-nhan-tieu-tang', 'co-doc-su']).finals[0][0]).toBe(2);
   });
   it('Độc Nhãn Tiểu Tăng: bị giảm X thì mọi đối thủ -X (tối đa 3), không phản đòn dây chuyền', () => {
     // Bạch Vô Thường -2 lên Độc Nhãn -> cả 3 đối thủ -2.
