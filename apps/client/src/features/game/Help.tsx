@@ -116,9 +116,9 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                 <li>Thắng trận = thắng <strong>nhiều vị trí hơn</strong> đối phương (vd 1 thắng + 2 hòa là thắng).</li>
                 <li>Trước khi lật có {RULES.combat.battleSelectionTimeoutSeconds} giây bí mật đổi chỗ các thẻ đã xếp; đối phương không thấy thứ tự.</li>
                 <li>
-                  <strong>Gặp mặt:</strong> dừng cùng ô với người khác có thể thách đấu hoặc giao dịch (đi ngang không tính). Thắng: lấy tối đa {RULES.combat.pvpDirectReward} linh thạch + {G.pvpWinVP} VP; mỗi cặp chỉ 1 lần mỗi vòng bàn. Phòng Tranh bá: người bị thách có thể rút lui bằng {RULES.combat.retreatFee} linh thạch.
+                  <strong>Gặp mặt:</strong> dừng cùng ô với người khác có thể thách đấu hoặc giao dịch (đi ngang không tính). Thắng: lấy tối đa {RULES.combat.pvpDirectReward} linh thạch + {G.pvpWinVP} VP; mỗi cặp chỉ 1 lần mỗi vòng bàn. Từ chối (phòng Giải trí) phải trả người thách {RULES.combat.declineFee} linh thạch; phòng Tranh bá: rút lui bằng {RULES.combat.retreatFee} linh thạch.
                 </li>
-                <li><strong>Yêu quái:</strong> 3 thức thần R ẩn. Thắng nhận {RULES.monster.winCoins} linh thạch, thua không mất gì, có thể từ chối.</li>
+                <li><strong>Yêu quái:</strong> 3 thức thần R ẩn, mạnh dần theo vòng bàn ({RULES.monster.roundPowerBonus.map((t) => `+${t.bonus} chiến lực từ vòng ${t.fromRound}`).join(', ')}). Thắng nhận {RULES.monster.winCoins} linh thạch, thua không mất gì, có thể từ chối.</li>
                 <li>Màn kết quả tự đóng sau khi trình diễn xong (có thể bấm Đóng sớm, hoặc bấm vào thẻ để xem hiệu ứng). Nút ⏩ trên thanh trên đổi tốc độ hoạt ảnh.</li>
               </ul>
             </>

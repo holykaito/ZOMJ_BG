@@ -3,7 +3,7 @@ import { settleRaid } from './_raid';
 import { rollSkip } from './_roll';
 import { describe, expect, it } from 'vitest';
 import {
-  BOSS_CONFIG, CARD_BY_ID, CARD_DEFINITIONS, RULES, Rng, applyAction, bossUnits, capturePriceOf, createGame, guardCardsFor, pickDefinition, sellPrice, tierFor,
+  BOSS_CONFIG, CARD_BY_ID, CARD_DEFINITIONS, RULES, Rng, applyAction, bossUnits, capturePriceOf, createGame, monsterRoundBonus, guardCardsFor, pickDefinition, sellPrice, tierFor,
   type GameAction, type GameState, type RoomSettings,
 } from '@zomj/game-core';
 
@@ -176,6 +176,17 @@ describe('Đổi luật đợt 4', () => {
     expect(pd.powers).toEqual(pd.cardIds.map((id) => CARD_BY_ID.get(id)!.basePower));
     const out = act(s, { type: 'monsterFight', order: ids as never });
     expect(out.lastMonsterBattle!.monsterCardIds).toEqual(pd.cardIds);
+  });
+  it('đợt 19: Yêu quái mạnh dần theo vòng bàn (+1 từ vòng 7, +2 từ vòng 14)', () => {
+    expect([1, 6, 7, 13, 14, 20].map((r) => monsterRoundBonus(r))).toEqual([0, 0, 1, 1, 2, 2]);
+    for (const [round, bonus] of [[1, 0], [7, 1], [14, 2]] as const) {
+      let s = mk(3, 8);
+      s.tableRound = round;
+      s = landOn(s, 4);
+      const pd = s.pending as { kind: string; powers: number[]; cardIds: string[] };
+      expect(pd.kind).toBe('monster');
+      expect(pd.powers).toEqual(pd.cardIds.map((id) => CARD_BY_ID.get(id)!.basePower + bonus));
+    }
   });
   it('về lãnh địa của mình: nhận linh thạch; ghi nhận hiệu ứng thẻ khi triệu hồi', () => {
     let s = mk(3, 5);

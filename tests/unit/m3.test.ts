@@ -47,7 +47,7 @@ describe('M3-A. Gặp mặt & thách đấu', () => {
     expect(r.phase).not.toBe('OPTIONAL_ENCOUNTER');
   });
 
-  it('Giải trí: từ chối miễn phí; Tranh bá: không từ chối, rút lui trả 30 hoặc đánh', () => {
+  it('Giải trí: từ chối trả 50 (thiếu ghi nợ); Tranh bá: không từ chối, rút lui trả 50 hoặc đánh', () => {
     let s = act(encounterSetup('casual'), { type: 'challenge', targetId: 'p1' });
     expect(s.interrupt?.kind).toBe('challenge');
     expect(() => act(s, { type: 'roll' })).toThrow(/chờ/);
@@ -56,15 +56,22 @@ describe('M3-A. Gặp mặt & thách đấu', () => {
     const d = act(s, { type: 'respondChallenge', response: 'decline' }, 'p1');
     expect(d.interrupt).toBeNull();
     expect(d.phase).toBe('TURN_MANAGE');
-    expect([by(d, 'p0').coins, by(d, 'p1').coins]).toEqual(c0);
+    expect([by(d, 'p0').coins, by(d, 'p1').coins]).toEqual([c0[0] + 50, c0[1] - 50]);
     expect(d.battleUsed).toBe(false);
+    // thiếu tiền: trả hết số có, phần thiếu ghi nợ người thách
+    const poor = structuredClone(s);
+    by(poor, 'p1').coins = 20;
+    const d2 = act(poor, { type: 'respondChallenge', response: 'decline' }, 'p1');
+    expect(by(d2, 'p1').coins).toBe(0);
+    expect(by(d2, 'p0').coins).toBe(c0[0] + 20);
+    expect(by(d2, 'p1').debts).toContainEqual({ creditorId: 'p0', amount: 30 });
     expect(() => act(s, { type: 'respondChallenge', response: 'retreat' }, 'p1')).toThrow();
 
     s = act(encounterSetup('challenge'), { type: 'challenge', targetId: 'p1' });
     expect(() => act(s, { type: 'respondChallenge', response: 'decline' }, 'p1')).toThrow(/Tranh bá/);
     const r = act(s, { type: 'respondChallenge', response: 'retreat' }, 'p1');
-    expect(by(r, 'p1').coins).toBe(c0[1] - 30);
-    expect(by(r, 'p0').coins).toBe(c0[0] + 30);
+    expect(by(r, 'p1').coins).toBe(c0[1] - 50);
+    expect(by(r, 'p0').coins).toBe(c0[0] + 50);
     by(s, 'p1').coins = 10;
     expect(() => act(s, { type: 'respondChallenge', response: 'retreat' }, 'p1')).toThrow(/Không đủ/);
     // mặc định hết giờ

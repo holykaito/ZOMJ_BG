@@ -149,7 +149,8 @@
     "battleSelectionTimeoutSeconds": 12,
     "animationMaxSeconds": 3,
     "pvpDirectReward": 100,
-    "retreatFee": 30,
+    "retreatFee": 50,
+    "declineFee": 50,
     "maxBattlesPerTurn": 1
   },
   "gameEnd": {
@@ -220,7 +221,11 @@
       3,
       4
     ],
-    "winCoins": 120
+    "winCoins": 120,
+    "roundPowerBonus": [
+      { "fromRound": 7, "bonus": 1 },
+      { "fromRound": 14, "bonus": 2 }
+    ]
   },
   "roomModes": [
     "casual",

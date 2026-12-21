@@ -84,7 +84,9 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
       // 3 thức thần R ngẫu nhiên từ kho (nhẹ nhàng); chiến lực ẩn tới khi giao tranh.
       const pool = CARD_DEFINITIONS.filter((d) => d.rarity === 'R');
       const picks = rng.sample(pool, 3);
-      state.pending = { kind: 'monster', powers: picks.map((d) => d.basePower), cardIds: picks.map((d) => d.id) };
+      // Đợt 19: quái mạnh dần theo vòng bàn (+bonus chiến lực mỗi thẻ, rules.monster.roundPowerBonus).
+      const bonus = monsterRoundBonus(state.tableRound);
+      state.pending = { kind: 'monster', powers: picks.map((d) => d.basePower + bonus), cardIds: picks.map((d) => d.id) };
       break;
     }
     case 'merchant': {
@@ -309,6 +311,13 @@ const allowedMonsterCards = (state: GameState, p: PlayerState) => new Map(p.card
 export interface MonsterResult {
   results: ('W' | 'L' | 'T')[];
   coins: number;
+}
+
+/** Chiến lực cộng thêm cho mỗi thẻ Yêu quái theo vòng bàn. */
+export function monsterRoundBonus(tableRound: number): number {
+  let b = 0;
+  for (const t of RULES.monster.roundPowerBonus) if (tableRound >= t.fromRound) b = Math.max(b, t.bonus);
+  return b;
 }
 
 export function doMonsterFight(state: GameState, p: PlayerState, order: (string | null)[]): MonsterResult {

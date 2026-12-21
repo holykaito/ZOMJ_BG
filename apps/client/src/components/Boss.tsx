@@ -180,19 +180,17 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
 
 /** Recap công khai sau trận. */
 export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () => void }) {
-  // Trận chính + các trận người khác bị Boss ép đánh (xem lần lượt từng trận).
+  // Đợt 19: chỉ chiếu trận Boss của chính mình (trận chính hoặc trận bị ép); người không đánh xem trận chính.
   const all = [game.lastBossBattle!, ...(game.lastBossRaid ?? [])];
-  const [idx, setIdx] = useState(0);
-  const r = all[Math.min(idx, all.length - 1)];
+  const r = all.find((x) => x.playerId === game.myId) ?? all[0];
+  const others = all.filter((x) => x !== r);
   const def = BOSS_BY_ID.get(r.bossDefinitionId)!;
   const nameOf = (id: string) => game.players.find((p) => p.id === id)?.name ?? game.outPlayers?.find((p) => p.id === id)?.name ?? '?';
   const who = nameOf(r.playerId);
   const labels = ['Cánh trái', 'Boss chính', 'Cánh phải'];
-  const [doneIdx, setDoneIdx] = useState(-1);
-  const done = doneIdx === idx;
-  const setDone = (_: boolean) => setDoneIdx(idx);
+  const [done, setDone] = useState(false);
   const mine = r.playerId === game.myId;
-  const nextOne = idx + 1 < all.length ? all[idx + 1] : null;
+  const forced = r !== all[0];
   return (
     <div className="modal-backdrop boss-dark">
       <div className={`modal panel boss-modal bs-modal boss-tense ${bossBg(def.id) ? 'boss-bg' : ''}`} style={bgStyle(bossBg(def.id))} role="dialog" aria-modal="true" aria-label="Kết quả giao tranh Boss" onClick={(e) => e.stopPropagation()}>
@@ -202,8 +200,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
         </h2>
         {all.length > 1 && (
           <p className="raid-banner" role="status">
-            ⚠️ {def.name} kéo mọi người chơi vào trận! Trận {idx + 1}/{all.length}: {idx === 0 ? `${who} khiêu chiến Boss` : `${who} bị ép đánh Boss`}
-            {idx > 0 && r.playerId === game.myId ? ' (bạn)' : ''}
+            ⚠️ {def.name} kéo mọi người chơi vào trận! {forced ? `${mine ? 'Bạn' : who} bị ép đánh Boss (${nameOf(all[0].playerId)} khiêu chiến).` : `${mine ? 'Bạn' : who} khiêu chiến Boss.`}
           </p>
         )}
         {r.trace && (
@@ -281,13 +278,13 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
         ) : (
           <p className="hint">{r.overall === 'LOSS' ? `Thua: mất ${r.lossCoins ?? 0} linh thạch.` : 'Hòa: không thưởng, không mất.'}{r.restCardId ? ' Một thẻ thua phải nghỉ đến hết lượt cá nhân kế tiếp.' : ''}</p>
         )}
-        {idx === all.length - 1 && game.lastBossRaid && game.lastBossRaid.length > 0 && (
+        {others.length > 0 && (
           <div className="raid-list">
-            <h3 className="ribbon">Những người bị ép đánh Boss cùng lúc</h3>
+            <h3 className="ribbon">Kết quả người khác</h3>
             <ul>
-              {game.lastBossRaid.map((x) => (
+              {others.map((x) => (
                 <li key={x.battleId} className={`res-${x.overall === 'WIN' ? 'W' : x.overall === 'LOSS' ? 'L' : 'T'}`}>
-                  <strong>{game.players.find((p) => p.id === x.playerId)?.name ?? '?'}</strong>: {x.slots.map((sl) => sl.result).join('/')} → {OVERALL[x.overall]}
+                  <strong>{nameOf(x.playerId)}</strong>: {x.slots.map((sl) => sl.result).join('/')} → {OVERALL[x.overall]}
                   {x.reward ? ` (+${x.reward.coins} linh thạch, +${x.reward.vp} VP${x.reward.cardDefinitionId ? `, thẻ ${CARD_BY_ID.get(x.reward.cardDefinitionId)!.displayName}` : ''})` : ''}
                   {x.lossCoins ? ` (−${x.lossCoins} linh thạch)` : ''}
                 </li>
@@ -298,16 +295,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
         </>}
         {/* Đợt 8: chưa đánh xong thì không có nút đóng/sang trận (chỉ có "Bỏ qua hoạt ảnh" trong màn chiến đấu). */}
         {(done || !r.trace) && <div className="modal-actions">
-          {nextOne && (
-            <AutoCloseButton key={`next-${idx}`} done={done || !r.trace} onClose={() => setIdx(idx + 1)} className="btn primary" label={`Trận tiếp: ${nameOf(nextOne.playerId)} bị ép đánh Boss ▶`} autoFocus />
-          )}
-          {nextOne ? (
-            <button className="btn" onClick={onClose}>
-              Đóng
-            </button>
-          ) : (
-            <AutoCloseButton key={`close-${idx}`} done={done || !r.trace} onClose={onClose} autoFocus />
-          )}
+          <AutoCloseButton key="close" done={done || !r.trace} onClose={onClose} autoFocus />
         </div>}
       </div>
     </div>

@@ -1,6 +1,6 @@
 # PROJECT_STATE — ZOMJ BG
 
-_Cập nhật: 2026-12-21 (Event System 35: +10 lá sự kiện, 35 lá) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
+_Cập nhật: 2026-12-21 (đợt 19: phí từ chối thách đấu, Yêu quái mạnh dần, recap Boss của bản thân, chỉnh 2 thẻ) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
 
 Đọc file này trước khi làm tiếp. Chi tiết kiến trúc ở `ARCHITECTURE.md`, kế hoạch ở `ROADMAP.md`, luật gốc ở `CLAUDE.md`.
 
@@ -14,6 +14,10 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m2                         # ô tư
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
+
+## Đợt 19 — gameplay (2026-12-21)
+
+Luật: cuối `CLAUDE.md`. (1) Từ chối thách đấu (phòng Giải trí) trả `rules.combat.declineFee` = 50 cho người thách qua `chargeMandatory` (thiếu thì trả hết số có, phần thiếu ghi nợ người thách); hết giờ mặc định vẫn là từ chối (mất phí). Phòng Tranh bá: `retreatFee` 30 → 50 cho đồng bộ, vẫn phải đủ tiền mới rút lui. (2) Yêu quái: mỗi thẻ quái + `rules.monster.roundPowerBonus` (+1 từ vòng 7, +2 từ vòng 14; trước luôn +0, tức 2–3 → 3–4 → 4–5), `interactions.ts monsterRoundBonus`. (3) `Boss.tsx BossRecapModal` chỉ chiếu trận của chính người xem (trận chính hoặc trận bị ép; người không đánh xem trận chính), các người khác chỉ còn 1 dòng kết quả, bỏ nút "Trận tiếp". (4) Linh Lộc Ngự Tiền hệ Thủy + Lôi; Khôi Lỗi Sư chiến lực 4 (seed, SHIKIGAMI_SKILLS.md, Excel `exports/thuc-than-69-2026-12-21.xlsx` tô vàng). Test: `m3.test.ts` (phí từ chối + nợ), `rules2.test.ts` (quái theo vòng), `skills-round14.test.ts`. 357 vitest; E2E boss PASS.
 
 ## Event System 35 — EVT26–EVT35 (2026-12-21)
 
