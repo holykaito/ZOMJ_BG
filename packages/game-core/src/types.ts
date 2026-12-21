@@ -42,6 +42,8 @@ export interface CardInstance {
   runtimePowerBonus?: number;
   /** effectKey -> turnCount sớm nhất được dùng lại. */
   cooldowns: Record<string, number>;
+  /** Đợt 14: điểm tích của Khiêu Ca (0..songChargeNeed). */
+  songCharge?: number;
 }
 
 export interface PlayerState {
@@ -374,6 +376,8 @@ export interface CardView {
   restTurns?: number | null;
   /** Đợt 13: chiến lực tích lũy của instance (Tửu Thôn, Khiêu Đệ), tối đa +3; chỉ để hiển thị. */
   runtimeBonus?: number;
+  /** Đợt 14: điểm tích Khiêu Ca; chỉ để hiển thị. */
+  songCharge?: number;
 }
 
 /** Thông tin public của người chơi; thẻ của đối thủ chỉ hiện số lượng. */
@@ -448,7 +452,7 @@ export interface GameView {
   /** Ô có lá phong Quỷ Nữ Hồng Diệp (công khai). */
   mapleMarks: TileMark[];
   /** Kỹ năng bản đồ chủ động người xem dùng được ngay lúc này (chỉ người đang lượt). */
-  mySkills?: { maple?: { cardId: string; tiles: number[] }; shield?: { cardId: string; slots: number[] } };
+  mySkills?: { maple?: { cardId: string; tiles: number[] }; shield?: { cardId: string; slots: number[] }; puppet?: { cardId: string; targets: { id: string; tiles: [number, number] }[] } };
 }
 
 export interface InterruptView {

@@ -49,8 +49,8 @@ const NEW = {
 } as const;
 
 describe('Đợt 13 — dữ liệu 10 thẻ mới', () => {
-  it('55 thẻ, 10 thẻ mới đúng độ hiếm/chiến lực/key, có trong registry, có ảnh riêng', () => {
-    expect(CARD_DEFINITIONS).toHaveLength(55);
+  it('10 thẻ đợt 13 đúng độ hiếm/chiến lực/key, có trong registry, có ảnh riêng', () => {
+    expect(CARD_DEFINITIONS.length).toBeGreaterThanOrEqual(55);
     for (const [id, [rarity, base, key]] of Object.entries(NEW)) {
       const d = CARD_BY_ID.get(id)!;
       expect(d, id).toBeDefined();

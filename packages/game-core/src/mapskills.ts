@@ -23,6 +23,9 @@ export const COOLDOWNS: Record<string, number> = {
   maple_stop_mark: 3, // Quỷ Nữ Hồng Diệp (đợt 12)
   territory_shield: 3, // Nhất Mục Liên (đợt 12)
   summon_step_1: 0, // Cổ Lung Hỏa (đợt 13): không hồi chiêu, chỉ giới hạn 1 lần chỉnh xúc xắc mỗi lượt
+  dice_24_step_1: 0, // Yêu Cầm Sư (đợt 14): như Cổ Lung Hỏa
+  vp_restore_1: 3, // Nhật Hòa Phường (đợt 14)
+  puppet_move_1: 3, // Khôi Lỗi Sư (đợt 14)
 };
 export const cdReady = (c: CardInstance, p: PlayerState) => (c.cooldowns[keyOf(c)] ?? 0) <= p.turnCount;
 export const startCooldown = (c: CardInstance, p: PlayerState) => {
@@ -47,6 +50,8 @@ export function diceOptions(state: GameState, p: PlayerState, value: number): Di
     // Cổ Lung Hỏa (đợt 13): ô ngay sau điểm đến dự kiến (theo kết quả gieo) là ô Triệu hồi -> được tiến thêm 1 ô.
     if (k === SUMMON_STEP_KEY && state.tiles[(p.position + value + RULES.skills.summonStepPlus) % state.tiles.length]?.type === 'summon')
       out.push({ cardId: c.id, kind: 'delta', delta: RULES.skills.summonStepPlus });
+    // Yêu Cầm Sư (đợt 14): gieo ra 2 hoặc 4 -> được đi thêm 1 ô.
+    if (k === DICE_STEP_KEY && RULES.skills.diceStepFaces.includes(value)) out.push({ cardId: c.id, kind: 'delta', delta: RULES.skills.diceStepPlus });
     // Hoa Điểu Quyển (đợt 12): dịch chuyển tới Thần Xã / Suối Linh Tuyền gần nhất thay vì đi theo xúc xắc.
     if (k === WARP_KEY) {
       const to = nearestWarpTile(state, p.position);
@@ -340,4 +345,95 @@ export function lossGrowth(state: GameState, p: PlayerState, order: (string | nu
     c.runtimePowerBonus = (c.runtimePowerBonus ?? 0) + 1;
     log(state, `${p.name}: Khiêu Đệ thua trận, +1 chiến lực tích lũy (${c.runtimePowerBonus}/${cap}).`, p.id);
   });
+}
+
+// ---------------------------------------------------------------------------
+// Đợt 14 (Toàn): 10 thức thần SR mới — phần bản đồ / sau trận
+// ---------------------------------------------------------------------------
+
+export const DICE_STEP_KEY = 'dice_24_step_1';
+export const VP_RESTORE_KEY = 'vp_restore_1';
+export const SONG_KEY = 'pve_loss_song_3';
+export const PUPPET_KEY = 'puppet_move_1';
+
+const totalVpOf = (state: GameState, p: PlayerState) => p.achievementVP + state.territories.filter((t) => t.ownerId === p.id).reduce((a, t) => a + t.level, 0);
+export const vpSnapshot = (state: GameState) => new Map(state.players.map((p) => [p.id, totalVpOf(state, p)]));
+
+/**
+ * Nhật Hòa Phường: sau mỗi hành động, người chơi có tổng VP (thành tích + sở hữu) giảm so với trước hành động và có
+ * Nhật Hòa Phường sẵn sàng ở đội xuất chiến -> +vpRestore VP thành tích, hồi chiêu 3 lượt cá nhân. Mất nhiều lần trong
+ * cùng 1 hành động chỉ hồi 1 lần. Áp cho mọi nguồn mất VP: dấu Bỉ Ngạn Hoa, mất/hạ cấp lãnh địa, lãnh địa thành vô chủ.
+ */
+export function vpRestore(state: GameState, before: Map<string, number>) {
+  for (const p of state.players) {
+    const b = before.get(p.id);
+    if (b === undefined || totalVpOf(state, p) >= b) continue;
+    const c = readyCard(state, p, VP_RESTORE_KEY);
+    if (!c) continue;
+    startCooldown(c, p);
+    p.achievementVP += RULES.skills.vpRestore;
+    log(state, `☀️ ${p.name}: Nhật Hòa Phường hồi ${RULES.skills.vpRestore} VP vừa mất.`, p.id);
+  }
+}
+
+/**
+ * Khiêu Ca: mỗi lần một người chơi (bất kỳ, kể cả chủ thẻ) thua Yêu quái/Boss, mọi Khiêu Ca đang ở đội xuất chiến
+ * (của mọi người chơi) +1 điểm tích, tối đa songChargeNeed.
+ */
+export function songOnPveLoss(state: GameState) {
+  const need = RULES.skills.songChargeNeed;
+  for (const p of state.players)
+    for (const c of activeSkillCards(state, p, SONG_KEY)) {
+      if ((c.songCharge ?? 0) >= need) continue;
+      c.songCharge = (c.songCharge ?? 0) + 1;
+      log(state, `🎶 ${p.name}: Khiêu Ca tích ${c.songCharge}/${need} điểm.`, p.id);
+    }
+}
+
+/** Khiêu Ca: sau mỗi trận, bản đủ điểm có mặt trong đội và không bị phong ấn/ếch (đã nhận +3) dùng hết điểm. */
+export function consumeSong(state: GameState, p: PlayerState, order: (string | null)[], skip: (slot: number) => boolean) {
+  order.forEach((id, i) => {
+    if (!id || skip(i)) return;
+    const c = p.cards.find((x) => x.id === id);
+    if (!c || keyOf(c) !== SONG_KEY || (c.songCharge ?? 0) < RULES.skills.songChargeNeed) return;
+    c.songCharge = 0;
+    log(state, `🎶 ${p.name}: Khiêu Ca dùng ${RULES.skills.songChargeNeed} điểm tích, +${RULES.skills.songBoost} chiến lực trận này.`, p.id);
+  });
+}
+
+const ringDist = (n: number, a: number, b: number) => Math.min((a - b + n) % n, (b - a + n) % n);
+/** Đang bị Khe Nứt giam (không đổi trạng thái, khác isStuck). */
+const riftHeld = (state: GameState, q: PlayerState) => !!q.rift && state.tiles[q.position]?.type === 'rift' && !riftImmune(state, q);
+
+/**
+ * Khôi Lỗi Sư: người chơi KHÁC trong phạm vi puppetRange ô (khoảng cách vòng, cả hai chiều) có thể bị chọn.
+ * Không chọn được: người có Lý Ngư Tinh xuất chiến (miễn cưỡng chế di chuyển), người đang bị Khe Nứt giam.
+ */
+export function puppetTargets(state: GameState, p: PlayerState): { cardId: string; targets: { id: string; tiles: [number, number] }[] } | null {
+  const c = readyCard(state, p, PUPPET_KEY);
+  if (!c) return null;
+  const n = state.tiles.length;
+  const targets = state.players
+    .filter((q) => q.id !== p.id && ringDist(n, p.position, q.position) <= RULES.skills.puppetRange && !forcedMoveImmune(state, q) && !riftHeld(state, q))
+    .map((q) => ({ id: q.id, tiles: [(q.position + 1) % n, (q.position - 1 + n) % n] as [number, number] }));
+  return targets.length ? { cardId: c.id, targets } : null;
+}
+
+/**
+ * Khôi Lỗi Sư: đẩy người chơi đã chọn tiến (+1) hoặc lùi (-1) 1 ô. Không xử lý ô đích, không thưởng Xuất phát
+ * (di chuyển trực tiếp), không gặp mặt. Vẫn tính rời ô / tiến vào ô cho dấu Bỉ Ngạn Hoa (như mọi di chuyển khác).
+ */
+export function doPuppetMove(state: GameState, p: PlayerState, targetId: string, dir: 1 | -1) {
+  const t = puppetTargets(state, p);
+  if (!t) throw new GameError('SKILL_UNAVAILABLE', 'Không có Khôi Lỗi Sư sẵn sàng hoặc không có người chơi trong phạm vi');
+  const tg = t.targets.find((x) => x.id === targetId);
+  if (!tg) throw new GameError('BAD_TARGET', `Chỉ chọn người chơi khác trong phạm vi ${RULES.skills.puppetRange} ô (không bị miễn)`);
+  const q = state.players.find((x) => x.id === targetId)!;
+  const c = p.cards.find((x) => x.id === t.cardId)!;
+  startCooldown(c, p);
+  const from = q.position;
+  q.position = dir === 1 ? tg.tiles[0] : tg.tiles[1];
+  leaveTile(state, q, from);
+  log(state, `🎎 ${p.name}: Khôi Lỗi Sư đẩy ${q.name} ${dir === 1 ? 'tiến' : 'lùi'} 1 ô (ô ${from} → ${q.position}), không kích hoạt ô.`, p.id);
+  triggerMarks(state, q);
 }

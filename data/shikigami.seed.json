@@ -851,5 +851,158 @@
     "effectKey": "ally_retrigger_25",
     "effectText": "Mỗi đồng minh khác đã kích hoạt kỹ năng cộng/trừ chiến lực trong trận có 25% kích hoạt hiệu ứng đó thêm 1 lần.",
     "imageUrl": "assets/cards/ho-diep-tinh.webp"
+  },
+  {
+    "id": "yeu-ho",
+    "displayName": "Yêu Hồ",
+    "rarity": "SR",
+    "elements": [
+      "Phong"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Chiến đấu",
+      "May rủi"
+    ],
+    "effectKey": "fox_chain_7",
+    "effectText": "Có 50% cộng 1 chiến lực; nếu thành công tiếp tục tung cho tới khi thất bại hoặc chiến lực đạt 7.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "van-nien-truc",
+    "displayName": "Vạn Niên Trúc",
+    "rarity": "SR",
+    "elements": [
+      "Mộc"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Trấn thủ"
+    ],
+    "effectKey": "guard_wood_chance_3",
+    "effectText": "Khi trấn thủ lãnh địa: 30% tự +3 chiến lực; +10% tỉ lệ cho mỗi thức thần hệ Mộc khác trong trận.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "yen-yen-la",
+    "displayName": "Yên Yên La",
+    "rarity": "SR",
+    "elements": [
+      "Hỏa"
+    ],
+    "basePower": 5,
+    "roles": [
+      "Ẩn thân"
+    ],
+    "effectKey": "anti_scout",
+    "effectText": "Khi tham chiến: đối phương không thể xem trước hoặc dò xét đội hình của bạn bằng kỹ năng thức thần.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "yeu-cam-su",
+    "displayName": "Yêu Cầm Sư",
+    "rarity": "SR",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Di chuyển"
+    ],
+    "effectKey": "dice_24_step_1",
+    "effectText": "Gieo ra 2 hoặc 4: có thể đi thêm 1 ô (tính là lần chỉnh xúc xắc của lượt).",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "hai-phuong-chu",
+    "displayName": "Hải Phường Chủ",
+    "rarity": "SR",
+    "elements": [
+      "Thủy"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Săn quái"
+    ],
+    "effectKey": "pve_boost_2",
+    "effectText": "Khi giao tranh với Yêu quái hoặc Boss: bản thân +2 chiến lực.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "hap-huyet-co",
+    "displayName": "Hấp Huyết Cơ",
+    "rarity": "SR",
+    "elements": [
+      "Ám"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Chiến đấu"
+    ],
+    "effectKey": "poor_pvp_3",
+    "effectText": "Trong PvP: nếu bạn ít linh thạch hơn đối thủ, bản thân +3 chiến lực.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "nhat-hoa-phuong",
+    "displayName": "Nhật Hòa Phường",
+    "rarity": "SR",
+    "elements": [
+      "Quang"
+    ],
+    "basePower": 4,
+    "roles": [
+      "Hồi phục"
+    ],
+    "effectKey": "vp_restore_1",
+    "effectText": "Khi xuất chiến: mỗi khi bạn bị mất VP, hồi lại 1 VP. Hồi chiêu 3 lượt.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "khieu-ca",
+    "displayName": "Khiêu Ca",
+    "rarity": "SR",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Tích lũy"
+    ],
+    "effectKey": "pve_loss_song_3",
+    "effectText": "Mỗi khi có người chơi thua Yêu quái/Boss: tích 1 điểm. Đủ 3 điểm: trận kế tiếp bản thân +3 chiến lực (dùng hết điểm).",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "khoi-loi-su",
+    "displayName": "Khôi Lỗi Sư",
+    "rarity": "SR",
+    "elements": [
+      "Kim",
+      "Mộc"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Khống chế",
+      "Di chuyển"
+    ],
+    "effectKey": "puppet_move_1",
+    "effectText": "Chỉ định 1 người chơi khác trong phạm vi 3 ô: người đó tiến hoặc lùi 1 ô, không kích hoạt ô đích. Hồi chiêu 3 lượt.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
+  },
+  {
+    "id": "thuc-mong-mo",
+    "displayName": "Thực Mộng Mô",
+    "rarity": "SR",
+    "elements": [
+      "Bách Tướng"
+    ],
+    "basePower": 3,
+    "roles": [
+      "Phong Ấn"
+    ],
+    "effectKey": "dream_nullify_40",
+    "effectText": "Khi giao tranh: 40% vô hiệu hóa kỹ năng từng thức thần đối thủ; mỗi lần thành công tỉ lệ giảm còn một nửa.",
+    "imageUrl": "assets/placeholders/shikigami.svg"
   }
 ]

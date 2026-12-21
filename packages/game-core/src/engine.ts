@@ -9,7 +9,7 @@ import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { credit, debitAvailable, grantCard, isUsable } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
-import { activeSkillCards, diceOptions, diceFaceCoins, doPlaceMaple, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, startCooldown, stepCoins } from './mapskills';
+import { activeSkillCards, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, vpRestore, vpSnapshot } from './mapskills';
 import { DRAW_WIN_KEY, resolveSkills, saltedRand, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
 import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
@@ -37,6 +37,7 @@ export const GameActionSchema = z.discriminatedUnion('type', [
   /** Đợt 12: kỹ năng bản đồ chủ động (Quỷ Nữ Hồng Diệp, Nhất Mục Liên) trước khi gieo hoặc ở bước quản lý. */
   z.object({ type: z.literal('placeMaple'), tile: z.number().int().min(0).max(63) }).strict(),
   z.object({ type: z.literal('shieldTerritory'), territorySlot: z.number().int().min(0).max(7) }).strict(),
+  z.object({ type: z.literal('puppetMove'), targetId: z.string().min(1).max(64), dir: z.union([z.literal(1), z.literal(-1)]) }).strict(),
   z.object({ type: z.literal('summonChoose'), index: z.number().int().min(0).max(1) }).strict(),
   z.object({ type: z.literal('merchantRefresh') }).strict(),
   z.object({ type: z.literal('merchantSell'), cardId: z.string().max(40) }).strict(),
@@ -511,6 +512,10 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
       inManage();
       doShieldTerritory(state, me(), a.territorySlot);
       break;
+    case 'puppetMove':
+      inManage();
+      doPuppetMove(state, me(), a.targetId, a.dir);
+      break;
     case 'summonChoose':
       inTile();
       doSummonChoose(state, me(), a.index);
@@ -644,6 +649,8 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
   }
   state.rngState = rng.state;
   settle(state);
+  // Đợt 14: Nhật Hòa Phường — ai bị mất VP trong hành động này thì hồi 1 (hồi chiêu 3).
+  vpRestore(state, vpSnapshot(prev));
   state.version = prev.version + 1;
   return state;
 }
@@ -892,6 +899,9 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
   }
   // Đợt 13: Khiêu Đệ +1 tích lũy khi thua Boss (nguồn bị ếch/phong ấn không phát).
   if (res.overall === 'LOSS') lossGrowth(state, p, order, (i) => i === res.frogSlot || sk.sealed[0][i]);
+  // Đợt 14: Khiêu Ca — bản đủ điểm đã tham chiến dùng hết điểm; thua Boss thì mọi Khiêu Ca xuất chiến +1 điểm.
+  consumeSong(state, p, order, (i) => i === res.frogSlot || sk.sealed[0][i]);
+  if (res.overall === 'LOSS') songOnPveLoss(state);
   // Hậu chiến PvE: Anh Hoa (thắng) / Đào Hoa (thua); nguồn bị ếch không phát.
   const post = res.overall === 'DRAW' ? [] : pvePostBattle(state, p, order, res.overall === 'WIN', restCardId, (i) => i === res.frogSlot || sk.sealed[0][i]);
   if (post.length) log(state, post.join('; '), p.id);

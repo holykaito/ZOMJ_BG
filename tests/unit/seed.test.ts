@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { CARD_DEFINITIONS, EFFECT_REGISTRY, RULES, Rng, drawStartingDefinitions, effectStatus, matchesRegionElement } from '@zomj/game-core';
 
 describe('seed thức thần', () => {
-  it('55 mẫu (đợt 13: +10), id duy nhất, đúng 21 R + 16 SR + 18 SSR, không SP', () => {
-    expect(CARD_DEFINITIONS).toHaveLength(55);
-    expect(new Set(CARD_DEFINITIONS.map((c) => c.id)).size).toBe(55);
+  it('65 mẫu (đợt 14: +10 SR), id duy nhất, đúng 21 R + 26 SR + 18 SSR, không SP', () => {
+    expect(CARD_DEFINITIONS).toHaveLength(65);
+    expect(new Set(CARD_DEFINITIONS.map((c) => c.id)).size).toBe(65);
     const by = (r: string) => CARD_DEFINITIONS.filter((c) => c.rarity === r).length;
-    expect([by('R'), by('SR'), by('SSR'), by('SP')]).toEqual([21, 16, 18, 0]);
+    expect([by('R'), by('SR'), by('SSR'), by('SP')]).toEqual([21, 26, 18, 0]);
     expect(RULES.rarityWeights.SP).toBe(0);
   });
   it('mọi effectKey có trong registry (implemented hoặc disabled rõ ràng)', () => {

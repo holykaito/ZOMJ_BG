@@ -97,9 +97,25 @@ export const RulesSchema = z.object({
       allyRetriggerChance: z.number().min(0).max(1).default(0.25),
       srWeakenAmount: z.number().int().nonnegative().default(1),
       srWeakenMax: z.number().int().nonnegative().default(3),
+      /** Đợt 14 (Toàn): 10 thức thần SR mới (Yêu Hồ, Vạn Niên Trúc, Yên Yên La, Yêu Cầm Sư, Hải Phường Chủ, Hấp Huyết Cơ, Nhật Hòa Phường, Khiêu Ca, Khôi Lỗi Sư, Thực Mộng Mô). */
+      foxChainChance: z.number().min(0).max(0.95).default(0.5),
+      foxChainMaxPower: z.number().int().nonnegative().default(7),
+      bambooGuardChance: z.number().min(0).max(1).default(0.3),
+      bambooWoodBonusChance: z.number().min(0).max(1).default(0.1),
+      bambooBoost: z.number().int().nonnegative().default(3),
+      diceStepFaces: z.array(z.number().int().min(1)).default([2, 4]),
+      diceStepPlus: z.number().int().min(1).default(1),
+      pveBoost: z.number().int().nonnegative().default(2),
+      poorPvpBoost: z.number().int().nonnegative().default(3),
+      vpRestore: z.number().int().nonnegative().default(1),
+      songChargeNeed: z.number().int().min(1).default(3),
+      songBoost: z.number().int().nonnegative().default(3),
+      puppetRange: z.number().int().min(1).default(3),
+      dreamNullifyChance: z.number().min(0).max(1).default(0.4),
     })
     .default({ startIncomeCoins: 100, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoinFaces: [1, 6], diceFaceCoins: 50, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1, purchaseDiscount: 50, upgradeDiscount: 50, mapleRange: 3,
-      summonStepPlus: 1, waterFoeGrowthMax: 3, lossGrowthMax: 3, badEventDodgeChance: 0.5, passStealCoins: 25, passStopChance: 0.3, mirrorDebuffMax: 3, allyRetriggerChance: 0.25, srWeakenAmount: 1, srWeakenMax: 3 }),
+      summonStepPlus: 1, waterFoeGrowthMax: 3, lossGrowthMax: 3, badEventDodgeChance: 0.5, passStealCoins: 25, passStopChance: 0.3, mirrorDebuffMax: 3, allyRetriggerChance: 0.25, srWeakenAmount: 1, srWeakenMax: 3,
+      foxChainChance: 0.5, foxChainMaxPower: 7, bambooGuardChance: 0.3, bambooWoodBonusChance: 0.1, bambooBoost: 3, diceStepFaces: [2, 4], diceStepPlus: 1, pveBoost: 2, poorPvpBoost: 3, vpRestore: 1, songChargeNeed: 3, songBoost: 3, puppetRange: 3, dreamNullifyChance: 0.4 }),
   /** Đợt 10 (Toàn): 6 ô mới — Điện Dung Hợp, Linh Khố, Thần Xã, Suối Linh Tuyền, Điện Hoán Linh, Khe Nứt Thời Không. */
   specialTiles: z
     .object({

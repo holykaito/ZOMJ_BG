@@ -13,6 +13,8 @@ export interface SUnit {
   base: number;
   runtime: number;
   elements: string[];
+  /** Đợt 14: điểm tích của Khiêu Ca (instance). */
+  charge?: number;
 }
 export type Role = 'DIRECT' | 'ATTACK' | 'DEFEND' | 'PVE';
 export interface SSide {
@@ -26,6 +28,8 @@ export interface SSide {
   sealImmune?: boolean;
   /** Trận Boss: thẻ hỗ trợ (vị trí 4) tính là 1 đồng minh đã kích hoạt cho Cô Hoạch Điểu (đợt 9b). */
   extraAllyActivations?: number;
+  /** Đợt 14: linh thạch của chủ phe lúc giao tranh (Hấp Huyết Cơ; chỉ có ở PvP). */
+  coins?: number;
 }
 export interface SInfo {
   regionId: string | null;
@@ -60,10 +64,14 @@ export interface SResult {
   /** Nguồn bảo hộ / giải trừ (để Boss lọc nguồn bị ếch và áp giải trừ lên debuff thường của Boss). */
   protections: { side: 0 | 1; srcSlot: number; targetSlot: number }[];
   cleanses: { side: 0 | 1; srcSlot: number; targetSlot: number }[];
+  /** Đợt 14: Thực Mộng Mô vô hiệu hóa kỹ năng thẻ đối thủ (đánh dấu trong `sealed`). */
+  nullified: { side: 0 | 1; srcSlot: number; targetSlot: number }[];
 }
 
 const SEALERS = new Set(['seal_opposite', 'seal_weaken_adjacent_2', 'guard_seal']);
-const GUARD_BUFF_KEYS = new Set(['guard_ally_2', 'guard_self_2', 'guard_self_3', 'step_coin_chance', 'guard_seal']);
+const GUARD_BUFF_KEYS = new Set(['guard_ally_2', 'guard_self_2', 'guard_self_3', 'step_coin_chance', 'guard_seal', 'guard_wood_chance_3']);
+/** Đợt 14: Thực Mộng Mô. */
+export const DREAM_KEY = 'dream_nullify_40';
 
 const adj = (i: number) => [i - 1, i + 1].filter((x) => x >= 0 && x <= 2);
 
@@ -82,6 +90,23 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
       // Yêu quái/Boss (sealImmune) miễn phong ấn.
       if (U(opp(s), i) && !sides[opp(s)].sealImmune) sealed[opp(s)][i] = true;
     }
+  // 1b) Đợt 14 — Thực Mộng Mô: cùng lúc với phong ấn (bản thân bị phong ấn vẫn phát, như phong ấn đồng thời).
+  // Lần lượt từng thẻ đối thủ có kỹ năng, chưa bị phong ấn, trái -> phải: RNG server < tỉ lệ thì vô hiệu hóa (như phong ấn);
+  // mỗi lần thành công tỉ lệ còn một nửa. Nhiều bản cùng phe chỉ tính bản đầu. Không có RNG / Yêu quái-Boss -> không có tác dụng.
+  const nullified: SResult['nullified'] = [];
+  for (const s of [0, 1] as const) {
+    const di = [0, 1, 2].find((i) => U(s, i)?.key === DREAM_KEY);
+    if (di === undefined || !info.rand || sides[opp(s)].sealImmune) continue;
+    let chance = RULES.skills.dreamNullifyChance;
+    for (let j = 0; j < 3; j++) {
+      const e = U(opp(s), j);
+      if (!e || !e.key || sealed[opp(s)][j]) continue;
+      if (info.rand() >= chance) continue;
+      sealed[opp(s)][j] = true;
+      nullified.push({ side: s, srcSlot: di, targetSlot: j });
+      chance /= 2;
+    }
+  }
   const live = (s: 0 | 1, i: number) => {
     const u = U(s, i);
     return u && !sealed[s][i] ? u : null;
@@ -198,6 +223,34 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
           if (n) self(Math.min(RULES.skills.waterFoeGrowthMax, n));
           break;
         }
+        // Đợt 14 (Toàn): Yêu Hồ — tung liên tiếp foxChainChance, mỗi lần thành công +1, dừng khi trượt hoặc base+tích lũy+cộng đạt foxChainMaxPower.
+        case 'fox_chain_7': {
+          if (!info.rand) break;
+          const cap = Math.max(0, RULES.skills.foxChainMaxPower - u.base - u.runtime);
+          let n = 0;
+          while (n < cap && info.rand() < RULES.skills.foxChainChance) n++;
+          if (n) self(n);
+          break;
+        }
+        // Đợt 14: Vạn Niên Trúc — chỉ khi trấn thủ (phòng thủ lãnh địa): bambooGuardChance + bambooWoodBonusChance mỗi thẻ hệ Mộc KHÁC có mặt (cả hai phe).
+        case 'guard_wood_chance_3': {
+          if (role !== 'DEFEND' || guardOff(u.key) || !info.rand) break;
+          let wood = 0;
+          for (const t of [0, 1] as const) for (let j = 0; j < 3; j++) if (!(t === s && j === i) && U(t, j)?.elements.includes('Mộc')) wood++;
+          if (info.rand() < Math.min(1, RULES.skills.bambooGuardChance + wood * RULES.skills.bambooWoodBonusChance)) self(RULES.skills.bambooBoost);
+          break;
+        }
+        // Đợt 14: Hải Phường Chủ — giao tranh với Yêu quái/Boss.
+        case 'pve_boost_2': if (role === 'PVE') self(RULES.skills.pveBoost); break;
+        // Đợt 14: Hấp Huyết Cơ — PvP (gặp mặt, EVT18, tranh lãnh địa): chủ phe ít linh thạch hơn đối thủ.
+        case 'poor_pvp_3': {
+          const mine = sides[s].coins;
+          const theirs = sides[opp(s)].coins;
+          if (role !== 'PVE' && mine !== undefined && theirs !== undefined && mine < theirs) self(RULES.skills.poorPvpBoost);
+          break;
+        }
+        // Đợt 14: Khiêu Ca — đủ điểm tích thì trận này +songBoost (điểm bị dùng hết sau trận, xem mapskills.consumeSong).
+        case 'pve_loss_song_3': if ((u.charge ?? 0) >= RULES.skills.songChargeNeed) self(RULES.skills.songBoost); break;
         default: break;
       }
     }
@@ -292,6 +345,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
     if (!u || !u.key) return false;
     const o = opp(s);
     if (SEALERS.has(u.key) && !(u.key === 'guard_seal' && sides[s].role !== 'DEFEND') && U(o, i) && sealed[o][i]) return true;
+    if (u.key === DREAM_KEY && nullified.some((x) => x.side === s && x.srcSlot === i)) return true;
     if (sealed[s][i]) return false;
     if (protections.some((x) => x.side === s && x.srcSlot === i)) return true;
     if (u.key === 'freeze_support' && U(o, i)) return true;
@@ -363,12 +417,20 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
     }
   restrict();
 
-  return { mods, sealed, protectedSlots, restricted, region, finals: totals(), protections, cleanses };
+  return { mods, sealed, protectedSlots, restricted, region, finals: totals(), protections, cleanses, nullified };
 }
 
 /** Thiên Chiếu (đợt 12): phe có Thiên Chiếu còn hiệu lực (không bị phong ấn) thì mọi vị trí hòa chiến lực tính thắng. */
 export const DRAW_WIN_KEY = 'light_link';
 export const hasDrawWin = (side: SSide, sealed: boolean[]) => [0, 1, 2].some((i) => side.units[i]?.key === DRAW_WIN_KEY && !sealed[i]);
+
+/**
+ * Đợt 14 — Yên Yên La (`anti_scout`): phe có Yên Yên La tham chiến thì kỹ năng xem trước / dò xét đội hình của đối phương
+ * không có tác dụng (bước PREVIEW_REORDER, trước phong ấn nên phong ấn không tắt được). Hiện bộ 65 thẻ CHƯA có kỹ năng
+ * xem trước/dò xét nào, nên hàm này chưa có nơi gọi; kỹ năng dò xét thêm sau phải kiểm tra `scoutBlocked` của phe bị dò.
+ */
+export const ANTI_SCOUT_KEY = 'anti_scout';
+export const scoutBlocked = (side: SSide) => side.units.some((u) => u?.key === ANTI_SCOUT_KEY);
 
 /** RNG xác định cho resolver từ trạng thái RNG bí mật của server + muối (không làm lệch luồng RNG chính). */
 export function saltedRand(rngState: number, salt: string): () => number {

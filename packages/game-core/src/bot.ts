@@ -2,6 +2,7 @@ import { CARD_BY_ID, RULES } from './config';
 import { isStuck, tradableCard } from './specialtiles';
 import { merchantPrice } from './interactions';
 import { encounterTargets } from './pvp';
+import { puppetTargets } from './mapskills';
 import type { GameAction } from './engine';
 import type { GameState, PlayerState } from './types';
 
@@ -22,6 +23,18 @@ export function botAction(state: GameState, playerId: string, def: GameAction): 
   if (state.phase === 'ROLL_MODIFIER' && state.rollCtx) {
     const o = state.rollCtx.options.find((x) => x.kind === 'delta' && CARD_BY_ID.get(p.cards.find((c) => c.id === x.cardId)?.definitionId ?? '')?.effectKey === 'summon_step_1');
     if (o) return { type: 'rollModify', kind: 'delta', cardId: o.cardId, delta: o.delta };
+  }
+  // Đợt 14: Khôi Lỗi Sư — trước khi gieo, đẩy lùi 1 ô người có nhiều VP nhất trong phạm vi.
+  if (state.phase === 'WAIT_ROLL' && !state.interrupt) {
+    const pt = puppetTargets(state, p);
+    if (pt) {
+      const vp = (id: string) => {
+        const q = state.players.find((x) => x.id === id)!;
+        return q.achievementVP + state.territories.filter((t) => t.ownerId === id).reduce((a, t) => a + t.level, 0);
+      };
+      const t = pt.targets.slice().sort((a, b) => vp(b.id) - vp(a.id))[0];
+      return { type: 'puppetMove', targetId: t.id, dir: -1 };
+    }
   }
   if (state.phase === 'TILE_ACTION') {
     if (pd?.kind === 'fusion') {

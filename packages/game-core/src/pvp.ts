@@ -5,7 +5,7 @@ import { hasDrawWin, resolveSkills, reviveFirstLoss, saltedRand, type SSide, typ
 import { chargeMandatory, credit, debitAvailable, findStatus, garrisonCards, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, transferAvailable } from './economy';
 
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw } from './events';
-import { shieldOf, lossGrowth } from './mapskills';
+import { shieldOf, lossGrowth, consumeSong } from './mapskills';
 import type { BattleSetup, BattleSource, CardInstance, GameState, Interrupt, InterruptView, PlayerState, PvpRecap, PvpSlotRecap, TradeOffer } from './types';
 
 /**
@@ -165,7 +165,7 @@ const regionBonusFor = (state: GameState, slot: number | null) => {
 export function unitOf(pl: PlayerState, cardId: string): SUnit {
   const c = pl.cards.find((x) => x.id === cardId)!;
   const def = CARD_BY_ID.get(c.definitionId)!;
-  return { cardId: c.id, defId: c.definitionId, key: def.effectKey, base: def.basePower, runtime: Math.min(3, c.runtimePowerBonus ?? 0), elements: def.elements as string[] };
+  return { cardId: c.id, defId: c.definitionId, key: def.effectKey, base: def.basePower, runtime: Math.min(3, c.runtimePowerBonus ?? 0), elements: def.elements as string[], ...(c.songCharge ? { charge: c.songCharge } : {}) };
 }
 
 export const sideSetup = (state: GameState, pl: PlayerState, ids: (string | null)[], role: SSide['role'], targets: Record<string, number>): SSide => ({
@@ -173,6 +173,7 @@ export const sideSetup = (state: GameState, pl: PlayerState, ids: (string | null
   role,
   targets,
   extra: battleEventEntries(state, pl.id, ids.map((x) => x !== null)).map((m) => ({ slot: m.targetSlot, amount: m.amount, label: `Sự kiện ${m.effectKey}` })),
+  coins: pl.coins,
 });
 
 function resolveBattle(state: GameState, autoWin: boolean) {
@@ -304,6 +305,9 @@ function resolveBattle(state: GameState, autoWin: boolean) {
     const ls: 0 | 1 = loser.id === A.id ? 0 : 1;
     lossGrowth(state, loser, b.lineups[loser.id], (i) => res.sealed[ls][i]);
   }
+  // Đợt 14: Khiêu Ca đủ điểm đã tham chiến (không bị phong ấn) dùng hết điểm.
+  consumeSong(state, A, b.lineups[A.id], (i) => res.sealed[0][i]);
+  consumeSong(state, D, b.lineups[D.id], (i) => res.sealed[1][i]);
   state.lastPvpBattle = rec;
   log(state, `⚔️ ${A.name} vs ${D.name}: ${slots.map((x) => x.result).join('/')} → ${outcome === 'DRAW' ? 'HÒA' : outcome === 'ATTACKER' ? `${A.name} thắng` : `${D.name} thắng`}.${note}`, A.id);
   // Thẻ nghỉ: bên thua chọn 1 thẻ thất bại.

@@ -260,7 +260,22 @@
     "mirrorDebuffMax": 3,
     "allyRetriggerChance": 0.25,
     "srWeakenAmount": 1,
-    "srWeakenMax": 3
+    "srWeakenMax": 3,
+    "_round14": "Đợt 14 (Toàn): 10 thức thần SR mới. Giá trị mặc định chơi thử.",
+    "foxChainChance": 0.5,
+    "foxChainMaxPower": 7,
+    "bambooGuardChance": 0.3,
+    "bambooWoodBonusChance": 0.1,
+    "bambooBoost": 3,
+    "diceStepFaces": [2, 4],
+    "diceStepPlus": 1,
+    "pveBoost": 2,
+    "poorPvpBoost": 3,
+    "vpRestore": 1,
+    "songChargeNeed": 3,
+    "songBoost": 3,
+    "puppetRange": 3,
+    "dreamNullifyChance": 0.4
   },
   "specialTiles": {
     "_note": "Đợt 10 (Toàn): 6 ô mới. Giá trị mặc định chơi thử, chỉnh tại đây.",

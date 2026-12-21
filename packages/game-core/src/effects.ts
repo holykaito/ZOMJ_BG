@@ -9,6 +9,16 @@ export type EffectStatus = 'implemented' | 'partial' | 'disabled';
  */
 /** Ghi chú phạm vi Boss (BOSS_SYSTEM_7 §7) — đều 'implemented'; Boss/Yêu quái miễn phong ấn, không có cường hóa đồng minh. */
 const NOTES: Record<string, string> = {
+  fox_chain_7: 'Đợt 14. Tung liên tiếp 50% (RNG server), mỗi lần thành công +1; dừng khi trượt hoặc base + tích lũy + phần cộng đạt 7. Mọi loại trận.',
+  guard_wood_chance_3: 'Đợt 14. Chỉ khi phòng thủ lãnh địa (trấn thủ): 30% + 10%/thẻ hệ Mộc khác có mặt (cả hai phe) để +3. EVT24 tắt.',
+  anti_scout: 'Đợt 14. Chặn kỹ năng xem trước/dò xét đội hình của đối phương (scoutBlocked). Hiện CHƯA có thẻ nào xem trước/dò xét nên chưa có gì để chặn.',
+  dice_24_step_1: 'Đợt 14. Sau gieo ra 2 hoặc 4: lựa chọn +1 bước (lần chỉnh xúc xắc duy nhất của lượt, không hồi chiêu).',
+  pve_boost_2: 'Đợt 14. +2 bản thân khi đánh Yêu quái/Boss (kể cả bị ép đánh Boss).',
+  poor_pvp_3: 'Đợt 14. PvP (gặp mặt, EVT18, tranh lãnh địa công/thủ): linh thạch của chủ ít hơn đối thủ lúc giao tranh -> +3.',
+  vp_restore_1: 'Đợt 14. Xuất chiến: sau hành động làm tổng VP giảm (dấu Bỉ Ngạn, mất/hạ cấp lãnh địa) -> +1 VP thành tích; hồi chiêu 3 lượt.',
+  pve_loss_song_3: 'Đợt 14. Xuất chiến: mỗi người chơi thua Yêu quái/Boss -> +1 điểm (tối đa 3). Đủ 3: trận kế tiếp có mặt +3, dùng hết điểm.',
+  puppet_move_1: 'Đợt 14. Trước gieo / bước quản lý: đẩy 1 người chơi khác trong 3 ô tiến/lùi 1 ô, không kích hoạt ô, không thưởng Xuất phát; hồi chiêu 3. Lý Ngư Tinh miễn.',
+  dream_nullify_40: 'Đợt 14. Cùng bước phong ấn: 40% vô hiệu hóa từng thẻ đối thủ (trái->phải), mỗi lần thành công tỉ lệ /2. Yêu quái/Boss miễn.',
   summon_step_1: 'Đợt 13. Sau gieo: ô ngay sau điểm đến dự kiến là Triệu hồi -> lựa chọn +1 bước (tính là lần chỉnh xúc xắc duy nhất của lượt, không hồi chiêu).',
   weaken_sr_1: 'Đợt 13 (Toàn). -1 mỗi đối thủ hạng SR có mặt (tối đa 3). Gồm hộ vệ SR của Boss trung bình; Boss chính/quái R không bị.',
   forced_move_immune: 'Đợt 13 (Toàn: chỉ hiệu ứng thứ 2). Xuất chiến: miễn cưỡng chế di chuyển (lá phong, Khiêu Muội, bị chọn trong EVT14, EVT22). Không có kỹ năng trong trận.',
@@ -36,10 +46,12 @@ const NOTES: Record<string, string> = {
   dice_face_coins: 'Đợt 9. Mỗi lần lắc d6 ra 1/6 trong lượt mình +50.',
   step_coin_chance: 'Đợt 9. Xuất chiến: 25%/ô đi qua bằng xúc xắc nhận 10; trấn thủ: +2 khi phòng thủ lãnh địa.',
 };
+/** Đợt 14: Yên Yên La có handler (scoutBlocked) nhưng chưa có kỹ năng dò xét nào để chặn -> partial. */
+const PARTIAL = new Set(['anti_scout']);
 export const EFFECT_REGISTRY: Record<string, { status: EffectStatus; note: string }> = Object.fromEntries(
   Array.from(new Set(CARD_DEFINITIONS.map((c) => c.effectKey)))
     .sort()
-    .map((key) => [key, { status: 'implemented' as EffectStatus, note: NOTES[key] ?? 'Đã triển khai (M4)' }]),
+    .map((key) => [key, { status: (PARTIAL.has(key) ? 'partial' : 'implemented') as EffectStatus, note: NOTES[key] ?? 'Đã triển khai (M4)' }]),
 );
 
 export function effectStatus(effectKey: string): EffectStatus | 'missing' {

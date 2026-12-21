@@ -1,6 +1,6 @@
 # PROJECT_STATE — ZOMJ BG
 
-_Cập nhật: 2026-12-21 (đợt 13: +10 thức thần, 55 thẻ) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
+_Cập nhật: 2026-12-21 (đợt 14: +10 thức thần SR, 65 thẻ) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
 
 Đọc file này trước khi làm tiếp. Chi tiết kiến trúc ở `ARCHITECTURE.md`, kế hoạch ở `ROADMAP.md`, luật gốc ở `CLAUDE.md`.
 
@@ -14,6 +14,10 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m2                         # ô tư
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
+
+## Đợt 14 — 10 thức thần SR mới (2026-12-21)
+
+Luật: cuối `CLAUDE.md`, từng thẻ `SHIKIGAMI_SKILLS.md` #56–#65, số liệu `rules.json skills` (foxChain*, bamboo*, diceStep*, pveBoost, poorPvpBoost, vpRestore, song*, puppetRange, dreamNullifyChance). Engine: `skills.ts` (Thực Mộng Mô ở bước SEAL → `SResult.nullified`; Yêu Hồ, Vạn Niên Trúc, Hải Phường Chủ, Hấp Huyết Cơ (`SSide.coins`), Khiêu Ca (`SUnit.charge`) ở BASE; `scoutBlocked` cho Yên Yên La), `mapskills.ts` (Yêu Cầm Sư trong `diceOptions`, `vpRestore`/`vpSnapshot` gọi cuối `applyAction`, `songOnPveLoss`/`consumeSong`, `puppetTargets`/`doPuppetMove`), action `puppetMove`, `CardInstance.songCharge`, `CardView.songCharge` (ArtCard "♪N"), `GameView.mySkills.puppet` (nút 🎎 trong `MapSkillBar`), trace "Vô hiệu hóa". Bot: dùng Khôi Lỗi Sư đẩy lùi người nhiều VP nhất. `anti_scout` = partial (chưa có thẻ dò xét). Test: `tests/unit/skills-round14.test.ts` (13). Mô phỏng 40 trận 4 bot (mỗi bot 1 thẻ mới xuất chiến): 40/40 kết thúc, 0 action bị từ chối. Ảnh: placeholder, chờ ảnh của Toàn.
 
 ## Đợt 13 — 10 thức thần mới, đều hạng R (2026-12-21)
 
