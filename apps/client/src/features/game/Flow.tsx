@@ -99,6 +99,10 @@ export function useFlow(game: GameView, botIds: Set<string>) {
     if (!r || r.rollId === lastRoll.current) return;
     lastRoll.current = r.rollId;
     const name = nameOf(r.playerId);
+    if (r.stuck) {
+      push({ kind: 'roll', title: `${name} gieo được ${r.value}`, sub: 'Vẫn kẹt ở Khe Nứt Thời Không', color: colorOf(r.playerId) }, 2100);
+      return;
+    }
     push({ kind: 'roll', title: `${name} gieo được ${r.value}`, sub: r.passedStart ? 'Sẽ đi qua ô Xuất phát' : undefined, color: colorOf(r.playerId) }, 2100);
     const tile = game.tiles[r.to];
     const terr = game.territories.find((t) => t.tileIndex === r.to);

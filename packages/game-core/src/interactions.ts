@@ -8,6 +8,7 @@ import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './event
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
 import { resolveSkills, reviveFirstLoss, type SSide } from './skills';
 import { traceFromSkills } from './trace';
+import { landSpecial, vaultPayout } from './specialtiles';
 import type { Rng } from './rng';
 import type { Rarity } from './schemas';
 import type { CardInstance, GameState, PendingActionView, PlayerState } from './types';
@@ -110,6 +111,14 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
     }
     case 'teleport':
       if (!opts.viaEvent) state.pending = { kind: 'teleport' };
+      break;
+    case 'fusion':
+    case 'exchange':
+    case 'vault':
+    case 'shrine':
+    case 'spring':
+    case 'rift':
+      landSpecial(state, p, rng);
       break;
     default:
       break;
@@ -441,5 +450,14 @@ export function pendingView(state: GameState): PendingActionView | null {
       return { kind: 'capture', territorySlot: pd.territorySlot, captureQuote: { price: capturePriceOf(territoryOf(state, pd.territorySlot).level) } };
     case 'event':
       return { kind: 'event', eventId: pd.eventId, choose: pd.choose, options: pd.options };
+    case 'fusion':
+      return { kind: 'fusion', fusionInputs: { ...RULES.specialTiles.fusion.inputCount } };
+    case 'exchange':
+      return { kind: 'exchange' };
+    case 'vault': {
+      const v = RULES.specialTiles.vault;
+      const me = getPlayer(state, cur);
+      return { kind: 'vault', vaultQuote: { amounts: v.amounts.filter((a) => vaultPayout(a) > 0), interestRate: v.interestRate, rounds: v.roundsToMature, slotsLeft: Math.max(0, v.maxActiveDeposits - (me.vault?.length ?? 0)) } };
+    }
   }
 }

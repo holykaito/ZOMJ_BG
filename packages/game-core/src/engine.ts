@@ -14,6 +14,7 @@ import { resolveSkills, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
 import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
 import type { GameState, Phase, PlayerState, RoomSettings } from './types';
+import { doExchange, doFuse, doRiftPay, doVaultDeposit, isStuck, payMaturedVault, riftRollEscapes } from './specialtiles';
 
 export { GameError };
 
@@ -54,6 +55,11 @@ export const GameActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('chooseRest'), cardId: z.string().max(40) }).strict(),
   z.object({ type: z.literal('respondTrade'), accept: z.boolean() }).strict(),
   z.object({ type: z.literal('bossRaidFight'), order: z.array(z.string().max(40).nullable()).length(3), support: z.string().max(40).nullable().optional() }).strict(),
+  /** Đợt 10: ô mới. */
+  z.object({ type: z.literal('fuse'), cardIds: z.array(z.string().max(40)).min(2).max(5) }).strict(),
+  z.object({ type: z.literal('exchangeCard'), cardId: z.string().max(40) }).strict(),
+  z.object({ type: z.literal('vaultDeposit'), amount: z.number().int().positive().max(100000) }).strict(),
+  z.object({ type: z.literal('riftPay') }).strict(),
   z.object({ type: z.literal('bossFight'), bossInstanceId: z.string().max(40), order: z.array(z.string().max(40).nullable()).length(3), support: z.string().max(40).nullable().optional() }).strict(),
 ]);
 export type GameAction = z.infer<typeof GameActionSchema>;
@@ -198,6 +204,7 @@ function beginTurn(state: GameState, rng?: Rng) {
   const skip = state.statuses.find((s) => s.statusKey === 'SKIP_MOVE' && s.targetId === p.id && s.startsOnOwnTurn === p.turnCount);
   expireStatuses(state, p);
   log(state, `Lượt của ${p.name} (vòng ${state.tableRound}).`, p.id);
+  payMaturedVault(state, p);
   if (skip) {
     state.statuses = state.statuses.filter((x) => x !== skip);
     state.turnCtx.skipMove = true;
@@ -212,6 +219,13 @@ function doRoll(state: GameState, rules: Rules, rng: Rng) {
   const p = player(state, currentPlayerId(state)!);
   const value = rng.die(rules.board.diceSides);
   diceFaceCoins(state, p, value);
+  // Đợt 10: kẹt ở Khe Nứt Thời Không -> phải ra mặt thoát (1/6) mới đi được (không dùng kỹ năng xúc xắc khi trượt).
+  if (isStuck(state, p) && !riftRollEscapes(state, p, value)) {
+    state.lastRoll = { playerId: p.id, value, from: p.position, to: p.position, passedStart: false, rollId: (state.lastRoll?.rollId ?? 0) + 1, stuck: true };
+    state.turnCtx.bonusPending = false;
+    state.phase = 'TURN_MANAGE';
+    return;
+  }
   const options = diceOptions(state, p, value);
   if (options.length) {
     state.rollCtx = { value, options };
@@ -431,6 +445,25 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
     case 'roll':
       if (state.phase !== 'WAIT_ROLL') throw new GameError('BAD_PHASE', 'Không thể gieo xúc xắc lúc này');
       doRoll(state, rules, rng);
+      break;
+    case 'riftPay':
+      if (state.phase !== 'WAIT_ROLL') throw new GameError('BAD_PHASE', 'Chỉ trả phí thoát trước khi gieo');
+      doRiftPay(state, me());
+      break;
+    case 'fuse':
+      inTile();
+      doFuse(state, me(), a.cardIds, rng);
+      settle(state);
+      break;
+    case 'exchangeCard':
+      inTile();
+      doExchange(state, me(), a.cardId, rng);
+      settle(state);
+      break;
+    case 'vaultDeposit':
+      inTile();
+      doVaultDeposit(state, me(), a.amount);
+      settle(state);
       break;
     case 'rollModify':
       if (state.phase !== 'ROLL_MODIFIER' || !state.rollCtx) throw new GameError('BAD_PHASE', 'Không có lựa chọn xúc xắc');

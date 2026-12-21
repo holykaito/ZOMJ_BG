@@ -65,7 +65,8 @@ export function presentationMs(prev: PaceMarks | null, g: GameState): number {
   let ms = 0;
   const cur = paceMarks(g);
   if (cur.currentPlayerId !== prev.currentPlayerId && cur.currentPlayerId) ms += PACE.turnBannerMs;
-  if (cur.rollId !== prev.rollId && g.lastRoll) ms += PACE.diceMs + g.lastRoll.value * PACE.stepMs + PACE.arriveLeadMs + PACE.arriveMs;
+  // Đợt 10: gieo trượt ở Khe Nứt -> không di chuyển, không popup đến ô.
+  if (cur.rollId !== prev.rollId && g.lastRoll) ms += g.lastRoll.stuck ? PACE.diceMs : PACE.diceMs + g.lastRoll.value * PACE.stepMs + PACE.arriveLeadMs + PACE.arriveMs;
   if (cur.eventSerial !== prev.eventSerial) ms += PACE.eventMs;
   const fresh = (b: { battleId: string } | null) => !!b && !prev.battles.includes(b.battleId);
   if (fresh(g.lastMonsterBattle)) ms += battleReplayMs(g.lastMonsterBattle!.trace);

@@ -27,6 +27,7 @@
     "test:e2e:m8": "node tests/e2e/m8.mjs",
     "test:e2e:m4": "node tests/e2e/m4.mjs",
     "test:e2e:round8": "tsx tests/e2e/round8.mjs",
+    "test:e2e:round10": "tsx tests/e2e/round10.mjs",
     "test:e2e:chat": "node tests/e2e/chat.mjs",
     "cf:dev": "npm --prefix cloudflare run dev",
     "cf:deploy": "npm --prefix cloudflare run deploy"

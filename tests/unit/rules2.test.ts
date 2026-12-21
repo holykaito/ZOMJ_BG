@@ -156,10 +156,10 @@ describe('Đổi luật đợt 3', () => {
 });
 
 describe('Đổi luật đợt 4', () => {
-  it('chỉ còn 1 ô Boss (7); ô 20 là ô sự kiện', () => {
+  it('chỉ còn 1 ô Boss (7); ô 20 không còn là Boss', () => {
     const s = mk();
     expect(s.tiles.filter((t) => t.type === 'boss').map((t) => t.index)).toEqual([7]);
-    expect(s.tiles[20].type).toBe('event');
+    expect(s.tiles[20].type).not.toBe('boss');
     expect(s.bosses).toHaveLength(1);
   });
   it('yêu quái: 3 thức thần R ngẫu nhiên, chiến lực ẩn khỏi view, recap lộ thẻ', () => {

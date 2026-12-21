@@ -25,7 +25,8 @@ function useAnimatedPositions(game: GameView) {
   useEffect(() => {
     const roll = game.lastRoll;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!roll || roll.rollId === lastRollId.current || reduce) {
+    // Đợt 10: gieo trượt ở Khe Nứt (stuck) -> quân đứng yên, không chạy hoạt ảnh đi.
+    if (!roll || roll.rollId === lastRollId.current || reduce || roll.stuck) {
       lastRollId.current = roll?.rollId ?? 0;
       return;
     }

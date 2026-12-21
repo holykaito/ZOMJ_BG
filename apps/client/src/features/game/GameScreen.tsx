@@ -228,6 +228,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                   {isBot && <span className="pill bot" title="Người chơi máy">Bot</span>}
                   {p.id === game.currentPlayerId && !over && <span className="pill turn">Lượt</span>}
                   {!p.online && !isBot && <span className="pill off">Mất kết nối</span>}
+                  {p.riftFailed !== null && <span className="pill rift" title="Kẹt ở Khe Nứt Thời Không">🕳️ Kẹt</span>}
                 </span>
                 <span className="p-sub">
                   <span title="Linh thạch" data-hud="coins" data-pid={p.id}>
@@ -240,6 +241,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                   <span title="Số thức thần" data-hud="cards" data-pid={p.id}>
                     <UiIcon name="cards" label="Thức thần" /> <Flash value={p.cardCount} />
                   </span>
+                  {p.vault.length > 0 && (
+                    <span title={`Linh Khố: ${p.vault.map((v) => `${v.amount} → ${v.payout} (vòng ${v.maturesAtRound})`).join('; ')}`}>🏦 {p.vault.reduce((a, v) => a + v.amount, 0)}</span>
+                  )}
                   <span title="Vị trí hiện tại">Ô {p.position}</span>
                 </span>
               </li>
@@ -396,6 +400,11 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                   {myTurn ? <strong>Lượt của bạn</strong> : <strong>Lượt của {current?.name}</strong>}
                 </div>
                 <div className="tc-phase">{waitingFor ? `${waitingFor} · ${phaseText}` : phaseText}</div>
+                {current && current.riftFailed !== null && !over && (
+                  <div className="bonus-note rift-note" role="status">
+                    🕳️ {myTurn ? 'Bạn' : current.name} đang kẹt ở Khe Nứt Thời Không: gieo ra {RULES.specialTiles.rift.escapeFaces.join(' hoặc ')} để thoát ({current.riftFailed}/{RULES.specialTiles.rift.maxStuckTurns} lần trượt, lần thứ {RULES.specialTiles.rift.maxStuckTurns} được thả).
+                  </div>
+                )}
                 {game.bonusRoll && (game.bonusRoll.waiting || game.bonusRoll.pending) && (
                   <div className="bonus-note" role="status">🎲 Ra {RULES.board.bonusRollFaces.join(' hoặc ')}: {game.bonusRoll.waiting ? 'được gieo thêm 1 lần!' : 'xử lý ô xong sẽ được gieo thêm.'}</div>
                 )}
@@ -415,7 +424,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
               </button>
             ) : game.phase === 'WAIT_ROLL' ? (
               <button className={`btn primary big ${game.bonusRoll?.waiting ? 'bonus-roll' : ''}`} disabled={!myTurn || busy} onClick={() => client.act({ type: 'roll' })}>
-                {game.bonusRoll?.waiting ? '🎲 Gieo thêm' : 'Gieo xúc xắc'}
+                {game.bonusRoll?.waiting ? '🎲 Gieo thêm' : me?.riftFailed !== null && myTurn ? 'Gieo thoát' : 'Gieo xúc xắc'}
               </button>
             ) : game.phase === 'ROLL_MODIFIER' ? (
               <button className="btn primary big" disabled={!myTurn} onClick={() => client.act({ type: 'rollModify', kind: 'none' })}>
@@ -431,6 +440,11 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
               </button>
             )}
           </div>
+          {!over && game.phase === 'WAIT_ROLL' && myTurn && me && me.riftFailed !== null && (
+            <button className="btn rift-pay" disabled={busy || me.coins < RULES.specialTiles.rift.escapeCost} onClick={() => client.act({ type: 'riftPay' })} title="Trả linh thạch để thoát Khe Nứt rồi gieo bình thường">
+              🕳️ Trả {RULES.specialTiles.rift.escapeCost} <UiIcon name="currency" label="linh thạch" /> để thoát Khe Nứt
+            </button>
+          )}
           {me && (
             <div className="my-res" title="Tài nguyên của bạn">
               <span>

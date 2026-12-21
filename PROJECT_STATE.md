@@ -1,6 +1,6 @@
 # PROJECT_STATE — ZOMJ BG
 
-_Cập nhật: 2026-12-20 (đợt 9b) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
+_Cập nhật: 2026-12-21 (đợt 10: 6 ô mới) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
 
 Đọc file này trước khi làm tiếp. Chi tiết kiến trúc ở `ARCHITECTURE.md`, kế hoạch ở `ROADMAP.md`, luật gốc ở `CLAUDE.md`.
 
@@ -14,6 +14,10 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m2                         # ô tư
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
+
+## Đợt 10 — 6 ô mới trên bàn cờ (2026-12-21)
+
+Chi tiết luật: cuối `CLAUDE.md` ("Đổi luật đợt 10"); số liệu `rules.json specialTiles`. Engine: `game-core/src/specialtiles.ts` (landSpecial, doFuse, doExchange, doVaultDeposit, payMaturedVault ở `beginTurn`, isStuck/riftRollEscapes trong `doRoll`, doRiftPay); actions `fuse`, `exchangeCard`, `vaultDeposit`, `riftPay`; pending `fusion`/`exchange`/`vault`; `PlayerState.rift/vault` (optional, snapshot cũ nạp được); `LastRoll.stuck`; `PlayerPublicView.riftFailed/vault`. Bot: `bot.ts` (dung hợp thẻ dự bị, đổi thẻ dự bị yếu, gửi kho khi ≥ 400 dư, trả phí thoát khi ≥ 400). Client: hộp thoại trong `Interact.tsx`, nút/ghi chú Khe Nứt + 🏦 trong `GameScreen.tsx`, Board/Flow bỏ hoạt ảnh đi khi gieo trượt. Ảnh ô: `assets/ui/tiles/{fusion,vault,shrine,spring,exchange,rift}.webp` 256×256 (TẠM: bản sao ảnh dự phòng; Toàn sẽ thay). Test: `tests/unit/round10-tiles.test.ts` (16), E2E `npm run test:e2e:round10` (tsx, trong tiến trình). Mô phỏng 40 trận 4 bot: 0 action bị từ chối.
 
 ## Đợt 9b — gieo thêm, Boss cùng lúc, thương hội, nâng cấp, đổi đội cảm ứng (2026-12-20)
 
