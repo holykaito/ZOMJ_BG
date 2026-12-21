@@ -224,6 +224,16 @@ describe('M4-J. Boss + kỹ năng partial (BOSS_SYSTEM_7 §7)', () => {
     expect(run(f).slots[f].playerFinal).toBe(4);
     expect(run(other).slots[f].playerFinal).toBe(5);
   });
+  it('Đào Hoa Yêu vs Boss: nguồn bị biến ếch không hồi sinh; nguồn khác vẫn cứu vị trí thua đầu tiên', () => {
+    const base = resolveBossBattle({ tier: legacyTier(13), bossDefinitionId: 'BOSS03', slots: [slot(1, 0), slot(1, 1), slot(1, 2)], rng: new Rng(3) });
+    const f = base.frogSlot!;
+    const other = [0, 1, 2].find((i) => i !== f)!;
+    const run = (src: number) => resolveBossBattle({ tier: legacyTier(13), bossDefinitionId: 'BOSS03', slots: [slot(1, 0), slot(1, 1), slot(1, 2)], rng: new Rng(3), reviveSrc: [src] });
+    expect(run(f).slots.some((x) => x.saved === 'revive')).toBe(false);
+    const ok = run(other).slots.filter((x) => x.saved === 'revive');
+    expect(ok).toHaveLength(1);
+    expect(ok[0].slot).not.toBe(other);
+  });
   it('Bát Nhã/Diêm Ma vs Boss: miễn phong ấn, nhánh -2 liền kề của Diêm Ma vẫn chạy; Trậm/Tuyết Nữ không trừ gì', () => {
     const u = (key: string, base: number, id: string): SUnit => ({ cardId: id, defId: key, key, base, runtime: 0, elements: [] });
     const boss = (b: number[]): SSide => ({ units: b.map((x, i) => u('', x, `b${i}`)), role: 'PVE', targets: {}, sealImmune: true });
