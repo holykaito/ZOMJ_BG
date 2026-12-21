@@ -39,6 +39,7 @@ export const RulesSchema = z.object({
     animationMaxSeconds: z.number(),
     pvpDirectReward: z.number().int(),
     retreatFee: z.number().int(),
+    declineFee: z.number().int().nonnegative(),
     maxBattlesPerTurn: z.number().int(),
   }),
   gameEnd: z.object({ maxTableRounds: z.number().int(), targetVP: z.number().int(), smallTable: z.object({ maxPlayers: z.number().int(), targetVP: z.number().int() }), pvpWinVP: z.number().int(), bossWinVP: z.number().int() }),
@@ -67,7 +68,7 @@ export const RulesSchema = z.object({
     /** Đợt 7: lãnh địa cấp >= giá trị này thua tuyên chiến thì hạ 1 cấp, không bị tiếp quản (0 = tắt). */
     warLossDowngradeFromLevel: z.number().int().nonnegative().default(2),
   }),
-  monster: z.object({ powers: z.array(z.number().int()), winCoins: z.number().int() }),
+  monster: z.object({ powers: z.array(z.number().int()), winCoins: z.number().int(), roundPowerBonus: z.array(z.object({ fromRound: z.number().int().positive(), bonus: z.number().int().nonnegative() })).default([]) }),
   roomModes: z.array(z.enum(['casual', 'challenge'])),
   defaultRoomMode: z.enum(['casual', 'challenge']),
   maxActionSeconds: z.number().int().positive(),

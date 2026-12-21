@@ -44,7 +44,7 @@ const NEW = {
   'hap-huyet-co': ['Ám', 4, 'poor_pvp_3'],
   'nhat-hoa-phuong': ['Quang', 4, 'vp_restore_1'],
   'khieu-ca': ['Bách Tướng', 3, 'pve_loss_song_3'],
-  'khoi-loi-su': ['Kim', 3, 'puppet_move_1'],
+  'khoi-loi-su': ['Kim', 4, 'puppet_move_1'], // đợt 19: 3 -> 4
   'thuc-mong-mo': ['Bách Tướng', 3, 'dream_nullify_40'],
 } as const;
 
@@ -59,6 +59,7 @@ describe('Đợt 14 — dữ liệu 10 thẻ SR mới', () => {
       expect(d.imageUrl).toBe(`assets/cards/${d.id}.webp`);
     }
     expect(CARD_BY_ID.get('khoi-loi-su')!.elements).toEqual(['Kim', 'Mộc']);
+    expect(CARD_BY_ID.get('linh-loc-ngu-tien')!.elements).toEqual(['Thủy', 'Lôi']); // đợt 19
     expect([COOLDOWNS.vp_restore_1, COOLDOWNS.puppet_move_1, COOLDOWNS.dice_24_step_1]).toEqual([3, 3, 0]);
   });
 });

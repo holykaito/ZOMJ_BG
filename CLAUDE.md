@@ -311,3 +311,9 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 ## Event System 35 (2026-12-21, theo yêu cầu của Toàn; đặc tả EVENT_SYSTEM_35_ADDON.md, giá trị mặc định chơi thử ở data/events.json)
 - Bộ sự kiện 25 → 35 lá (thêm EVT26–EVT35), 1 bộ chung, mỗi lá 1 bản. Lá mới: Linh Hợp Thiên Cơ (dung hợp kế chỉ cần 2 thẻ — ghép SR ra SSR chỉ cần 2 SR), Thần Vực Triệu Linh (chọn hệ lãnh địa trên bàn → 1 SR hệ đó, fallback R cùng hệ → 50), Linh Khố Sinh Lộc (đáo hạn sớm mọi khoản, hoặc phiếu lãi 50% cho lần gửi kế), Linh Mạch Nghịch Chuyển (lượt cá nhân kế không dùng kỹ năng xúc xắc), Thiên Công Đình Trệ (không nâng cấp từ bây giờ tới hết lượt kế), Linh Hồn Hoán Đổi (đổi 1 thẻ R/SR dự bị lấy thẻ dự bị ngẫu nhiên cùng độ hiếm khác tên của đối thủ), Bách Quỷ Truy Nã (2 vòng; người đầu tiên thắng PvP trực tiếp người bị truy nã +150), Hộ Vệ Ly Tán (lần phòng thủ kế 1 trấn thủ ngẫu nhiên vắng mặt), Bình An Đình Chiến (1 vòng cấm PvP trực tiếp kể cả EVT18), Linh Khí Thịnh Thế (1 vòng, ô Triệu hồi chọn 1 trong 2). Thố Hoàn hóa giải được Truy Nã/Hộ Vệ Ly Tán nhắm vào mình.
 - Thắng tự động khi trấn thủ rỗng không tiêu trạng thái "trận kế tiếp". Trận kết thúc khi còn khoản Linh Khố chưa đáo hạn: hoàn gốc không lãi.
+
+## Đổi luật đợt 19 (2026-12-21, theo yêu cầu của Toàn; giá trị mặc định chơi thử, chỉnh trong data/*.json)
+- Từ chối thách đấu (phòng Giải trí) phải trả `rules.combat.declineFee` = 50 linh thạch cho người thách đấu (thay "từ chối miễn phí" ở §8); thiếu tiền thì trả hết số đang có, phần thiếu ghi nợ người thách (như phí bắt buộc). Hết giờ = từ chối (mất phí). Phòng Tranh bá: rút lui `retreatFee` 30 → 50, vẫn phải đủ tiền.
+- Yêu quái mạnh dần: mỗi thẻ quái + `rules.monster.roundPowerBonus` (vòng bàn ≥ 7: +1, ≥ 14: +2).
+- Trận Boss: màn kết quả chỉ chiếu trận của chính mình (trận chính hoặc trận bị ép); kết quả người khác chỉ hiện 1 dòng (thay dòng "Trận tiếp ▶" của đợt 6).
+- Linh Lộc Ngự Tiền: hệ Thủy + Lôi. Khôi Lỗi Sư: chiến lực 4.

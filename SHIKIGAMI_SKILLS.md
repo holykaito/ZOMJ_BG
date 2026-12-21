@@ -1,5 +1,7 @@
 # SHIKIGAMI_SKILLS.md — Đặc tả triển khai 69 thức thần (V0.1.5)
 
+> Cập nhật 2026-12-21 (đợt 19, Toàn): Linh Lộc Ngự Tiền đổi hệ thành Thủy + Lôi; Khôi Lỗi Sư chiến lực 3 → 4. Kỹ năng không đổi.
+>
 > Cập nhật 2026-12-21 (đợt 14b): thêm 4 thức thần SSR #66–#69 (Ngọc Tảo Tiền, Lưỡng Diện Phật, Bì Sa Thiên Môn, Bất Tương Hồ Thiền) và đổi kỹ năng Yên Yên La (#58, nay `foe_swap_2`, đã triển khai). Tên, hạng SSR, hệ và hiệu ứng do Toàn gửi; chiến lực/vai trò/ID và cách hiểu do Claude đặt. Bộ thẻ 65 → 69 (21 R + 26 SR + 22 SSR). Ảnh thật cho cả 14 thẻ đợt 14/14b (`assets/cards/<id>.webp`).
 >
 > Cập nhật 2026-12-21 (đợt 14): thêm 10 thức thần SR #56–#65 (Yêu Hồ, Vạn Niên Trúc, Yên Yên La, Yêu Cầm Sư, Hải Phường Chủ, Hấp Huyết Cơ, Nhật Hòa Phường, Khiêu Ca, Khôi Lỗi Sư, Thực Mộng Mô). Tên, hạng SR, hệ và hiệu ứng do Toàn gửi; chiến lực/vai trò/ID và cách hiểu chỗ mơ hồ do Claude đặt (ghi ở từng mục). Bộ thẻ 55 → 65 (21 R + 26 SR + 18 SSR). Số liệu ở `rules.json skills`.
@@ -454,7 +456,8 @@ TURN_PREP_BEFORE_ROLL [ASSIGN; lá phong Hồng Diệp, lá chắn Nhất Mục 
 - Logic: Battle như cũ: khi là garrison trong battle phòng thủ: tạo seal đối diện và +2 tự thân nếu source không bị seal; seal vẫn phát đồng thời. EVT24 chỉ tắt +2, không tắt seal. Không kích hoạt PvP trực tiếp hoặc tấn công lãnh địa. Map (đợt 12): khi ở đội xuất chiến, dừng ở Khe Nứt Thời Không thì không bị kẹt (vẫn được gieo thêm 1/6 nếu có); nếu đang kẹt mà đưa Lang Dạ Xoa Cơ vào đội xuất chiến thì được thả ngay (gieo bình thường).
 - Kiểm thử: Base 6 phòng thủ -> 8; nếu bị Bát Nhã seal thì base 6, đối diện vẫn bị seal. Xuất chiến rơi vào ô 14 -> không kẹt; đang kẹt + đổi đội -> hết kẹt.
 
-### 42. Linh Lộc Ngự Tiền — SSR | Thủy, Kim | Chiến lực 7
+### 42. Linh Lộc Ngự Tiền — SSR | Thủy, Lôi | Chiến lực 7
+- (Đợt 19, Toàn): đổi hệ Thủy + Kim → Thủy + Lôi.
 - ID: `linh-loc-ngu-tien`
 - Registry key: `attack_upgrade`
 - Vai trò: Chiến đấu, Xây Dựng
@@ -597,7 +600,8 @@ TURN_PREP_BEFORE_ROLL [ASSIGN; lá phong Hồng Diệp, lá chắn Nhất Mục 
 - Cách hiểu: mỗi lần BẤT KỲ người chơi nào (kể cả chủ thẻ) thua trận Yêu quái hoặc Boss (kể cả bị ép đánh; hòa không tính), mọi Khiêu Ca đang ở đội xuất chiến của mọi người chơi +1 điểm, tối đa 3 (`songChargeNeed`). Điểm lưu trên instance (`CardInstance.songCharge`), không mất khi đổi đội, chỉ tích khi đang xuất chiến.
 - Trận kế tiếp Khiêu Ca có mặt (mọi loại trận, cả khi trấn thủ) với đủ 3 điểm: +3 (SELF, `BASE_MODIFIERS`), sau trận điểm về 0. Bị phong ấn/vô hiệu/ếch thì không cộng và giữ điểm. Nếu chính trận đó thua Yêu quái/Boss thì sau khi dùng điểm được tích lại 1. Thẻ hiện "♪N".
 
-### 64. Khôi Lỗi Sư — SR | Kim, Mộc | Chiến lực 3
+### 64. Khôi Lỗi Sư — SR | Kim, Mộc | Chiến lực 4
+- (Đợt 19, Toàn): chiến lực 3 → 4.
 - ID: `khoi-loi-su` · Registry key: `puppet_move_1` · Vai trò: Khống chế, Di chuyển
 - Mô tả trên thẻ: Chỉ định 1 người chơi khác trong phạm vi 3 ô: người đó tiến hoặc lùi 1 ô, không kích hoạt ô đích. Hồi chiêu 3 lượt.
 - Stage: kỹ năng bản đồ chủ động (action `puppetMove {targetId, dir}`), lượt của chủ, trước gieo hoặc bước quản lý (như lá phong); thẻ ở đội xuất chiến. Nút "🎎 Khôi Lỗi" ở cột kỹ năng bản đồ.

@@ -101,8 +101,8 @@ export function Lobby({ client, room, myId }: { client: GameClient; room: RoomVi
           <label className="field">
             <span>Chế độ</span>
             <select value={s.mode} onChange={(e) => client.updateSettings({ mode: e.target.value as 'casual' | 'challenge' })}>
-              <option value="casual">Giải trí — được từ chối thách đấu miễn phí</option>
-              <option value="challenge">Tranh bá — rút lui mất {RULES.combat.retreatFee} linh thạch</option>
+              <option value="casual">Giải trí — từ chối thách đấu trả {RULES.combat.declineFee} linh thạch</option>
+              <option value="challenge">Tranh bá — không được từ chối, rút lui mất {RULES.combat.retreatFee} linh thạch</option>
             </select>
           </label>
           <label className="check">

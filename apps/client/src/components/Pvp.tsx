@@ -34,7 +34,7 @@ export function EncounterModal({ game, act }: { game: GameView; act: Act }) {
       <div className="modal panel boss-modal" role="dialog" aria-modal="true" aria-label="Gặp mặt người chơi">
         <h2>🤝 Gặp mặt</h2>
         <p>Bạn dừng cùng ô với người khác. Chọn tối đa một đối thủ và một hành động (quá giờ = bỏ qua). Thua trận trực tiếp mất tối đa {RULES.combat.pvpDirectReward} linh thạch, thắng +{RULES.gameEnd.pvpWinVP} VP.</p>
-        {game.settings.mode === 'casual' ? <p className="hint">Phòng Giải trí: đối thủ có thể từ chối miễn phí.</p> : <p className="hint">Phòng Tranh bá: đối thủ phải đánh hoặc trả {RULES.combat.retreatFee} linh thạch để rút lui.</p>}
+        {game.settings.mode === 'casual' ? <p className="hint">Phòng Giải trí: đối thủ có thể từ chối nhưng phải trả bạn {RULES.combat.declineFee} linh thạch.</p> : <p className="hint">Phòng Tranh bá: đối thủ phải đánh hoặc trả {RULES.combat.retreatFee} linh thạch để rút lui.</p>}
         {targets.map((t) => (
           <div key={t.id} className="terr-manage">
             <h3>{nm(game, t.id)}</h3>
@@ -162,7 +162,7 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
         <div className="modal panel" role="dialog" aria-modal="true" aria-label="Bị thách đấu">
           <h2><UiIcon name="battle" /> {nm(game, it.challengerId!)} thách đấu bạn</h2>
           <p>
-            Thua: mất tối đa {RULES.combat.pvpDirectReward} linh thạch. {casual ? 'Bạn có thể từ chối miễn phí.' : `Bạn có thể rút lui bằng ${RULES.combat.retreatFee} linh thạch (trả người thách đấu).`} <Countdown deadline={game.deadline} />
+            Thua: mất tối đa {RULES.combat.pvpDirectReward} linh thạch. {casual ? `Từ chối phải trả ${RULES.combat.declineFee} linh thạch cho người thách đấu (thiếu thì ghi nợ).` : `Bạn có thể rút lui bằng ${RULES.combat.retreatFee} linh thạch (trả người thách đấu).`} <Countdown deadline={game.deadline} />
           </p>
           <div className="modal-actions">
             <button className="btn primary" onClick={() => act({ type: 'respondChallenge', response: 'accept' })}>
@@ -170,7 +170,7 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
             </button>
             {casual ? (
               <button className="btn" onClick={() => act({ type: 'respondChallenge', response: 'decline' })}>
-                Từ chối
+                Từ chối −{RULES.combat.declineFee} <UiIcon name="currency" label="linh thạch" />
               </button>
             ) : (
               <button className="btn" disabled={me0.coins < RULES.combat.retreatFee} onClick={() => act({ type: 'respondChallenge', response: 'retreat' })}>

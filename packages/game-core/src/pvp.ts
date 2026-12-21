@@ -66,6 +66,11 @@ export function retreatFee() {
   return RULES.combat.retreatFee;
 }
 
+/** Phòng Giải trí: từ chối thách đấu phải trả phí cho người thách (thiếu tiền -> ghi nợ). */
+export function declineFee() {
+  return RULES.combat.declineFee;
+}
+
 export function doRespondChallenge(state: GameState, playerId: string, response: 'accept' | 'decline' | 'retreat') {
   const it = state.interrupt;
   if (!it || it.kind !== 'challenge') throw new GameError('NO_INTERRUPT', 'Không có lời thách đấu');
@@ -80,7 +85,9 @@ export function doRespondChallenge(state: GameState, playerId: string, response:
   if (response === 'decline') {
     if (challengeMode) throw new GameError('BAD_RESPONSE', 'Phòng Tranh bá: chỉ có thể đánh hoặc rút lui trả phí');
     state.interrupt = null;
-    log(state, `${df.name} từ chối lời thách đấu.`, df.id);
+    const fee = declineFee();
+    const { paid, debt } = chargeMandatory(state, df.id, ch.id, fee);
+    log(state, `${df.name} từ chối lời thách đấu, trả ${paid} linh thạch cho ${ch.name}${debt > 0 ? ` (nợ ${debt})` : ''}.`, df.id);
     return;
   }
   if (!challengeMode) throw new GameError('BAD_RESPONSE', 'Phòng Giải trí: dùng "từ chối" miễn phí');
