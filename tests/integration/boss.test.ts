@@ -18,7 +18,7 @@ function arrange(game: GameState, bossDef = 'BOSS04') {
   const p = game.players.find((x) => x.id === game.turnOrder[game.currentTurnIndex])!;
   p.position = (7 - die + 28) % 28;
   // Tay khởi đầu ngẫu nhiên có thể có thẻ chỉnh xúc xắc (M4) -> khóa hồi chiêu để roll đi thẳng tới ô Boss.
-  for (const c of p.cards) for (const k of ['dice_adjust_1', 'dice_adjust_2', 'dice_plus_2', 'weaken_dice_minus', 'reroll']) c.cooldowns[k] = 999;
+  for (const c of p.cards) for (const k of ['dice_adjust_1', 'dice_adjust_2', 'dice_plus_2', 'weaken_dice_minus', 'reroll', 'dice_flip', 'warp_shrine_spring']) c.cooldowns[k] = 999;
   game.bosses.find((b) => b.tileIndex === 7)!.definitionId = bossDef;
   return p.id;
 }

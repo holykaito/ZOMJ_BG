@@ -330,3 +330,15 @@
 .tile .spider-lily { width: 22px; height: 22px; animation: lily-sway 3.2s ease-in-out infinite; }
 @keyframes lily-sway { 0%, 100% { transform: rotate(-6deg) scale(1); } 50% { transform: rotate(6deg) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .tile .spider-lily { animation: none; } }
+
+/* Đợt 12: lá phong Quỷ Nữ Hồng Diệp, lá chắn Nhất Mục Liên, thanh kỹ năng bản đồ */
+.tile .tile-maples { position: absolute; bottom: 2px; left: 2px; z-index: 3; display: flex; gap: 2px; pointer-events: none; }
+.tile .tile-maple { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle, rgba(60, 26, 4, 0.85) 0%, rgba(24, 12, 4, 0.75) 70%); box-shadow: 0 0 0 2px var(--seat, #f07a1a), 0 0 10px rgba(240, 122, 26, 0.75); }
+.tile .maple-leaf { width: 20px; height: 20px; animation: maple-sway 3s ease-in-out infinite; }
+@keyframes maple-sway { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg) scale(1.05); } }
+.tile .tile-shield { position: absolute; bottom: 2px; right: 2px; z-index: 3; font-size: 18px; line-height: 1; filter: drop-shadow(0 0 4px rgba(120, 200, 255, 0.9)); pointer-events: none; }
+.map-skills { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.map-skills .ms-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.map-skills .ms-title { font-weight: 600; color: #f3d9a4; }
+.map-skills .btn.small { min-height: 36px; padding: 4px 10px; font-size: 0.85em; }
+@media (prefers-reduced-motion: reduce) { .tile .maple-leaf { animation: none; } }

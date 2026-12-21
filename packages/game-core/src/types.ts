@@ -89,6 +89,14 @@ export interface TerritoryState {
   ownerId: string | null;
   /** 0 = chưa có chủ. */
   level: number;
+  /** Đợt 12 — Nhất Mục Liên: lá chắn cho lần phòng thủ thất bại kế tiếp (chỉ hiệu lực khi ownerId === chủ hiện tại). */
+  shield?: TerritoryShield | null;
+}
+
+export interface TerritoryShield {
+  ownerId: string;
+  cardId: string;
+  definitionId: string;
 }
 
 export interface LogEntry {
@@ -115,6 +123,10 @@ export interface LastRoll {
   rollId: number;
   /** Đợt 10: gieo để thoát Khe Nứt Thời Không nhưng trượt (không di chuyển). */
   stuck?: boolean;
+  /** Đợt 12 — Hoa Điểu Quyển: dịch chuyển thẳng tới `to` thay vì đi bộ. */
+  warp?: boolean;
+  /** Đợt 12 — Quỷ Nữ Hồng Diệp: bị lá phong chặn lại tại `to` (chủ dấu). */
+  mapleBy?: string;
 }
 
 export interface RecentEvent {
@@ -180,12 +192,16 @@ export interface GameState {
   rollCtx: { value: number; options: DiceOption[] } | null;
   /** Bỉ Ngạn Hoa (đợt 9): ô đánh dấu; optional để snapshot cũ vẫn nạp được. */
   tileMarks?: TileMark[];
+  /** Quỷ Nữ Hồng Diệp (đợt 12): ô có lá phong (đối thủ đầu tiên đi qua phải dừng). */
+  mapleMarks?: TileMark[];
 }
 
 export interface DiceOption {
   cardId: string;
-  kind: 'delta' | 'reroll';
+  /** flip = Giác (đổi sang mặt đối diện), warp = Hoa Điểu Quyển (dịch chuyển tới `to`). */
+  kind: 'delta' | 'reroll' | 'flip' | 'warp';
   delta: number;
+  to?: number;
 }
 
 export type BattleSource = 'ENCOUNTER' | 'WAR' | 'EVT18';
@@ -236,6 +252,8 @@ export interface PvpSlotRecap {
   result: 'A' | 'D' | 'T';
   /** Vị trí thua được cứu thành hòa: phía nào, bởi Đào Hoa Yêu hay sự kiện EVT07. */
   saved?: { side: 'A' | 'D'; by: 'revive' | 'event' };
+  /** Đợt 12 — Thiên Chiếu: vị trí hòa chiến lực được tính thắng cho phía này. */
+  lightWin?: 'A' | 'D';
 }
 
 export interface PvpRecap {
@@ -258,6 +276,8 @@ export interface PvpRecap {
   autoWin: boolean;
   /** Đợt 7: lãnh địa đã nâng cấp bị hạ cấp thay vì cho tiếp quản (from -> to). */
   downgraded?: { from: number; to: number };
+  /** Đợt 12: lãnh địa thua nhưng được lá chắn Nhất Mục Liên giữ nguyên (không bị chiếm/hạ cấp). */
+  shielded?: boolean;
 }
 
 export interface CardFxEntry {
@@ -274,7 +294,7 @@ export interface MonsterRecap {
   playerId: string;
   powers: number[];
   monsterCardIds: string[];
-  slots: { definitionId: string | null; base: number; final: number; monsterFinal: number; result: 'W' | 'L' | 'T'; saved?: 'revive' | 'event' }[];
+  slots: { definitionId: string | null; base: number; final: number; monsterFinal: number; result: 'W' | 'L' | 'T'; saved?: 'revive' | 'event'; lightWin?: boolean }[];
   wins: number;
   losses: number;
   outcome: 'WIN' | 'LOSS' | 'DRAW';
@@ -421,6 +441,10 @@ export interface GameView {
   bonusRoll?: { used: number; pending: boolean; waiting: boolean };
   /** Ô bị Bỉ Ngạn Hoa đánh dấu (công khai). */
   tileMarks: TileMark[];
+  /** Ô có lá phong Quỷ Nữ Hồng Diệp (công khai). */
+  mapleMarks: TileMark[];
+  /** Kỹ năng bản đồ chủ động người xem dùng được ngay lúc này (chỉ người đang lượt). */
+  mySkills?: { maple?: { cardId: string; tiles: number[] }; shield?: { cardId: string; slots: number[] } };
 }
 
 export interface InterruptView {

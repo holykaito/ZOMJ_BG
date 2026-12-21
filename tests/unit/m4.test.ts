@@ -77,23 +77,36 @@ describe('M4-B. Phong ấn, bảo hộ, hạn chế, giải trừ, phản buff',
   it('EVT24 tắt buff phòng thủ', () => {
     expect(run([u('guard_self_3', 5), null, null], [plain(4), null, null], 'DEFEND', 'ATTACK', { disableGuardBonus: true }).finals[0][0]).toBe(5);
   });
-  it('protect_adjacent: Nhất Mục Liên chặn debuff của Đại Thiên Cẩu lên đồng minh liền kề, không chặn chính nó', () => {
-    const r = run([u('protect_adjacent', 5), plain(5), null], [plain(5), plain(5), null].map((x, i) => (i === 0 ? u('weaken_all_1', 5) : x)));
-    expect(r.finals[0][1]).toBe(5);
-    expect(r.finals[0][0]).toBe(4);
+  it('đợt 12: Nhất Mục Liên / Hoa Điểu Quyển không còn bảo hộ trong trận', () => {
+    const r = run([u('territory_shield', 5), plain(5), u('warp_shrine_spring', 5)], [u('weaken_all_1', 5), plain(5), null]);
+    expect(r.finals[0]).toEqual([4, 4, 4]);
+    expect(r.protections).toHaveLength(0);
   });
   it('freeze_support (Tuyết Nữ) chặn Bất Tri Hỏa buff lên đối diện nhưng không chặn buff bản thân', () => {
     const r = run([u('freeze_support', 5), null, null], [plain(4), u('middle_boost_2', 4), plain(4)]);
     expect(r.finals[1]).toEqual([4, 4, 6]); // slot 0 bị hạn chế, slot 2 vẫn nhận buff
     expect(r.restricted[1].has(0)).toBe(true);
   });
-  it('cleanse_ally (Vũ Nữ): -2 và -1 trên đồng minh -> xóa -2, còn -1', () => {
-    const a = [u('cleanse_ally', 5), plain(6), null];
+  it('cleanse_self_ally (Vũ Nữ, đợt 12): xóa MỌI debuff trên bản thân + 1 đồng minh', () => {
+    const a = [u('cleanse_self_ally', 5), plain(6), null];
     const b = [u('weaken_two_1', 5), u('weaken_opposite_2', 5), null];
     const r = run(a, b, 'DIRECT', 'DIRECT', {}, {}, { [b[0]!.cardId]: 1 });
-    // slot1 nhận -1 từ Thanh Cơ(slot0 qua liền kề) và -2 từ đối diện: giải trừ -2
-    expect(r.finals[0][1]).toBe(5);
-    expect(r.mods.filter((m) => m.blocked === 'Vũ Nữ giải trừ')).toHaveLength(1);
+    // bản thân -1 (Thanh Cơ đối diện), slot1 -1 (Thanh Cơ liền kề) và -2 (đối diện): xóa cả 3
+    expect(r.finals[0]).toEqual([5, 6, 0]);
+    expect(r.mods.filter((m) => m.blocked === 'Vũ Nữ giải trừ')).toHaveLength(3);
+  });
+  it('Vũ Nữ: đồng minh được chọn ngẫu nhiên theo RNG server (rand)', () => {
+    const a = [plain(6, 0), u('cleanse_self_ally', 5), plain(6, 2)];
+    const b = [u('weaken_all_1', 5), null, null];
+    const lo = run(a, b, 'DIRECT', 'DIRECT', { rand: () => 0.1 });
+    expect(lo.finals[0]).toEqual([6, 5, 5]);
+    const hi = run(a, b, 'DIRECT', 'DIRECT', { rand: () => 0.9 });
+    expect(hi.finals[0]).toEqual([5, 5, 6]);
+    expect(lo.cleanses.map((c) => c.targetSlot)).toEqual([1, 0]);
+  });
+  it('Vũ Nữ bị phong ấn thì không giải trừ', () => {
+    const r = run([u('cleanse_self_ally', 5), plain(6), null], [u('seal_opposite', 5), u('weaken_opposite_2', 5), null]);
+    expect(r.finals[0]).toEqual([5, 4, 0]);
   });
   it('anti_buff_3 (Trậm) trừ tối đa 3 buff đồng minh trên đối diện, không trừ +2 lãnh địa', () => {
     const r = run([u('anti_buff_3', 5), null, null], [plain(4), u('middle_boost_2', 4), plain(4)].map((x, i) => (i === 1 ? u('boost_ally_2', 4) : x)), 'ATTACK', 'DEFEND', { regionElement: 'Hỏa' });

@@ -247,7 +247,10 @@
     "diceFaceCoins": 50,
     "judgePenalty": 3,
     "allySkillGrowthMax": 3,
-    "markTileVpLoss": 1
+    "markTileVpLoss": 1,
+    "purchaseDiscount": 50,
+    "upgradeDiscount": 50,
+    "mapleRange": 3
   },
   "specialTiles": {
     "_note": "Đợt 10 (Toàn): 6 ô mới. Giá trị mặc định chơi thử, chỉnh tại đây.",

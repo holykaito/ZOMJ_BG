@@ -277,3 +277,14 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Điện Hoán Linh: chọn 1 thẻ dự bị/xuất chiến, đổi lấy 1 thẻ KHÁC cùng độ hiếm (server chọn ngẫu nhiên trong thẻ còn bản hợp lệ), giữ nguyên vị trí. 1 lần mỗi lần ghé, có thể bỏ qua.
 - Khe Nứt Thời Không: dừng ở ô 14 (cả qua sự kiện) thì bị kẹt; lần gieo thêm (1/6) của lượt đó bị hủy. Các lượt sau: trước khi gieo có thể trả 150 linh thạch (Toàn chốt) để thoát rồi gieo bình thường; hoặc gieo: ra 1 hoặc 6 thì thoát và đi NGAY theo số đó trong cùng lượt (vẫn được gieo thêm như luật 9b), số khác thì đứng yên, hết phần di chuyển (vẫn đổi đội/kết thúc lượt). Lần gieo trượt thứ 3 thì được thả và đi luôn theo số vừa gieo (giới hạn tối đa 2 lượt mất). Bị hoán đổi/dịch chuyển khỏi ô 14 thì hết kẹt. Gặp mặt người khác tại ô 14 vẫn như thường.
 
+
+## Đổi kỹ năng đợt 12 (2026-12-21, theo yêu cầu của Toàn; số liệu ở `rules.json skills`, hồi chiêu ở `mapskills.ts COOLDOWNS`; chi tiết SHIKIGAMI_SKILLS.md)
+- Sơn Đồng (`upgrade_discount_50`) giảm nâng cấp 50 (trước 40); Thiết Thử (`purchase_discount_50`) giảm mua 50 (trước 40).
+- Vũ Nữ (`cleanse_self_ally`): xóa MỌI debuff từ kỹ năng đối phương trên bản thân + 1 đồng minh ngẫu nhiên (RNG server). Liêm Dứu và Tiểu Lộc Nam: hồi chiêu 2 (trước 3).
+- Lang Dạ Xoa Cơ: thêm — ở đội xuất chiến thì không bị Khe Nứt Thời Không giam (đang kẹt mà đưa vào đội thì được thả).
+- Thiên Chiếu: thêm — mọi vị trí hòa chiến lực của phe có Thiên Chiếu (không bị phong ấn/ếch) tính thắng, ở mọi loại trận; hai phe cùng có thì như thường. `PvpSlotRecap.lightWin`, `lightWin` ở recap Yêu quái/Boss.
+- Giác (`dice_flip`): sau gieo đổi sang mặt đối diện (7 - x), hồi chiêu 2. Không còn giảm giá nâng cấp.
+- Quỷ Nữ Hồng Diệp (`maple_stop_mark`, action `placeMaple`): đặt lá phong lên 1 trong 3 ô phía trước (trước gieo hoặc bước quản lý); đối thủ đầu tiên đi bộ qua/tới ô đó phải dừng tại đó, lá mất; 1 lá/người; hồi chiêu 3. `GameState.mapleMarks`. Không còn xem 2 lá sự kiện.
+- Hoa Điểu Quyển (`warp_shrine_spring`): sau gieo có thể dịch chuyển tới Thần Xã/Suối Linh Tuyền gần nhất (khoảng cách vòng), không thưởng Xuất phát; hồi chiêu 2. Không còn "rút 2 giữ 1" (dòng Hoa Điểu Quyển ở §6 Triệu hồi không còn áp dụng) và bảo hộ trong trận.
+- Nhất Mục Liên (`territory_shield`, action `shieldTerritory`): đặt lá chắn lên 1 lãnh địa của mình; lần phòng thủ thất bại kế tiếp không bị chiếm/hạ cấp (lá chắn tiêu hao, `PvpRecap.shielded`); 1 lá chắn/người; hồi chiêu 3. Không còn bảo hộ đồng minh trong trận (hiện không có thẻ bảo hộ trong trận).
+- Kỹ năng bản đồ chủ động hiện ở cột phải khi tới lượt (`GameView.mySkills`). Bot chưa dùng lá phong/lá chắn/dịch chuyển/đổi mặt.

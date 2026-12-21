@@ -240,7 +240,7 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
   );
 }
 
-const TARGET_KEYS = new Set(['weaken_two_1', 'seal_weaken_adjacent_2', 'guard_ally_2', 'boost_ally_2', 'cleanse_ally', 'summon_choose_2_protect']);
+const TARGET_KEYS = new Set(['weaken_two_1', 'seal_weaken_adjacent_2', 'guard_ally_2', 'boost_ally_2']);
 /** Phán Quan (đợt 9): chọn 1 vị trí bất kỳ của đối phương; mặc định = đối diện. */
 const ENEMY_ANY_KEYS = new Set(['judge_skill_user_3']);
 
@@ -349,7 +349,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
     <p>
       {r.territorySlot === null && r.outcome !== 'DRAW' && `Chuyển ${r.coinsMoved} linh thạch, +${r.vp} VP cho người thắng. `}
       {r.territorySlot === null && r.outcome === 'DRAW' && 'Hòa: không thưởng. '}
-      {r.territorySlot !== null && r.outcome === 'ATTACKER' && (r.downgraded ? `Người tấn công chiến thắng: lãnh địa bị hạ từ cấp ${r.downgraded.from} xuống cấp ${r.downgraded.to}, vẫn thuộc chủ cũ. ` : 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. ')}
+      {r.territorySlot !== null && r.outcome === 'ATTACKER' && (r.shielded ? 'Người tấn công chiến thắng, nhưng lá chắn Nhất Mục Liên giữ nguyên lãnh địa (không bị chiếm/hạ cấp). ' : r.downgraded ? `Người tấn công chiến thắng: lãnh địa bị hạ từ cấp ${r.downgraded.from} xuống cấp ${r.downgraded.to}, vẫn thuộc chủ cũ. ` : 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. ')}
       {r.territorySlot !== null && r.outcome !== 'ATTACKER' && `Người tấn công thua: nộp thêm ${r.tollPaid}${r.tollDebt ? `, ghi nợ ${r.tollDebt}` : ''} (đã nộp phí lúc tới). `}
       {r.autoWin && '(Không có trấn thủ.)'}
     </p>
@@ -376,7 +376,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
               return { text: involved ? (iWon ? 'CHIẾN THẮNG!' : 'THẤT BẠI') : `${winner} THẮNG`, sub: `Tỉ số ${Math.max(r.attackerWins, r.defenderWins)}–${Math.min(r.attackerWins, r.defenderWins)}`, tone: involved ? (iWon ? ('win' as const) : ('lose' as const)) : ('draw' as const) };
             })()}
             results={r.slots.map((sl) => (sl.result === 'A' ? '0' : sl.result === 'D' ? '1' : 'T'))}
-            saved={r.slots.map((sl) => (sl.saved ? { side: sl.saved.side === 'A' ? (0 as const) : (1 as const), by: sl.saved.by } : null))}
+            saved={r.slots.map((sl) => (sl.saved ? { side: sl.saved.side === 'A' ? (0 as const) : (1 as const), by: sl.saved.by } : sl.lightWin ? { side: sl.lightWin === 'A' ? (0 as const) : (1 as const), by: 'light' as const } : null))}
             footer={(done) => (
               <div className="bs-footer">
                 <h2 className="duel-title">
@@ -422,7 +422,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
         {done && <p>
           {r.territorySlot === null && r.outcome !== 'DRAW' && `Chuyển ${r.coinsMoved} linh thạch, +${r.vp} VP cho người thắng. `}
           {r.territorySlot === null && r.outcome === 'DRAW' && 'Hòa: không thưởng. '}
-          {r.territorySlot !== null && r.outcome === 'ATTACKER' && (r.downgraded ? `Người tấn công chiến thắng: lãnh địa bị hạ từ cấp ${r.downgraded.from} xuống cấp ${r.downgraded.to}, vẫn thuộc chủ cũ. ` : 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. ')}
+          {r.territorySlot !== null && r.outcome === 'ATTACKER' && (r.shielded ? 'Người tấn công chiến thắng, nhưng lá chắn Nhất Mục Liên giữ nguyên lãnh địa (không bị chiếm/hạ cấp). ' : r.downgraded ? `Người tấn công chiến thắng: lãnh địa bị hạ từ cấp ${r.downgraded.from} xuống cấp ${r.downgraded.to}, vẫn thuộc chủ cũ. ` : 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. ')}
           {r.territorySlot !== null && r.outcome !== 'ATTACKER' && `Người tấn công thua: nộp thêm ${r.tollPaid}${r.tollDebt ? `, ghi nợ ${r.tollDebt}` : ''} (đã nộp phí lúc tới). `}
           {r.autoWin && '(Không có trấn thủ.)'}
         </p>}

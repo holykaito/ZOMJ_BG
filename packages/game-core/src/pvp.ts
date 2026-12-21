@@ -1,10 +1,11 @@
 import { CARD_BY_ID, REGION_BY_ID, RULES } from './config';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { traceFromSkills } from './trace';
-import { resolveSkills, reviveFirstLoss, type SSide, type SUnit } from './skills';
+import { hasDrawWin, resolveSkills, reviveFirstLoss, saltedRand, type SSide, type SUnit } from './skills';
 import { chargeMandatory, credit, debitAvailable, findStatus, garrisonCards, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, transferAvailable } from './economy';
 
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw } from './events';
+import { shieldOf } from './mapskills';
 import type { BattleSetup, BattleSource, CardInstance, GameState, Interrupt, InterruptView, PlayerState, PvpRecap, PvpSlotRecap, TradeOffer } from './types';
 
 /**
@@ -185,7 +186,9 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   const sa = sideSetup(state, A, b.lineups[A.id], war ? 'ATTACK' : 'DIRECT', b.targets[A.id] ?? {});
   const sd = sideSetup(state, D, b.lineups[D.id], war ? 'DEFEND' : 'DIRECT', b.targets[D.id] ?? {});
   const regionId = war ? territoryOf(state, b.territorySlot!).regionId : null;
-  const res = resolveSkills([sa, sd], { regionId, regionElement: elem, disableGuardBonus: hasGlobal(state, 'DISABLE_GUARD_COMBAT_BONUS') });
+  const res = resolveSkills([sa, sd], { regionId, regionElement: elem, disableGuardBonus: hasGlobal(state, 'DISABLE_GUARD_COMBAT_BONUS'), rand: saltedRand(state.rngState, b.battleId) });
+  // Thiên Chiếu (đợt 12): vị trí hòa chiến lực (hai bên đều có thẻ) tính thắng cho phe có Thiên Chiếu; cả hai cùng có thì như thường.
+  const drawWin: [boolean, boolean] = [hasDrawWin(sa, res.sealed[0]), hasDrawWin(sd, res.sealed[1])];
   const lossDraw: [boolean, boolean] = [hasLossDraw(state, A.id), hasLossDraw(state, D.id)];
   consumeBattleStatuses(state, A.id);
   consumeBattleStatuses(state, D.id);
@@ -211,7 +214,11 @@ function resolveBattle(state: GameState, autoWin: boolean) {
     if (!x && !y) result = 'T';
     else if (!x) result = 'D';
     else if (!y) result = 'A';
-    else result = x.final > y.final ? 'A' : x.final < y.final ? 'D' : war ? 'D' : 'T';
+    else if (x.final !== y.final) result = x.final > y.final ? 'A' : 'D';
+    else if (drawWin[0] !== drawWin[1]) {
+      result = drawWin[0] ? 'A' : 'D';
+      return { attackerCard: x, defenderCard: y, result, lightWin: result } as PvpSlotRecap;
+    } else result = war ? 'D' : 'T';
     return { attackerCard: x, defenderCard: y, result } as PvpSlotRecap;
   });
   // Cứu vị trí thua → hòa: EVT07 (mọi vị trí thua) rồi Đào Hoa Yêu (1 lần/trận, vị trí thua đầu tiên).
@@ -240,7 +247,12 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   } else if (war && outcome === 'ATTACKER') {
     const t = territoryOf(state, b.territorySlot!);
     const from = RULES.territory.warLossDowngradeFromLevel;
-    if (from > 0 && t.level >= from) {
+    if (shieldOf(state, t.regionSlot)) {
+      // Nhất Mục Liên (đợt 12): lá chắn tiêu hao, lãnh địa giữ nguyên chủ/cấp/trấn thủ; người thắng không phải nộp thêm.
+      t.shield = null;
+      rec.shielded = true;
+      note = ` ${A.name} thắng, nhưng lá chắn Nhất Mục Liên giữ ${REGION_BY_ID.get(t.regionId)!.name} cho ${D.name} (không bị chiếm/hạ cấp).`;
+    } else if (from > 0 && t.level >= from) {
       // Đợt 7: lãnh địa đã nâng cấp không bị chiếm, chỉ hạ 1 cấp; chủ và trấn thủ giữ nguyên.
       rec.downgraded = { from: t.level, to: t.level - 1 };
       t.level -= 1;

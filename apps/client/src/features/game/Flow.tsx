@@ -103,7 +103,8 @@ export function useFlow(game: GameView, botIds: Set<string>) {
       push({ kind: 'roll', title: `${name} gieo được ${r.value}`, sub: 'Vẫn kẹt ở Khe Nứt Thời Không', color: colorOf(r.playerId) }, 2100);
       return;
     }
-    push({ kind: 'roll', title: `${name} gieo được ${r.value}`, sub: r.passedStart ? 'Sẽ đi qua ô Xuất phát' : undefined, color: colorOf(r.playerId) }, 2100);
+    const sub = r.warp ? `🌸 Hoa Điểu Quyển dịch chuyển tới ô ${r.to}` : r.mapleBy ? `🍁 Bị lá phong của ${nameOf(r.mapleBy)} chặn tại ô ${r.to}` : r.passedStart ? 'Sẽ đi qua ô Xuất phát' : undefined;
+    push({ kind: 'roll', title: `${name} gieo được ${r.value}`, sub, color: colorOf(r.playerId) }, 2100);
     const tile = game.tiles[r.to];
     const terr = game.territories.find((t) => t.tileIndex === r.to);
     const region = terr ? REGION_BY_ID.get(terr.regionId) : undefined;
@@ -113,7 +114,8 @@ export function useFlow(game: GameView, botIds: Set<string>) {
     const mine = !!terr && terr.ownerId === r.playerId;
     const art = region ? territoryArt(region.id) : boss ? bossArt(boss.definitionId) ?? TILE_ART.boss : TILE_ART[tile.type];
     const desc = !terr ? TILE_META[tile.type].description : mine ? 'Về lãnh địa của mình — nhận linh thạch.' : owner ? 'Lãnh địa của đối thủ: tự nộp phí qua đường rồi giao tranh!' : 'Lãnh địa chưa có chủ — có thể mua.';
-    const arrivalAt = reduced() ? 0 : fxMs(ROLL_LEAD_MS) + r.value * STEP_MS + 450;
+    const walked = r.warp ? 0 : (r.to - r.from + game.tiles.length) % game.tiles.length;
+    const arrivalAt = reduced() ? 0 : fxMs(ROLL_LEAD_MS) + walked * STEP_MS + 450;
     holdBusy(Date.now() + arrivalAt);
     push({ kind: 'arrive', title: label, sub: owner ? `Chủ: ${owner.name}` : undefined, desc, art, tag: `${name} đến ô ${r.to}`, color: colorOf(r.playerId), who: whoOf(r.playerId) }, ARRIVE_MS, arrivalAt);
   }, [game.lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps

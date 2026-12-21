@@ -440,6 +440,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
               </button>
             )}
           </div>
+          {!over && myTurn && !busy && game.mySkills && <MapSkillBar game={game} act={(a) => client.act(a as never)} />}
           {!over && game.phase === 'WAIT_ROLL' && myTurn && me && me.riftFailed !== null && (
             <button className="btn rift-pay" disabled={busy || me.coins < RULES.specialTiles.rift.escapeCost} onClick={() => client.act({ type: 'riftPay' })} title="Trả linh thạch để thoát Khe Nứt rồi gieo bình thường">
               🕳️ Trả {RULES.specialTiles.rift.escapeCost} <UiIcon name="currency" label="linh thạch" /> để thoát Khe Nứt
@@ -509,8 +510,8 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                 const c = game.myCards.find((x) => x.id === o.cardId);
                 const name = c ? CARD_BY_ID.get(c.definitionId)?.displayName : o.cardId;
                 return (
-                  <button key={i} className="btn" onClick={() => client.act(o.kind === 'reroll' ? { type: 'rollModify', kind: 'reroll', cardId: o.cardId } : { type: 'rollModify', kind: 'delta', cardId: o.cardId, delta: o.delta })}>
-                    {name}: {o.kind === 'reroll' ? 'gieo lại' : `${o.delta > 0 ? '+' : ''}${o.delta} → ${Math.max(1, game.roll!.value + o.delta)}`}
+                  <button key={i} className="btn" onClick={() => client.act(o.kind === 'delta' ? { type: 'rollModify', kind: 'delta', cardId: o.cardId, delta: o.delta } : { type: 'rollModify', kind: o.kind, cardId: o.cardId })}>
+                    {name}: {o.kind === 'reroll' ? 'gieo lại' : o.kind === 'flip' ? `mặt đối diện → ${game.roll!.value + o.delta}` : o.kind === 'warp' ? `🌸 dịch chuyển tới ô ${o.to} (${TILE_META[game.tiles[o.to!].type].label})` : `${o.delta > 0 ? '+' : ''}${o.delta} → ${Math.max(1, game.roll!.value + o.delta)}`}
                   </button>
                 );
               })}
@@ -529,5 +530,41 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
       <FxLayer game={game} myId={myId} onBusy={setFxBusy} />
       {over && !busy && <GameOverRanking game={game} onHome={client.forget} />}
     </main>
+  );
+}
+
+/** Đợt 12: kỹ năng bản đồ chủ động — Quỷ Nữ Hồng Diệp (lá phong) và Nhất Mục Liên (lá chắn lãnh địa). */
+function MapSkillBar({ game, act }: { game: GameView; act: (a: unknown) => void }) {
+  const sk = game.mySkills!;
+  const tileName = (i: number) => {
+    const t = game.territories.find((x) => x.tileIndex === i);
+    return t ? REGION_BY_ID.get(t.regionId)?.name ?? `Ô ${i}` : TILE_META[game.tiles[i].type].label;
+  };
+  return (
+    <div className="map-skills" role="group" aria-label="Kỹ năng bản đồ">
+      {sk.maple && (
+        <div className="ms-row">
+          <span className="ms-title">🍁 Lá phong</span>
+          {sk.maple.tiles.map((t) => (
+            <button key={t} className="btn small" onClick={() => act({ type: 'placeMaple', tile: t })} title="Đối thủ đầu tiên đi qua ô này phải dừng lại">
+              Ô {t} · {tileName(t)}
+            </button>
+          ))}
+        </div>
+      )}
+      {sk.shield && (
+        <div className="ms-row">
+          <span className="ms-title">🛡️ Lá chắn</span>
+          {sk.shield.slots.map((slot) => {
+            const t = game.territories.find((x) => x.regionSlot === slot)!;
+            return (
+              <button key={slot} className="btn small" onClick={() => act({ type: 'shieldTerritory', territorySlot: slot })} title="Lần phòng thủ thất bại kế tiếp không bị chiếm hay hạ cấp">
+                {REGION_BY_ID.get(t.regionId)?.name ?? `Vùng ${slot + 1}`}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { CARD_BY_ID, RULES } from './config';
-import { log } from './ctx';
+import { GameError, log } from './ctx';
 import { credit, isUsable, territoryOf, findStatus } from './economy';
 import type { Rng } from './rng';
 import type { CardInstance, DiceOption, GameState, PlayerState, TileMark } from './types';
@@ -11,7 +11,18 @@ const keyOf = (c: CardInstance) => CARD_BY_ID.get(c.definitionId)!.effectKey;
 /** Thẻ xuất chiến hợp lệ (không nghỉ/khóa) có effectKey. */
 export const activeSkillCards = (state: GameState, p: PlayerState, key: string) => p.cards.filter((c) => c.assignment.kind === 'active' && isUsable(state, c) && keyOf(c) === key);
 
-export const COOLDOWNS: Record<string, number> = { dice_adjust_1: 2, dice_adjust_2: 3, dice_plus_2: 3, weaken_dice_minus: 2, reroll: 3 };
+/** Hồi chiêu theo lượt cá nhân của chủ thẻ: dùng ở lượt t thì sớm nhất dùng lại ở lượt t+N. */
+export const COOLDOWNS: Record<string, number> = {
+  dice_adjust_1: 2,
+  dice_adjust_2: 2,
+  dice_plus_2: 2, // Liêm Dứu (đợt 12: 3 -> 2)
+  weaken_dice_minus: 2,
+  reroll: 3,
+  dice_flip: 2, // Giác (đợt 12)
+  warp_shrine_spring: 2, // Hoa Điểu Quyển (đợt 12)
+  maple_stop_mark: 3, // Quỷ Nữ Hồng Diệp (đợt 12)
+  territory_shield: 3, // Nhất Mục Liên (đợt 12)
+};
 export const cdReady = (c: CardInstance, p: PlayerState) => (c.cooldowns[keyOf(c)] ?? 0) <= p.turnCount;
 export const startCooldown = (c: CardInstance, p: PlayerState) => {
   c.cooldowns[keyOf(c)] = p.turnCount + COOLDOWNS[keyOf(c)];
@@ -27,8 +38,36 @@ export function diceOptions(state: GameState, p: PlayerState, value: number): Di
     const k = keyOf(c);
     for (const d of DELTAS[k] ?? []) if (Math.max(1, value + d) !== value) out.push({ cardId: c.id, kind: 'delta', delta: d });
     if (k === 'reroll') out.push({ cardId: c.id, kind: 'reroll', delta: 0 });
+    // Giác (đợt 12): đổi kết quả sang mặt đối diện (1<->6, 2<->5, 3<->4).
+    if (k === 'dice_flip') {
+      const f = RULES.board.diceSides + 1 - value;
+      if (f !== value) out.push({ cardId: c.id, kind: 'flip', delta: f - value });
+    }
+    // Hoa Điểu Quyển (đợt 12): dịch chuyển tới Thần Xã / Suối Linh Tuyền gần nhất thay vì đi theo xúc xắc.
+    if (k === WARP_KEY) {
+      const to = nearestWarpTile(state, p.position);
+      if (to !== null) out.push({ cardId: c.id, kind: 'warp', delta: 0, to });
+    }
   }
   return out;
+}
+
+export const WARP_KEY = 'warp_shrine_spring';
+const WARP_TYPES = new Set(['shrine', 'spring']);
+/**
+ * Ô Thần Xã / Suối Linh Tuyền gần nhất theo khoảng cách vòng (đi xuôi hoặc ngược), không tính ô đang đứng.
+ * Bằng nhau thì ưu tiên ô phía trước (chiều đi). Không có ô nào thì null.
+ */
+export function nearestWarpTile(state: GameState, from: number): number | null {
+  const n = state.tiles.length;
+  let best: { tile: number; d: number; fwd: number } | null = null;
+  for (const t of state.tiles) {
+    if (!WARP_TYPES.has(t.type) || t.index === from) continue;
+    const fwd = (t.index - from + n) % n;
+    const d = Math.min(fwd, n - fwd);
+    if (!best || d < best.d || (d === best.d && fwd < best.fwd)) best = { tile: t.index, d, fwd };
+  }
+  return best ? best.tile : null;
 }
 
 export interface Discount {
@@ -41,17 +80,18 @@ export function discountOptions(state: GameState, p: PlayerState, kind: 'buy' | 
   const out: Discount[] = [];
   if (findStatus(state, 'TERRITORY_DISCOUNT', p.id)) out.push({ source: 'EVT04', price: Math.floor(base / 2) });
   const cut = (id: string, n: number) => out.push({ source: id, price: Math.max(0, base - n) });
-  if (kind === 'buy') for (const c of activeSkillCards(state, p, 'purchase_discount_40')) cut(c.id, 40);
+  // Đợt 12: Thiết Thử / Sơn Đồng giảm 50 (trước 40); Giác không còn giảm giá nâng cấp.
+  if (kind === 'buy') for (const c of activeSkillCards(state, p, 'purchase_discount_50')) cut(c.id, RULES.skills.purchaseDiscount);
   if (kind === 'upgrade') {
-    for (const c of activeSkillCards(state, p, 'upgrade_discount_40')) cut(c.id, 40);
+    for (const c of activeSkillCards(state, p, 'upgrade_discount_50')) cut(c.id, RULES.skills.upgradeDiscount);
     for (const c of activeSkillCards(state, p, 'attack_upgrade')) cut(c.id, 60);
-    const t = territoryOf(state, territorySlot);
-    for (const c of p.cards) if (keyOf(c) === 'guard_upgrade_discount_30' && c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot && isUsable(state, c)) cut(c.id, 30);
   }
+  void territorySlot;
   return out;
 }
 
 export const hasMerchantRefresh = (state: GameState, p: PlayerState) => activeSkillCards(state, p, 'merchant_refresh').length > 0;
+/** Đợt 12: Quỷ Nữ Hồng Diệp / Hoa Điểu Quyển đã đổi kỹ năng; không còn thẻ nào xem 2 lá sự kiện / rút 2 giữ 1. */
 export const EVENT_PICK_KEY = 'event_choose_2';
 export const SUMMON_PICK_KEY = 'summon_choose_2_protect';
 export const MOVE_KEY = 'pvp_move_2';
@@ -136,4 +176,93 @@ export function pvePostBattle(state: GameState, p: PlayerState, order: (string |
   // Đợt 5: Anh Hoa Yêu/Đào Hoa Yêu xử lý trong resolver (skills.ts) / trận; không còn hậu chiến.
   void won; void srcs;
   return notes;
+}
+
+// ---------------------------------------------------------------------------
+// Đợt 12 (Toàn): kỹ năng bản đồ chủ động
+// ---------------------------------------------------------------------------
+
+/** Lang Dạ Xoa Cơ: ở đội xuất chiến thì không bị Khe Nứt Thời Không giam. */
+export const RIFT_IMMUNE_KEY = 'guard_seal';
+export const riftImmune = (state: GameState, p: PlayerState) => activeSkillCards(state, p, RIFT_IMMUNE_KEY).length > 0;
+
+/**
+ * Quỷ Nữ Hồng Diệp: đánh dấu 1 ô phía trước trong phạm vi RULES.skills.mapleRange ô (lá phong cam).
+ * Đối thủ ĐẦU TIÊN đi bộ qua (hoặc dừng đúng) ô đó phải dừng lại tại ô đó; dấu biến mất sau khi chặn.
+ * Mỗi người tối đa 1 dấu (đặt dấu mới thì dấu cũ mất). Dấu không mất khi thẻ rời đội xuất chiến.
+ * Chỉ chặn di chuyển bằng xúc xắc và bước tiến của Tu Tá Chi Nam (đi bộ); dịch chuyển/sự kiện nhảy ô không bị chặn.
+ */
+export const MAPLE_KEY = 'maple_stop_mark';
+/** Nhất Mục Liên: đặt lá chắn cho 1 lãnh địa đang sở hữu; lần phòng thủ thất bại kế tiếp không bị chiếm/hạ cấp. */
+export const SHIELD_KEY = 'territory_shield';
+
+const readyCard = (state: GameState, p: PlayerState, key: string) => activeSkillCards(state, p, key).find((c) => cdReady(c, p));
+
+export const liveMaples = (state: GameState): TileMark[] => (state.mapleMarks ?? []).filter((m) => state.players.some((x) => x.id === m.ownerId));
+
+/** Ô có thể đặt lá phong lúc này (rỗng nếu không dùng được). */
+export function mapleTargets(state: GameState, p: PlayerState): { cardId: string; tiles: number[] } | null {
+  const c = readyCard(state, p, MAPLE_KEY);
+  if (!c) return null;
+  const n = state.tiles.length;
+  const tiles: number[] = [];
+  for (let k = 1; k <= RULES.skills.mapleRange; k++) tiles.push((p.position + k) % n);
+  return { cardId: c.id, tiles };
+}
+
+export function doPlaceMaple(state: GameState, p: PlayerState, tile: number) {
+  const t = mapleTargets(state, p);
+  if (!t) throw new GameError('SKILL_UNAVAILABLE', 'Không có Quỷ Nữ Hồng Diệp sẵn sàng trong đội xuất chiến');
+  if (!t.tiles.includes(tile)) throw new GameError('BAD_TARGET', `Chỉ đánh dấu ô phía trước trong phạm vi ${RULES.skills.mapleRange} ô`);
+  const c = p.cards.find((x) => x.id === t.cardId)!;
+  startCooldown(c, p);
+  state.mapleMarks = liveMaples(state).filter((m) => m.ownerId !== p.id);
+  state.mapleMarks.push({ tile, ownerId: p.id, cardId: c.id, definitionId: c.definitionId });
+  log(state, `🍁 ${p.name}: Quỷ Nữ Hồng Diệp đặt lá phong tại ô ${tile}.`, p.id);
+}
+
+/**
+ * Đi bộ `steps` ô từ `from`: trả về số bước thực (dừng tại ô có lá phong của đối thủ đầu tiên trên đường, gồm cả ô cuối)
+ * và chủ dấu. Dấu bị tiêu thụ.
+ */
+export function mapleStop(state: GameState, p: PlayerState, from: number, steps: number): { steps: number; by: string | null } {
+  const marks = liveMaples(state).filter((m) => m.ownerId !== p.id);
+  if (!marks.length || steps <= 0) return { steps, by: null };
+  const n = state.tiles.length;
+  for (let k = 1; k <= steps; k++) {
+    const tile = (from + k) % n;
+    const m = marks.find((x) => x.tile === tile);
+    if (!m) continue;
+    state.mapleMarks = (state.mapleMarks ?? []).filter((x) => x !== m);
+    const owner = state.players.find((x) => x.id === m.ownerId)!;
+    log(state, `🍁 ${p.name} bị lá phong của ${owner.name} chặn lại tại ô ${tile}.`, p.id);
+    return { steps: k, by: m.ownerId };
+  }
+  return { steps, by: null };
+}
+
+/** Lá chắn còn hiệu lực (đúng chủ hiện tại). */
+export const shieldOf = (state: GameState, regionSlot: number) => {
+  const t = state.territories.find((x) => x.regionSlot === regionSlot);
+  return t?.shield && t.ownerId && t.shield.ownerId === t.ownerId ? t.shield : null;
+};
+
+export function shieldTargets(state: GameState, p: PlayerState): { cardId: string; slots: number[] } | null {
+  const c = readyCard(state, p, SHIELD_KEY);
+  if (!c) return null;
+  const slots = state.territories.filter((t) => t.ownerId === p.id && !shieldOf(state, t.regionSlot)).map((t) => t.regionSlot);
+  return slots.length ? { cardId: c.id, slots } : null;
+}
+
+export function doShieldTerritory(state: GameState, p: PlayerState, slot: number) {
+  const t = shieldTargets(state, p);
+  if (!t) throw new GameError('SKILL_UNAVAILABLE', 'Không có Nhất Mục Liên sẵn sàng hoặc không còn lãnh địa để bảo vệ');
+  if (!t.slots.includes(slot)) throw new GameError('BAD_TARGET', 'Chỉ bảo vệ lãnh địa của mình chưa có lá chắn');
+  const c = p.cards.find((x) => x.id === t.cardId)!;
+  startCooldown(c, p);
+  // Mỗi người tối đa 1 lá chắn: đặt mới thì lá chắn cũ (nếu có) mất.
+  for (const x of state.territories) if (x.shield?.ownerId === p.id) x.shield = null;
+  const terr = territoryOf(state, slot);
+  terr.shield = { ownerId: p.id, cardId: c.id, definitionId: c.definitionId };
+  log(state, `🛡️ ${p.name}: Nhất Mục Liên bảo vệ lãnh địa ô ${terr.tileIndex} cho lần phòng thủ thất bại kế tiếp.`, p.id);
 }

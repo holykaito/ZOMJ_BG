@@ -64,7 +64,7 @@ const STEP_SHORT_MS = 1500;
 const CMP_MS = 1900;
 const VERDICT_MS = 3200;
 
-export function BattleReplay({ trace, sides, titles, results, slotLabels, footer, theme = 'pvp', intro, verdict, onDone, saved }: { saved?: ({ side: 0 | 1; by: 'revive' | 'event' } | null)[]; trace: BattleTrace; sides: [ReplayUnit[], ReplayUnit[]]; titles: [string, string]; results: ('0' | '1' | 'T')[]; slotLabels?: string[]; footer?: (done: boolean) => ReactNode; theme?: 'pvp' | 'monster' | 'boss'; intro?: ReplayIntro; verdict?: ReplayVerdict; onDone?: () => void }) {
+export function BattleReplay({ trace, sides, titles, results, slotLabels, footer, theme = 'pvp', intro, verdict, onDone, saved }: { saved?: ({ side: 0 | 1; by: 'revive' | 'event' | 'light' } | null)[]; trace: BattleTrace; sides: [ReplayUnit[], ReplayUnit[]]; titles: [string, string]; results: ('0' | '1' | 'T')[]; slotLabels?: string[]; footer?: (done: boolean) => ReactNode; theme?: 'pvp' | 'monster' | 'boss'; intro?: ReplayIntro; verdict?: ReplayVerdict; onDone?: () => void }) {
   const N = trace.steps.length;
   const [tick, setTick] = useState(() => (reduced() ? N + 3 : 0));
   const [introOn, setIntroOn] = useState(() => !reduced());
@@ -186,7 +186,7 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
         )}
         {sv && (
           <span className="bs-saved" role="status">
-            {sv.by === 'revive' ? <><i className="petals" aria-hidden>🌸🌸🌸</i>Đào Hoa hồi sinh · Hòa</> : <>Thần Điện Ban Ân · Hòa</>}
+            {sv.by === 'revive' ? <><i className="petals" aria-hidden>🌸🌸🌸</i>Đào Hoa hồi sinh · Hòa</> : sv.by === 'light' ? <>☀ Thiên Chiếu · Hòa → Thắng</> : <>Thần Điện Ban Ân · Hòa</>}
           </span>
         )}
         {delta !== 0 && <span key={`${tick}`} className={`bs-delta ${delta > 0 ? 'up' : 'down'}`}>{sign(delta)}</span>}

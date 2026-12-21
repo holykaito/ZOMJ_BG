@@ -4,6 +4,7 @@
  */
 
 import { RULES } from './config';
+import { Rng } from './rng';
 
 export interface SUnit {
   cardId: string;
@@ -31,6 +32,8 @@ export interface SInfo {
   /** Hệ được +2 (null nếu không phải trận lãnh địa hoặc EVT20). */
   regionElement: string | null;
   disableGuardBonus: boolean;
+  /** RNG server [0,1) cho kỹ năng chọn ngẫu nhiên (Vũ Nữ). Không có -> chọn đồng minh slot nhỏ nhất. */
+  rand?: () => number;
 }
 export type ModKind = 'SELF' | 'ALLY_BUFF' | 'ENEMY_DEBUFF' | 'ANTI' | 'TRIGGER' | 'EXTRA';
 export interface SMod {
@@ -107,11 +110,8 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
       const u = live(s, i);
       if (!u) continue;
       if (u.key === 'freeze_support' && U(opp(s), i)) restricted[opp(s)].add(i);
-      if (u.key === 'protect_adjacent') for (const j of allyAdj(s, i)) { protectedSlots[s].add(j); protections.push({ side: s, srcSlot: i, targetSlot: j }); }
-      if (u.key === 'summon_choose_2_protect') {
-        const t = pick(allyAdj(s, i), sides[s].targets[u.cardId]);
-        if (t !== null) { protectedSlots[s].add(t); protections.push({ side: s, srcSlot: i, targetSlot: t }); }
-      }
+      // Đợt 12: Nhất Mục Liên / Hoa Điểu Quyển đổi sang kỹ năng bản đồ -> hiện không còn thẻ bảo hộ trong trận
+      // (giữ cơ chế protectedSlots cho bảo hộ sau này).
     }
 
   // 3) BASE_MODIFIERS
@@ -205,20 +205,21 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
   };
   restrict();
 
-  // 4) CLEANSE: xóa đúng 1 modifier âm lớn nhất từ kỹ năng đối phương trên 1 đồng minh liền kề.
+  // 4) CLEANSE (Vũ Nữ, đợt 12): xóa MỌI modifier âm từ kỹ năng đối phương trên bản thân và 1 đồng minh ngẫu nhiên có mặt.
+  const rand = info.rand ?? (() => 0);
   for (const s of [0, 1] as const)
     for (let i = 0; i < 3; i++) {
       const u = live(s, i);
-      if (!u || u.key !== 'cleanse_ally') continue;
-      const t = pick(allyAdj(s, i), sides[s].targets[u.cardId]);
-      if (t === null) continue;
-      cleanses.push({ side: s, srcSlot: i, targetSlot: t });
-      const c = mods
-        .filter((m) => m.targetSide === s && m.targetSlot === t && m.kind === 'ENEMY_DEBUFF' && m.amount < 0 && !m.blocked)
-        .sort((a, b) => a.amount - b.amount || a.srcSlot - b.srcSlot || a.effectKey.localeCompare(b.effectKey))[0];
-      if (c) {
-        c.blocked = 'Vũ Nữ giải trừ';
-        cleansed.add(`${s}|${i}`);
+      if (!u || u.key !== 'cleanse_self_ally') continue;
+      const others = [0, 1, 2].filter((j) => j !== i && U(s, j));
+      const targets = [i, ...(others.length ? [others[Math.min(others.length - 1, Math.floor(rand() * others.length))]] : [])];
+      for (const t of targets) {
+        cleanses.push({ side: s, srcSlot: i, targetSlot: t });
+        for (const m of mods)
+          if (m.targetSide === s && m.targetSlot === t && m.kind === 'ENEMY_DEBUFF' && m.amount < 0 && !m.blocked) {
+            m.blocked = 'Vũ Nữ giải trừ';
+            cleansed.add(`${s}|${i}`);
+          }
       }
     }
 
@@ -302,6 +303,18 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
   restrict();
 
   return { mods, sealed, protectedSlots, restricted, region, finals: totals(), protections, cleanses };
+}
+
+/** Thiên Chiếu (đợt 12): phe có Thiên Chiếu còn hiệu lực (không bị phong ấn) thì mọi vị trí hòa chiến lực tính thắng. */
+export const DRAW_WIN_KEY = 'light_link';
+export const hasDrawWin = (side: SSide, sealed: boolean[]) => [0, 1, 2].some((i) => side.units[i]?.key === DRAW_WIN_KEY && !sealed[i]);
+
+/** RNG xác định cho resolver từ trạng thái RNG bí mật của server + muối (không làm lệch luồng RNG chính). */
+export function saltedRand(rngState: number, salt: string): () => number {
+  let h = rngState >>> 0;
+  for (let k = 0; k < salt.length; k++) h = Math.imul(h ^ salt.charCodeAt(k), 0x9e3779b1) >>> 0;
+  const r = new Rng(h);
+  return () => r.next();
 }
 
 /** Slot nào của `side` có đơn vị chưa bị phong ấn với effectKey đó. */
