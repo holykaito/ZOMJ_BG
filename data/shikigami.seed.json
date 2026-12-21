@@ -718,32 +718,31 @@
   {
     "id": "co-doc-su",
     "displayName": "Cổ Độc Sư",
-    "rarity": "SR",
+    "rarity": "R",
     "elements": [
       "Mộc"
     ],
-    "basePower": 4,
+    "basePower": 2,
     "roles": [
       "Suy yếu"
     ],
-    "effectKey": "weaken_ssr_1",
-    "effectText": "Giảm 1 chiến lực mỗi thức thần SSR (hoặc SP) bên đối phương có mặt trong trận, tối đa 3.",
+    "effectKey": "weaken_sr_1",
+    "effectText": "Giảm 1 chiến lực mỗi thức thần SR bên đối phương có mặt trong trận, tối đa 3.",
     "imageUrl": "assets/placeholders/shikigami.svg"
   },
   {
     "id": "ly-ngu-tinh",
     "displayName": "Lý Ngư Tinh",
-    "rarity": "SR",
+    "rarity": "R",
     "elements": [
       "Thủy"
     ],
-    "basePower": 3,
+    "basePower": 2,
     "roles": [
-      "Bảo hộ",
       "Miễn khống chế"
     ],
-    "effectKey": "absorb_debuff_2",
-    "effectText": "Giao tranh: hấp thụ tối đa 2 điểm giảm chiến lực mà kỹ năng đối phương/Boss gây cho cả đội. Khi xuất chiến: miễn hiệu ứng cưỡng chế di chuyển (lá phong, Khiêu Muội, bị hoán đổi/đảo vị trí bởi sự kiện).",
+    "effectKey": "forced_move_immune",
+    "effectText": "Khi xuất chiến: miễn hiệu ứng cưỡng chế di chuyển (lá phong, Khiêu Muội, bị hoán đổi/đảo vị trí bởi sự kiện).",
     "imageUrl": "assets/placeholders/shikigami.svg"
   },
   {
@@ -794,11 +793,11 @@
   {
     "id": "cuu-menh-mieu",
     "displayName": "Cửu Mệnh Miêu",
-    "rarity": "SR",
+    "rarity": "R",
     "elements": [
       "Ám"
     ],
-    "basePower": 4,
+    "basePower": 2,
     "roles": [
       "Trộm cắp"
     ],
@@ -809,11 +808,11 @@
   {
     "id": "khieu-muoi",
     "displayName": "Khiêu Muội",
-    "rarity": "SR",
+    "rarity": "R",
     "elements": [
       "Lôi"
     ],
-    "basePower": 3,
+    "basePower": 2,
     "roles": [
       "Khống chế",
       "Bẫy"
@@ -840,11 +839,11 @@
   {
     "id": "ho-diep-tinh",
     "displayName": "Hồ Điệp Tinh",
-    "rarity": "SR",
+    "rarity": "R",
     "elements": [
       "Quang"
     ],
-    "basePower": 3,
+    "basePower": 2,
     "roles": [
       "Hỗ trợ"
     ],

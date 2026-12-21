@@ -88,7 +88,6 @@ export const RulesSchema = z.object({
       mapleRange: z.number().int().min(1).default(3),
       /** Đợt 13: 10 thức thần mới (Cổ Lung Hỏa, Cổ Độc Sư, Lý Ngư Tinh, Hà Đồng, Khiêu Đệ, Thố Hoàn, Cửu Mệnh Miêu, Khiêu Muội, Độc Nhãn Tiểu Tăng, Hồ Điệp Tinh). */
       summonStepPlus: z.number().int().min(1).default(1),
-      absorbDebuffMax: z.number().int().nonnegative().default(2),
       waterFoeGrowthMax: z.number().int().nonnegative().default(3),
       lossGrowthMax: z.number().int().nonnegative().default(3),
       badEventDodgeChance: z.number().min(0).max(1).default(0.5),
@@ -96,11 +95,11 @@ export const RulesSchema = z.object({
       passStopChance: z.number().min(0).max(1).default(0.3),
       mirrorDebuffMax: z.number().int().nonnegative().default(3),
       allyRetriggerChance: z.number().min(0).max(1).default(0.25),
-      ssrWeakenAmount: z.number().int().nonnegative().default(1),
-      ssrWeakenMax: z.number().int().nonnegative().default(3),
+      srWeakenAmount: z.number().int().nonnegative().default(1),
+      srWeakenMax: z.number().int().nonnegative().default(3),
     })
     .default({ startIncomeCoins: 100, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoinFaces: [1, 6], diceFaceCoins: 50, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1, purchaseDiscount: 50, upgradeDiscount: 50, mapleRange: 3,
-      summonStepPlus: 1, absorbDebuffMax: 2, waterFoeGrowthMax: 3, lossGrowthMax: 3, badEventDodgeChance: 0.5, passStealCoins: 25, passStopChance: 0.3, mirrorDebuffMax: 3, allyRetriggerChance: 0.25, ssrWeakenAmount: 1, ssrWeakenMax: 3 }),
+      summonStepPlus: 1, waterFoeGrowthMax: 3, lossGrowthMax: 3, badEventDodgeChance: 0.5, passStealCoins: 25, passStopChance: 0.3, mirrorDebuffMax: 3, allyRetriggerChance: 0.25, srWeakenAmount: 1, srWeakenMax: 3 }),
   /** Đợt 10 (Toàn): 6 ô mới — Điện Dung Hợp, Linh Khố, Thần Xã, Suối Linh Tuyền, Điện Hoán Linh, Khe Nứt Thời Không. */
   specialTiles: z
     .object({

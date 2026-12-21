@@ -172,9 +172,6 @@ export interface BossBattleInput {
   playerProtections?: { sourceSlot: number; targetSlot: number }[];
   /** Giải trừ (Vũ Nữ, đợt 12): xóa mọi debuff thường của Boss trên slot mục tiêu; nguồn bị ếch thì không. */
   playerCleanses?: { sourceSlot: number; targetSlot: number }[];
-  /** Đợt 13: slot có Lý Ngư Tinh (hấp thụ tối đa absorbMax điểm debuff thường của Boss trên cả đội). */
-  absorbSrc?: number[];
-  absorbMax?: number;
   /** Đợt 13: slot có Độc Nhãn Tiểu Tăng (bị debuff thường của Boss -X thì mọi đơn vị Boss -X, tối đa mirrorMax). */
   mirrorSrc?: number[];
   mirrorMax?: number;
@@ -327,7 +324,7 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
     for (const e of ledger) if (e.subtype === 'BOSS_SKILL' && e.targetSide === 'PLAYER' && e.targetSlot === c.targetSlot && e.amount < 0 && !e.blocked) e.blocked = 'Vũ Nữ giải trừ';
   }
 
-  // Đợt 13: Độc Nhãn Tiểu Tăng phản đòn debuff thường của Boss (không tính ếch), rồi Lý Ngư Tinh hấp thụ.
+  // Đợt 13: Độc Nhãn Tiểu Tăng phản đòn debuff thường của Boss (không tính ếch).
   // Phản đòn là debuff kỹ năng của người chơi lên Boss: đi qua filterPlayerEntry (Hộ Hồn Linh Khúc vẫn miễn lần đầu).
   const bossDebuffsOn = (i: number) => ledger.filter((e) => e.subtype === 'BOSS_SKILL' && e.effectKey !== 'frog_transform' && e.targetSide === 'PLAYER' && e.targetSlot === i && e.amount < 0 && !e.blocked);
   const mirrorSrc = (input.mirrorSrc ?? []).filter((j) => j !== frogSlot && slots[j]);
@@ -337,21 +334,6 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
     if (x > 0)
       for (let t = 0; t < 3; t++)
         filterPlayerEntry(add({ sourceSide: 'PLAYER', sourceKind: 'SKILL', sourceId: slots[j]!.definitionId, sourceSlot: j, effectKey: 'mirror_debuff', targetSide: 'BOSS', targetSlot: t, amount: -x, stage: 'BASE_MODIFIERS' }));
-  }
-  const absorbSrc = (input.absorbSrc ?? []).filter((j) => j !== frogSlot && slots[j]);
-  if (absorbSrc.length) {
-    let budget = input.absorbMax ?? 2;
-    for (const e of [0, 1, 2].flatMap((i) => bossDebuffsOn(i))) {
-      if (budget <= 0) break;
-      const take = Math.min(budget, -e.amount);
-      budget -= take;
-      e.blocked = 'Lý Ngư Tinh hấp thụ';
-      if (-e.amount > take) {
-        const { id: _id, ...rest } = e;
-        void _id;
-        add({ ...rest, amount: e.amount + take, blocked: undefined });
-      }
-    }
   }
 
   // BOSS07: mỗi modifier buff đồng minh hợp lệ (đếm lượt, không đếm điểm), cap theo slot.

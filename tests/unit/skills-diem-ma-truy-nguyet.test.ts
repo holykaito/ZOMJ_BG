@@ -22,9 +22,9 @@ describe('Diêm Ma & Truy Nguyệt Thần (điều chỉnh 2026-12-19)', () => {
     expect(CARD_DEFINITIONS).toHaveLength(55);
     for (const c of CARD_DEFINITIONS) expect(effectStatus(c.effectKey)).not.toBe('missing');
   });
-  it('không thẻ nào khác bị đổi: đợt 13: 16 R + 21 SR + 18 SSR, id duy nhất', () => {
+  it('không thẻ nào khác bị đổi: đợt 13: 21 R + 16 SR + 18 SSR, id duy nhất', () => {
     const n = (r: string) => CARD_DEFINITIONS.filter((c) => c.rarity === r).length;
-    expect([n('R'), n('SR'), n('SSR')]).toEqual([16, 21, 18]);
+    expect([n('R'), n('SR'), n('SSR')]).toEqual([21, 16, 18]);
     expect(new Set(CARD_DEFINITIONS.map((c) => c.id)).size).toBe(55);
   });
 });

@@ -1,3 +1,4 @@
+import { legacyHands } from './_legacy';
 import { rollSkip } from './_roll';
 import { describe, expect, it } from 'vitest';
 import {
@@ -6,7 +7,8 @@ import {
 } from '@zomj/game-core';
 
 const settings: RoomSettings = { maxPlayers: 8, mode: 'casual', restEnabled: true, manualRegionIds: null };
-const mk = (n = 3, seed = 11) => createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed });
+const mk = (n = 3, seed = 11) =>
+  legacyHands(createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed }));
 const cur = (s: GameState) => s.players.find((p) => p.id === s.turnOrder[s.currentTurnIndex])!;
 const by = (s: GameState, id: string) => s.players.find((p) => p.id === id)!;
 const act = (s: GameState, a: GameAction, who?: string) => applyAction(s, who ?? cur(s).id, a);
@@ -417,7 +419,7 @@ describe('M2-E. 25 sự kiện', () => {
     // Đợt 13: Thố Hoàn (hóa giải 50%) / Lý Ngư Tinh (miễn đảo vị trí) trong tay khởi đầu làm lệch kỳ vọng -> đổi thành thẻ không kỹ năng bản đồ.
     const mk = (n: number, seed: number) => {
       const g = createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed });
-      for (const p of g.players) for (const c of p.cards) if (['bad_event_dodge_50', 'absorb_debuff_2'].includes(CARD_BY_ID.get(c.definitionId)!.effectKey)) c.definitionId = 'tieu-do';
+      for (const p of g.players) for (const c of p.cards) if (['bad_event_dodge_50', 'forced_move_immune'].includes(CARD_BY_ID.get(c.definitionId)!.effectKey)) c.definitionId = 'tieu-do';
       return g;
     };
     let s = trigger(mk(3, 71), 'EVT13');
@@ -489,7 +491,10 @@ describe('M2-E. 25 sự kiện', () => {
       s = landOn(s, 2);
       if (s.pending?.kind === 'event') s = act(s, { type: 'resolveTile' });
       invariants(s);
-      s = act(s, { type: 'endTurn' });
+      for (let g = 0, serial = s.turnSerial; g < 40 && s.turnSerial === serial; g++) {
+        const d = defaultTurnAction(s)!;
+        s = applyAction(s, d.playerId, d.action);
+      }
     }
   });
 });

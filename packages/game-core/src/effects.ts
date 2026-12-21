@@ -10,8 +10,8 @@ export type EffectStatus = 'implemented' | 'partial' | 'disabled';
 /** Ghi chú phạm vi Boss (BOSS_SYSTEM_7 §7) — đều 'implemented'; Boss/Yêu quái miễn phong ấn, không có cường hóa đồng minh. */
 const NOTES: Record<string, string> = {
   summon_step_1: 'Đợt 13. Sau gieo: ô ngay sau điểm đến dự kiến là Triệu hồi -> lựa chọn +1 bước (tính là lần chỉnh xúc xắc duy nhất của lượt, không hồi chiêu).',
-  weaken_ssr_1: 'Đợt 13. -1 mỗi đối thủ SSR/SP có mặt (tối đa 3); "SS" hiểu là SSR. Gồm hộ vệ SSR của Boss khó; Boss chính/quái không có độ hiếm.',
-  absorb_debuff_2: 'Đợt 13. Một thẻ, hai hiệu ứng: hấp thụ tối đa 2 điểm debuff kỹ năng đối phương/Boss trên cả đội; xuất chiến thì miễn cưỡng chế di chuyển (lá phong, Khiêu Muội, EVT14, EVT22).',
+  weaken_sr_1: 'Đợt 13 (Toàn). -1 mỗi đối thủ hạng SR có mặt (tối đa 3). Gồm hộ vệ SR của Boss trung bình; Boss chính/quái R không bị.',
+  forced_move_immune: 'Đợt 13 (Toàn: chỉ hiệu ứng thứ 2). Xuất chiến: miễn cưỡng chế di chuyển (lá phong, Khiêu Muội, bị chọn trong EVT14, EVT22). Không có kỹ năng trong trận.',
   water_foe_growth: 'Đợt 13. +1 mỗi đối thủ hệ Thủy có mặt (gồm quái/hộ vệ là thẻ), tối đa +3.',
   loss_growth: 'Đợt 13. Thua trận (PvP, lãnh địa, Yêu quái, Boss) khi có mặt và không bị phong ấn/ếch: +1 tích lũy, tối đa +3 (chung trần runtime).',
   bad_event_dodge_50: 'Đợt 13. Xuất chiến: 50% hóa giải sự kiện NEGATIVE tự rút, hoặc EVT13/15/16/17 đối thủ nhắm vào mình.',

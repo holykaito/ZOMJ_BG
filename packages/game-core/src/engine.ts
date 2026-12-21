@@ -861,7 +861,6 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
     playerCleanses: sk.cleanses.filter((x) => x.side === 0).map((x) => ({ sourceSlot: x.srcSlot, targetSlot: x.targetSlot })), lateEntries,
     lossDraw, reviveSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'revive_ally' && !sk.sealed[0][i]),
     drawWinSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === DRAW_WIN_KEY && !sk.sealed[0][i]),
-    absorbSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'absorb_debuff_2' && !sk.sealed[0][i]), absorbMax: RULES.skills.absorbDebuffMax,
     mirrorSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'mirror_debuff' && !sk.sealed[0][i]), mirrorMax: RULES.skills.mirrorDebuffMax });
   consumeBattleStatuses(state, p.id);
 

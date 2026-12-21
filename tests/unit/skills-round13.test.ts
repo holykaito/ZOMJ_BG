@@ -34,17 +34,18 @@ const unit = (defId: string, i = 0): SUnit => {
 const side = (ids: (string | null)[]): SSide => ({ units: ids.map((x, i) => (x ? unit(x, i) : null)), role: 'DIRECT', targets: {} });
 const run = (a: (string | null)[], b: (string | null)[], rand?: () => number) => resolveSkills([side(a), side(b)], { regionId: null, regionElement: null, disableGuardBonus: false, rand });
 
+/** Đợt 13b (Toàn): cả 10 thẻ là R. */
 const NEW = {
   'co-lung-hoa': ['R', 2, 'summon_step_1'],
-  'co-doc-su': ['SR', 4, 'weaken_ssr_1'],
-  'ly-ngu-tinh': ['SR', 3, 'absorb_debuff_2'],
+  'co-doc-su': ['R', 2, 'weaken_sr_1'],
+  'ly-ngu-tinh': ['R', 2, 'forced_move_immune'],
   'ha-dong': ['R', 2, 'water_foe_growth'],
   'khieu-de': ['R', 2, 'loss_growth'],
   'tho-hoan': ['R', 2, 'bad_event_dodge_50'],
-  'cuu-menh-mieu': ['SR', 4, 'pass_steal_25'],
-  'khieu-muoi': ['SR', 3, 'pass_stop_30'],
+  'cuu-menh-mieu': ['R', 2, 'pass_steal_25'],
+  'khieu-muoi': ['R', 2, 'pass_stop_30'],
   'doc-nhan-tieu-tang': ['R', 3, 'mirror_debuff'],
-  'ho-diep-tinh': ['SR', 3, 'ally_retrigger_25'],
+  'ho-diep-tinh': ['R', 2, 'ally_retrigger_25'],
 } as const;
 
 describe('Đợt 13 — dữ liệu 10 thẻ mới', () => {
@@ -62,11 +63,12 @@ describe('Đợt 13 — dữ liệu 10 thẻ mới', () => {
 });
 
 describe('Đợt 13 — kỹ năng giao tranh', () => {
-  it('Cổ Độc Sư: -1 mỗi đối thủ SSR có mặt', () => {
-    const r = run(['co-doc-su', null, null], ['yeu-dao-co', FILL, 'hoang-xuyen-chu']);
+  it('Cổ Độc Sư: -1 mỗi đối thủ SR có mặt (không trừ R/SSR)', () => {
+    const r = run(['co-doc-su', null, null], ['khuyen-than', 'yeu-dao-co', 'bach-lang']);
     const m = r.mods.filter((x) => x.defId === 'co-doc-su' && !x.blocked);
     expect(m.map((x) => [x.targetSlot, x.amount])).toEqual([[0, -1], [2, -1]]);
-    expect(r.finals[1]).toEqual([6, 2, 6]);
+    expect(r.finals[1]).toEqual([4, 7, 4]);
+    expect(run(['co-doc-su', null, null], [FILL, 'yeu-dao-co', null]).mods).toHaveLength(0);
   });
   it('Hà Đồng: +1 mỗi đối thủ hệ Thủy, tối đa +3', () => {
     expect(run(['ha-dong', null, null], ['vu-nu', 'tieu-do', FILL]).finals[0][0]).toBe(4);
@@ -86,42 +88,23 @@ describe('Đợt 13 — kỹ năng giao tranh', () => {
     // Hai Độc Nhãn đối diện nhau: không ai bị giảm từ kỹ năng -> không phản đòn.
     expect(run(['doc-nhan-tieu-tang', null, null], ['doc-nhan-tieu-tang', null, null]).mods).toHaveLength(0);
   });
-  it('Lý Ngư Tinh: hấp thụ tối đa 2 điểm giảm trên cả đội; hấp thụ một phần giữ phần còn lại', () => {
-    const r = run([FILL, 'ly-ngu-tinh', FILL], ['dai-thien-cau', FILL, FILL]);
-    expect(r.finals[0]).toEqual([2, 3, 1]);
-    expect(r.mods.filter((x) => x.blocked === 'Lý Ngư Tinh hấp thụ')).toHaveLength(2);
-    // Đại Thiên Cẩu -1 ×3 + Bạch Vô Thường -2 ở giữa: slot 0 hấp thụ 1, slot 1 hấp thụ 1/2.
-    const p = run([FILL, 'ly-ngu-tinh', FILL], [FILL, 'bach-vo-thuong', 'dai-thien-cau']);
-    expect(p.finals[0]).toEqual([2, 1, 1]);
-    expect(p.absorbs.reduce((a, x) => a + x.amount, 0)).toBe(2);
-    // Lý Ngư Tinh bị phong ấn (Bát Nhã đối diện) -> không hấp thụ.
-    expect(run([FILL, 'ly-ngu-tinh', FILL], ['dai-thien-cau', 'bat-nha', FILL]).finals[0]).toEqual([1, 2, 1]);
-  });
-  it('Lý Ngư Tinh hấp thụ cả phản đòn của Độc Nhãn Tiểu Tăng phía đối phương', () => {
-    const r = run([null, 'doc-nhan-tieu-tang', null], ['ly-ngu-tinh', 'bach-vo-thuong', FILL]);
-    // Phản đòn -2 lên cả 3: Lý Ngư hấp thụ 2 điểm đầu (slot 0) -> slot 1, 2 vẫn -2.
-    expect(r.finals[1]).toEqual([3, 2, 0]);
-  });
   it('Hồ Điệp Tinh: 25% (RNG server) tái kích hoạt modifier của đồng minh; không RNG -> không kích hoạt', () => {
     // Huỳnh Thảo ở slot 0 +2 cho đồng minh liền kề (slot 1 = Hồ Điệp Tinh).
-    expect(run(['huynh-thao', 'ho-diep-tinh', FILL], [null, null, null], () => 0).finals[0][1]).toBe(7);
-    expect(run(['huynh-thao', 'ho-diep-tinh', FILL], [null, null, null], () => 0.99).finals[0][1]).toBe(5);
-    expect(run(['huynh-thao', 'ho-diep-tinh', FILL], [null, null, null]).finals[0][1]).toBe(5);
+    expect(run(['huynh-thao', 'ho-diep-tinh', FILL], [null, null, null], () => 0).finals[0][1]).toBe(6);
+    expect(run(['huynh-thao', 'ho-diep-tinh', FILL], [null, null, null], () => 0.99).finals[0][1]).toBe(4);
+    expect(run(['huynh-thao', 'ho-diep-tinh', FILL], [null, null, null]).finals[0][1]).toBe(4);
     // Tái kích hoạt debuff: Bạch Vô Thường -2 -> thêm -2 (đối diện còn 0).
     const d = run(['bach-vo-thuong', 'ho-diep-tinh', null], ['yeu-dao-co', null, null], () => 0);
     expect(d.finals[1][0]).toBe(3);
     expect(d.mods.filter((x) => x.echo)).toHaveLength(1);
   });
-  it('Boss: Lý Ngư Tinh hấp thụ, Độc Nhãn phản đòn debuff thường của Boss', () => {
+  it('Boss: Độc Nhãn phản đòn debuff thường của Boss', () => {
     const slot = (defId: string, i: number): BossPlayerSlot => ({ cardId: `c${i}`, definitionId: defId, basePower: CARD_BY_ID.get(defId)!.basePower });
     // BOSS05 Địa Chấn: -2 lên thẻ chiến lực gốc cao nhất (Độc Nhãn 3 ở slot 1).
     const slots: [BossPlayerSlot, BossPlayerSlot, BossPlayerSlot] = [slot(FILL, 0), slot('doc-nhan-tieu-tang', 1), slot(FILL, 2)];
     const base = resolveBossBattle({ tier: legacyTier(1), bossDefinitionId: 'BOSS05', slots, rng: new Rng(3) });
     const mir = resolveBossBattle({ tier: legacyTier(1), bossDefinitionId: 'BOSS05', slots, rng: new Rng(3), mirrorSrc: [1], mirrorMax: 3 });
     expect(mir.slots.map((x) => x.bossFinal)).toEqual(base.slots.map((x) => Math.max(0, x.bossFinal - 2)));
-    const abs = resolveBossBattle({ tier: legacyTier(1), bossDefinitionId: 'BOSS05', slots, rng: new Rng(3), absorbSrc: [0], absorbMax: 2 });
-    expect(abs.slots[1].playerFinal).toBe(3);
-    expect(base.slots[1].playerFinal).toBeLessThan(3);
   });
 });
 

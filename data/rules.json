@@ -252,7 +252,6 @@
     "upgradeDiscount": 50,
     "mapleRange": 3,
     "summonStepPlus": 1,
-    "absorbDebuffMax": 2,
     "waterFoeGrowthMax": 3,
     "lossGrowthMax": 3,
     "badEventDodgeChance": 0.5,
@@ -260,8 +259,8 @@
     "passStopChance": 0.3,
     "mirrorDebuffMax": 3,
     "allyRetriggerChance": 0.25,
-    "ssrWeakenAmount": 1,
-    "ssrWeakenMax": 3
+    "srWeakenAmount": 1,
+    "srWeakenMax": 3
   },
   "specialTiles": {
     "_note": "Đợt 10 (Toàn): 6 ô mới. Giá trị mặc định chơi thử, chỉnh tại đây.",

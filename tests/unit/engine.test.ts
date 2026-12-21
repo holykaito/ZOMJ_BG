@@ -1,10 +1,11 @@
+import { legacyHands } from './_legacy';
 import { rollSkip } from './_roll';
 import { describe, expect, it } from 'vitest';
 import { RULES, applyAction, createGame, defaultActionForPhase, defaultTurnAction, toGameView, type GameState, type RoomSettings } from '@zomj/game-core';
 
 const settings: RoomSettings = { maxPlayers: 4, mode: 'casual', restEnabled: true, manualRegionIds: null };
 const mk = (n: number, seed = 7) =>
-  createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Người ${i}`, seat: i })), settings, seed });
+  legacyHands(createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Người ${i}`, seat: i })), settings, seed }));
 
 /** Chơi hết 1 lượt bằng hành động mặc định (kể cả giao tranh/Boss/tương tác chen ngang tùy RNG). */
 function playTurn(s: GameState): GameState {
@@ -124,11 +125,8 @@ describe('ngưỡng thắng theo số người', () => {
   it('kết thúc sớm đúng ngưỡng: 3 người đạt 15 VP thắng, 4 người 15 VP chưa thắng', () => {
     for (const [n, ends] of [[3, true], [4, false]] as const) {
       let s = mk(n);
-      s.territories[0].ownerId = 'p0';
-      s.territories[0].level = 3;
-      s.territories[1].ownerId = 'p0';
-      s.territories[1].level = 3;
-      s.players[0].achievementVP = 9; // 6 + 9 = 15
+      // VP thành tích (không dùng lãnh địa: đối thủ có thể tuyên chiến hạ cấp tùy RNG).
+      s.players[0].achievementVP = 15;
       for (let i = 0; i < n; i++) if (s.phase !== 'GAME_OVER') s = playTurn(s);
       expect(s.phase === 'GAME_OVER').toBe(ends);
     }

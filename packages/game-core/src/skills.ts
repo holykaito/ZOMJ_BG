@@ -60,8 +60,6 @@ export interface SResult {
   /** Nguồn bảo hộ / giải trừ (để Boss lọc nguồn bị ếch và áp giải trừ lên debuff thường của Boss). */
   protections: { side: 0 | 1; srcSlot: number; targetSlot: number }[];
   cleanses: { side: 0 | 1; srcSlot: number; targetSlot: number }[];
-  /** Đợt 13: Lý Ngư Tinh đã hấp thụ bao nhiêu điểm trên slot nào. */
-  absorbs: { side: 0 | 1; srcSlot: number; targetSlot: number; amount: number }[];
 }
 
 const SEALERS = new Set(['seal_opposite', 'seal_weaken_adjacent_2', 'guard_seal']);
@@ -182,14 +180,13 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
         case 'step_coin_chance': if (role === 'DEFEND' && !guardOff(u.key)) self(2); break;
         case 'guard_seal': if (role === 'DEFEND' && !guardOff(u.key)) self(2); break;
         case 'attack_upgrade': if (role === 'ATTACK') self(2); break;
-        // Đợt 13: Cổ Độc Sư — -1 mỗi thức thần SSR/SP bên đối phương có mặt, tổng tối đa ssrWeakenMax.
-        case 'weaken_ssr_1': {
-          let left = RULES.skills.ssrWeakenMax;
+        // Đợt 13 (Toàn): Cổ Độc Sư — -1 mỗi thức thần SR bên đối phương có mặt, tổng tối đa srWeakenMax.
+        case 'weaken_sr_1': {
+          let left = RULES.skills.srWeakenMax;
           for (let j = 0; j < 3 && left > 0; j++) {
             const e = U(opp(s), j);
-            const r = e ? CARD_BY_ID.get(e.defId)?.rarity : undefined;
-            if (r !== 'SSR' && r !== 'SP') continue;
-            const n = Math.min(RULES.skills.ssrWeakenAmount, left);
+            if (!e || CARD_BY_ID.get(e.defId)?.rarity !== 'SR') continue;
+            const n = Math.min(RULES.skills.srWeakenAmount, left);
             hit(j, -n);
             left -= n;
           }
@@ -366,24 +363,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
     }
   restrict();
 
-  // 10) Đợt 13 — Lý Ngư Tinh: hấp thụ tối đa RULES.skills.absorbDebuffMax điểm giảm chiến lực từ kỹ năng đối phương
-  // trên cả đội (theo thứ tự áp dụng). Hấp thụ một phần thì phần còn lại vẫn tính. Nhiều bản cùng phe không cộng.
-  const absorbs: SResult['absorbs'] = [];
-  for (const s of [0, 1] as const) {
-    const li = [0, 1, 2].find((i) => live(s, i)?.key === 'absorb_debuff_2');
-    if (li === undefined) continue;
-    let budget = RULES.skills.absorbDebuffMax;
-    for (const m of [0, 1, 2].flatMap((i) => debuffsOn(s, i))) {
-      if (budget <= 0) break;
-      const take = Math.min(budget, -m.amount);
-      budget -= take;
-      m.blocked = 'Lý Ngư Tinh hấp thụ';
-      if (-m.amount > take) mods.push({ ...m, amount: m.amount + take, blocked: undefined, label: `${m.label} (phần còn lại)` });
-      absorbs.push({ side: s, srcSlot: li, targetSlot: m.targetSlot, amount: take });
-    }
-  }
-
-  return { mods, sealed, protectedSlots, restricted, region, finals: totals(), protections, cleanses, absorbs };
+  return { mods, sealed, protectedSlots, restricted, region, finals: totals(), protections, cleanses };
 }
 
 /** Thiên Chiếu (đợt 12): phe có Thiên Chiếu còn hiệu lực (không bị phong ấn) thì mọi vị trí hòa chiến lực tính thắng. */

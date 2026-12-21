@@ -279,7 +279,7 @@ export function doShieldTerritory(state: GameState, p: PlayerState, slot: number
 
 export const SUMMON_STEP_KEY = 'summon_step_1';
 /** Lý Ngư Tinh: ở đội xuất chiến thì miễn hiệu ứng cưỡng chế di chuyển. */
-export const FORCED_MOVE_IMMUNE_KEY = 'absorb_debuff_2';
+export const FORCED_MOVE_IMMUNE_KEY = 'forced_move_immune';
 export const forcedMoveImmune = (state: GameState, p: PlayerState) => activeSkillCards(state, p, FORCED_MOVE_IMMUNE_KEY).length > 0;
 export const PASS_STEAL_KEY = 'pass_steal_25';
 export const PASS_STOP_KEY = 'pass_stop_30';
