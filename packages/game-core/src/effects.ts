@@ -37,7 +37,7 @@ const NOTES: Record<string, string> = {
   light_link: 'Đợt 12: thêm "mọi vị trí hòa chiến lực của phe ta tính thắng" (PvP, lãnh địa, Yêu quái, Boss); hai bên cùng có thì giữ luật hòa thường.',
   guard_seal: 'Đợt 12: thêm — ở đội xuất chiến thì không bị Khe Nứt Thời Không giam (rơi vào không bị kẹt; đang kẹt thì được thả).',
   dice_flip: 'Đợt 12. Sau gieo đổi sang mặt đối diện (7 - x), hồi chiêu 2.',
-  warp_shrine_spring: 'Đợt 12. Sau gieo dịch chuyển tới Thần Xã/Suối Linh Tuyền gần nhất (khoảng cách vòng), không thưởng Xuất phát, hồi chiêu 2.',
+  spring_pass_boost_2: 'Đợt 23. Xuất chiến: đi bộ qua Suối Linh Tuyền hưởng hiệu ứng ô mà không cần dừng (dừng tại ô cũng tính) và bản thân +2 ở trận kế tiếp (không cộng dồn).',
   maple_stop_mark: 'Đợt 12. Lá phong ở 1 ô phía trước (≤3 ô); đối thủ đầu tiên đi bộ qua phải dừng ở đó; hồi chiêu 3.',
   territory_shield: 'Đợt 12. Lá chắn 1 lãnh địa: lần phòng thủ thất bại kế tiếp không bị chiếm/hạ cấp; 1 lá chắn/người; hồi chiêu 3.',
   anti_buff_3: 'PvP; ở Boss không có cường hóa đồng minh nên không trừ (đúng ma trận §7).',

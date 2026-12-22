@@ -1,8 +1,9 @@
-import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, type EventStatus, type GameView } from '@zomj/game-core';
+import { CARD_BY_ID, EVENT_BY_ID, MARK_SOURCE, REGION_BY_ID, type EventStatus, type GameView } from '@zomj/game-core';
 import { TILE_ART, UiIcon } from '../../assets/registry';
 import { PawnImg } from '../../components/Pawn';
 import { STATUS_LABEL } from '../../components/Interact';
 import { assetUrl } from '../../components/ui';
+import { Rich } from '../../components/Rich';
 
 /** Đợt 8: bảng "Sự kiện" — hiệu ứng sự kiện đang hoạt động (của mọi người) + các lá vừa rút. Chỉ hiển thị. */
 const CAT: Record<string, { label: string; cls: string }> = {
@@ -12,6 +13,9 @@ const CAT: Record<string, { label: string; cls: string }> = {
   GLOBAL: { label: 'Toàn bàn', cls: 'global' },
 };
 
+/** Hiệu ứng không đến từ lá sự kiện. */
+const OTHER_SOURCE: Record<string, { name: string; cat: string }> = { SHRINE: { name: 'Thần Xã', cat: 'BENEFICIAL' }, [MARK_SOURCE]: { name: 'dấu Bỉ Ngạn Hoa', cat: 'NEGATIVE' } };
+
 const STATUS_ICON: Record<string, string> = {
   WAIVE_TOLL: '🎫',
   TERRITORY_DISCOUNT: '🏯',
@@ -19,6 +23,7 @@ const STATUS_ICON: Record<string, string> = {
   NEXT_BATTLE_EVENT_WEAKEN: '🩸',
   NEXT_BATTLE_LOSS_DRAW: '🛡️',
   NEXT_BATTLE_EVENT_CURSE: '☠️',
+  NEXT_BATTLE_SKILL_LOCK: '🌺',
   SKIP_MOVE: '⛓️',
   EVENT_CARD_LOCK: '🔒',
   BLOCK_TERRITORY_TOLL: '🚧',
@@ -69,7 +74,8 @@ function useTarget(game: GameView, s: EventStatus) {
 
 function StatusCard({ game, s }: { game: GameView; s: EventStatus }) {
   const ev = EVENT_BY_ID.get(s.sourceEventId);
-  const cat = CAT[ev?.category ?? 'GLOBAL'] ?? CAT.GLOBAL;
+  const source = ev?.name ?? OTHER_SOURCE[s.sourceEventId]?.name;
+  const cat = CAT[ev?.category ?? OTHER_SOURCE[s.sourceEventId]?.cat ?? 'GLOBAL'] ?? CAT.GLOBAL;
   const { label, owner } = useTarget(game, s);
   const mine = owner?.id === game.myId;
   return (
@@ -78,11 +84,11 @@ function StatusCard({ game, s }: { game: GameView; s: EventStatus }) {
         {STATUS_ICON[s.statusKey] ?? '📜'}
       </span>
       <div className="ev-body">
-        <strong>{STATUS_LABEL[s.statusKey] ?? s.statusKey}</strong>
+        <strong><Rich>{STATUS_LABEL[s.statusKey] ?? s.statusKey}</Rich></strong>
         <span className="ev-src">
-          Từ lá <em>{ev?.name ?? s.sourceEventId}</em> · <span className={`ev-cat ${cat.cls}`}>{cat.label}</span>
+          Từ {ev ? 'lá ' : ''}<em>{source ?? s.sourceEventId}</em> · <span className={`ev-cat ${cat.cls}`}>{cat.label}</span>
         </span>
-        {ev?.description && <small className="ev-desc">{ev.description}</small>}
+        {ev?.description && <small className="ev-desc"><Rich>{ev.description}</Rich></small>}
       </div>
       <div className="ev-target">
         {owner ? <PawnImg characterId={owner.characterId} color={owner.color} className="ev-av" /> : <span className="ev-globe" aria-hidden>🌐</span>}
@@ -144,8 +150,8 @@ export function EventsModal({ game, onClose }: { game: GameView; onClose: () => 
                       <span className={`ev-cat ${cat.cls}`}>{cat.label}</span>
                     </div>
                     <h4>{ev?.name ?? r.eventId}</h4>
-                    {ev?.description && <p className="ev-desc">{ev.description}</p>}
-                    {r.note && <p className="ev-note">{r.note}</p>}
+                    {ev?.description && <p className="ev-desc"><Rich>{ev.description}</Rich></p>}
+                    {r.note && <p className="ev-note"><Rich>{r.note}</Rich></p>}
                   </li>
                 );
               })}

@@ -2,7 +2,7 @@ import { CARD_BY_ID, EVENT_BY_ID, RULES } from './config';
 import { GameError, fxCard, log } from './ctx';
 import { newCardInstance } from './cards';
 import { applyStatus, consumeCharge, credit, debitAvailable, findStatus, isUsable, settleVault, validDefinitions } from './economy';
-import { assignmentsOf, markOnDeploy, riftImmune } from './mapskills';
+import { assignmentsOf, markOnDeploy, riftImmune, SPRING_PASS_KEY, activeSkillCards } from './mapskills';
 import { pickDefinition } from './interactions';
 import type { Rng } from './rng';
 import type { Rarity } from './schemas';
@@ -49,8 +49,8 @@ export function landSpecial(state: GameState, p: PlayerState, rng: Rng): void {
       state.pending = { kind: 'exchange', used: 0 };
       break;
     case 'vault':
-      if ((p.vault?.length ?? 0) >= ST().vault.maxActiveDeposits) log(state, `${p.name} tới Linh Khố nhưng đã có ${ST().vault.maxActiveDeposits} khoản gửi chưa đáo hạn.`, p.id);
-      else if (p.coins < Math.min(...ST().vault.amounts)) log(state, `${p.name} tới Linh Khố nhưng không đủ linh thạch để gửi.`, p.id);
+      if ((p.vault?.length ?? 0) >= ST().vault.maxActiveDeposits) log(state, `${p.name} tới Linh Khố nhưng đã có ${ST().vault.maxActiveDeposits} khoản gửi chưa đáo hạn.`, p.id, true);
+      else if (p.coins < Math.min(...ST().vault.amounts)) log(state, `${p.name} tới Linh Khố nhưng không đủ linh thạch để gửi.`, p.id, true);
       else state.pending = { kind: 'vault' };
       break;
     case 'shrine':
@@ -128,6 +128,22 @@ function landSpring(state: GameState, p: PlayerState) {
   if (reset) parts.push(`làm mới hồi chiêu ${reset} thức thần`);
   if (bad.length) parts.push(`xóa ${bad.length} hiệu ứng bất lợi`);
   log(state, parts.length ? `💧 Suối Linh Tuyền: ${p.name} ${parts.join(', ')}.` : `💧 Suối Linh Tuyền: ${p.name} không có hiệu ứng nào cần thanh tẩy.`, p.id);
+}
+
+/**
+ * Hoa Điểu Quyển (đợt 23): đi bộ `steps` ô từ `from` khi thẻ ở đội xuất chiến. Mỗi lần gặp Suối Linh Tuyền: hưởng hiệu ứng ô
+ * mà không cần dừng, và thẻ được nạp +springPassBoost cho trận kế tiếp (không cộng dồn). Dừng đúng ô cũng được nạp;
+ * `lastTile` = true khi ô cuối không được xử lý ở nơi khác (bước tiến của Tu Tá Chi Nam).
+ */
+export function springPass(state: GameState, p: PlayerState, from: number, steps: number, lastTile: boolean) {
+  const cards = activeSkillCards(state, p, SPRING_PASS_KEY);
+  if (!cards.length) return;
+  for (let k = 1; k <= steps; k++) {
+    if (state.tiles[(from + k) % state.tiles.length].type !== 'spring') continue;
+    if (k < steps || lastTile) landSpring(state, p);
+    for (const c of cards) c.primed = true;
+    log(state, `🌸 ${p.name}: Hoa Điểu Quyển hấp thụ Suối Linh Tuyền, +${RULES.skills.springPassBoost} chiến lực ở trận kế tiếp.`, p.id);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -239,6 +255,7 @@ export function doVaultDeposit(state: GameState, p: PlayerState, amount: number)
     `🏦 ${p.name} gửi ${amount} linh thạch vào Linh Khố (lãi ${Math.round(rate * 100)}%): nhận ${dep.payout} (+${dep.payout - amount}) đầu lượt ở vòng bàn ${dep.maturesAtRound}` +
       (late ? ` — sau vòng cuối ${RULES.gameEnd.maxTableRounds}, nếu trận kết thúc trước chỉ hoàn gốc ${amount}.` : '.'),
     p.id,
+    true,
   );
 }
 
@@ -249,7 +266,7 @@ export function payMaturedVault(state: GameState, p: PlayerState) {
   if (!due.length) return;
   const total = settleVault(state, p, due);
   const principal = due.reduce((s, v) => s + v.amount, 0);
-  log(state, `🏦 Linh Khố đáo hạn: ${p.name} nhận ${total} linh thạch (gốc ${principal} + lãi ${total - principal}).`, p.id);
+  log(state, `🏦 Linh Khố đáo hạn: ${p.name} nhận ${total} linh thạch (gốc ${principal} + lãi ${total - principal}).`, p.id, true);
 }
 
 /**
@@ -263,7 +280,7 @@ export function refundVaultAtEnd(state: GameState) {
     const principal = p.vault.reduce((s, v) => s + v.amount, 0);
     p.vault = [];
     credit(state, p.id, principal);
-    log(state, `🏦 Kết thúc trận: Linh Khố hoàn gốc ${principal} linh thạch cho ${p.name} (chưa đáo hạn, không lãi).`, p.id);
+    log(state, `🏦 Kết thúc trận: Linh Khố hoàn gốc ${principal} linh thạch cho ${p.name} (chưa đáo hạn, không lãi).`, p.id, true);
   }
   state.players.forEach((x, i) => (x.achievementVP = vp[i]));
 }

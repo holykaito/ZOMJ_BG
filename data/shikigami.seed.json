@@ -514,11 +514,11 @@
     ],
     "basePower": 5,
     "roles": [
-      "Dịch chuyển",
-      "Hỗ trợ"
+      "Hỗ trợ",
+      "Tăng sức mạnh"
     ],
-    "effectKey": "warp_shrine_spring",
-    "effectText": "Sau gieo, có thể dịch chuyển tới ô Thần Xã hoặc Suối Linh Tuyền gần nhất thay vì đi; hồi chiêu 2 lượt cá nhân.",
+    "effectKey": "spring_pass_boost_2",
+    "effectText": "Khi đi qua Suối Linh Tuyền, hưởng hiệu ứng của ô mà không cần dừng lại; bản thân +2 chiến lực ở trận kế tiếp.",
     "imageUrl": "assets/cards/hoa-dieu-quyen.webp"
   },
   {
@@ -581,7 +581,7 @@
       "trộm cắp"
     ],
     "effectKey": "mark_tile_vp",
-    "effectText": "Khi rời ô đang đứng, ô vừa rời nở hoa bỉ ngạn (mỗi người tối đa 1 dấu). Đối thủ tiến vào ô có hoa mất 1 VP, hoa không tàn (mất khi thẻ rời đội xuất chiến).",
+    "effectText": "Khi rời ô đang đứng, ô vừa rời nở hoa bỉ ngạn (mỗi người tối đa 1 dấu). Đối thủ tiến vào ô có hoa mất 1 VP và ở trận kế tiếp mỗi thức thần của họ có 25% bị khóa kỹ năng. Hoa không tàn (mất khi thẻ rời đội xuất chiến).",
     "imageUrl": "assets/cards/bi-ngan-hoa.webp"
   },
   {

@@ -1,4 +1,4 @@
-import { CARD_BY_ID } from './config';
+import { CARD_BY_ID, CARD_DEFINITIONS } from './config';
 import type { SMod, SResult, SSide } from './skills';
 
 /**
@@ -35,6 +35,14 @@ export interface BattleTrace {
 
 const SEALERS = new Set(['seal_opposite', 'seal_weaken_adjacent_2', 'guard_seal']);
 
+/** Đợt 23: các bước "bị khóa kỹ năng" do Bỉ Ngạn Hoa (người chơi đã giẫm dấu trước trận). */
+export function lockSteps(side: SSide, s: 0 | 1): TraceStep[] {
+  const defId = CARD_DEFINITIONS.find((d) => d.effectKey === 'mark_tile_vp')?.id ?? '';
+  return [0, 1, 2]
+    .filter((i) => side.locked?.[i] && side.units[i])
+    .map((i) => ({ stage: 'SEAL', side: (1 - s) as 0 | 1, srcSlot: null, defId, effectKey: 'mark_tile_vp', label: 'Khóa kỹ năng', amount: 0, targetSide: s, targetSlot: i, seal: true }));
+}
+
 const stepOfMod = (m: SMod): TraceStep => ({
   stage: m.kind === 'EXTRA' ? 'EVENT' : 'SKILL',
   side: m.side,
@@ -57,6 +65,7 @@ export function traceFromSkills(sides: [SSide, SSide], res: SResult, regionLabel
       const u = sides[s].units[i];
       if (u) base[s][i] = u.base;
     }
+  for (const s of [0, 1] as const) steps.push(...lockSteps(sides[s], s));
   // 1) Phong ấn
   for (const s of [0, 1] as const)
     for (let i = 0; i < 3; i++) {

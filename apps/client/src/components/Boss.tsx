@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { useMemo, useState } from 'react';
-import { BOSS_BY_ID, BOSS_CONFIG, CARD_BY_ID, type BossView, type CardView, type GameView } from '@zomj/game-core';
+import { BOSS_BY_ID, BOSS_CONFIG, CARD_BY_ID, RULES, favoredBonusOf, type BossView, type CardView, type GameView } from '@zomj/game-core';
 import { ArtCard } from './ArtCard';
 import { BattleReplay } from './BattleReplay';
 import { ElIcon, TILE_ART, UiIcon, bossArt, bossBg } from '../assets/registry';
@@ -11,6 +11,7 @@ import { assetUrl } from './ui';
 import { AutoCloseButton } from './AutoClose';
 import { LiveArt } from './LiveArt';
 import { PlayerTag, faceOf } from './PlayerTag';
+import { Rich } from './Rich';
 
 /** Đợt 7g: nền riêng từng Boss qua biến CSS --boss-bg (lớp phủ tối trong round7.css giữ chữ/thẻ dễ đọc). */
 const bgStyle = (bg: string | undefined) => (bg ? ({ ['--boss-bg' as string]: `url(${assetUrl(bg)})` } as CSSProperties) : undefined);
@@ -19,6 +20,23 @@ const bgStyle = (bg: string | undefined) => (bg ? ({ ['--boss-bg' as string]: `u
 export const TIER_LABEL: Record<string, string> = { EARLY: 'Dễ · vòng 1–7', MID: 'Trung bình · vòng 8–15', LATE: 'Khó · vòng 16–20' };
 const RES = { W: 'Thắng', L: 'Thua', T: 'Hòa' } as const;
 const OVERALL = { WIN: 'THẮNG', LOSS: 'THUA', DRAW: 'HÒA' } as const;
+
+/** Đợt 23: các hệ được cộng chiến lực khi đánh Boss này. */
+function FavoredTag({ bossId }: { bossId: string }) {
+  const els = BOSS_BY_ID.get(bossId)?.favoredElements ?? [];
+  return (
+    <span className="boss-favored" aria-label={`Hệ ${els.join(', ')} được cộng ${BOSS_CONFIG.favoredBonus} chiến lực`}>
+      {els.map((e) => (
+        <span key={e}>
+          <ElIcon element={e} /> {e}
+        </span>
+      ))}
+      <b>
+        +{BOSS_CONFIG.favoredBonus} <UiIcon name="battle" />
+      </b>
+    </span>
+  );
+}
 
 /** Thông tin Boss: tier, 3 slot, nội tại, thưởng (công khai). */
 export function BossInfo({ boss }: { boss: BossView }) {
@@ -32,13 +50,16 @@ export function BossInfo({ boss }: { boss: BossView }) {
         Hệ nhận diện <ElIcon element={def.element} /> {def.element} · Hộ vệ: {def.guardName}
       </p>
       <p>
+        <FavoredTag bossId={def.id} />
+      </p>
+      <p>
         <strong>{def.traitName}.</strong> {def.description}
       </p>
       <p>
         Chiến lực: {boss.basePowers[0]} {boss.guardCounts[0] === 2 ? '(2 hộ vệ)' : ''} · <strong>{boss.basePowers[1]}</strong> (Boss) · {boss.basePowers[2]} {boss.guardCounts[1] === 2 ? '(2 hộ vệ)' : ''}
       </p>
       <p>
-        Thắng: {boss.coins} linh thạch + 2 VP + 1 thẻ SR. Thua: mất {BOSS_CONFIG.lossCoins} linh thạch.
+        <Rich>Thắng: {boss.coins} linh thạch + {RULES.gameEnd.bossWinVP} VP + 1 thẻ SR. Thua: mất {BOSS_CONFIG.lossCoins} linh thạch.</Rich>
       </p>
       {boss.state === 'DEFEATED_WAIT' && <p className="tag warn">Đã bị đánh bại — hồi sinh vòng {boss.respawnAtRound}</p>}
     </div>
@@ -74,7 +95,10 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
       n[i] = id;
       return n;
     });
-  const powerOf = (id: string | null) => (id ? CARD_BY_ID.get(game.myCards.find((c) => c.id === id)!.definitionId)!.basePower : 0);
+  const powerOf = (id: string | null) => {
+    const c = id ? game.myCards.find((x) => x.id === id) : undefined;
+    return c ? pw(c) + favoredBonusOf(def.id, c.definitionId) : 0;
+  };
   // Vị trí hiển thị → server: [v1, v2, v4] là 3 vị trí chính, v3 là thẻ thứ hai cùng đấu Boss chính (nếu vị trí 2 trống thì thẻ ở vị trí 3 thế chỗ).
   const toServer = (v: (string | null)[]): { order: (string | null)[]; support: string | null } => {
     if (!four) return { order: v, support: null };
@@ -128,6 +152,7 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
                 Hệ <ElIcon element={def.element} /> {def.element}
               </span>
               <span>Hộ vệ: {def.guardName}</span>
+              <FavoredTag bossId={def.id} />
             </div>
           </div>
           <Countdown deadline={game.deadline} />
@@ -137,7 +162,7 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
             order={order}
             reorderOnly={false}
             labels={order.map((_, i) => `Vị trí ${i + 1}`)}
-            options={eligible.map((c: CardView) => ({ id: c.id, definitionId: c.definitionId, card: c }))}
+            options={eligible.map((c: CardView) => ({ id: c.id, definitionId: c.definitionId, card: c, bonus: favoredBonusOf(def.id, c.definitionId) }))}
             onSet={set}
             usage={(o) => (o.card ? cardUsage(game, o.card) : undefined)}
             top={[0, 1, 2].map((i) => <div key={i}>{foe(i)}</div>)}

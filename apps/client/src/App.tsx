@@ -6,6 +6,9 @@ import { useGameClient } from './net/useGameClient';
 import { Home } from './features/home/Home';
 import { Lobby } from './features/lobby/Lobby';
 import { GameScreen } from './features/game/GameScreen';
+import { Rich } from './components/Rich';
+import { setMusicMode } from './audio/sound';
+import { AudioPanel } from './audio/AudioPanel';
 import { ChatDock } from './components/Chat';
 
 /** Gộp metadata/ảnh cosmetic từ server (manifest) vào bản định nghĩa thẻ phía client. */
@@ -46,6 +49,10 @@ export function App() {
 function Game() {
   const client = useGameClient();
   const { room, session, error, conn, resuming } = client;
+  const inGame = !!(session && room?.game);
+  useEffect(() => {
+    if (!inGame) setMusicMode('lobby');
+  }, [inGame]);
 
   let body;
   if (session && room && room.game) body = <GameScreen client={client} room={room} myId={session.playerId} />;
@@ -63,9 +70,10 @@ function Game() {
       )}
       {error && (
         <div className="toast" role="alert" onClick={client.clearError}>
-          {error} <button aria-label="Đóng thông báo">✕</button>
+          <Rich>{error}</Rich> <button aria-label="Đóng thông báo">✕</button>
         </div>
       )}
+      {!inGame && <AudioPanel className="floating" />}
       {body}
       {session && room && <ChatDock client={client} room={room} myId={session.playerId} />}
     </>

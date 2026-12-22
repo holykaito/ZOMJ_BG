@@ -111,6 +111,8 @@ export interface LogEntry {
   round: number;
   text: string;
   playerId?: string;
+  /** Đợt 23: chỉ `playerId` được thấy (Linh Khố). */
+  secret?: boolean;
 }
 
 export interface RoomSettings {
@@ -130,8 +132,6 @@ export interface LastRoll {
   rollId: number;
   /** Đợt 10: gieo để thoát Khe Nứt Thời Không nhưng trượt (không di chuyển). */
   stuck?: boolean;
-  /** Đợt 12 — Hoa Điểu Quyển: dịch chuyển thẳng tới `to` thay vì đi bộ. */
-  warp?: boolean;
   /** Đợt 12 — Quỷ Nữ Hồng Diệp: bị lá phong chặn lại tại `to` (chủ dấu). */
   mapleBy?: string;
   /** Đợt 13: bị Khiêu Muội của người này giữ lại. */
@@ -211,10 +211,9 @@ export interface GameState {
 
 export interface DiceOption {
   cardId: string;
-  /** flip = Giác (đổi sang mặt đối diện), warp = Hoa Điểu Quyển (dịch chuyển tới `to`). */
-  kind: 'delta' | 'reroll' | 'flip' | 'warp';
+  /** flip = Giác (đổi sang mặt đối diện). */
+  kind: 'delta' | 'reroll' | 'flip';
   delta: number;
-  to?: number;
 }
 
 export type BattleSource = 'ENCOUNTER' | 'WAR' | 'EVT18';
@@ -333,6 +332,8 @@ export interface EventDeckState {
 
 export type EventStatusKey =
   | 'WAIVE_TOLL' | 'TERRITORY_DISCOUNT' | 'NEXT_BATTLE_EVENT_BUFF' | 'NEXT_BATTLE_EVENT_WEAKEN' | 'NEXT_BATTLE_EVENT_CURSE' | 'NEXT_BATTLE_LOSS_DRAW'
+  // Đợt 23: đã giẫm dấu Bỉ Ngạn Hoa (không phải lá sự kiện)
+  | 'NEXT_BATTLE_SKILL_LOCK'
   | 'SKIP_MOVE' | 'EVENT_CARD_LOCK' | 'BLOCK_TERRITORY_TOLL' | 'DISABLE_REGION_BONUS' | 'MERCHANT_DISCOUNT' | 'DISABLE_GUARD_COMBAT_BONUS'
   // EVENT_SYSTEM_35 (EVT26–EVT35)
   | 'FUSION_REDUCED_MATERIALS' | 'VAULT_NEXT_RATE' | 'BLOCK_ROLL_SKILLS' | 'BLOCK_TERRITORY_UPGRADE' | 'PVP_BOUNTY'
@@ -433,6 +434,7 @@ export interface PlayerPublicView {
   /** Đợt 10: số lượt đã gieo trượt ở Khe Nứt (null = không kẹt). */
   riftFailed: number | null;
   /** Đợt 10: các khoản gửi Linh Khố (công khai). */
+  /** Đợt 23: chỉ chính chủ nhận được; người khác luôn thấy []. */
   vault: VaultDeposit[];
 }
 

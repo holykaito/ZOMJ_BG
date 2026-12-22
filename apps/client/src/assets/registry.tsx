@@ -91,9 +91,9 @@ export function UiIcon({ name, label, className }: { name: UiIconId; label?: str
   return <Img src={`${UI}/icons/${name}.webp`} fallback={UI_ICONS[name]} className={`ui-ico ${className ?? ''}`} label={label} />;
 }
 
-/** Ảnh nền ô trên bàn cờ: ưu tiên ảnh lãnh địa theo region, nếu không thì ảnh theo loại ô; thiếu thì emoji. */
+/** Ảnh nền ô trên bàn cờ: ưu tiên ảnh lãnh địa theo region, nếu không thì ảnh theo loại ô. Đợt 6: ô lãnh địa dùng nguyên ảnh lãnh địa; đợt 7f: ô Boss dùng tranh Boss hiện tại. */
+export const tileArtSrc = (type: TileType, regionId?: string, bossId?: string) => (regionId ? regionArt(regionId, 'thumb') : (bossId && bossArt(bossId, 'thumb')) || TILE_ART[type]);
+/** Thiếu ảnh thì hiện emoji. */
 export function TileArt({ type, regionId, bossId, fallback }: { type: TileType; regionId?: string; bossId?: string; fallback: string }) {
-  // Đợt 6: ô lãnh địa dùng nguyên ảnh lãnh địa (ảnh lớn, rõ) thay cho ảnh khung nhỏ trong sheet UI. Đợt 7f: ô Boss dùng tranh Boss hiện tại.
-  const src = regionId ? regionArt(regionId, 'thumb') : (bossId && bossArt(bossId, 'thumb')) || TILE_ART[type];
-  return <Img src={src} fallback={fallback} className="tile-art" />;
+  return <Img src={tileArtSrc(type, regionId, bossId)} fallback={fallback} className="tile-art" />;
 }

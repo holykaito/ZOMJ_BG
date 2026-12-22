@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Element } from '@zomj/game-core';
 import { useFxMode } from '../features/game/fxSpeed';
+import { TILE_FRAG, packOps, tileMotionKey } from './tileMotion';
 
 /**
  * Tranh động: lấy đúng ảnh tĩnh sẵn có rồi cho chuyển động bằng WebGL (tà áo/tóc/khói lay, nhân vật thở, hạt theo hệ).
  * Một canvas WebGL dùng chung vẽ cho mọi tranh rồi chép sang canvas 2D của từng tranh, nên không vướng giới hạn số context.
  * Không có WebGL, bật "giảm chuyển động" hoặc chế độ hoạt ảnh nhanh → trả null, ảnh tĩnh bên dưới vẫn hiển thị.
  */
-export type LiveKind = 'figure' | 'scene';
+/** 'tile': ảnh ô cờ, từng thành tố bên trong chuyển động riêng (tileMotion.ts). */
+export type LiveKind = 'figure' | 'scene' | 'tile';
 const FX: Record<Element, number> = { 'Bách Tướng': 0, Hỏa: 1, Thủy: 2, Phong: 3, Mộc: 4, Thổ: 5, Kim: 6, Lôi: 7, Hàn: 8, Ám: 9, Quang: 10 };
 
 const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
@@ -51,8 +53,10 @@ void main(){
  else{a+=vec3(1.,.82,.45)*mote(v,vec2(.25,-.35),7.,.1);}
  gl_FragColor=vec4(1.-(1.-c)*(1.-clamp(a,0.,1.)),1.);}`;
 
-interface Inst { out: CanvasRenderingContext2D; el: HTMLCanvasElement; src: string; fx: number; scene: boolean; seed: number; seen: boolean; ready: () => void; shown: boolean }
-interface GL { gl: WebGLRenderingContext; cv: HTMLCanvasElement; loc: Record<'t' | 'fx' | 'scene' | 'seed' | 'asp', WebGLUniformLocation | null> }
+interface Inst { out: CanvasRenderingContext2D; el: HTMLCanvasElement; src: string; fx: number; scene: boolean; tile: string | null; seed: number; seen: boolean; ready: () => void; shown: boolean }
+type Loc = Record<string, WebGLUniformLocation | null>;
+interface Prog { pr: WebGLProgram; loc: Loc }
+interface GL { gl: WebGLRenderingContext; cv: HTMLCanvasElement; art: Prog; tile: Prog | null }
 
 const insts = new Set<Inst>();
 const textures = new Map<string, { tex: WebGLTexture | null; w: number; h: number; bad: boolean }>();
@@ -67,7 +71,7 @@ function init(): GL | null {
   G = null;
   try {
     const cv = document.createElement('canvas');
-    const gl = cv.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+    const gl = cv.getContext('webgl', { alpha: true, antialias: false, preserveDrawingBuffer: true, powerPreference: 'low-power' });
     if (!gl) return G;
     const mk = (type: number, s: string) => {
       const sh = gl.createShader(type)!;
@@ -76,20 +80,25 @@ function init(): GL | null {
       if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) ?? 'shader');
       return sh;
     };
-    const pr = gl.createProgram()!;
-    gl.attachShader(pr, mk(gl.VERTEX_SHADER, VERT));
-    gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FRAG));
-    gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link');
-    gl.useProgram(pr);
+    const link = (frag: string, names: string[]): Prog => {
+      const pr = gl.createProgram()!;
+      gl.attachShader(pr, mk(gl.VERTEX_SHADER, VERT));
+      gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, frag));
+      gl.bindAttribLocation(pr, 0, 'p');
+      gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link');
+      return { pr, loc: Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(pr, k)])) };
+    };
+    const art = link(FRAG, ['t', 'fx', 'scene', 'seed', 'asp']);
+    let tile: Prog | null = null;
+    try { tile = link(TILE_FRAG, ['t', 'seed', 'A', 'B', 'C']); } catch (e) { console.warn('Ô động không dùng được, giữ ảnh tĩnh.', e); }
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const at = gl.getAttribLocation(pr, 'p');
-    gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-    const u = (k: string) => gl.getUniformLocation(pr, k);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     cv.addEventListener('webglcontextlost', () => { G = null; textures.clear(); cancelAnimationFrame(raf); raf = 0; insts.forEach((i) => (i.el.style.opacity = '0')); });
-    G = { gl, cv, loc: { t: u('t'), fx: u('fx'), scene: u('scene'), seed: u('seed'), asp: u('asp') } };
+    G = { gl, cv, art, tile };
   } catch (e) {
     console.warn('Tranh động không dùng được, giữ ảnh tĩnh.', e);
   }
@@ -108,7 +117,7 @@ function texture(g: GL, src: string) {
       const { gl } = g;
       const tex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
       for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       Object.assign(slot, { tex, w: img.naturalWidth, h: img.naturalHeight });
     } catch { slot.bad = true; }
@@ -123,10 +132,13 @@ function frame(now: number) {
   if (now - lastT < gap || document.hidden || !G) return;
   lastT = now;
   const t0 = performance.now();
-  const { gl, cv, loc } = G;
+  const { gl, cv } = G;
   let drawn = 0;
   for (const i of insts) {
     if (!i.seen) continue;
+    const prog = i.tile ? G.tile : G.art;
+    if (!prog) continue;
+    const { loc } = prog;
     const tx = texture(G, i.src);
     if (!tx.tex) continue;
     const dpr = Math.min(1.5, window.devicePixelRatio || 1);
@@ -136,12 +148,21 @@ function frame(now: number) {
     if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); }
     gl.viewport(0, 0, w, h);
     gl.bindTexture(gl.TEXTURE_2D, tx.tex);
+    gl.useProgram(prog.pr);
     gl.uniform1f(loc.t, (now / 1000) % 1000);
-    gl.uniform1f(loc.fx, i.fx);
-    gl.uniform1f(loc.scene, i.scene ? 1 : 0);
     gl.uniform1f(loc.seed, i.seed);
-    gl.uniform1f(loc.asp, w / h);
+    if (i.tile) {
+      const o = packOps(i.tile);
+      gl.uniform4fv(loc.A, o.a);
+      gl.uniform4fv(loc.B, o.b);
+      gl.uniform3fv(loc.C, o.c);
+    } else {
+      gl.uniform1f(loc.fx, i.fx);
+      gl.uniform1f(loc.scene, i.scene ? 1 : 0);
+      gl.uniform1f(loc.asp, w / h);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    i.out.clearRect(0, 0, w, h);
     i.out.drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h);
     if (!i.shown) { i.shown = true; i.ready(); }
     drawn++;
@@ -159,20 +180,21 @@ export function LiveArt({ src, element, kind = 'figure', className = '', style }
   const ref = useRef<HTMLCanvasElement>(null);
   const mode = useFxMode();
   const [show, setShow] = useState(false);
-  const enabled = mode === 'normal' && !reduced();
+  const tile = kind === 'tile' ? tileMotionKey(src) : null;
+  const enabled = mode === 'normal' && !reduced() && (kind !== 'tile' || !!tile);
   useEffect(() => {
     const el = ref.current;
     if (!enabled || !el || !init()) return;
     const out = el.getContext('2d');
     if (!out) return;
     setShow(false);
-    const inst: Inst = { out, el, src, fx: element ? FX[element] ?? 0 : 0, scene: kind === 'scene', seed: Math.random(), seen: false, ready: () => setShow(true), shown: false };
+    const inst: Inst = { out, el, src, fx: element ? FX[element] ?? 0 : 0, scene: kind === 'scene', tile, seed: Math.random(), seen: false, ready: () => setShow(true), shown: false };
     const io = new IntersectionObserver((es) => { inst.seen = es[es.length - 1].isIntersecting; });
     io.observe(el);
     insts.add(inst);
     if (!raf) raf = requestAnimationFrame(frame);
     return () => { io.disconnect(); insts.delete(inst); };
-  }, [enabled, src, element, kind]);
+  }, [enabled, src, element, kind, tile]);
   if (!enabled) return null;
   return <canvas ref={ref} className={`live-art ${className}`} style={{ ...style, opacity: show ? 1 : 0 }} aria-hidden />;
 }

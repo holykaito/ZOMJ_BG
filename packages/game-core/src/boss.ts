@@ -1,4 +1,4 @@
-import { BOSS_BY_ID, BOSS_CONFIG, CARD_DEFINITIONS } from './config';
+import { BOSS_BY_ID, BOSS_CONFIG, CARD_BY_ID, CARD_DEFINITIONS } from './config';
 import type { BossDefinition, BossTier } from './schemas';
 import type { Rng } from './rng';
 import type { BattleTrace, TraceStep } from './trace';
@@ -234,6 +234,12 @@ function extreme(slots: BossBattleInput['slots'], dir: 'max' | 'min'): number | 
   return best;
 }
 
+/** Đợt 23: điểm cộng hệ của 1 thẻ khi đánh Boss (0 nếu không thuộc hệ được ưu ái; trùng cả hai hệ vẫn chỉ 1 lần). */
+export function favoredBonusOf(bossId: string, definitionId: string): number {
+  const fav = BOSS_BY_ID.get(bossId)?.favoredElements ?? [];
+  return CARD_BY_ID.get(definitionId)?.elements.some((e) => fav.includes(e)) ? BOSS_CONFIG.favoredBonus : 0;
+}
+
 export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
   const def: BossDefinition = BOSS_BY_ID.get(input.bossDefinitionId)!;
   if (!def) throw new Error(`Boss không tồn tại: ${input.bossDefinitionId}`);
@@ -289,6 +295,13 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
   const support = input.support && slots[1] ? input.support : null;
   if (support)
     add({ sourceSide: 'PLAYER', sourceKind: 'RUNTIME', sourceId: support.definitionId, sourceSlot: 1, effectKey: 'boss_support', targetSide: 'PLAYER', targetSlot: 1, amount: support.basePower + (support.runtimePowerBonus ?? 0), stage: 'BASE_MODIFIERS' });
+
+  // Đợt 23: hệ được ưu ái theo Boss (+favoredBonus mỗi thẻ, gồm cả thẻ thứ hai đấu Boss chính). Hiệu ứng nền: không bị ếch/bảo hộ/Tử Vụ chặn.
+  const favored = (definitionId: string) => favoredBonusOf(def.id, definitionId);
+  [...slots.map((s, i) => ({ s, i })), { s: support, i: 1 }].forEach(({ s, i }) => {
+    const n = s ? favored(s.definitionId) : 0;
+    if (n) add({ sourceSide: 'PLAYER', sourceKind: 'RUNTIME', sourceId: s!.definitionId, sourceSlot: i, effectKey: s === support ? 'boss_element_support' : 'boss_element', targetSide: 'PLAYER', targetSlot: i, amount: n, stage: 'BASE_MODIFIERS' });
+  });
 
   // Modifier người chơi/sự kiện: lọc theo ếch, block, bảo hộ guard.
   // Đợt 8 (bớt "vô hiệu hoàn toàn"): Tử Vụ chỉ giới hạn hỗ trợ lên lá mạnh nhất ở tối đa +maxAllyBuff (không chặn hết);
@@ -448,6 +461,8 @@ export function resolveBossBattle(input: BossBattleInput): BossBattleResult {
       const isEvent = e.sourceKind === 'EVENT';
       if (e.effectKey === 'boss_support')
         return { stage: 'SUPPORT', side: 0, srcSlot: 1, defId: e.sourceId, effectKey: e.effectKey, label: 'Thẻ thứ hai đấu Boss', amount: e.amount, targetSide: 0, targetSlot: 1 } as TraceStep;
+      if (e.effectKey === 'boss_element' || e.effectKey === 'boss_element_support')
+        return { stage: 'REGION', side: 0, srcSlot: null, defId: e.sourceId, effectKey: e.effectKey, label: 'Hệ khắc Boss', amount: e.amount, targetSide: 0, targetSlot: e.targetSlot } as TraceStep;
       return {
         stage: isEvent ? 'EVENT' : fromBoss ? 'BOSS' : e.stage === 'PRELIMINARY_TRIGGER' ? 'LATE' : 'SKILL',
         side: fromBoss ? 1 : 0,

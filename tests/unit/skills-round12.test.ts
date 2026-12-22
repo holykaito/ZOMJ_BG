@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CARD_BY_ID, CARD_DEFINITIONS, COOLDOWNS, EFFECT_REGISTRY, RULES, Rng, applyAction, createGame, defaultTurnAction, nearestWarpTile, newCardInstance, resolveBossBattle, toGameView,
+  CARD_BY_ID, CARD_DEFINITIONS, COOLDOWNS, EFFECT_REGISTRY, RULES, Rng, applyAction, createGame, defaultTurnAction, newCardInstance, resolveBossBattle, toGameView,
   type BossPlayerSlot, type GameAction, type GameState, type RoomSettings,
 } from '@zomj/game-core';
 import { legacyTier } from './_tiers';
@@ -52,10 +52,9 @@ describe('Đợt 12 — dữ liệu thẻ', () => {
     'thien-chieu': { key: 'light_link', roles: ['Chiến đấu', 'Liên kết', 'Phá hòa'] },
     giac: { key: 'dice_flip', roles: ['Di chuyển'] },
     'quy-nu-hong-diep': { key: 'maple_stop_mark', roles: ['Khống chế', 'Bẫy'] },
-    'hoa-dieu-quyen': { key: 'warp_shrine_spring', roles: ['Dịch chuyển', 'Hỗ trợ'] },
     'nhat-muc-lien': { key: 'territory_shield', roles: ['Bảo hộ', 'Lãnh địa'] },
   };
-  it('10 thẻ có key/vai trò mới, key đã đăng ký; key cũ không còn', () => {
+  it('9 thẻ có key/vai trò mới, key đã đăng ký; key cũ không còn', () => {
     for (const [id, w] of Object.entries(want)) {
       const d = CARD_BY_ID.get(id)!;
       expect(d.effectKey, id).toBe(w.key);
@@ -63,7 +62,7 @@ describe('Đợt 12 — dữ liệu thẻ', () => {
       expect(EFFECT_REGISTRY[w.key]?.status).toBe('implemented');
     }
     const keys = new Set(CARD_DEFINITIONS.map((d) => d.effectKey));
-    for (const old of ['upgrade_discount_40', 'purchase_discount_40', 'cleanse_ally', 'guard_upgrade_discount_30', 'event_choose_2', 'summon_choose_2_protect', 'protect_adjacent']) expect(keys.has(old), old).toBe(false);
+    for (const old of ['upgrade_discount_40', 'purchase_discount_40', 'cleanse_ally', 'guard_upgrade_discount_30', 'event_choose_2', 'summon_choose_2_protect', 'protect_adjacent', 'warp_shrine_spring']) expect(keys.has(old), old).toBe(false);
   });
   it('mô tả thẻ khớp số liệu mới; Tiểu Lộc Nam hồi chiêu 2', () => {
     expect(CARD_BY_ID.get('son-dong')!.effectText).toContain('50');
@@ -73,7 +72,7 @@ describe('Đợt 12 — dữ liệu thẻ', () => {
     expect(RULES.skills.purchaseDiscount).toBe(50);
     expect(RULES.skills.upgradeDiscount).toBe(50);
     expect(CARD_BY_ID.get('tieu-loc-nam')!.effectText).toContain('hồi chiêu 2');
-    expect(COOLDOWNS).toMatchObject({ dice_adjust_2: 2, dice_plus_2: 2, dice_flip: 2, warp_shrine_spring: 2, maple_stop_mark: 3, territory_shield: 3 });
+    expect(COOLDOWNS).toMatchObject({ dice_adjust_2: 2, dice_plus_2: 2, dice_flip: 2, maple_stop_mark: 3, territory_shield: 3 });
   });
 });
 
@@ -123,48 +122,6 @@ describe('Giác — đổi sang mặt đối diện', () => {
       const o = r.rollCtx!.options.find((x) => x.kind === 'flip')!;
       expect(face + o.delta).toBe(7 - face);
     }
-  });
-});
-
-describe('Hoa Điểu Quyển — dịch chuyển tới Thần Xã / Suối Linh Tuyền gần nhất', () => {
-  it('chọn ô gần nhất theo khoảng cách vòng, không tính ô đang đứng', () => {
-    const s = mk(2);
-    const shrine = tileOf('shrine');
-    const spring = tileOf('spring');
-    expect(nearestWarpTile(s, shrine - 1)).toBe(shrine);
-    expect(nearestWarpTile(s, shrine + 1)).toBe(shrine); // đi lùi 1 ô vẫn gần hơn
-    expect(nearestWarpTile(s, spring - 1)).toBe(spring);
-    expect(nearestWarpTile(s, shrine)).toBe(spring);
-  });
-  it('sau gieo chọn dịch chuyển: tới ô, không thưởng Xuất phát, hồi chiêu 2, lastRoll.warp', () => {
-    let s = mk(2);
-    const me = cur(s);
-    team(s, me.id, ['hoa-dieu-quyen', FILL, FILL]);
-    me.position = 25; // ô Suối (20) cách 5 lùi, Thần Xã (5) cách 8 xuôi qua Xuất phát
-    s.rngState = rngFor(4);
-    const coins = me.coins;
-    s = act(s, { type: 'roll' });
-    const o = s.rollCtx!.options.find((x) => x.kind === 'warp')!;
-    expect(o.to).toBe(tileOf('spring'));
-    s = act(s, { type: 'rollModify', kind: 'warp', cardId: o.cardId });
-    expect(by(s, me.id).position).toBe(tileOf('spring'));
-    expect(s.lastRoll).toMatchObject({ warp: true, passedStart: false, to: tileOf('spring') });
-    expect(by(s, me.id).coins).toBe(coins);
-    // Suối Linh Tuyền làm mới hồi chiêu ngay khi tới.
-    expect(by(s, me.id).cards.find((c) => c.id === o.cardId)!.cooldowns.warp_shrine_spring ?? 0).toBeLessThanOrEqual(by(s, me.id).turnCount);
-  });
-  it('tới Thần Xã thì giữ hồi chiêu 2', () => {
-    let s = mk(2);
-    const me = cur(s);
-    team(s, me.id, ['hoa-dieu-quyen', FILL, FILL]);
-    me.position = 3;
-    s.rngState = rngFor(6);
-    s = act(s, { type: 'roll' });
-    const o = s.rollCtx!.options.find((x) => x.kind === 'warp')!;
-    expect(o.to).toBe(tileOf('shrine'));
-    s = act(s, { type: 'rollModify', kind: 'warp', cardId: o.cardId });
-    expect(by(s, me.id).position).toBe(tileOf('shrine'));
-    expect(by(s, me.id).cards.find((c) => c.id === o.cardId)!.cooldowns.warp_shrine_spring).toBe(by(s, me.id).turnCount + 2);
   });
 });
 

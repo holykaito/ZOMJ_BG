@@ -122,7 +122,7 @@ describe('Linh Khố', () => {
     const p = cur(s);
     expect(p.coins).toBe(coins - 200);
     expect(p.vault).toEqual([{ amount: 200, payout: vaultPayout(200), depositedRound: s.tableRound, maturesAtRound: s.tableRound + RULES.specialTiles.vault.roundsToMature }]);
-    expect(toGameView(s, 'p1', new Set()).players.find((x) => x.id === p.id)!.vault).toHaveLength(1);
+    expect(toGameView(s, p.id, new Set()).players.find((x) => x.id === p.id)!.vault).toHaveLength(1);
     // Chưa tới hạn: không trả
     payMaturedVault(s, p);
     expect(p.coins).toBe(coins - 200);

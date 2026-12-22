@@ -46,7 +46,8 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
         online: onlineIds.has(p.id),
         debtTotal: debtTotal(p),
         riftFailed: p.rift ? p.rift.failedRolls : null,
-        vault: (p.vault ?? []).map((v) => ({ ...v })),
+        // Đợt 23: Linh Khố là chuyện riêng — chỉ chính chủ thấy các khoản gửi.
+        vault: p.id === viewerId ? (p.vault ?? []).map((v) => ({ ...v })) : [],
       };
     }),
     turnOrder: state.turnOrder,
@@ -55,7 +56,7 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
     maxTableRounds: RULES.gameEnd.maxTableRounds,
     lastRoll: state.lastRoll,
     deadline: state.deadline,
-    log: state.log.slice(-60),
+    log: state.log.filter((l) => !l.secret || l.playerId === viewerId).slice(-60),
     winnerIds: state.winnerIds,
     myCards: me ? me.cards.map((c) => toCardView(c, me.turnCount)) : [],
     myId: me ? me.id : null,
@@ -100,9 +101,10 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
     lastBossRaid: state.lastBossRaid,
     lastMonsterBattle: state.lastMonsterBattle,
     turnSerial: state.turnSerial,
-    statuses: state.statuses,
+    // Phiếu lãi Linh Khố (EVT28) cũng chỉ chính chủ thấy.
+    statuses: state.statuses.filter((s) => s.statusKey !== 'VAULT_NEXT_RATE' || s.targetId === viewerId),
     eventDeckCounts: { draw: state.eventDeck.drawPile.length, discard: state.eventDeck.discardPile.length },
-    pending: pendingView(state),
+    pending: pendingView(state, viewerId),
     lastEvent: state.lastEvent,
     landing: state.landing ?? null,
     claim: state.claim ?? null,

@@ -1,6 +1,6 @@
 # PROJECT_STATE — ZOMJ BG
 
-_Cập nhật: 2026-12-21 (đợt 20: Linh Khố hiển thị rõ + 6 bậc gửi) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
+_Cập nhật: 2026-12-22 (đợt 23: nhạc nền mới, chiến lực, Boss cộng hệ, kỹ năng thẻ) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
 
 Đọc file này trước khi làm tiếp. Chi tiết kiến trúc ở `ARCHITECTURE.md`, kế hoạch ở `ROADMAP.md`, luật gốc ở `CLAUDE.md`.
 
@@ -14,6 +14,10 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m2                         # ô tư
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
+
+## Đợt 23 (2026-12-22)
+
+Luật và giao diện: cuối `CLAUDE.md`. Code: `boss.ts favoredBonusOf`, `specialtiles.ts springPass`, `mapskills.ts` (`primeBoostOf`, `skillLocked`), `skills.ts SSide.locked`, `trace.ts lockSteps`, `view.ts` (Linh Khố + log bí mật); client `Rich.tsx`, `tileMotion.ts`, `LiveArt` kind `tile`, `audio/{music.ts,AudioPanel.tsx}`, `styles/round23.css`. Test mới: `tests/unit/round23.test.ts`, E2E `npm run test:e2e:round23`. Kết quả: vitest 370 PASS; build + typecheck Cloudflare PASS; E2E smoke/boss/round8/round10/round21/round22/round23 PASS. Chưa kiểm: tốc độ trên GPU thật, nghe nhạc bằng tai, Safari. m8 fail từ trước (test chờ 6 nhân vật, game có 12).
 
 ## Đợt 20 — Linh Khố (2026-12-21)
 

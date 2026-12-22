@@ -78,7 +78,7 @@ describe('M4-B. Phong ấn, bảo hộ, hạn chế, giải trừ, phản buff',
     expect(run([u('guard_self_3', 5), null, null], [plain(4), null, null], 'DEFEND', 'ATTACK', { disableGuardBonus: true }).finals[0][0]).toBe(5);
   });
   it('đợt 12: Nhất Mục Liên / Hoa Điểu Quyển không còn bảo hộ trong trận', () => {
-    const r = run([u('territory_shield', 5), plain(5), u('warp_shrine_spring', 5)], [u('weaken_all_1', 5), plain(5), null]);
+    const r = run([u('territory_shield', 5), plain(5), u('spring_pass_boost_2', 5)], [u('weaken_all_1', 5), plain(5), null]);
     expect(r.finals[0]).toEqual([4, 4, 4]);
     expect(r.protections).toHaveLength(0);
   });

@@ -7,6 +7,7 @@ import { whenCalm } from './hold';
 import { PawnImg } from '../../components/Pawn';
 import { LiveArt } from '../../components/LiveArt';
 import { TILE_CUE, play, type Cue } from '../../audio/sound';
+import { Rich } from '../../components/Rich';
 
 /**
  * Lớp trình diễn luồng lượt (chỉ ở client, không chặn/trì hoãn action của engine/server):
@@ -126,9 +127,9 @@ export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
       push({ kind: 'roll', title: `${name} gieo được ${r.value}`, sub: 'Vẫn kẹt ở Khe Nứt Thời Không', color: colorOf(r.playerId) }, 2100);
       return;
     }
-    const sub = r.warp ? `🌸 Hoa Điểu Quyển dịch chuyển tới ô ${r.to}` : r.mapleBy ? `🍁 Bị lá phong của ${nameOf(r.mapleBy)} chặn tại ô ${r.to}` : r.trapBy ? `🐇 Bị Khiêu Muội của ${nameOf(r.trapBy)} giữ lại tại ô ${r.to}` : r.passedStart ? 'Sẽ đi qua ô Xuất phát' : undefined;
+    const sub = r.mapleBy ? `🍁 Bị lá phong của ${nameOf(r.mapleBy)} chặn tại ô ${r.to}` : r.trapBy ? `🐇 Bị Khiêu Muội của ${nameOf(r.trapBy)} giữ lại tại ô ${r.to}` : r.passedStart ? 'Sẽ đi qua ô Xuất phát' : undefined;
     push({ kind: 'roll', title: `${name} gieo được ${r.value}`, sub, color: colorOf(r.playerId) }, 2100);
-    const walked = r.warp ? 0 : (r.to - r.from + game.tiles.length) % game.tiles.length;
+    const walked = (r.to - r.from + game.tiles.length) % game.tiles.length;
     const arrivalAt = reduced() ? 0 : fxMs(ROLL_LEAD_MS) + walked * STEP_MS + 450;
     holdBusy(Date.now() + arrivalAt);
     pushArrive(r.playerId, r.to, arrivalAt);
@@ -187,8 +188,8 @@ export function FlowBanners({ items }: { items: FlowItem[] }) {
           <div key={it.id} className={`flow-banner ${it.kind}`} style={it.color ? { ['--seat' as string]: it.color } : undefined}>
             {it.who && <PawnImg characterId={it.who.characterId} color={it.who.color} className="fb-av" />}
             <span className="fb-text">
-              <strong>{it.title}</strong>
-              {it.sub && <span>{it.sub}</span>}
+              <strong><Rich>{it.title}</Rich></strong>
+              {it.sub && <span><Rich>{it.sub}</Rich></span>}
             </span>
           </div>
         ))}
@@ -201,7 +202,7 @@ export function FlowBanners({ items }: { items: FlowItem[] }) {
             {it.art && (
               <span className={`fp-art ${it.art.includes('/bosses/') ? 'is-boss' : ''}`}>
                 <img src={assetUrl(it.art)} alt="" draggable={false} />
-                {/bosses|territories/.test(it.art) && <LiveArt src={assetUrl(it.art)} element={it.element ?? 'Hỏa'} />}
+                <LiveArt src={assetUrl(it.art)} element={it.element ?? 'Hỏa'} kind={/\/tiles\//.test(it.art) ? 'tile' : 'figure'} />
               </span>
             )}
             {it.who && (
@@ -213,8 +214,8 @@ export function FlowBanners({ items }: { items: FlowItem[] }) {
             <div className="fp-text">
               {it.tag && <small className="fp-tag">{it.tag}</small>}
               <h2>{it.title}</h2>
-              {it.sub && <p className="fp-sub">{it.sub}</p>}
-              {it.desc && <p className="fp-desc">{it.desc}</p>}
+              {it.sub && <p className="fp-sub"><Rich>{it.sub}</Rich></p>}
+              {it.desc && <p className="fp-desc"><Rich>{it.desc}</Rich></p>}
             </div>
           </div>
         ))}
