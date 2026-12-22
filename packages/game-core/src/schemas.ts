@@ -139,7 +139,7 @@ export const RulesSchema = z.object({
       rift: z.object({ escapeFaces: z.array(z.number().int().min(1)).min(1), escapeCost: z.number().int().nonnegative(), maxStuckTurns: z.number().int().min(1) }),
     })
     .default({
-      fusion: { inputCount: { R: 2, SR: 3 }, maxPerVisit: 1 },
+      fusion: { inputCount: { R: 3, SR: 3 }, maxPerVisit: 1 },
       vault: { amounts: [100, 200, 300, 500, 700, 1000], roundsToMature: 3, interestRate: 0.3, maxActiveDeposits: 2 },
       shrine: { weights: { coins: 40, card: 30, buff: 30 }, coins: [60, 100, 150], cardFallbackCoins: 50 },
       spring: { resetCooldowns: true, cleanseStatuses: ['SKIP_MOVE', 'NEXT_BATTLE_EVENT_WEAKEN', 'NEXT_BATTLE_EVENT_CURSE', 'EVENT_CARD_LOCK', 'BLOCK_ROLL_SKILLS', 'BLOCK_TERRITORY_UPGRADE', 'PVP_BOUNTY'] },

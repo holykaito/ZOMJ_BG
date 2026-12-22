@@ -83,8 +83,7 @@ export function SlotPicker({ order, options, onSet, top, topCols, middle, labels
                 </div>
               ) : (
                 <button className={`art-card empty-slot ${open === i ? 'selected' : ''}`} onClick={() => (reorderOnly ? clickSlot(i) : setOpen(open === i ? null : i))} aria-label={`${labels?.[i] ?? `Vị trí ${i + 1}`}: trống`}>
-                  Trống
-                  {!reorderOnly && <small>Kéo thẻ vào hoặc bấm</small>}
+                  <span className="slot-plus" aria-hidden>{reorderOnly ? '–' : '+'}</span>
                 </button>
               )}
               <span className="sr-only">{name ? `Đã chọn ${name}` : 'Chưa chọn'}</span>

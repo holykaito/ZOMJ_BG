@@ -10,6 +10,7 @@ import './styles/chat.css';
 import './styles/round21.css';
 import './styles/round22.css';
 import './styles/round23.css';
+import './styles/round24.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

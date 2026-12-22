@@ -350,7 +350,7 @@ function settle(state: GameState) {
   if (ph === 'TILE_ACTION' && !state.pending && !state.bossEncounter) {
     const p = player(state, currentPlayerId(state)!);
     state.phase = encounterTargets(state, p).length ? 'OPTIONAL_ENCOUNTER' : 'TURN_MANAGE';
-  } else if (ph === 'OPTIONAL_ENCOUNTER' && state.turnCtx.encounterDone && !state.pending) state.phase = 'TURN_MANAGE';
+  } else if (ph === 'OPTIONAL_ENCOUNTER' && !state.pending && !encounterTargets(state, player(state, currentPlayerId(state)!)).length) state.phase = 'TURN_MANAGE'; // đã xong, hoặc không còn ai cùng ô
   // Đợt 9: ra 1/6 -> xử lý ô xong thì gieo thêm (cùng lượt: vẫn tối đa 1 giao tranh, 1 nâng cấp, 1 chỉnh xúc xắc).
   if ((state.phase as Phase) === 'TURN_MANAGE' && state.turnCtx.bonusPending && !state.pending && !state.bossEncounter) {
     state.turnCtx.bonusPending = false;
@@ -768,7 +768,7 @@ function finishBossRaid(state: GameState) {
   }
   state.interrupt = null;
   state.bossEncounter = null;
-  state.phase = 'TURN_MANAGE';
+  state.phase = 'TILE_ACTION'; // settle(): còn người cùng ô thì gặp mặt, không thì TURN_MANAGE
 }
 
 /** Kết thúc đợt đánh Boss khi người tới Boss đã đánh và mọi người bị ép đã xong. */
@@ -816,7 +816,7 @@ function doBossFight(state: GameState, bossInstanceId: string, order: (string | 
   }
   boss.state = win ? 'DEFEATED_WAIT' : 'AVAILABLE';
   if (win) boss.respawnAtRound = state.tableRound + 1;
-  state.phase = 'TURN_MANAGE';
+  state.phase = 'TILE_ACTION'; // như finishBossRaid
 }
 
 /** Một trận người-với-Boss (dùng cho người đánh chính và người bị ép). Không đổi trạng thái Boss/phase. */

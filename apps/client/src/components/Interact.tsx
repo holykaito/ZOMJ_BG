@@ -1,5 +1,6 @@
 import { LevelCrest } from '../board/Board';
 import { AutoCloseButton } from './AutoClose';
+import { LiveArt } from './LiveArt';
 import { DnDSlots } from './DnDSlots';
 import { cardUsage, cardUsageInfo } from './usage';
 import { useEffect, useMemo, useState } from 'react';
@@ -7,7 +8,7 @@ import { BattleReplay } from './BattleReplay';
 import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, sellPrice, type CardView, type GameView } from '@zomj/game-core';
 import { Card } from './Card';
 import { ArtCard, CardBack } from './ArtCard';
-import { ElIcon, TILE_ART, UiIcon } from '../assets/registry';
+import { ElIcon, TILE_ART, UiIcon, regionArt } from '../assets/registry';
 import { assetUrl } from './ui';
 import { SlotPicker } from './SlotPicker';
 import { Countdown } from './Pvp';
@@ -450,74 +451,89 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
   const [upSrc, setUpSrc] = useState<Record<number, string>>({});
   const usable = (c: CardView) => c.restUntilTurn === null && !locked(c);
   const garrisonOf = (slot: number) => game.myCards.filter((c) => c.assignment.kind === 'garrison' && c.assignment.territorySlot === slot).sort((a, b) => (a.assignment.kind === 'garrison' && b.assignment.kind === 'garrison' ? a.assignment.slot - b.assignment.slot : 0));
+  // Đợt 24: mỗi lần chỉ hiện một lãnh địa (tab chọn), mở sẵn lãnh địa đang đứng.
+  const [slot, setSlot] = useState<number | null>(null);
+  const t = mine.find((x) => x.regionSlot === slot) ?? mine.find((x) => x.tileIndex === me.position) ?? mine[0];
+  const detail = () => {
+    if (!t) return null;
+    const g = garrisonOf(t.regionSlot);
+    const region = REGION_BY_ID.get(t.regionId);
+    const cost = t.level < 3 ? RULES.territory.upgradeCosts[String(t.level + 1)] : null;
+    const ups = cost !== null ? upgradeDiscounts(game, t.regionSlot, cost) : [];
+    const pick = ups.find((d) => d.source === upSrc[t.regionSlot]) ?? null;
+    const price = pick ? pick.price : cost;
+    const power = g.reduce((a, c) => a + (CARD_BY_ID.get(c.definitionId)?.basePower ?? 0), 0);
+    const here = me.position === t.tileIndex;
+    const art = region ? assetUrl(regionArt(region.id, 'md')) : null;
+    return (
+      <section key={t.regionSlot} className="terr-card" style={{ ['--region' as string]: region?.color ?? '#777' }}>
+        <header className="terr-hero">
+          {art && <img src={art} alt="" />}
+          {art && <LiveArt src={art} kind="scene" />}
+          <div className="terr-hero-text">
+            <h3>{region && <ElIcon element={region.element} />} {region?.name ?? regionName(game, t.regionSlot)}</h3>
+            <div className="terr-stats">
+              <LevelCrest level={t.level} />
+              <span title="Phí qua đường"><UiIcon name="currency" label="Phí qua đường" /> {RULES.territory.tollByLevel[String(t.level)]}</span>
+              <span title="Tổng chiến lực trấn thủ" aria-label={`Chiến lực trấn thủ ${power}`}>⚔ {power}</span>
+            </div>
+          </div>
+        </header>
+        <DnDSlots
+          compact
+          order={[0, 1, 2].map((k) => g[k]?.id ?? null)}
+          labels={['Trấn thủ 1', 'Trấn thủ 2', 'Trấn thủ 3']}
+          cards={game.myCards.filter((c) => (c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot) || usable(c))}
+          disabled={!canEdit}
+          noteFor={(c) => (c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot ? undefined : cardUsage(game, c))}
+          usageFor={(c) => cardUsageInfo(game, c)}
+          trayTitle={canEdit ? '' : 'Chỉ đổi được trong lượt của bạn'}
+          onChange={(order) => act({ type: 'setGarrison', territorySlot: t.regionSlot, cardIds: order.filter((x): x is string => !!x) })}
+        />
+        {cost !== null && (
+          <div className="terr-up">
+            {ups.length > 0 && (
+              <select aria-label="Giảm giá nâng cấp" value={upSrc[t.regionSlot] ?? ''} onChange={(e) => setUpSrc((m) => ({ ...m, [t.regionSlot]: e.target.value }))}>
+                <option value="">Không giảm giá</option>
+                {ups.map((d) => (
+                  <option key={d.source} value={d.source}>{discountLabel(game, d.source)} → {d.price}</option>
+                ))}
+              </select>
+            )}
+            <button className="btn primary" title={upBlocked ? 'Thiên Công Đình Trệ: không thể nâng cấp tới hết lượt cá nhân kế tiếp' : undefined} disabled={upBlocked || !canUpgrade || game.currentPlayerId !== game.myId || !here || me.coins < (price ?? 0)} onClick={() => act(pick ? { type: 'upgrade', territorySlot: t.regionSlot, discount: pick.source } : { type: 'upgrade', territorySlot: t.regionSlot })}>
+              ▲ Nâng cấp lên cấp {t.level + 1} · {price} <UiIcon name="currency" label="linh thạch" />
+            </button>
+            {!here && <small className="hint">Cần đứng tại ô này</small>}
+          </div>
+        )}
+      </section>
+    );
+  };
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal panel terr-modal" role="dialog" aria-modal="true" aria-label="Quản lý lãnh địa" onClick={(e) => e.stopPropagation()}>
-        <h2>{onlySlot === undefined ? 'Lãnh địa của bạn' : `Đổi trấn thủ · ${regionName(game, onlySlot)}`}</h2>
-        {mine.length === 0 && <p className="hint terr-empty">Bạn chưa có lãnh địa nào. Dừng ở ô lãnh địa chưa có chủ để mua ({RULES.territory.purchasePrice} <UiIcon name="currency" label="linh thạch" />).</p>}
-        {mine.map((t) => {
-          const g = garrisonOf(t.regionSlot);
-          const region = REGION_BY_ID.get(t.regionId);
-          const cost = t.level < 3 ? RULES.territory.upgradeCosts[String(t.level + 1)] : null;
-          const ups = cost !== null ? upgradeDiscounts(game, t.regionSlot, cost) : [];
-          const pick = ups.find((d) => d.source === upSrc[t.regionSlot]) ?? null;
-          const price = pick ? pick.price : cost;
-          const power = g.reduce((a, c) => a + (CARD_BY_ID.get(c.definitionId)?.basePower ?? 0), 0);
-          const here = me.position === t.tileIndex;
-          return (
-            <section key={t.regionSlot} className="terr-card">
-              <header className="terr-head">
-                <div className="terr-meta">
-                  <h3>{region?.name ?? regionName(game, t.regionSlot)}</h3>
-                  <div className="terr-stats">
-                    <LevelCrest level={t.level} />
-                    {region && (
-                      <span>
-                        <ElIcon element={region.element} /> {region.element}
-                      </span>
-                    )}
-                    <span>Phí {RULES.territory.tollByLevel[String(t.level)]}</span>
-                    <span>⚔ {power}</span>
-                  </div>
-                </div>
-              </header>
-              <DnDSlots
-                compact
-                order={[0, 1, 2].map((k) => g[k]?.id ?? null)}
-                labels={['Trấn thủ 1', 'Trấn thủ 2', 'Trấn thủ 3']}
-                cards={game.myCards.filter((c) => (c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot) || usable(c))}
-                disabled={!canEdit}
-                noteFor={(c) => (c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot ? undefined : cardUsage(game, c))}
-                usageFor={(c) => cardUsageInfo(game, c)}
-                trayTitle={canEdit ? 'Chọn thức thần' : 'Chỉ đổi được trong lượt của bạn'}
-                onChange={(order) => act({ type: 'setGarrison', territorySlot: t.regionSlot, cardIds: order.filter((x): x is string => !!x) })}
-              />
-              {cost !== null ? (
-                <div className="terr-up">
-                  <button className="btn primary" title={upBlocked ? 'Thiên Công Đình Trệ: không thể nâng cấp tới hết lượt cá nhân kế tiếp' : undefined} disabled={upBlocked || !canUpgrade || game.currentPlayerId !== game.myId || !here || me.coins < (price ?? 0)} onClick={() => act(pick ? { type: 'upgrade', territorySlot: t.regionSlot, discount: pick.source } : { type: 'upgrade', territorySlot: t.regionSlot })}>
-                    Nâng cấp lên cấp {t.level + 1} — {price} <UiIcon name="currency" label="linh thạch" />{pick ? ' (giảm giá)' : ''}
-                  </button>
-                  {ups.length > 0 && (
-                    <select value={upSrc[t.regionSlot] ?? ''} onChange={(e) => setUpSrc((m) => ({ ...m, [t.regionSlot]: e.target.value }))}>
-                      <option value="">Không giảm giá</option>
-                      {ups.map((d) => (
-                        <option key={d.source} value={d.source}>{discountLabel(game, d.source)} → {d.price}</option>
-                      ))}
-                    </select>
-                  )}
-                  {!here && <small className="hint">Phải đứng tại lãnh địa này (sau khi xử lý ô) mới nâng cấp được.</small>}
-                </div>
-              ) : (
-                <p className="hint">Đã đạt cấp tối đa.</p>
-              )}
-            </section>
-          );
-        })}
-        <div className="modal-actions">
+        <header className="terr-top">
+          <h2>{onlySlot === undefined ? 'Lãnh địa' : 'Đổi trấn thủ'}</h2>
           <button className="btn" onClick={onClose} autoFocus>
             Đóng
           </button>
-        </div>
+        </header>
+        {mine.length === 0 && <p className="hint terr-empty">Bạn chưa có lãnh địa nào.</p>}
+        {mine.length > 1 && (
+          <div className="terr-tabs" role="tablist" aria-label="Chọn lãnh địa">
+            {mine.map((x) => {
+              const r = REGION_BY_ID.get(x.regionId);
+              const n = garrisonOf(x.regionSlot).length;
+              return (
+                <button key={x.regionSlot} role="tab" aria-selected={x === t} className={`terr-tab ${x === t ? 'on' : ''}`} style={{ ['--region' as string]: r?.color ?? '#777', ...(r ? { backgroundImage: `linear-gradient(#0a0e1a55, #0a0e1acc), url(${assetUrl(regionArt(r.id, 'thumb'))})` } : {}) }} onClick={() => setSlot(x.regionSlot)}>
+                  <b>{r?.name}</b>
+                  <span aria-label={`Cấp ${x.level}, ${n} trấn thủ`}>{'★'.repeat(x.level)} <i>{'●'.repeat(n)}{'○'.repeat(3 - n)}</i></span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {detail()}
       </div>
     </div>
   );

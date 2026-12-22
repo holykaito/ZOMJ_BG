@@ -2,6 +2,7 @@ import { AutoCloseButton } from './AutoClose';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BattleReplay } from './BattleReplay';
 import { CARD_BY_ID, REGION_BY_ID, RULES, type CardView, type GameView, type PvpRecap } from '@zomj/game-core';
+import { PawnImg } from './Pawn';
 import { UiIcon, regionArt } from '../assets/registry';
 import { assetUrl } from './ui';
 import { ArtCard, CardBack } from './ArtCard';
@@ -27,6 +28,14 @@ export function Countdown({ deadline }: { deadline: number | null }) {
 }
 
 /** Gặp mặt: người đang lượt chọn bỏ qua / thách đấu / giao dịch. */
+const ENCOUNTER_BLOCK: Record<string, string> = {
+  BATTLE_USED: 'Lượt này bạn đã giao tranh',
+  CEASEFIRE: 'Đang đình chiến',
+  PAIR_USED: 'Đã đấu với người này trong vòng này',
+  NO_CARDS: 'Bạn chưa có thẻ xuất chiến',
+  FOE_NO_CARDS: 'Đối thủ không có thẻ xuất chiến',
+};
+
 export function EncounterModal({ game, act }: { game: GameView; act: Act }) {
   const targets = game.encounter!.targets;
   const [trade, setTrade] = useState<string | null>(null);
@@ -35,12 +44,15 @@ export function EncounterModal({ game, act }: { game: GameView; act: Act }) {
     <div className="modal-backdrop">
       <div className="modal panel boss-modal" role="dialog" aria-modal="true" aria-label="Gặp mặt người chơi">
         <h2>🤝 Gặp mặt</h2>
-        <p><Rich>Bạn dừng cùng ô với người khác. Chọn tối đa một đối thủ và một hành động (quá giờ = bỏ qua). Thua trận trực tiếp mất tối đa {RULES.combat.pvpDirectReward} linh thạch, thắng +{RULES.gameEnd.pvpWinVP} VP.</Rich></p>
-        {game.settings.mode === 'casual' ? <p className="hint">Phòng Giải trí: đối thủ có thể từ chối nhưng phải trả bạn {RULES.combat.declineFee} <UiIcon name="currency" label="linh thạch" />.</p> : <p className="hint">Phòng Tranh bá: đối thủ phải đánh hoặc trả {RULES.combat.retreatFee} <UiIcon name="currency" label="linh thạch" /> để rút lui.</p>}
-        {targets.map((t) => (
-          <div key={t.id} className="terr-manage">
-            <h3>{nm(game, t.id)}</h3>
-            <div className="modal-actions">
+        {targets.map((t) => {
+          const p = game.players.find((x) => x.id === t.id);
+          return (
+            <div key={t.id} className="meet-row" style={{ ['--seat' as string]: p?.color }}>
+              {p && <PawnImg characterId={p.characterId} color={p.color} className="meet-av" />}
+              <div className="meet-who">
+                <h3>{nm(game, t.id)}</h3>
+                {!t.canChallenge && <small className="hint">⚔ {ENCOUNTER_BLOCK[t.block ?? ''] ?? 'Chưa thách đấu được'}</small>}
+              </div>
               <button className="btn primary" disabled={!t.canChallenge} onClick={() => act({ type: 'challenge', targetId: t.id })}>
                 Thách đấu
               </button>
@@ -48,11 +60,15 @@ export function EncounterModal({ game, act }: { game: GameView; act: Act }) {
                 Giao dịch
               </button>
             </div>
-            {!t.canChallenge && <p className="hint">Không thể thách đấu (thiếu thẻ xuất chiến hoặc đã giao tranh với người này vòng này).</p>}
-          </div>
-        ))}
+          );
+        })}
+        <p className="hint">
+          <Rich>
+            Thắng: +{RULES.combat.pvpDirectReward} linh thạch, +{RULES.gameEnd.pvpWinVP} VP · thua: −{RULES.combat.pvpDirectReward} linh thạch · đối thủ {game.settings.mode === 'casual' ? 'từ chối' : 'rút lui'} trả bạn {game.settings.mode === 'casual' ? RULES.combat.declineFee : RULES.combat.retreatFee} linh thạch
+          </Rich>
+        </p>
         <div className="modal-actions">
-          <button className="btn" onClick={() => act({ type: 'encounterSkip' })} autoFocus>
+          <button className="btn" onClick={() => act({ type: 'encounterSkip' })}>
             Bỏ qua
           </button>
         </div>

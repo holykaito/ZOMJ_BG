@@ -1,0 +1,64 @@
+/* ===== Đợt 24 ===== */
+
+/* --- Chữ nổi trong thông báo nhanh, popup và nhật ký --- */
+.hl { font-weight: 800; }
+.hl-card.r-R { color: #a9cbff; } .hl-card.r-SR { color: #d3a6ff; } .hl-card.r-SSR { color: #ffcf5c; } .hl-card.r-SP { color: #ff9184; }
+.hl-region { color: color-mix(in srgb, var(--c, #ccc) 45%, #fff); border-bottom: 2px solid var(--c, #ccc); }
+.hl-event { color: #8fe9d6; }
+.hl-boss { color: #ff8f7a; }
+.hl-num { color: #ffe08a; font-weight: 800; font-variant-numeric: tabular-nums; } .hl-num.minus { color: #ff9a8f; }
+.hl-rar { display: inline-block; padding: 0 6px; border-radius: 5px; font-size: 0.86em; line-height: 1.45; letter-spacing: 0.04em; font-weight: 800; color: #fff; background: #2f5f9e; }
+.hl-rar.r-SR { background: #7440ad; } .hl-rar.r-SSR { color: #2a1a00; background: linear-gradient(135deg, #ffe58f, #e0a020); } .hl-rar.r-SP { background: #b8392b; }
+.flow-banner .fb-text span { color: inherit; }
+.flow-banner.note { border-width: 2px; border-left-width: 8px; background: #0f1422fa; opacity: 1; padding: 9px 18px; }
+.flow-banner.note strong { font-size: 1rem; font-weight: 600; line-height: 1.5; color: #f4eee0; }
+
+/* --- Popup đến lãnh địa: tranh ngang của vùng --- */
+.flow-pop .fp-art.is-scene { width: 250px; height: 141px; overflow: hidden; border: 2px solid #e0b25a; border-radius: 10px; }
+.fp-art.is-scene img, .fp-art.is-scene .live-art { object-fit: cover; }
+.flow-pop .fp-art.is-scene::before { display: none; }
+
+/* Vùng trong bàn cờ: chuyển động đã nằm trong ảnh, bỏ lớp phủ cũ */
+.zone::before { display: none; }
+
+/* --- Ô trống --- */
+.slot-plus { font-size: 2.2rem; line-height: 1; font-weight: 300; opacity: 0.55; }
+.empty-slot:hover .slot-plus { opacity: 1; }
+
+/* --- Màn Lãnh địa --- */
+.terr-modal { width: min(720px, 94vw); padding: 14px 16px 16px; gap: 12px; align-content: start; }
+.terr-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.terr-top h2 { font-size: 1.35rem; }
+.terr-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.terr-tab { display: grid; gap: 2px; justify-items: center; align-content: end; min-height: 58px; padding: 6px; border-radius: 10px; border: 2px solid transparent; background-size: cover; background-position: center; color: #fff; font: inherit; cursor: pointer; text-shadow: 0 1px 3px #000; opacity: 0.72; }
+.terr-tab:hover { opacity: 1; }
+.terr-tab.on { opacity: 1; border-color: #f0c870; box-shadow: 0 0 0 1px #0008, 0 0 14px color-mix(in srgb, var(--region) 70%, transparent); }
+.terr-tab b { font-size: 0.88rem; } .terr-tab span { font-size: 0.78rem; color: #ffd970; } .terr-tab i { font-style: normal; color: #cfe6ff; letter-spacing: 1px; }
+.terr-modal .terr-card { padding: 0; gap: 12px; border: 0; background: none; }
+.terr-hero { position: relative; height: 132px; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--region) 70%, #000); }
+.terr-hero > img, .terr-hero > .live-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
+.terr-hero-text { position: absolute; inset: auto 0 0 0; display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 4px 14px; padding: 30px 14px 10px; color: #fff; background: linear-gradient(transparent, #070a14e0); text-shadow: 0 1px 3px #000; }
+.terr-hero-text h3 { margin: 0; font-size: 1.3rem; color: #fff; display: flex; align-items: center; gap: 8px; }
+.terr-hero-text h3 .el-ico img { width: 26px; height: 26px; }
+.terr-modal .terr-stats { font-size: 1.05rem; font-weight: 700; color: #fff; gap: 6px 16px; }
+.terr-modal .terr-stats .ui-ico { width: 1.25em; height: 1.25em; vertical-align: -0.28em; }
+.terr-modal .dnd.compact .dnd-slots { max-width: 400px; margin: 0 auto; width: 100%; }
+.terr-modal .dnd-slot { border: 0; padding: 0; }
+.terr-modal .dnd-slot .bg-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.terr-modal .dnd-slot .empty-slot { border: 2px dashed #c9a24a88; border-radius: 10px; background: #0003; box-shadow: none; }
+.terr-modal .dnd-slot.over .empty-slot, .terr-modal .dnd-slot.armed .empty-slot { border-style: solid; background: #c9a24a33; }
+.terr-modal .dnd-slot.over .art-card, .terr-modal .dnd-slot.armed .art-card { outline: 2px solid #f0c870; outline-offset: 2px; }
+.terr-modal .dnd-tray { margin: 0; padding-top: 12px; border-top: 1px solid #c9a24a44; }
+.terr-modal .dnd-tray .pick-grid { max-height: 264px; overflow: auto; padding: 3px; }
+.terr-modal .dnd-armed { position: static; margin: 0; }
+.terr-up { justify-content: center; padding-top: 2px; }
+.terr-up .btn.primary { min-width: 260px; }
+.terr-modal .dnd-x { top: -9px; right: -9px; }
+.terr-modal .art-card .ac-name { width: 100%; box-sizing: border-box; text-align: center; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.12; text-wrap: balance; }
+.terr-modal .dnd-tray .ac-name { font-size: 0.72rem; letter-spacing: 0; }
+.terr-modal .dnd-tray .pick-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+
+/* --- Gặp mặt --- */
+.meet-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--seat, #888); border-left-width: 6px; background: #0003; margin-bottom: 8px; }
+.meet-av { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--seat, #888); flex: none; }
+.meet-who { flex: 1; min-width: 0; } .meet-who h3 { margin: 0; overflow-wrap: anywhere; }

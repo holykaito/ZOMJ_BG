@@ -6,7 +6,7 @@ import { chargeMandatory, consumeCharge, credit, debitAvailable, directPvpBlocke
 
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw } from './events';
 import { shieldOf, lossGrowth, consumeSong, consumePrime, foeSwap, skillLocked } from './mapskills';
-import type { BattleSetup, BattleSource, CardInstance, GameState, Interrupt, InterruptView, PlayerState, PvpRecap, PvpSlotRecap, TradeOffer } from './types';
+import type { BattleSetup, BattleSource, CardInstance, EncounterBlock, GameState, Interrupt, InterruptView, PlayerState, PvpRecap, PvpSlotRecap, TradeOffer } from './types';
 
 /**
  * PvP 3v3 (trực tiếp / tuyên chiến lãnh địa / EVT18), gặp mặt, giao dịch, thẻ nghỉ.
@@ -45,13 +45,20 @@ export const interruptSeconds = (state: GameState) => (state.interrupt?.kind ===
 // Gặp mặt
 // ---------------------------------------------------------------------------
 
-export function encounterTargets(state: GameState, p: PlayerState): { id: string; canChallenge: boolean }[] {
-  if (state.battleUsed || state.turnCtx.displaced || state.turnCtx.encounterDone || state.turnCtx.skipMove) return [];
-  const mine = usableActive(state, p).length > 0;
+/**
+ * Đợt 24 (Toàn): dừng cùng ô với người khác thì LUÔN có gặp mặt, ở mọi loại ô, kể cả khi lượt này đã giao tranh
+ * (ô Yêu quái/Boss/lãnh địa, hoặc lần gieo thêm) hay tới ô bằng dịch chuyển/sự kiện. Giới hạn 1 giao tranh/lượt vẫn giữ:
+ * đã giao tranh rồi thì chỉ còn giao dịch (`block` nêu lý do không thách đấu được).
+ */
+export function encounterTargets(state: GameState, p: PlayerState): { id: string; canChallenge: boolean; block?: EncounterBlock }[] {
+  if (state.turnCtx.encounterDone || state.turnCtx.skipMove) return [];
   return state.players
     .filter((o) => o.id !== p.id && o.position === p.position)
     // EVT34 Bình An Đình Chiến: vẫn gặp mặt/giao dịch được, chỉ cấm thách đấu PvP trực tiếp.
-    .map((o) => ({ id: o.id, canChallenge: mine && !directPvpBlocked(state) && usableActive(state, o).length > 0 && !pairUsed(state, p.id, o.id) }));
+    .map((o) => {
+      const block: EncounterBlock | undefined = state.battleUsed ? 'BATTLE_USED' : directPvpBlocked(state) ? 'CEASEFIRE' : pairUsed(state, p.id, o.id) ? 'PAIR_USED' : !usableActive(state, p).length ? 'NO_CARDS' : !usableActive(state, o).length ? 'FOE_NO_CARDS' : undefined;
+      return { id: o.id, canChallenge: !block, ...(block ? { block } : {}) };
+    });
 }
 
 export function doChallenge(state: GameState, p: PlayerState, targetId: string) {

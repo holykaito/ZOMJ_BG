@@ -5,6 +5,8 @@ import type { BossBattleRecapPublic, BossEncounterState, BossInstance, BossTierI
 export type RoomMode = 'casual' | 'challenge';
 
 /** Thứ tự trạng thái theo CLAUDE.md §5. */
+/** Vì sao không thách đấu được người cùng ô (vẫn giao dịch được). */
+export type EncounterBlock = 'BATTLE_USED' | 'CEASEFIRE' | 'PAIR_USED' | 'NO_CARDS' | 'FOE_NO_CARDS';
 export type Phase =
   | 'LOBBY'
   | 'STARTING'
@@ -374,7 +376,7 @@ export interface TurnContext {
   bonusRolls?: number;
   /** Đợt 9: lần gieo vừa rồi ra mặt thưởng -> sau khi xử lý ô quay lại WAIT_ROLL. */
   bonusPending?: boolean;
-  /** Event dịch chuyển đã xảy ra: không encounter thêm. */
+  /** Đã bị dịch chuyển trong lượt (đợt 24: không còn chặn gặp mặt, chỉ để ghi nhận). */
   displaced: boolean;
 }
 
@@ -475,7 +477,7 @@ export interface GameView {
   cardFx: CardFxEntry[];
   myDebts: { creditorId: string; amount: number }[];
   interrupt: InterruptView | null;
-  encounter: { targets: { id: string; canChallenge: boolean; reserve?: CardView[] }[] } | null;
+  encounter: { targets: { id: string; canChallenge: boolean; block?: EncounterBlock; reserve?: CardView[] }[] } | null;
   lastPvpBattle: PvpRecap | null;
   lastMonsterBattle: MonsterRecap | null;
   roll: { value: number; options: DiceOption[] } | null;

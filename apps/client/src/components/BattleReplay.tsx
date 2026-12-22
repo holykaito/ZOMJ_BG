@@ -4,7 +4,7 @@ import { BOSS_BY_ID, CARD_BY_ID, type BattleTrace, type TraceStage, type TraceSt
 import { ArtCard, CardBack, powerTone } from './ArtCard';
 import { assetUrl } from './ui';
 import { fxMs } from '../features/game/fxSpeed';
-import { endBattleMusic, play, setMusicMode, type Cue } from '../audio/sound';
+import { play, type Cue } from '../audio/sound';
 import { LiveArt } from './LiveArt';
 import { FxCanvas, type FxHandle } from './Particles';
 import { PawnImg } from './Pawn';
@@ -125,11 +125,9 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
     return () => clearTimeout(t);
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Nhạc trận + tiếng dạo đầu.
+  // Tiếng dạo đầu (nhạc trận do GameScreen mở ngay từ lúc có thông báo giao tranh, đợt 24).
   useEffect(() => {
-    setMusicMode(theme === 'boss' ? 'boss' : 'battle');
     if (!reduced()) play(theme === 'boss' ? 'boss' : 'intro');
-    return endBattleMusic;
   }, [theme]);
 
   // Âm thanh + hạt theo từng nhịp (đúng lúc hình chạy, không báo trước kết quả).
