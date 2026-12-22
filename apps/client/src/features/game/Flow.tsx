@@ -36,10 +36,12 @@ const STEP_MS = 260; // phải khớp nhịp bước của Board
 export const ROLL_LEAD_MS = 900;
 const ARRIVE_MS = 3400; // popup 'đến ô' kéo dài
 const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const SKIP_LOG = /gieo|xúc xắc|đến lượt|bắt đầu lượt|di chuyển/i;
+// Mua / tiếp quản lãnh địa đã có màn riêng (Claim.tsx).
+const SKIP_LOG = /gieo|xúc xắc|đến lượt|bắt đầu lượt|di chuyển|mua lãnh địa|tiếp quản .+ \(trả/i;
 const EVENT_MS = 5200;
 
-export function useFlow(game: GameView, botIds: Set<string>) {
+/** `paused`: đang xem một trận → lượt gieo / popup ô / sự kiện mới đợi, chiếu tiếp khi trận đóng (đợt 22). */
+export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
   const [items, setItems] = useState<FlowItem[]>([]);
   const [busy, setBusy] = useState(false);
   const seq = useRef(0);
@@ -117,7 +119,7 @@ export function useFlow(game: GameView, botIds: Set<string>) {
 
   useEffect(() => {
     const r = game.lastRoll;
-    if (!r || r.rollId === lastRoll.current) return;
+    if (paused || !r || r.rollId === lastRoll.current) return;
     lastRoll.current = r.rollId;
     const name = nameOf(r.playerId);
     if (r.stuck) {
@@ -130,24 +132,25 @@ export function useFlow(game: GameView, botIds: Set<string>) {
     const arrivalAt = reduced() ? 0 : fxMs(ROLL_LEAD_MS) + walked * STEP_MS + 450;
     holdBusy(Date.now() + arrivalAt);
     pushArrive(r.playerId, r.to, arrivalAt);
-  }, [game.lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [game.lastRoll?.rollId, paused]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Popup sự kiện lớn
   useEffect(() => {
     const e = game.lastEvent;
-    if (!e || e.serial === lastEventSerial.current) return;
+    if (paused || !e || e.serial === lastEventSerial.current) return;
     lastEventSerial.current = e.serial;
     const def = EVENT_BY_ID.get(e.eventId);
     const rollWait = reduced() || !game.lastRoll ? 0 : fxMs(ROLL_LEAD_MS) + game.lastRoll.value * STEP_MS + 450;
     const end = push({ kind: 'event', title: def?.name ?? e.eventId, desc: def?.description, sub: e.note, tag: `Sự kiện · ${nameOf(e.playerId)}`, art: TILE_ART.event, color: colorOf(e.playerId), who: whoOf(e.playerId) }, EVENT_MS, rollWait + fxMs(ARRIVE_MS) * 0.8);
     // Hộp thoại chọn của sự kiện chỉ hiện sau khi popup đọc xong
     holdBusy(end - 600);
-  }, [game.lastEvent?.serial]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [game.lastEvent?.serial, paused]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Tới ô không bằng xúc xắc (dịch chuyển, sự kiện): cũng phải có popup "đến ô" trước khi ô kích hoạt.
   const lastLanding = useRef(game.landing?.serial ?? 0);
   const rollSeen = useRef(game.lastRoll?.rollId ?? 0);
   useEffect(() => {
+    if (paused) return;
     const l = game.landing;
     const r = game.lastRoll;
     const rolled = !!r && r.rollId !== rollSeen.current;
@@ -156,7 +159,7 @@ export function useFlow(game: GameView, botIds: Set<string>) {
     lastLanding.current = l.serial;
     if (rolled && r.to === l.tile) return; // popup của lượt gieo đã lo
     pushArrive(l.playerId, l.tile, 0);
-  }, [game.landing?.serial, game.lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [game.landing?.serial, game.lastRoll?.rollId, paused]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Thông báo hiệu ứng/kết quả (dòng nhật ký mới) cho mọi người chơi
   useEffect(() => {

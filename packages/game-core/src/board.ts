@@ -12,7 +12,7 @@ export const TILE_META: Record<TileType, { label: string; icon: string; descript
   event: { label: 'Sự kiện', icon: '📜', description: 'Rút 1 lá sự kiện từ chồng bài.' },
   territory: { label: 'Lãnh địa', icon: '🏯', description: 'Mua lãnh địa trống. Về lãnh địa của mình nhận linh thạch. Vào lãnh địa đối thủ: tự nộp phí rồi giao tranh.' },
   monster: { label: 'Yêu quái', icon: '👹', description: 'Giao tranh với 3 thức thần ngẫu nhiên (chiến lực ẩn) để nhận linh thạch (có thể từ chối).' },
-  merchant: { label: 'Thương hội', icon: '🏮', description: 'Mua tối đa 1 thẻ từ 3 thẻ chào bán; bán thẻ dự bị lấy nửa giá.' },
+  merchant: { label: 'Thương hội', icon: '🏮', description: `Mua tối đa ${RULES.merchant.maxPurchasesPerVisit} thẻ từ ${RULES.merchant.offerCount} thẻ chào bán; bán thẻ dự bị lấy nửa giá.` },
   boss: { label: 'Boss', icon: '🎭', description: 'Bắt buộc giao tranh với Boss; mọi người chơi khác cũng bị ép đánh cùng lúc. Thắng nhận linh thạch, VP và thẻ SR; thua mất một ít linh thạch.' },
   teleport: { label: 'Dịch chuyển', icon: '🌀', description: 'Dịch chuyển tới 1 trong 4 lãnh địa hoặc bỏ qua.' },
   fusion: { label: 'Điện Dung Hợp', icon: '🔥', description: `Ghép ${ST.fusion.inputCount.R} thức thần R thành 1 SR, hoặc ${ST.fusion.inputCount.SR} SR thành 1 SSR ngẫu nhiên (thẻ dự bị/xuất chiến). Có thể bỏ qua.` },

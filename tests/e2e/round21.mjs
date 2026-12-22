@@ -136,11 +136,13 @@ const cases = {
     await r.cur.waitForTimeout(FX === 'fast' ? 0 : 900);
     await shot(r.cur, 'boss-prep');
     await dlg(r.cur).getByRole('button', { name: 'Đánh Boss' }).click();
-    await r.cur.locator('.player-tag').first().waitFor({ timeout: 5000 });
+    await r.cur.getByRole('status', { name: 'Đang chờ' }).waitFor({ timeout: 5000 });
     await shot(r.cur, 'boss-waiting');
-    assert((await r.cur.locator('.player-tag').count()) === 2, 'Màn chờ Boss phải hiện 2 người kèm màu phe');
+    assert((await r.cur.locator('.player-tag').count()) === 0, 'Màn chờ Boss không được ghi ai đang đánh');
     for (const p of r.others) await dlg(p).getByRole('button', { name: 'Đánh Boss' }).click();
-    await r.cur.locator('.raid-roster').waitFor({ timeout: 20000 });
+    await r.cur.locator('.boss-modal .bs').waitFor({ timeout: 20000 });
+    assert((await r.cur.locator('.raid-roster').count()) === 0, 'Đang đánh Boss không được hiện danh sách người khác');
+    assert(!/linh thạch/.test(await r.cur.locator('.boss-modal').textContent()), 'Màn Boss còn chữ phần thưởng');
     await r.cur.waitForTimeout(FX === 'fast' ? 200 : 5200);
     await shot(r.cur, 'boss-running');
     for (const p of r.pages) {

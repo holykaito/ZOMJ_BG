@@ -105,6 +105,7 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
     pending: pendingView(state),
     lastEvent: state.lastEvent,
     landing: state.landing ?? null,
+    claim: state.claim ?? null,
     recentEvents: state.recentEvents ?? [],
     cardFx: state.cardFx,
     myDebts: me ? me.debts : [],

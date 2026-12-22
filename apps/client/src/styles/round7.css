@@ -119,12 +119,6 @@
 .help-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 .help-tabs .btn { min-height: 36px; padding: 4px 12px; }
 .help-tabs .btn[aria-selected='true'] { background: var(--gold-2, #d8b45a); color: #1b1408; border-color: var(--gold-2, #d8b45a); }
-.help-body h3 { margin: 12px 0 4px; font-size: 1rem; }
-.help-body ul, .help-body ol { margin: 4px 0; padding-left: 1.2em; display: grid; gap: 3px; }
-.help-body li, .help-body p { font-size: 0.92rem; line-height: 1.45; }
-.help-body table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin: 6px 0; }
-.help-body th, .help-body td { border-bottom: 1px solid #ffffff1f; padding: 4px 6px; text-align: left; vertical-align: top; }
-.help-body th { color: var(--gold-2, #d8b45a); font-weight: 600; }
 .help-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
 
 /* --- Kho thức thần trên điện thoại: thẻ nhỏ, 3–4 cột để xem bao quát như máy tính --- */

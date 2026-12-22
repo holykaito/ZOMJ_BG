@@ -50,4 +50,18 @@ describe('Đợt 8 — nhịp trình diễn (server chờ client chiếu xong)',
     expect(s.landing?.serial).toBeGreaterThanOrEqual(1);
     expect(toGameView(s, cur(s), new Set()).landing).toEqual(s.landing);
   });
+
+  it('đợt 22: mua lãnh địa ghi mốc claim (công khai) và cộng thời gian màn "có chủ mới"', () => {
+    const s = mk();
+    const id = cur(s);
+    const t = s.territories[0];
+    const p = s.players.find((x) => x.id === id)!;
+    p.position = t.tileIndex;
+    s.phase = 'TILE_ACTION';
+    s.pending = { kind: 'buy', territorySlot: t.regionSlot };
+    const n = applyAction(s, id, { type: 'buyTerritory' });
+    expect(n.claim).toEqual({ serial: 1, playerId: id, regionSlot: t.regionSlot, kind: 'buy', price: 200 });
+    expect(toGameView(n, 'p0', new Set()).claim).toEqual(n.claim);
+    expect(presentationMs(paceMarks(s), n)).toBe(PACE.claimMs);
+  });
 });

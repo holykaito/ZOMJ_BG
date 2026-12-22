@@ -1,17 +1,61 @@
-import { useState } from 'react';
-import { BOSS_CONFIG, RULES, TILE_META } from '@zomj/game-core';
-import { UiIcon } from '../../assets/registry';
+import { useState, type ReactNode } from 'react';
+import { BOSS_CONFIG, CARD_BY_ID, RULES, TILE_META, type TileType } from '@zomj/game-core';
+import { LevelCrest } from '../../board/Board';
+import { ArtCard } from '../../components/ArtCard';
+import { assetUrl } from '../../components/ui';
+import { TILE_ART, UiIcon, bossArt } from '../../assets/registry';
 
-/** Đợt 7b: trợ giúp chi tiết theo chủ đề. Mọi con số đọc từ data/*.json (RULES/BOSS_CONFIG), không viết cứng. */
-const TABS = ['Cơ bản', 'Các ô', 'Lãnh địa', 'Giao tranh', 'Boss', 'Thức thần', 'Điều khiển'] as const;
+/** Hướng dẫn chơi (đợt 22: ít chữ, nhiều hình). Mọi con số đọc từ data/*.json (RULES/BOSS_CONFIG), không viết cứng. */
+const TABS = ['Cơ bản', 'Các ô', 'Lãnh địa', 'Giao tranh', 'Boss', 'Thức thần'] as const;
 type Tab = (typeof TABS)[number];
+
+const T = RULES.territory;
+const S = RULES.starting;
+const G = RULES.gameEnd;
+const ST = RULES.specialTiles;
+const Coin = () => <UiIcon name="currency" label="linh thạch" />;
+const VP = () => <UiIcon name="victory-point" label="VP" />;
+
+/** Mỗi loại ô một câu ngắn. */
+const TILE_LINE: Record<TileType, ReactNode> = {
+  start: <>Đi qua: +{S.passStartReward} <Coin /> và 1 thẻ</>,
+  summon: 'Nhận miễn phí 1 thức thần',
+  event: 'Rút 1 lá sự kiện',
+  territory: 'Mua, thu phí, tranh giành',
+  monster: <>Thắng 3 thẻ ẩn: +{RULES.monster.winCoins} <Coin /></>,
+  merchant: <>Mua tối đa {RULES.merchant.maxPurchasesPerVisit} thẻ, bán lại nửa giá</>,
+  boss: 'Cả bàn cùng đánh Boss',
+  teleport: 'Bay tới 1 lãnh địa',
+  fusion: <>{ST.fusion.inputCount.R} R → 1 SR · {ST.fusion.inputCount.SR} SR → 1 SSR</>,
+  vault: <>Gửi {ST.vault.roundsToMature} vòng, lãi {Math.round(ST.vault.interestRate * 100)}%</>,
+  shrine: <>Phúc ngẫu nhiên: <Coin />, thẻ hoặc +1 lực</>,
+  spring: 'Hồi kỹ năng, xóa hiệu ứng xấu',
+  exchange: 'Đổi 1 thẻ cùng độ hiếm',
+  rift: <>Kẹt lại: gieo {ST.rift.escapeFaces.join('/')} hoặc trả {ST.rift.escapeCost} <Coin /></>,
+};
+
+function Fact({ icon, big, children }: { icon: ReactNode; big: ReactNode; children: ReactNode }) {
+  return (
+    <div className="hp-fact">
+      <span className="hp-ico" aria-hidden>{icon}</span>
+      <b>{big}</b>
+      <span>{children}</span>
+    </div>
+  );
+}
+
+const TileImg = ({ t }: { t: TileType }) => (TILE_ART[t] ? <img src={assetUrl(TILE_ART[t]!)} alt="" /> : <>{TILE_META[t].icon}</>);
+
+/** Ví dụ 1 trận: 3 cặp thẻ đối diện, so chiến lực từng cặp. */
+const DEMO = (() => {
+  const pick = (ids: string[]) => ids.filter((id) => CARD_BY_ID.has(id));
+  const me = pick(['diem-ma', 'tuyet-nu', 'son-tho']), foe = pick(['bat-nha', 'thanh-co', 'giac']);
+  return me.length === 3 && foe.length === 3 ? me.map((id, i) => ({ me: id, foe: foe[i], a: CARD_BY_ID.get(id)!.basePower, b: CARD_BY_ID.get(foe[i])!.basePower })) : [];
+})();
 
 export function HelpModal({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('Cơ bản');
-  const T = RULES.territory;
-  const S = RULES.starting;
-  const G = RULES.gameEnd;
-  const tiers = BOSS_CONFIG.tiers;
+  const W = RULES.rarityWeights;
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal panel settings help-modal" role="dialog" aria-modal="true" aria-label="Trợ giúp" onClick={(e) => e.stopPropagation()}>
@@ -26,162 +70,132 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
         <div className="help-body" role="tabpanel">
           {tab === 'Cơ bản' && (
             <>
-              <h3>Mục tiêu</h3>
-              <p>
-                Gom điểm thắng (VP). Trận kết thúc sau {G.maxTableRounds} vòng bàn, hoặc cuối vòng bàn có người đạt {G.targetVP} VP ({G.smallTable.targetVP} VP nếu bàn từ {G.smallTable.maxPlayers} người trở xuống). Người nhiều VP nhất thắng; hòa thì xét số lãnh địa, rồi linh thạch.
-              </p>
-              <ul>
-                <li>
-                  <strong>VP thành tích:</strong> thắng PvP gặp mặt +{G.pvpWinVP}, thắng Boss +{G.bossWinVP}, một số sự kiện.
-                </li>
-                <li>
-                  <strong>VP sở hữu:</strong> mỗi lãnh địa cấp 1/2/3 = 1/2/3 VP, mất ngay khi mất lãnh địa.
-                </li>
-              </ul>
-              <h3>Một lượt chơi</h3>
-              <ol>
-                <li>
-                  <strong>Gieo xúc xắc</strong> (1 viên 6 mặt, server gieo). Một số thức thần cho chỉnh số bước 1 lần mỗi lượt. Ra {RULES.board.bonusRollFaces.join(' hoặc ')} thì xử lý ô xong được <strong>gieo thêm</strong> (tối đa {RULES.board.maxBonusRollsPerTurn} lần/lượt).
-                </li>
-                <li>
-                  <strong>Đi theo chiều kim đồng hồ.</strong> Qua hoặc dừng ở Xuất phát nhận {S.passStartReward} linh thạch + {S.passStartRoundBonus} mỗi vòng bàn đã qua (cộng thêm tối đa {S.passStartMaxBonus}) và 1 thức thần ngẫu nhiên (R; từ vòng 7 là SR; từ vòng 14 là SSR).
-                </li>
-                <li>
-                  <strong>Xử lý ô đang đứng</strong> (xem mục “Các ô”). Mỗi lượt tối đa {RULES.combat.maxBattlesPerTurn} trận giao tranh.
-                </li>
-                <li>
-                  <strong>Quản lý:</strong> đổi đội hình, trấn thủ, nâng cấp lãnh địa (chỉ khi đang đứng ở lãnh địa của mình), rồi <em>Kết thúc lượt</em>.
-                </li>
+              <div className="hp-goal">
+                <UiIcon name="victory-point" />
+                <p>
+                  Đạt <b>{G.targetVP} VP</b> trước, hoặc nhiều VP nhất sau <b>{G.maxTableRounds} vòng</b>.
+                  <small>Bàn {G.smallTable.maxPlayers} người trở xuống: {G.smallTable.targetVP} VP</small>
+                </p>
+              </div>
+              <h3>Kiếm VP</h3>
+              <div className="hp-facts">
+                <Fact icon={<UiIcon name="territory" />} big="+1 / 2 / 3">Giữ lãnh địa cấp 1 / 2 / 3</Fact>
+                <Fact icon={<TileImg t="boss" />} big={`+${G.bossWinVP}`}>Thắng Boss</Fact>
+                <Fact icon={<UiIcon name="battle" />} big={`+${G.pvpWinVP}`}>Thắng người chơi khác</Fact>
+              </div>
+              <h3>Một lượt</h3>
+              <ol className="hp-steps">
+                <li><span aria-hidden>🎲</span><b>Gieo</b><small>Ra {RULES.board.bonusRollFaces.join(' / ')}: gieo thêm</small></li>
+                <li><span aria-hidden><TileImg t="start" /></span><b>Đi</b><small>Qua Xuất phát nhận thưởng</small></li>
+                <li><span aria-hidden><TileImg t="event" /></span><b>Xử lý ô</b><small>Tối đa {RULES.combat.maxBattlesPerTurn} trận mỗi lượt</small></li>
+                <li><span aria-hidden><UiIcon name="cards" /></span><b>Sắp xếp</b><small>Đội hình, trấn thủ, nâng cấp</small></li>
               </ol>
-              <p className="muted">
-                Mỗi bước có giới hạn {RULES.maxActionSeconds} giây. Hết giờ, server tự chọn mặc định (bỏ qua việc tùy chọn, tự làm việc bắt buộc). Linh thạch không bao giờ âm; phí bắt buộc thiếu thì ghi nợ, khoản thu sau trả nợ trước.
-              </p>
             </>
           )}
           {tab === 'Các ô' && (
-            <table>
-              <tbody>
-                {(Object.keys(TILE_META) as (keyof typeof TILE_META)[]).map((k) => (
-                  <tr key={k}>
-                    <th>
-                      {TILE_META[k].icon} {TILE_META[k].label}
-                    </th>
-                    <td>{TILE_META[k].description}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="hp-tiles">
+              {(Object.keys(TILE_META) as TileType[]).map((k) => (
+                <li key={k}>
+                  <span className="hp-tile-art" aria-hidden><TileImg t={k} /></span>
+                  <b>{TILE_META[k].label}</b>
+                  <span>{TILE_LINE[k]}</span>
+                </li>
+              ))}
+            </ul>
           )}
           {tab === 'Lãnh địa' && (
             <>
-              <p>Bàn cờ có 4 lãnh địa (mỗi lãnh địa 1 ô, rút ngẫu nhiên từ 11 vùng). Mỗi vùng mang 1 hệ: thức thần cùng hệ được +{RULES.combat.regionPowerBonus} chiến lực khi đánh tại đó (cả công lẫn thủ).</p>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Cấp</th>
-                    <th>Phí qua đường</th>
-                    <th>Chủ về nhận</th>
-                    <th>Giá tiếp quản</th>
-                    <th>Nâng lên cấp này</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[1, 2, 3].map((lv) => (
-                    <tr key={lv}>
-                      <td>{lv}</td>
-                      <td>{T.tollByLevel[String(lv)]}</td>
-                      <td>{T.ownVisitCoins[String(lv)]}</td>
-                      <td>{T.capturePriceByLevel[String(lv)]}</td>
-                      <td>{lv === 1 ? `Mua ${T.purchasePrice}` : T.upgradeCosts[String(lv)]}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <ul>
-                <li><strong>Ô trống:</strong> có thể mua cấp 1 và đặt 0–3 thức thần trấn thủ.</li>
-                <li><strong>Lãnh địa của mình:</strong> nhận linh thạch theo cấp, được đổi trấn thủ, được nâng cấp (tối đa 1 lần mỗi lượt).</li>
-                <li>
-                  <strong>Lãnh địa đối thủ:</strong> tự nộp phí qua đường, rồi tự tuyên chiến nếu bạn có thẻ xuất chiến. Thua hoặc hòa: nộp thêm 1 lần phí. Thắng: lãnh địa cấp 1 có thể tiếp quản (trả chủ cũ giá theo cấp, không đủ tiền thì lãnh địa thành vô chủ); lãnh địa cấp {T.warLossDowngradeFromLevel}+ bị hạ 1 cấp, vẫn của chủ cũ.
-                </li>
-                <li><strong>Phòng thủ:</strong> số vị trí thắng bằng nhau thì bên phòng thủ thắng. Trấn thủ rỗng thì bên tấn công thắng ngay.</li>
-                <li><strong>Trấn thủ bí mật:</strong> người khác chỉ thấy số ô có quân, không thấy thức thần nào cho tới khi giao tranh. Mỗi thẻ trấn thủ đúng hệ vùng tăng 10% phí qua đường (tối đa +30%).</li>
-              </ul>
+              <div className="hp-levels">
+                {[1, 2, 3].map((lv) => (
+                  <div key={lv} className={`hp-level lv-${lv}`}>
+                    <LevelCrest level={lv} />
+                    <dl>
+                      <div><dt>{lv === 1 ? 'Giá mua' : 'Nâng cấp'}</dt><dd>{lv === 1 ? T.purchasePrice : T.upgradeCosts[String(lv)]} <Coin /></dd></div>
+                      <div><dt>Khách trả phí</dt><dd>{T.tollByLevel[String(lv)]} <Coin /></dd></div>
+                      <div><dt>Chủ ghé nhận</dt><dd>{T.ownVisitCoins[String(lv)]} <Coin /></dd></div>
+                    </dl>
+                  </div>
+                ))}
+              </div>
+              <h3>Vào lãnh địa đối thủ</h3>
+              <ol className="hp-steps">
+                <li><span aria-hidden><UiIcon name="currency" /></span><b>Nộp phí</b><small>Tự động</small></li>
+                <li><span aria-hidden><UiIcon name="battle" /></span><b>Giao tranh</b><small>Hòa: chủ nhà thắng</small></li>
+                <li className="good"><span aria-hidden>🏯</span><b>Thắng</b><small>Cấp 1: được tiếp quản, trả {T.capturePriceByLevel['1']} <Coin />. Cấp {T.warLossDowngradeFromLevel}+: hạ 1 cấp</small></li>
+                <li className="bad"><span aria-hidden>💸</span><b>Thua</b><small>Nộp thêm 1 lần phí</small></li>
+              </ol>
+              <p className="hp-tip">Thẻ cùng hệ với vùng: <b>+{RULES.combat.regionPowerBonus} chiến lực</b>, cả công lẫn thủ.</p>
             </>
           )}
           {tab === 'Giao tranh' && (
             <>
-              <p>Mọi trận đều là 3 vị trí đối diện nhau: trái – giữa – phải. Hai bên lật cùng lúc, áp kỹ năng, rồi so chiến lực từng cặp.</p>
-              <ul>
-                <li>Không có máu, không khắc hệ. Vị trí trống tự thua trước thẻ có mặt; trống gặp trống là hòa.</li>
-                <li>Thắng trận = thắng <strong>nhiều vị trí hơn</strong> đối phương (vd 1 thắng + 2 hòa là thắng).</li>
-                <li>Trước khi lật có {RULES.combat.battleSelectionTimeoutSeconds} giây bí mật đổi chỗ các thẻ đã xếp; đối phương không thấy thứ tự.</li>
-                <li>
-                  <strong>Gặp mặt:</strong> dừng cùng ô với người khác có thể thách đấu hoặc giao dịch (đi ngang không tính). Thắng: lấy tối đa {RULES.combat.pvpDirectReward} linh thạch + {G.pvpWinVP} VP; mỗi cặp chỉ 1 lần mỗi vòng bàn. Từ chối (phòng Giải trí) phải trả người thách {RULES.combat.declineFee} linh thạch; phòng Tranh bá: rút lui bằng {RULES.combat.retreatFee} linh thạch.
-                </li>
-                <li><strong>Yêu quái:</strong> 3 thức thần R ẩn, mạnh dần theo vòng bàn ({RULES.monster.roundPowerBonus.map((t) => `+${t.bonus} chiến lực từ vòng ${t.fromRound}`).join(', ')}). Thắng nhận {RULES.monster.winCoins} linh thạch, thua không mất gì, có thể từ chối.</li>
-                <li>Màn kết quả tự đóng sau khi trình diễn xong (có thể bấm Đóng sớm, hoặc bấm vào thẻ để xem hiệu ứng). Nút ⏩ trên thanh trên đổi tốc độ hoạt ảnh.</li>
-              </ul>
+              {DEMO.length === 3 && (
+                <div className="hp-duel" role="img" aria-label="Ví dụ: ba cặp thẻ đối diện, so chiến lực từng cặp">
+                  {DEMO.map((d, i) => (
+                    <div key={i} className="hp-pair">
+                      <ArtCard definitionId={d.foe} />
+                      <span className={`hp-cmp ${d.a > d.b ? 'win' : d.a < d.b ? 'lose' : ''}`}>
+                        {d.a} : {d.b} <b>{d.a > d.b ? 'Thắng' : d.a < d.b ? 'Thua' : 'Hòa'}</b>
+                      </span>
+                      <ArtCard definitionId={d.me} />
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="hp-tip">Lật cùng lúc, so từng cặp. <b>Thắng nhiều cặp hơn là thắng trận.</b> Ô trống tự thua.</p>
+              <div className="hp-facts">
+                <Fact icon={<UiIcon name="battle" />} big="Người chơi">Dừng cùng ô thì được thách đấu. Thắng: {RULES.combat.pvpDirectReward} <Coin /> +{G.pvpWinVP} <VP /></Fact>
+                <Fact icon={<TileImg t="monster" />} big="Yêu quái">Thắng: {RULES.monster.winCoins} <Coin />. Thua không mất gì</Fact>
+                <Fact icon={<UiIcon name="territory" />} big="Lãnh địa">Trấn thủ được giữ kín tới lúc đánh</Fact>
+              </div>
             </>
           )}
           {tab === 'Boss' && (
             <>
-              <p>
-                Ô Boss có 1 Boss cùng 2 nhóm hộ vệ. Dừng ở ô Boss là <strong>bắt buộc giao chiến</strong> (không có bỏ qua). Khi có người tới Boss, <strong>mọi người chơi khác cũng vào màn đánh Boss ngay, cùng lúc</strong> (mỗi người tự xếp đội, không chờ nhau).
-              </p>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Giai đoạn</th>
-                    <th>Từ vòng</th>
-                    <th>Chiến lực Boss</th>
-                    <th>Thưởng thắng</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tiers.map((t) => (
-                    <tr key={t.id}>
-                      <td>{{ EARLY: 'Dễ', MID: 'Trung bình', LATE: 'Khó' }[t.id] ?? t.id}</td>
-                      <td>{t.startRound}</td>
-                      <td>{t.bossBasePower}</td>
-                      <td>{t.coins} linh thạch</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <ul>
-                <li>Thắng (nhiều vị trí hơn thua): linh thạch theo giai đoạn + {G.bossWinVP} VP + 1 thẻ SR. Thắng Boss và 1 hộ vệ: +{BOSS_CONFIG.bonusCorePlusOneGuard}; thắng cả 3: +{BOSS_CONFIG.bonusSweep}.</li>
-                <li>Thua: mất {BOSS_CONFIG.lossCoins} linh thạch (có bao nhiêu mất bấy nhiêu, không ghi nợ). Hòa: không được, không mất.</li>
-                <li>Boss bị hạ sẽ hồi sinh (Boss khác) ở vòng bàn sau. Mỗi Boss có 1 nội tại riêng, bấm ô Boss để xem.</li>
-                {BOSS_CONFIG.supportSlotEnabled && (
-                  <li>
-                    <strong>Đội Boss 4 vị trí:</strong> ở màn gặp Boss bạn xếp tự do 4 vị trí từ thẻ xuất chiến và dự bị (không dùng thẻ trấn thủ). Boss chính đối đầu 2 thẻ giữa (vị trí 2 và 3): chiến lực gốc hai thẻ cộng lại (thẻ vị trí 3 không dùng kỹ năng).
-                  </li>
-                )}
-                <li>Nội tại Boss không làm thẻ của bạn tụt dưới {BOSS_CONFIG.bossDebuffFloor} chiến lực.</li>
-                <li>Hết giờ ở màn Boss: tự đánh với đội đang xếp. Người bị ép đánh dùng đội xuất chiến bình thường (3 vị trí).</li>
-              </ul>
+              <p className="hp-tip">Ai dừng ở ô Boss thì <b>cả bàn cùng đánh</b>, mỗi người một trận riêng.</p>
+              <div className="hp-levels">
+                {BOSS_CONFIG.tiers.map((t, i) => (
+                  <div key={t.id} className={`hp-level boss-${t.id}`}>
+                    <img className="hp-boss" src={assetUrl(bossArt(`BOSS0${i * 2 + 1}`, 'thumb') ?? TILE_ART.boss!)} alt="" />
+                    <strong>{{ EARLY: 'Dễ', MID: 'Trung bình', LATE: 'Khó' }[t.id] ?? t.id}</strong>
+                    <dl>
+                      <div><dt>Từ vòng</dt><dd>{t.startRound}</dd></div>
+                      <div><dt>Chiến lực</dt><dd>{t.bossBasePower}</dd></div>
+                      <div><dt>Thưởng</dt><dd>{t.coins} <Coin /></dd></div>
+                    </dl>
+                  </div>
+                ))}
+              </div>
+              <div className="hp-facts">
+                <Fact icon="🏆" big="Thắng">Linh thạch, +{G.bossWinVP} <VP /> và 1 thẻ SR</Fact>
+                <Fact icon="💥" big="Thua">Mất {BOSS_CONFIG.lossCoins} <Coin /></Fact>
+                {BOSS_CONFIG.supportSlotEnabled && <Fact icon={<UiIcon name="cards" />} big="4 thẻ">Hai thẻ giữa cộng lực đánh Boss</Fact>}
+              </div>
             </>
           )}
           {tab === 'Thức thần' && (
-            <ul>
-              <li>Mỗi thẻ ở đúng 1 nơi: <strong>Xuất chiến</strong> (3 vị trí đánh trận), <strong>Trấn thủ</strong> (giữ lãnh địa) hoặc <strong>Dự bị</strong>.</li>
-              <li>Mở <em>Đội hình</em> để chọn 3 thẻ xuất chiến; mở <em>Thức thần</em> xem cả kho và kỹ năng (bấm thẻ để xem chi tiết).</li>
-              <li>Độ hiếm R / SR / SSR. Tối đa bản sao cùng tên: R {RULES.maxCopiesPerName.R}, SR {RULES.maxCopiesPerName.SR}, SSR {RULES.maxCopiesPerName.SSR}.</li>
-              <li>Triệu hồi: R/SR/SSR = {RULES.rarityWeights.R}/{RULES.rarityWeights.SR}/{RULES.rarityWeights.SSR}; sau vòng {RULES.rarityRoundBonus.startRound} tỉ lệ SR/SSR tăng dần. Thẻ cùng hệ với 4 vùng trên bàn dễ ra hơn.</li>
-              <li>
-                Thương hội: giá R {RULES.merchant.prices.R} / SR {RULES.merchant.prices.SR} / SSR {RULES.merchant.prices.SSR}, mua tối đa {RULES.merchant.maxPurchasesPerVisit} thẻ mỗi lần ghé. Bán thẻ dự bị được {Math.round(RULES.merchant.sellRatio * 100)}% giá (phải giữ ít nhất {RULES.merchant.minCardsAfterSell} thẻ).
-              </li>
-              <li>Kỹ năng chỉ có hiệu lực khi thẻ ở đúng chỗ: kỹ năng trận khi xuất chiến, kỹ năng phòng thủ khi trấn thủ, kỹ năng bản đồ trong lượt của bạn.</li>
-            </ul>
-          )}
-          {tab === 'Điều khiển' && (
-            <ul>
-              <li>Bấm một ô để xem thông tin (bảng nhỏ tự ẩn sau vài giây; rê chuột vào để giữ lại).</li>
-              <li>Bấm lãnh địa của bạn trong lượt để đổi thức thần trấn thủ.</li>
-              <li>Thanh trên: phóng to/thu nhỏ bàn cờ, toàn màn hình, tốc độ hoạt ảnh, âm thanh, Thoát (bị xử thua).</li>
-              <li>Bấm tên người chơi ở danh sách bên trái để tìm quân cờ trên bàn.</li>
-              <li>Mất kết nối quá 30 giây giữa trận sẽ bị xử thua; mở lại trang trong thời gian đó để tiếp tục.</li>
-            </ul>
+            <>
+              <div className="hp-facts">
+                <Fact icon={<UiIcon name="battle" />} big="Xuất chiến">3 thẻ ra trận</Fact>
+                <Fact icon={<UiIcon name="territory" />} big="Trấn thủ">Tối đa 3 thẻ giữ mỗi lãnh địa</Fact>
+                <Fact icon={<UiIcon name="cards" />} big="Dự bị">Chưa dùng, bán hoặc ghép được</Fact>
+              </div>
+              <h3>Tỉ lệ triệu hồi</h3>
+              <div className="hp-odds">
+                {(['R', 'SR', 'SSR'] as const).map((r) => (
+                  <div key={r} className={`hp-odd r-${r}`} style={{ flexGrow: W[r] }}>
+                    <b>{r}</b> {W[r]}%
+                  </div>
+                ))}
+              </div>
+              <p className="hp-tip">Sau vòng {RULES.rarityRoundBonus.startRound}, SR và SSR ra nhiều dần.</p>
+              <h3>Giá ở Thương hội</h3>
+              <div className="hp-facts">
+                {(['R', 'SR', 'SSR'] as const).map((r) => (
+                  <Fact key={r} icon={<b className={`hp-rar r-${r}`}>{r}</b>} big={<>{RULES.merchant.prices[r]} <Coin /></>}>Bán lại {Math.floor(RULES.merchant.prices[r] * RULES.merchant.sellRatio)}</Fact>
+                ))}
+              </div>
+            </>
           )}
         </div>
         <div className="help-actions">

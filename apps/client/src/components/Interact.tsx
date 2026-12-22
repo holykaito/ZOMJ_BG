@@ -7,7 +7,8 @@ import { BattleReplay } from './BattleReplay';
 import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, sellPrice, type CardView, type GameView } from '@zomj/game-core';
 import { Card } from './Card';
 import { ArtCard, CardBack } from './ArtCard';
-import { ElIcon, UiIcon } from '../assets/registry';
+import { ElIcon, TILE_ART, UiIcon } from '../assets/registry';
+import { assetUrl } from './ui';
 import { SlotPicker } from './SlotPicker';
 import { Countdown } from './Pvp';
 import { faceOf } from './PlayerTag';
@@ -130,13 +131,17 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     title = '🏦 Linh Khố';
     body = (
       <>
-        <p>
-          Gửi linh thạch, <strong>đầu lượt của bạn ở vòng bàn {matureAt}</strong> (sau {q.rounds} vòng, giờ đang vòng {game.tableRound}) tự nhận lại gốc + <strong>{Math.round(q.interestRate * 100)}%</strong> lãi. Không rút sớm. Còn {q.slotsLeft} chỗ gửi. <Countdown deadline={game.deadline} />
-        </p>
+        <div className="vault-terms">
+          <span><small>Lãi</small><b>+{Math.round(q.interestRate * 100)}%</b></span>
+          <span><small>Thời gian</small><b>{q.rounds} vòng</b></span>
+          <span><small>Nhận lại</small><b>vòng {matureAt}</b></span>
+          <span><small>Còn chỗ</small><b>{q.slotsLeft}</b></span>
+        </div>
+        <p className="hint">Không rút sớm được. <Countdown deadline={game.deadline} /></p>
         {late && (
           <p className="vault-warn">⚠️ Vòng {matureAt} quá vòng cuối ({game.maxTableRounds}): nếu trận kết thúc trước, chỉ được hoàn gốc, không lãi.</p>
         )}
-        {mine.length > 0 && <VaultList deposits={mine} round={game.tableRound} title="Đang gửi" />}
+        {mine.length > 0 && <VaultPanel deposits={mine} round={game.tableRound} />}
         <div className="vault-tiers" role="group" aria-label="Chọn mức gửi">
           {q.amounts.map((a) => {
             const out = a + Math.floor(a * q.interestRate);
@@ -563,7 +568,6 @@ export function StatusStrip({ game, onOpenEvents }: { game: GameView; onOpenEven
         </span>
       ))}
       {game.myDebts.length > 0 && <span className="chip warn">Nợ {game.myDebts.reduce((a, d) => a + d.amount, 0)} <UiIcon name="currency" label="linh thạch" /></span>}
-      <span className="chip muted">Bài sự kiện: {game.eventDeckCounts.draw}</span>
     </div>
   );
 }
@@ -612,17 +616,59 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
   );
 }
 
-/** Danh sách khoản Linh Khố: gốc → nhận khi đáo hạn, vòng đáo hạn, còn mấy vòng. Dùng ở hộp thoại ô và bảng người chơi. */
-export function VaultList({ deposits, round, title }: { deposits: GameView['players'][number]['vault']; round: number; title?: string }) {
+type Deposits = GameView['players'][number]['vault'];
+
+/** Đợt 22: khoản Linh Khố dạng thẻ nổi — đã gửi, nhận lại, còn mấy vòng (thanh tiến độ). Dùng cho tiền của mình và hộp thoại ô. */
+export function VaultPanel({ deposits, round }: { deposits: Deposits; round: number }) {
   return (
-    <div className="vault-list">
-      {title && <div className="vl-title">{title}</div>}
+    <section className="vault-panel" aria-label="Linh thạch đang gửi ở Linh Khố">
+      <h3>
+        <img src={assetUrl(TILE_ART.vault!)} alt="" /> Linh Khố
+      </h3>
+      {deposits.map((v, i) => {
+        const left = v.maturesAtRound - round;
+        const total = Math.max(1, v.maturesAtRound - v.depositedRound);
+        return (
+          <div key={i} className={`vp-item ${left <= 0 ? 'due' : ''}`}>
+            <div className="vp-money">
+              <span>
+                <small>Đã gửi</small>
+                <b>{v.amount}</b>
+              </span>
+              <i aria-hidden>➜</i>
+              <span className="vp-out">
+                <small>Nhận lại</small>
+                <b>
+                  {v.payout} <UiIcon name="currency" label="linh thạch" />
+                </b>
+              </span>
+            </div>
+            <div className="vp-time">
+              <span className="vp-pips" aria-hidden>
+                {Array.from({ length: total }, (_, k) => <i key={k} className={k < total - left ? 'on' : ''} />)}
+              </span>
+              <strong>{left > 0 ? `Còn ${left} vòng` : 'Nhận ở lượt tới'}</strong>
+              <small>vòng {v.maturesAtRound}</small>
+            </div>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+/** Dòng Linh Khố gọn trong danh sách người chơi (ai cũng thấy của mọi người). */
+export function VaultList({ deposits, round }: { deposits: Deposits; round: number }) {
+  return (
+    <div className="vault-list" aria-label="Linh Khố">
       {deposits.map((v, i) => {
         const left = v.maturesAtRound - round;
         return (
-          <div key={i} className="vl-row">
-            🏦 Gốc <strong>{v.amount}</strong> → nhận <strong>{v.payout}</strong> · vòng {v.maturesAtRound}{' '}
-            <span className="vl-left">{left > 0 ? `(còn ${left} vòng)` : '(đáo hạn đầu lượt tới)'}</span>
+          <div key={i} className="vl-row" title={`Gửi ${v.amount}, nhận lại ${v.payout} ở vòng ${v.maturesAtRound}`}>
+            <span className="vl-money">
+              🏦 {v.amount} <i aria-hidden>➜</i> <strong>{v.payout}</strong>
+            </span>
+            <span className="vl-left">{left > 0 ? `còn ${left} vòng` : 'lượt tới'}</span>
           </div>
         );
       })}
