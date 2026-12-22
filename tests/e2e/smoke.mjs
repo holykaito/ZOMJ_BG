@@ -55,8 +55,8 @@ try {
   step('Chơi trọn 1 vòng bàn (2 lượt)');
   await playOneTurn();
   await playOneTurn();
-  await A.getByText('Vòng 2/20').waitFor();
-  await B.getByText('Vòng 2/20').waitFor();
+  await A.getByLabel('Vòng 2 trên 20').waitFor();
+  await B.getByLabel('Vòng 2 trên 20').waitFor();
 
   step('Gieo thêm 1 lần để chụp trạng thái giữa lượt');
   const txt = await A.locator('.turn-card').textContent();

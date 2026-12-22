@@ -98,7 +98,7 @@ try {
     await dlg.waitFor({ state: 'detached', timeout: 10000 });
     if (turn().me.vault?.[0]?.amount !== 200) throw new Error('Linh Khố chưa ghi khoản gửi');
     const other = page === A ? B : A;
-    await other.locator('.vault-list', { hasText: /Gốc 200 → nhận 260 · vòng \d+/ }).waitFor({ timeout: 8000 });
+    await other.locator('.vault-list', { hasText: /200.*260/ }).waitFor({ timeout: 8000 });
     await other.locator('.vault-list', { hasText: 'còn 3 vòng' }).waitFor({ timeout: 3000 });
     await other.locator('.side-left').screenshot({ path: OUT + 'r10-vault-panel.png' });
     await endTurn(page);

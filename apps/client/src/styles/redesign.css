@@ -437,7 +437,7 @@ button.art-card.empty-slot:hover { border-color: var(--gold-2); color: var(--tex
 .fuse-item.selected { border-color: var(--gold); box-shadow: 0 0 0 3px #e0b13a55; }
 .fuse-item:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .pill.rift { background: #5b3d8a55; border-color: #a067c9; }
-.turn-card .rift-note { color: #5b2d91; }
+.turn-card .rift-note { color: #e3c8ff; } .turn-card.mine .bonus-note { color: #7a4300; } .turn-card.mine .rift-note { color: #5b2d91; }
 .btn.rift-pay { width: 100%; margin-top: 6px; min-height: 44px; }
 
 /* ---------- Linh Khố: khoản gửi + bậc gửi ---------- */

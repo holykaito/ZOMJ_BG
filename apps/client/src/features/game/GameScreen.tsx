@@ -13,13 +13,15 @@ import { Dice } from '../../components/Dice';
 import { EncounterModal, InterruptModal, PvpRecapModal } from '../../components/Pvp';
 import { HelpModal } from './Help';
 import { EventsModal } from './Events';
-import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip, VaultList } from '../../components/Interact';
+import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip, VaultList, VaultPanel } from '../../components/Interact';
 import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
 import { assetUrl } from '../../components/ui';
 import { ElIcon, TILE_ART, UiIcon } from '../../assets/registry';
 import { play, setMusic, setMusicMode, setSound, useMusic, useSound } from '../../audio/sound';
 import { GameOverRanking } from './GameOver';
 import { setPresentHold } from './hold';
+import { ClaimScene } from './Claim';
+import { useLogText } from './LogText';
 
 function useCountdown(deadline: number | null) {
   const [now, setNow] = useState(Date.now());
@@ -66,7 +68,10 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const [manageOpen, setManageOpen] = useState(false);
   const [manageSlot, setManageSlot] = useState<number | undefined>(undefined);
   const botIds = useMemo(() => new Set(room.seats.filter((x) => x.isBot).map((x) => x.playerId)), [room.seats]);
-  const flow = useFlow(game, botIds);
+  // Đợt 22: trận đang chiếu được chốt lại (id + bản chụp trạng thái) và chỉ đóng khi xem xong / bấm Đóng.
+  // Trước đây lượt gieo mới của người khác làm màn trận tắt giữa chừng rồi chiếu lại từ đầu.
+  const playing = useRef<{ kind: 'mon' | 'pvp' | 'boss'; id: string; game: GameView } | null>(null);
+  const flow = useFlow(game, botIds, !!playing.current);
   const flowStage = flow.stage;
   /*
    * Đợt 21 — thứ tự trình diễn: xúc xắc → đi → popup "đến ô" → màn xâm nhập → màn chiến đấu → kết quả → phần thưởng → hộp thoại kế tiếp.
@@ -75,38 +80,54 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const mon = game.lastMonsterBattle;
   const pvp = game.lastPvpBattle;
   const recap = game.lastBossBattle;
-  const [monSeen, setMonSeen] = useState<string | null>(mon?.battleId ?? null);
-  const [pvpSeen, setPvpSeen] = useState<string | null>(pvp?.battleId ?? null);
-  const [recapSeen, setRecapSeen] = useState<string | null>(recap?.battleId ?? null);
+  /** Mọi trận đã xem: mỗi trận chỉ chiếu đúng một lần. */
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set([mon, pvp, recap].flatMap((b) => (b ? [b.battleId] : []))));
   const warLog = lastWarLog(game.log) ?? null;
   const [warSeen, setWarSeen] = useState(warLog?.seq ?? 0);
   const warPending = !!warLog && warLog.seq > warSeen;
-  const monNew = !!mon && monSeen !== mon.battleId;
-  const pvpNew = !!pvp && pvpSeen !== pvp.battleId;
-  const recapNew = !!recap && recapSeen !== recap.battleId;
+  const monNew = !!mon && !seen.has(mon.battleId);
+  const pvpNew = !!pvp && !seen.has(pvp.battleId);
+  const recapNew = !!recap && !seen.has(recap.battleId);
   const stageClear = !flowStage && !warPending;
-  const showMon = stageClear && monNew;
-  const showPvp = stageClear && pvpNew && !showMon;
-  // Boss đánh cùng lúc: chờ mọi người bị ép đánh xếp đội xong mới chiếu.
-  const showRecap = stageClear && recapNew && !showMon && !showPvp && !(game.bossEncounter && myTurn) && game.interrupt?.kind !== 'bossRaid';
-  const held = !stageClear || monNew || pvpNew || recapNew;
+  if (!playing.current && stageClear) {
+    if (monNew) playing.current = { kind: 'mon', id: mon.battleId, game };
+    else if (pvpNew) playing.current = { kind: 'pvp', id: pvp.battleId, game };
+    // Boss đánh cùng lúc: chờ mọi người bị ép đánh xếp đội xong mới chiếu.
+    else if (recapNew && !(game.bossEncounter && myTurn) && game.interrupt?.kind !== 'bossRaid') playing.current = { kind: 'boss', id: recap.battleId, game };
+  }
+  const battle = playing.current;
+  const closeBattle = () => {
+    if (!battle || playing.current?.id !== battle.id) return;
+    playing.current = null;
+    setSeen((s) => new Set(s).add(battle.id));
+  };
+  // Đợt 22: màn "lãnh địa có chủ mới" chiếu sau trận (nếu có), trước khi bàn cờ đổi màu.
+  const [claimSeen, setClaimSeen] = useState(game.claim?.serial ?? 0);
+  const claimNew = !!game.claim && game.claim.serial > claimSeen;
+  const showClaim = claimNew && stageClear && !battle && !monNew && !pvpNew && !recapNew;
+  const held = !stageClear || !!battle || monNew || pvpNew || recapNew || claimNew;
   const lastShown = useRef(game);
   if (!held) lastShown.current = game;
   /** Trạng thái được phép hiện ra lúc này: bản trước khi có kết quả nếu đang giữ. */
   const shown = held ? lastShown.current : game;
+  const logText = useLogText(game);
+  // Lượt gieo mới tới trong lúc đang xem trận: quân cờ + xúc xắc chờ xem xong mới chạy.
+  const rollView = useRef(game.lastRoll);
+  if (!battle) rollView.current = game.lastRoll;
+  const lastRoll = rollView.current;
   const shownMe = shown.players.find((p) => p.id === myId);
   const boardGame = useMemo<GameView>(() => {
     if (shown === game) return game;
-    const r = game.lastRoll;
+    const r = lastRoll;
     const newRoll = !!r && r.rollId !== (shown.lastRoll?.rollId ?? 0);
     // Quân cờ vẫn đi theo lượt gieo mới; phần còn lại của bàn cờ giữ nguyên.
     return { ...shown, version: game.version, lastRoll: r, currentPlayerId: game.currentPlayerId, players: shown.players.map((p) => (newRoll && p.id === r.playerId ? { ...p, position: r.to } : p)) };
-  }, [shown, game]);
+  }, [shown, game, lastRoll]);
   const selBoss = selected !== null ? shown.bosses.find((b) => b.tileIndex === selected) : undefined;
 
   useEffect(() => {
-    if (game.lastRoll) setSelected(game.lastRoll.to);
-  }, [game.lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (lastRoll) setSelected(lastRoll.to);
+  }, [lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const soundOn = useSound();
   const fx = useFxMode();
@@ -114,8 +135,8 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
     document.documentElement.classList.toggle('fx-fast', fx === 'fast');
   }, [fx]);
   useEffect(() => {
-    if (game.lastRoll) play('roll');
-  }, [game.lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (lastRoll) play('roll');
+  }, [lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (myTurn && game.phase === 'WAIT_ROLL') play('turn');
   }, [myTurn, game.currentPlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -151,10 +172,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const seatOrder = useMemo(() => shown.players.slice().sort((a, b) => a.seat - b.seat), [shown.players]);
   const [fxShowing, setFxShowing] = useState(false); // thẻ đang bay
   const [fxWaiting, setFxWaiting] = useState(false); // thẻ đang xếp hàng (không chặn hộp thoại khi chính nó đang bị giữ)
-  const battleOpen = showMon || showPvp || showRecap;
   useLayoutEffect(() => setPresentHold(held), [held]);
   useEffect(() => () => setPresentHold(false), []);
-  const busy = flow.busy || warPending || fxShowing || (fxWaiting && !held) || battleOpen;
+  const busy = flow.busy || warPending || fxShowing || (fxWaiting && !held) || !!battle || claimNew;
   // Đợt 9: đánh Boss cùng lúc — khi màn xếp đội Boss đã mở thì giữ nguyên (không đóng/reset khi người khác gửi đội
   // và hoạt ảnh của họ chạy), tránh mất thứ tự đang xếp.
   const [bossShown, setBossShown] = useState<string | null>(null);
@@ -205,9 +225,8 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
           Phòng: <strong>{room.code}</strong>
         </span>
         <span className="head-info">
-          Vòng <strong>{game.tableRound}</strong> / {game.maxTableRounds}
+          Vòng <strong>{shown.tableRound}</strong> / {game.maxTableRounds}
         </span>
-        <span className="head-info mode">{game.settings.mode === 'casual' ? 'Giải trí' : 'Tranh bá'}</span>
         <div className="board-tools" role="toolbar" aria-label="Công cụ bàn cờ">
           <button className="icon-btn" onClick={() => setZoom((z) => Math.max(0.7, +(z - 0.15).toFixed(2)))} disabled={zoom <= 0.7} aria-label="Thu nhỏ bàn cờ" title="Thu nhỏ">
             <UiIcon name="zoom-out" />
@@ -260,7 +279,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                   {isBot && <span className="pill bot" title="Người chơi máy">Bot</span>}
                   {p.id === game.currentPlayerId && !over && <span className="pill turn">Lượt</span>}
                   {!p.online && !isBot && <span className="pill off">Mất kết nối</span>}
-                  {p.riftFailed !== null && <span className="pill rift" title="Kẹt ở Khe Nứt Thời Không">🕳️ Kẹt</span>}
+                  {p.riftFailed !== null && <span className="pill rift" role="img" aria-label="Kẹt ở Khe Nứt Thời Không" title="Kẹt ở Khe Nứt Thời Không">🕳️</span>}
                 </span>
                 <span className="p-sub">
                   <span title="Linh thạch" data-hud="coins" data-pid={p.id}>
@@ -275,7 +294,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                   </span>
                   <span title="Vị trí hiện tại">Ô {p.position}</span>
                 </span>
-                {p.vault.length > 0 && <VaultList deposits={p.vault} round={game.tableRound} />}
+                {p.vault.length > 0 && <VaultList deposits={p.vault} round={shown.tableRound} />}
               </li>
             );
           })}
@@ -404,7 +423,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                   const p = l.playerId ? shown.players.find((x) => x.id === l.playerId) : undefined;
                   return (
                     <li key={l.seq} style={{ ['--seat' as string]: p?.color ?? 'transparent' }}>
-                      {l.text}
+                      {logText(l.text)}
                     </li>
                   );
                 })}
@@ -447,7 +466,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
             )}
           </div>
           <div className="action-row">
-            <Dice value={game.lastRoll?.value ?? null} rollId={game.lastRoll?.rollId ?? 0} />
+            <Dice value={lastRoll?.value ?? null} rollId={lastRoll?.rollId ?? 0} />
             {over ? (
               <button className="btn primary big" onClick={client.forget}>
                 Về trang chủ
@@ -486,6 +505,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
               </span>
             </div>
           )}
+          {shownMe && shownMe.vault.length > 0 && <VaultPanel deposits={shownMe.vault} round={shown.tableRound} />}
           <nav className="menu-grid" aria-label="Chức năng">
             <button className="menu-btn" onClick={() => setCollection('cards')}>
               <UiIcon name="cards" /> <span>Thức thần (<Flash value={shown.myCards.length} />)</span>
@@ -528,8 +548,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
       )}
       {game.phase === 'OPTIONAL_ENCOUNTER' && myTurn && !busy && !game.interrupt && game.encounter && <EncounterModal key={`enc-${game.turnSerial}`} game={game} act={(a) => client.act(a as never)} />}
       {game.interrupt && !busy && <InterruptModal key={`${game.interrupt.kind}-${game.version}`} game={game} act={(a) => client.act(a as never)} />}
-      {showMon && <MonsterRecapModal game={game} onClose={() => setMonSeen(mon!.battleId)} />}
-      {showPvp && <PvpRecapModal game={game} onClose={() => setPvpSeen(pvp!.battleId)} />}
+      {battle?.kind === 'mon' && <MonsterRecapModal key={battle.id} game={battle.game} onClose={closeBattle} />}
+      {battle?.kind === 'pvp' && <PvpRecapModal key={battle.id} game={battle.game} onClose={closeBattle} />}
+      {showClaim && <ClaimScene key={game.claim!.serial} game={game} claim={game.claim!} onDone={() => setClaimSeen(game.claim!.serial)} />}
       {game.phase === 'ROLL_MODIFIER' && myTurn && game.roll && stageClear && (
         <div className="modal-backdrop">
           <div className="modal panel boss-modal" role="dialog" aria-modal="true" aria-label="Chỉnh xúc xắc">
@@ -554,10 +575,10 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
       )}
       {game.pending && myTurn && !busy && !game.interrupt && !game.bossEncounter && <PendingModal key={`${game.pending.kind}-${game.version}`} game={game} act={(a) => client.act(a as never)} />}
       {manageOpen && <ManageModal game={game} act={(a) => client.act(a as never)} onlySlot={manageSlot} onClose={() => setManageOpen(false)} />}
-      {showRecap && <BossRecapModal game={game} onClose={() => setRecapSeen(recap!.battleId)} />}
+      {battle?.kind === 'boss' && <BossRecapModal key={battle.id} game={battle.game} onClose={closeBattle} />}
       {openCard && <CardDetail card={openCard} onClose={() => setOpenCard(null)} />}
       <FlowBanners items={flow.items} />
-      <FxLayer game={game} myId={myId} warLog={!flowStage && warPending ? warLog : null} onWarDone={setWarSeen} onShowing={setFxShowing} onWaiting={setFxWaiting} />
+      <FxLayer game={game} myId={myId} warLog={!flowStage && !battle && warPending ? warLog : null} onWarDone={setWarSeen} onShowing={setFxShowing} onWaiting={setFxWaiting} />
       {over && !busy && <GameOverRanking game={game} onHome={client.forget} />}
     </main>
   );

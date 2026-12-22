@@ -5,7 +5,7 @@ import { CARD_BY_ID, REGION_BY_ID, RULES, type CardView, type GameView, type Pvp
 import { UiIcon, regionArt } from '../assets/registry';
 import { assetUrl } from './ui';
 import { ArtCard, CardBack } from './ArtCard';
-import { PlayerTag, faceOf } from './PlayerTag';
+import { faceOf } from './PlayerTag';
 import { SlotPicker } from './SlotPicker';
 import { cardUsage } from './usage';
 
@@ -151,11 +151,9 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
   );
   if (it.kind === 'bossRaid') {
     if (mineWait) return null; // màn xếp đội Boss hiện ở GameScreen
-    // Đợt 9: mọi người xếp đội cùng lúc — hiện tất cả những ai còn đang xếp.
+    // Mọi người xếp đội cùng lúc; đợt 22: không liệt kê ai đang đánh.
     return waiting(
-      <>
-        Đang chờ {it.awaiting.map((id) => <PlayerTag key={id} game={game} id={id} />)} xếp đội đánh Boss…
-      </>,
+      <>Đang chờ kết quả Boss…</>,
     );
   }
   if (it.kind === 'challenge') {

@@ -109,6 +109,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
           return (
             <button
               key={t.regionSlot}
+              data-zone={t.regionSlot}
               className={`zone zone-${zone} el-${region ? ELEMENT_ART[region.element] ?? 'neutral' : 'none'} ${owner ? `owned lv-${t.level}` : ''} ${selected === t.tileIndex ? 'selected' : ''}`}
               style={{ ['--region' as string]: region?.color ?? '#777', ...(owner ? { ['--seat' as string]: owner.color } : {}) }}
               onClick={() => onSelect(t.tileIndex)}
@@ -155,10 +156,8 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
         </svg>
         <FxCanvas ambient />
         <div className="board-center">
-          <div className="center-title">Bách Quỷ Kỳ Trận</div>
-          <div className="center-round">
-            Vòng {game.tableRound}/{game.maxTableRounds}
-          </div>
+          <div className="center-title">Bách Quỷ<br />Kỳ Trận</div>
+          <RoundDial round={game.tableRound} max={game.maxTableRounds} />
         </div>
       </div>
 
@@ -259,6 +258,38 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
     </div>
   );
 }
+
+/** Đợt 22: số vòng ở tâm bàn cờ. Sang vòng mới: số cũ bay lên, số mới rơi xuống, vòng sáng lan ra. */
+function RoundDial({ round, max }: { round: number; max: number }) {
+  const last = useRef(round);
+  const [turn, setTurn] = useState<{ from: number; to: number } | null>(null);
+  useEffect(() => {
+    if (round === last.current) return;
+    const from = last.current;
+    last.current = round;
+    if (round < from) return;
+    setTurn({ from, to: round });
+    play('round');
+    const t = window.setTimeout(() => setTurn(null), fxMs(ROUND_MS));
+    return () => clearTimeout(t);
+  }, [round]);
+  return (
+    <div className={`center-round ${turn ? 'turning' : ''}`} style={{ ['--k' as string]: fxMs(1000) / 1000 }} role="status" aria-label={`Vòng ${round} trên ${max}`}>
+      <svg className="cr-ring" viewBox="0 0 100 100" aria-hidden>
+        <circle cx="50" cy="50" r="46" pathLength={max} strokeDasharray={`0.86 0.14`} />
+        <circle className="on" cx="50" cy="50" r="46" pathLength={max} strokeDasharray={`${Array.from({ length: Math.min(round, max) }, () => '0.86 0.14').join(' ')} 0 ${max}`} />
+      </svg>
+      {turn && <i key={turn.to} className="cr-wave" aria-hidden />}
+      <small>Vòng</small>
+      <span className="cr-num">
+        {turn && <b key={`o${turn.from}`} className="old" aria-hidden>{turn.from}</b>}
+        <b key={round} className="now">{round}</b>
+      </span>
+      <small className="cr-max">/ {max}</small>
+    </div>
+  );
+}
+const ROUND_MS = 2600;
 
 /** Hoa bỉ ngạn đỏ (SVG vẽ bằng code): 6 cánh cong + nhị dài. */
 function SpiderLily() {

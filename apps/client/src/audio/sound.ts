@@ -174,6 +174,7 @@ const CUES = {
   lose: (r, b) => { [BB4, A4, EB4, D4].forEach((f, i) => koto(r, b, i * 0.2, f, 0.15, 1.2)); taiko(r, b, 0.8, 0.6, 58); },
   draw: (r, b) => { koto(r, b, 0, A4); koto(r, b, 0.16, A4); bell(r, b, 0.3, 440, 0.08, 1.2); },
   over: (r, b) => { [D4, G4, A4, D5, EB5, G5, A5, D6].forEach((f, i) => koto(r, b, i * 0.13, f, 0.17, 1.8)); [0, 0.26, 0.52, 0.78, 0.91, 1.04].forEach((t) => taiko(r, b, t, 0.7)); bell(r, b, 1.1, 587, 0.18, 3.5); },
+  round: (r, b) => { taiko(r, b, 0, 0.6); taiko(r, b, 0.28, 0.7, 80); [D5, G5, D6].forEach((f, i) => koto(r, b, 0.3 + i * 0.1, f, 0.13, 1.2)); bell(r, b, 0.5, 587, 0.14, 2.4); },
   tick: (r, b) => { tone(r, b, 0, 1250, 0.05, { v: 0.09, w: 'square' }); },
   // Âm riêng khi tới từng loại ô
   shop: (r, b) => { [1, 1.26, 1.5].forEach((k, i) => bell(r, b, i * 0.12, 1046 * k, 0.07, 0.9)); },

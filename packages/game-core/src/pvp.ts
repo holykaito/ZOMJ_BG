@@ -428,6 +428,7 @@ export function doCapture(state: GameState, p: PlayerState, take: boolean) {
   t.ownerId = p.id;
   t.level = 1;
   state.pending = null;
+  state.claim = { serial: (state.claim?.serial ?? 0) + 1, playerId: p.id, regionSlot: t.regionSlot, kind: 'capture', price };
   log(state, `${p.name} tiếp quản ${REGION_BY_ID.get(t.regionId)!.name} (trả ${price}), reset về cấp 1.`, p.id);
 }
 

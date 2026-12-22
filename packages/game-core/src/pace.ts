@@ -24,6 +24,8 @@ export const PACE = {
   battleVerdictMs: 3200,
   /** Màn "xâm nhập lãnh địa" trước khi giao tranh. */
   warIntroMs: 3200,
+  /** Đợt 22: màn "có chủ mới" khi mua / tiếp quản lãnh địa (Claim.tsx). */
+  claimMs: 4200,
   battleCloseMs: 6000,
   /** Trận không có trace (cũ): bảng kết quả hiện ngay, chỉ chờ tự đóng. */
   battleNoTraceMs: 6000,
@@ -41,6 +43,7 @@ export interface PaceMarks {
   cardFxSeq: number;
   landingSerial: number;
   warSeq: number;
+  claimSerial: number;
 }
 
 export function paceMarks(g: GameState): PaceMarks {
@@ -52,6 +55,7 @@ export function paceMarks(g: GameState): PaceMarks {
     cardFxSeq: g.cardFxSeq ?? 0,
     landingSerial: g.landing?.serial ?? 0,
     warSeq: lastWarLog(g.log)?.seq ?? 0,
+    claimSerial: g.claim?.serial ?? 0,
   };
 }
 
@@ -85,6 +89,7 @@ export function presentationMs(prev: PaceMarks | null, g: GameState): number {
   const rolled = cur.rollId !== prev.rollId;
   if (cur.landingSerial !== prev.landingSerial && g.landing && !(rolled && g.lastRoll?.to === g.landing.tile)) ms += PACE.arriveMs;
   if (cur.warSeq > prev.warSeq) ms += PACE.warIntroMs;
+  if (cur.claimSerial > prev.claimSerial) ms += PACE.claimMs;
   const fresh = (b: { battleId: string } | null) => !!b && !prev.battles.includes(b.battleId);
   if (fresh(g.lastMonsterBattle)) ms += battleReplayMs(g.lastMonsterBattle!.trace);
   if (fresh(g.lastPvpBattle)) ms += battleReplayMs(g.lastPvpBattle!.trace);

@@ -55,7 +55,7 @@ try {
 
   step('Người bị ép gửi đội TRƯỚC, rồi người tới Boss; xem recap ở cả 2 bên');
   await odlg.getByRole('button', { name: 'Đánh Boss' }).click();
-  await other.getByText(/xếp đội đánh Boss/).waitFor({ timeout: 8000 });
+  await other.getByText(/Đang chờ kết quả Boss/).waitFor({ timeout: 8000 });
   await dlg.getByRole('button', { name: 'Đánh Boss' }).click();
   await page.getByRole('dialog', { name: /Kết quả giao tranh Boss/ }).waitFor();
   await other.getByRole('dialog', { name: /Kết quả giao tranh Boss/ }).waitFor();

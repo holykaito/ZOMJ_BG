@@ -231,6 +231,7 @@ export function doBuyTerritory(state: GameState, p: PlayerState, discount?: stri
   t.ownerId = p.id;
   t.level = 1;
   state.pending = null;
+  state.claim = { serial: (state.claim?.serial ?? 0) + 1, playerId: p.id, regionSlot: t.regionSlot, kind: 'buy', price };
   log(state, `${p.name} mua lãnh địa ${REGION_BY_ID.get(t.regionId)!.name} với ${price} linh thạch.${p.cards.some((c) => c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot) ? '' : ' (Chưa có trấn thủ)'}`, p.id);
 }
 

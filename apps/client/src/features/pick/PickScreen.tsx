@@ -20,7 +20,7 @@ export function PickScreen({ client, room, myId }: { client: GameClient; room: R
       <section className="panel pick-card" aria-label="Chọn nhân vật">
         <h1 className="title small">Chọn token của bạn</h1>
         <p className="hint" role="status">
-          {pick.mine ? 'Bạn đã chọn xong. Đang chờ những người khác…' : allTaken ? 'Token đã hết: bạn sẽ được chia tự động.' : 'Ai bấm trước được trước — mỗi token chỉ một người. Người chưa chọn sẽ được chia tự động.'}
+          {pick.mine ? 'Đang chờ những người khác…' : allTaken ? 'Token đã hết: bạn sẽ được chia tự động.' : null}
           {secs !== null && <span className={`timer ${secs <= 5 ? 'low' : ''}`}> <UiIcon name="timer" /> {secs}s</span>}
         </p>
         <ul className="pick-grid">
@@ -43,7 +43,6 @@ export function PickScreen({ client, room, myId }: { client: GameClient; room: R
             );
           })}
         </ul>
-        <p className="hint">Bot và người đến sau khi hết nhân vật nhận phần còn lại.</p>
       </section>
     </main>
   );

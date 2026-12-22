@@ -329,3 +329,11 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Âm thanh và nhạc nền tự tổng hợp (WebAudio, không file), MẶC ĐỊNH BẬT sau cú bấm đầu tiên; hai nút tắt riêng "Âm thanh" và "Nhạc nền". Thay dòng "mặc định tắt" của M6.
 - Hình động: ảnh gốc của Toàn được làm chuyển động khi chạy (`components/LiveArt.tsx` WebGL, `Particles.tsx`), không sửa file ảnh. Tắt khi chọn hoạt ảnh nhanh hoặc máy bật giảm chuyển động.
 - Màn Yêu quái không ghi "Thức thần ẩn". Màn Boss có danh sách mọi người đánh: token, màu người chơi, đang đánh/Thắng/Hòa/Thua (vẫn chỉ chiếu trận của mình như đợt 19).
+
+## Đợt 22 — tinh gọn và làm nổi bật giao diện (2026-12-22, theo yêu cầu của Toàn; không đổi luật)
+- Màn Boss: không ghi ai khác đang đánh, không có chữ phần thưởng (thưởng thấy qua hiệu ứng bay về HUD; mức thưởng vẫn xem được khi bấm ô Boss). Danh sách token + Thắng/Hòa/Thua của mọi người chỉ hiện khi trận của mình xong. Thay phần danh sách "đang đánh" của đợt 21.
+- Bỏ: câu hướng dẫn ở màn chọn token, nhãn Giải trí/Tranh bá trên thanh đầu, nhãn đếm bài sự kiện.
+- Mỗi trận chỉ chiếu đúng 1 lần: `GameScreen` chốt trận đang chiếu (`playing`) cho tới khi đóng; lượt gieo/popup ô/sự kiện mới đợi (`useFlow(..., paused)`).
+- `GameState.claim {serial, playerId, regionSlot, kind, price}` (công khai, chỉ để trình diễn): mua/tiếp quản lãnh địa → màn cuộn tranh `Claim.tsx`; thời lượng khớp `PACE.claimMs`.
+- Nhật ký: tên người chơi có nền đúng màu phe (`LogText.tsx`). Linh Khố: `VaultPanel` (của mình, cột phải) và `VaultList` (mọi người, cột trái). Số vòng ở tâm bàn cờ: `RoundDial`.
+- Hướng dẫn chơi: ít chữ, dùng hình; số liệu vẫn đọc từ data/*.json.

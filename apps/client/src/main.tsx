@@ -8,6 +8,7 @@ import './styles/round7.css';
 import './styles/round8.css';
 import './styles/chat.css';
 import './styles/round21.css';
+import './styles/round22.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

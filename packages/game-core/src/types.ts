@@ -188,6 +188,8 @@ export interface GameState {
   lastEvent: { eventId: string; playerId: string; note: string; serial: number } | null;
   /** Đợt 21: lần đặt chân tới ô gần nhất (gieo, dịch chuyển, sự kiện) — chỉ để client hiện popup "đến ô" trước khi chiếu kết quả ô. */
   landing?: { serial: number; playerId: string; tile: number };
+  /** Đợt 22: lần có chủ mới gần nhất của một lãnh địa (mua / tiếp quản) — công khai, chỉ để trình diễn. */
+  claim?: { serial: number; playerId: string; regionSlot: number; kind: 'buy' | 'capture'; price: number };
   /** Đợt 8: các lá sự kiện gần nhất (công khai, chỉ hiển thị); optional để snapshot cũ vẫn nạp được. */
   recentEvents?: RecentEvent[];
   cardFx: CardFxEntry[];
@@ -466,6 +468,7 @@ export interface GameView {
   pending: PendingActionView | null;
   lastEvent: GameState['lastEvent'];
   landing: GameState['landing'] | null;
+  claim: GameState['claim'] | null;
   recentEvents: RecentEvent[];
   cardFx: CardFxEntry[];
   myDebts: { creditorId: string; amount: number }[];
