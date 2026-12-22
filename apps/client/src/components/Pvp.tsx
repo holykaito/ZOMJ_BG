@@ -8,6 +8,7 @@ import { ArtCard, CardBack } from './ArtCard';
 import { faceOf } from './PlayerTag';
 import { SlotPicker } from './SlotPicker';
 import { cardUsage } from './usage';
+import { Rich } from './Rich';
 
 type Act = (a: Record<string, unknown>) => void;
 const nm = (game: GameView, id: string) => game.players.find((p) => p.id === id)?.name ?? '?';
@@ -34,8 +35,8 @@ export function EncounterModal({ game, act }: { game: GameView; act: Act }) {
     <div className="modal-backdrop">
       <div className="modal panel boss-modal" role="dialog" aria-modal="true" aria-label="Gặp mặt người chơi">
         <h2>🤝 Gặp mặt</h2>
-        <p>Bạn dừng cùng ô với người khác. Chọn tối đa một đối thủ và một hành động (quá giờ = bỏ qua). Thua trận trực tiếp mất tối đa {RULES.combat.pvpDirectReward} linh thạch, thắng +{RULES.gameEnd.pvpWinVP} VP.</p>
-        {game.settings.mode === 'casual' ? <p className="hint">Phòng Giải trí: đối thủ có thể từ chối nhưng phải trả bạn {RULES.combat.declineFee} linh thạch.</p> : <p className="hint">Phòng Tranh bá: đối thủ phải đánh hoặc trả {RULES.combat.retreatFee} linh thạch để rút lui.</p>}
+        <p><Rich>Bạn dừng cùng ô với người khác. Chọn tối đa một đối thủ và một hành động (quá giờ = bỏ qua). Thua trận trực tiếp mất tối đa {RULES.combat.pvpDirectReward} linh thạch, thắng +{RULES.gameEnd.pvpWinVP} VP.</Rich></p>
+        {game.settings.mode === 'casual' ? <p className="hint">Phòng Giải trí: đối thủ có thể từ chối nhưng phải trả bạn {RULES.combat.declineFee} <UiIcon name="currency" label="linh thạch" />.</p> : <p className="hint">Phòng Tranh bá: đối thủ phải đánh hoặc trả {RULES.combat.retreatFee} <UiIcon name="currency" label="linh thạch" /> để rút lui.</p>}
         {targets.map((t) => (
           <div key={t.id} className="terr-manage">
             <h3>{nm(game, t.id)}</h3>
@@ -165,7 +166,7 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
         <div className="modal panel" role="dialog" aria-modal="true" aria-label="Bị thách đấu">
           <h2><UiIcon name="battle" /> {nm(game, it.challengerId!)} thách đấu bạn</h2>
           <p>
-            Thua: mất tối đa {RULES.combat.pvpDirectReward} linh thạch. {casual ? `Từ chối phải trả ${RULES.combat.declineFee} linh thạch cho người thách đấu (thiếu thì ghi nợ).` : `Bạn có thể rút lui bằng ${RULES.combat.retreatFee} linh thạch (trả người thách đấu).`} <Countdown deadline={game.deadline} />
+            <Rich>Thua: mất tối đa {RULES.combat.pvpDirectReward} linh thạch. {casual ? `Từ chối phải trả ${RULES.combat.declineFee} linh thạch cho người thách đấu (thiếu thì ghi nợ).` : `Bạn có thể rút lui bằng ${RULES.combat.retreatFee} linh thạch (trả người thách đấu).`}</Rich> <Countdown deadline={game.deadline} />
           </p>
           <div className="modal-actions">
             <button className="btn primary" onClick={() => act({ type: 'respondChallenge', response: 'accept' })}>
@@ -218,7 +219,7 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
         <p className="hint">Không có thẻ.</p>
       )}
       <p className="trade-coin-line">
-        <UiIcon name="currency" label="Linh thạch" /> <strong>{coins}</strong> linh thạch
+        <UiIcon name="currency" label="Linh thạch" /> <strong>{coins}</strong>
       </p>
     </section>
   );
@@ -320,7 +321,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
   const cell = (c: RC) =>
     c ? (
       <div className="recap-card">
-        <ArtCard definitionId={c.definitionId} power={c.final} note={c.sealed ? 'Phong ấn' : undefined} />
+        <ArtCard definitionId={c.definitionId} power={c.final} base={c.base} note={c.sealed ? 'Phong ấn' : undefined} />
         {c.mods.length > 0 && (
           <small className="mods" title={c.mods.map((m) => `${m.label} ${m.amount > 0 ? '+' : ''}${m.amount}`).join(', ')}>
             {c.base}
@@ -349,7 +350,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
   const shown = (i: number) => step > i;
   const sum = (side: 'attackerCard' | 'defenderCard') => r.slots.reduce((acc, s, i) => acc + (shown(i) ? s[side]?.final ?? 0 : 0), 0);
   const summary = (
-    <p>
+    <p><Rich>
       {r.territorySlot === null && r.outcome !== 'DRAW' && `Chuyển ${r.coinsMoved} linh thạch, +${r.vp} VP cho người thắng. `}
       {r.territorySlot === null && r.outcome === 'DRAW' && 'Hòa: không thưởng. '}
       {r.territorySlot !== null && r.outcome === 'ATTACKER' && (r.shielded ? 'Người tấn công chiến thắng, nhưng lá chắn Nhất Mục Liên giữ nguyên lãnh địa (không bị chiếm/hạ cấp). ' : r.downgraded ? `Người tấn công chiến thắng: lãnh địa bị hạ từ cấp ${r.downgraded.from} xuống cấp ${r.downgraded.to}, vẫn thuộc chủ cũ. ` : 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. ')}
@@ -358,7 +359,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
           {r.absentDefinitionId && ` 🌫️ Hộ Vệ Ly Tán: ${CARD_BY_ID.get(r.absentDefinitionId)?.displayName ?? 'một thẻ trấn thủ'} vắng mặt (ô tính là trống).`}
           {r.bounty ? ` 🎯 Truy nã: người thắng nhận thêm ${r.bounty} linh thạch.` : ''}
       {r.swaps?.map((w, k) => <span key={k}> 🌫️ Yên Yên La đổi chỗ vị trí {w.slots[0] + 1} và {w.slots[1] + 1} của {w.side === 'A' ? 'bên tấn công' : 'bên phòng thủ'}.</span>)}
-    </p>
+    </Rich></p>
   );
   const warRegion = r.territorySlot !== null ? game.territories.find((t) => t.regionSlot === r.territorySlot)?.regionId : undefined;
   const warBg = warRegion ? regionArt(warRegion) : null;
@@ -426,7 +427,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
             </li>
           ))}
         </ol>
-        {done && <p>
+        {done && <p><Rich>
           {r.territorySlot === null && r.outcome !== 'DRAW' && `Chuyển ${r.coinsMoved} linh thạch, +${r.vp} VP cho người thắng. `}
           {r.territorySlot === null && r.outcome === 'DRAW' && 'Hòa: không thưởng. '}
           {r.territorySlot !== null && r.outcome === 'ATTACKER' && (r.shielded ? 'Người tấn công chiến thắng, nhưng lá chắn Nhất Mục Liên giữ nguyên lãnh địa (không bị chiếm/hạ cấp). ' : r.downgraded ? `Người tấn công chiến thắng: lãnh địa bị hạ từ cấp ${r.downgraded.from} xuống cấp ${r.downgraded.to}, vẫn thuộc chủ cũ. ` : 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. ')}
@@ -435,7 +436,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
           {r.absentDefinitionId && ` 🌫️ Hộ Vệ Ly Tán: ${CARD_BY_ID.get(r.absentDefinitionId)?.displayName ?? 'một thẻ trấn thủ'} vắng mặt (ô tính là trống).`}
           {r.bounty ? ` 🎯 Truy nã: người thắng nhận thêm ${r.bounty} linh thạch.` : ''}
       {r.swaps?.map((w, k) => <span key={k}> 🌫️ Yên Yên La đổi chỗ vị trí {w.slots[0] + 1} và {w.slots[1] + 1} của {w.side === 'A' ? 'bên tấn công' : 'bên phòng thủ'}.</span>)}
-        </p>}
+        </Rich></p>}
         {done && <div className="modal-actions">
           <AutoCloseButton done={done} onClose={onClose} autoFocus />
         </div>}

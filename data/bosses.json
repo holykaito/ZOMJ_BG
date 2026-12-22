@@ -44,6 +44,7 @@
   "lossCoins": 40,
   "supportSlotEnabled": true,
   "bossDebuffFloor": 1,
+  "favoredBonus": 1,
   "bonusCorePlusOneGuard": 80,
   "bonusSweep": 150,
   "minWinningSlots": 2,
@@ -58,6 +59,10 @@
       "effectKey": "smoke_suppress",
       "traitName": "Tử Vụ Bao Phủ",
       "description": "Cả đội -1; lá có basePower cao nhất chỉ nhận tối đa +1 từ hỗ trợ đồng minh.",
+      "favoredElements": [
+        "Quang",
+        "Thổ"
+      ],
       "params": {
         "allPlayerPowerDelta": -1,
         "maxAllyBuff": 1
@@ -71,6 +76,10 @@
       "effectKey": "venom_spawn",
       "traitName": "Độc Sào Sinh Sôi",
       "description": "Lá basePower thấp nhất -2; mỗi vị trí hộ vệ đang thua sơ bộ được +1 nhờ một nhện bổ sung.",
+      "favoredElements": [
+        "Hỏa",
+        "Thủy"
+      ],
       "params": {
         "poisonPowerDelta": -2,
         "reinforcePerLosingGuard": 1,
@@ -85,6 +94,10 @@
       "effectKey": "frog_transform",
       "traitName": "Oa Hóa Chi Thuật",
       "description": "Biến ngẫu nhiên một thức thần thành ếch: khóa skill battle, -1 chiến lực.",
+      "favoredElements": [
+        "Bách Tướng",
+        "Lôi"
+      ],
       "params": {
         "randomTargets": 1,
         "powerDelta": -1
@@ -98,6 +111,10 @@
       "effectKey": "mirage_guard",
       "traitName": "Hải Thị Huyễn Cảnh",
       "description": "Ẩn bonus ngẫu nhiên 0–2 của một vị trí hộ vệ đến lúc khóa đội hình.",
+      "favoredElements": [
+        "Mộc",
+        "Thổ"
+      ],
       "params": {
         "extraPowerMin": 0,
         "extraPowerMax": 2
@@ -111,6 +128,10 @@
       "effectKey": "quake_crush",
       "traitName": "Địa Mạch Chấn Động",
       "description": "Boss chính +2; lá basePower cao nhất phía người chơi -2.",
+      "favoredElements": [
+        "Mộc",
+        "Kim"
+      ],
       "params": {
         "selfPowerBonus": 2,
         "targetPowerDelta": -2
@@ -124,6 +145,10 @@
       "effectKey": "chorus_protect",
       "traitName": "Hộ Hồn Linh Khúc",
       "description": "Hai vị trí hộ vệ +1; mỗi hộ vệ miễn debuff kỹ năng đầu tiên nhắm vào nó.",
+      "favoredElements": [
+        "Ám",
+        "Kim"
+      ],
       "params": {
         "guardPowerBonus": 1
       }
@@ -136,6 +161,10 @@
       "effectKey": "echo_support",
       "traitName": "Thiên Âm Phản Chấn",
       "description": "Mỗi nguồn buff đồng minh hợp lệ lên một thức thần làm vị trí Boss đối diện +1, tối đa +2/vị trí.",
+      "favoredElements": [
+        "Quang",
+        "Lôi"
+      ],
       "params": {
         "perAppliedAllySkillBuff": 1,
         "maxPerBossSlot": 2

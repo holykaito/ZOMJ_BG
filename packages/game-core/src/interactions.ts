@@ -8,7 +8,7 @@ import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './event
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
 import { hasDrawWin, resolveSkills, reviveFirstLoss, saltedRand, type SSide } from './skills';
 import { traceFromSkills } from './trace';
-import { fusionNeed, landSpecial, vaultPayout, vaultRateFor } from './specialtiles';
+import { fusionNeed, landSpecial, springPass, vaultPayout, vaultRateFor } from './specialtiles';
 import type { Rng } from './rng';
 import type { Rarity } from './schemas';
 import type { CardInstance, GameState, PendingActionView, PlayerState } from './types';
@@ -195,6 +195,7 @@ export function doPostMove(state: GameState, p: PlayerState, steps: number): num
     const raw = p.position + steps;
     p.position = raw % state.tiles.length; // không kích hoạt ô
     leaveTile(state, p, from);
+    springPass(state, p, from, steps, true); // Hoa Điểu Quyển (đợt 23): bước tiến không xử lý ô nên ô cuối cũng tính
     triggerMarks(state, p); // Bỉ Ngạn Hoa: tiến vào ô có dấu vẫn tính
     state.turnCtx.postMoveUsed = true;
     log(state, `${p.name} tiến thêm ${steps} ô sau chiến thắng (không kích hoạt ô).`, p.id);
@@ -337,7 +338,7 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
   const res = resolveSkills([side, monster], { regionId: null, regionElement: null, disableGuardBonus: false, rand: saltedRand(state.rngState, `mon${state.turnSerial}`) });
   const drawWin = hasDrawWin(side, res.sealed[0]);
   const lossDraw = hasLossDraw(state, p.id);
-  consumeBattleStatuses(state, p.id);
+  consumeBattleStatuses(state, p.id, side);
   const results = pend.powers.map((_, k) => {
     if (!order[k]) return 'L' as const;
     const a = res.finals[0][k];
@@ -389,7 +390,7 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
     trace: traceFromSkills([side, monster], res),
   };
   state.pending = null;
-  log(state, `${p.name} đánh Yêu quái (${pend.powers.join('/')}): ${results.join('/')} → ${won ? `THẮNG +${coins}` : lost ? 'THUA' : 'HÒA'}.${post.length ? ` (${post.join('; ')})` : ''}`, p.id);
+  log(state, `${p.name} đánh Yêu quái (${pend.powers.join('/')}): ${results.join('/')} → ${won ? `THẮNG +${coins} linh thạch` : lost ? 'THUA' : 'HÒA'}.${post.length ? ` (${post.join('; ')})` : ''}`, p.id);
   return { results, coins };
 }
 
@@ -457,7 +458,7 @@ export function doSetGarrison(state: GameState, p: PlayerState, slot: number, ca
 // View
 // ---------------------------------------------------------------------------
 
-export function pendingView(state: GameState): PendingActionView | null {
+export function pendingView(state: GameState, viewerId?: string | null): PendingActionView | null {
   const pd = state.pending;
   if (!pd) return null;
   const cur = state.turnOrder[state.currentTurnIndex];
@@ -501,6 +502,7 @@ export function pendingView(state: GameState): PendingActionView | null {
       return { kind: 'exchange' };
     case 'vault': {
       const v = RULES.specialTiles.vault;
+      if (viewerId !== undefined && viewerId !== cur) return { kind: 'vault' }; // đợt 23: số khoản gửi/lãi riêng chỉ người đang gửi thấy
       const me = getPlayer(state, cur);
       return { kind: 'vault', vaultQuote: { amounts: v.amounts.filter((a) => vaultPayout(a) > 0), interestRate: vaultRateFor(state, me).rate, rounds: v.roundsToMature, slotsLeft: Math.max(0, v.maxActiveDeposits - (me.vault?.length ?? 0)) } };
     }

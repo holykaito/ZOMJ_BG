@@ -1,6 +1,6 @@
 import { CARD_BY_ID, RULES } from './config';
 import { GameError, log } from './ctx';
-import { credit, isUsable, territoryOf, findStatus, transferAvailable } from './economy';
+import { applyStatus, credit, isUsable, territoryOf, findStatus, transferAvailable } from './economy';
 import type { Rng } from './rng';
 import { Rng as RngImpl } from './rng';
 import type { CardInstance, DiceOption, GameState, PlayerState, TileMark } from './types';
@@ -20,7 +20,6 @@ export const COOLDOWNS: Record<string, number> = {
   weaken_dice_minus: 2,
   reroll: 3,
   dice_flip: 2, // Giác (đợt 12)
-  warp_shrine_spring: 2, // Hoa Điểu Quyển (đợt 12)
   maple_stop_mark: 3, // Quỷ Nữ Hồng Diệp (đợt 12)
   territory_shield: 3, // Nhất Mục Liên (đợt 12)
   summon_step_1: 0, // Cổ Lung Hỏa (đợt 13): không hồi chiêu, chỉ giới hạn 1 lần chỉnh xúc xắc mỗi lượt
@@ -54,31 +53,8 @@ export function diceOptions(state: GameState, p: PlayerState, value: number): Di
       out.push({ cardId: c.id, kind: 'delta', delta: RULES.skills.summonStepPlus });
     // Yêu Cầm Sư (đợt 14): gieo ra 2 hoặc 4 -> được đi thêm 1 ô.
     if (k === DICE_STEP_KEY && RULES.skills.diceStepFaces.includes(value)) out.push({ cardId: c.id, kind: 'delta', delta: RULES.skills.diceStepPlus });
-    // Hoa Điểu Quyển (đợt 12): dịch chuyển tới Thần Xã / Suối Linh Tuyền gần nhất thay vì đi theo xúc xắc.
-    if (k === WARP_KEY) {
-      const to = nearestWarpTile(state, p.position);
-      if (to !== null) out.push({ cardId: c.id, kind: 'warp', delta: 0, to });
-    }
   }
   return out;
-}
-
-export const WARP_KEY = 'warp_shrine_spring';
-const WARP_TYPES = new Set(['shrine', 'spring']);
-/**
- * Ô Thần Xã / Suối Linh Tuyền gần nhất theo khoảng cách vòng (đi xuôi hoặc ngược), không tính ô đang đứng.
- * Bằng nhau thì ưu tiên ô phía trước (chiều đi). Không có ô nào thì null.
- */
-export function nearestWarpTile(state: GameState, from: number): number | null {
-  const n = state.tiles.length;
-  let best: { tile: number; d: number; fwd: number } | null = null;
-  for (const t of state.tiles) {
-    if (!WARP_TYPES.has(t.type) || t.index === from) continue;
-    const fwd = (t.index - from + n) % n;
-    const d = Math.min(fwd, n - fwd);
-    if (!best || d < best.d || (d === best.d && fwd < best.fwd)) best = { tile: t.index, d, fwd };
-  }
-  return best ? best.tile : null;
 }
 
 export interface Discount {
@@ -102,7 +78,7 @@ export function discountOptions(state: GameState, p: PlayerState, kind: 'buy' | 
 }
 
 export const hasMerchantRefresh = (state: GameState, p: PlayerState) => activeSkillCards(state, p, 'merchant_refresh').length > 0;
-/** Đợt 12: Quỷ Nữ Hồng Diệp / Hoa Điểu Quyển đã đổi kỹ năng; không còn thẻ nào xem 2 lá sự kiện / rút 2 giữ 1. */
+/** Đợt 12/23: Quỷ Nữ Hồng Diệp / Hoa Điểu Quyển đã đổi kỹ năng; không còn thẻ nào xem 2 lá sự kiện / rút 2 giữ 1. */
 export const EVENT_PICK_KEY = 'event_choose_2';
 export const SUMMON_PICK_KEY = 'summon_choose_2_protect';
 export const MOVE_KEY = 'pvp_move_2';
@@ -117,6 +93,10 @@ export function dicePrime(state: GameState, p: PlayerState, face: number) {
   }
 }
 export const PRIME_KEY = 'dice_face_power_3';
+/** Hoa Điểu Quyển (đợt 23): đi qua Suối Linh Tuyền hưởng hiệu ứng ô mà không cần dừng, bản thân được "nạp" +springPassBoost cho trận kế. */
+export const SPRING_PASS_KEY = 'spring_pass_boost_2';
+/** Kỹ năng có trạng thái "nạp" cho trận kế tiếp -> số chiến lực cộng thêm (client cũng đọc để hiện nhãn). */
+export const primeBoostOf = (key: string): number => (key === PRIME_KEY ? RULES.skills.diceFacePower : key === SPRING_PASS_KEY ? RULES.skills.springPassBoost : 0);
 
 /** Truy Nguyệt Thần (đợt 9): mỗi lần lắc d6 trong lượt mình ra mặt 1/6 -> +50 (nhiều bản không cộng dồn). */
 export function diceFaceCoins(state: GameState, p: PlayerState, face: number) {
@@ -141,6 +121,7 @@ export function stepCoins(state: GameState, p: PlayerState, rng: Rng, steps: num
  * - Mỗi người chơi tối đa 1 dấu: đánh dấu mới thì dấu cũ của người đó bị dời đi.
  * - Đối thủ TIẾN VÀO (dừng tại) ô có dấu mất 1 VP thành tích (tối thiểu 0); người đã đứng sẵn ở ô không bị.
  *   Dấu KHÔNG biến mất sau khi kích hoạt.
+ * - (Đợt 23) Người đó còn chịu NEXT_BATTLE_SKILL_LOCK: trận kế tiếp mỗi thẻ có 25% bị khóa kỹ năng (skillLocked).
  * - Thẻ rời đội xuất chiến (về dự bị/trấn thủ) hoặc rời chủ (bán, giao dịch, bỏ cuộc) thì dấu mất.
  */
 export const MARK_KEY = 'mark_tile_vp';
@@ -173,7 +154,7 @@ export function leaveTile(state: GameState, p: PlayerState, from: number) {
 }
 export const assignmentsOf = (p: PlayerState) => new Map(p.cards.map((c) => [c.id, c.assignment.kind]));
 
-/** Gọi khi người chơi tiến vào (dừng tại) 1 ô. Mỗi dấu của đối thủ tại ô này trừ 1 VP; dấu vẫn giữ nguyên. */
+/** Gọi khi người chơi tiến vào (dừng tại) 1 ô. Mỗi dấu của đối thủ tại ô này trừ 1 VP và gây nguy cơ khóa kỹ năng ở trận kế; dấu vẫn giữ nguyên. */
 export function triggerMarks(state: GameState, p: PlayerState) {
   pruneMarks(state);
   for (const m of state.tileMarks ?? []) {
@@ -181,9 +162,18 @@ export function triggerMarks(state: GameState, p: PlayerState) {
     const owner = state.players.find((x) => x.id === m.ownerId)!;
     const lost = Math.min(p.achievementVP, RULES.skills.markTileVpLoss);
     p.achievementVP -= lost;
-    log(state, `${p.name} tiến vào ô có Bỉ Ngạn Hoa của ${owner.name}: ${lost ? `mất ${lost} VP` : 'không còn VP để mất'}.`, p.id);
+    log(state, `${p.name} tiến vào ô có Bỉ Ngạn Hoa của ${owner.name}: ${lost ? `mất ${lost} VP` : 'không còn VP để mất'}, kỹ năng thức thần có thể bị khóa ở trận kế tiếp.`, p.id);
+    applyStatus(state, { statusKey: 'NEXT_BATTLE_SKILL_LOCK', sourceEventId: MARK_SOURCE, scope: 'PLAYER', targetId: p.id, charges: 1, appliedTurnSerial: state.turnSerial });
   }
 }
+export const MARK_SOURCE = 'BI_NGAN';
+
+/**
+ * Bỉ Ngạn Hoa (đợt 23): người đã giẫm dấu bị rủi ro khóa kỹ năng ở trận kế tiếp — từng thẻ ra trận có markSkillLockChance.
+ * RNG server có muối theo lượt + thẻ: gọi nhiều lần trong cùng trận luôn ra cùng kết quả (hoán đổi vị trí không đổi thẻ bị khóa).
+ */
+export const skillLocked = (state: GameState, p: PlayerState, cardId: string): boolean =>
+  !!findStatus(state, 'NEXT_BATTLE_SKILL_LOCK', p.id) && saltRand(state.rngState, `lock:${state.turnSerial}:${cardId}`)() < RULES.skills.markSkillLockChance;
 
 /**
  * Hậu chiến PvE (Yêu quái/Boss): Anh Hoa Yêu hồi 1 thẻ dự bị đang nghỉ khi thắng; Đào Hoa Yêu hồi đồng minh vừa nghỉ khi thua.
@@ -455,12 +445,12 @@ export function doPuppetMove(state: GameState, p: PlayerState, targetId: string,
 // Đợt 14b (Toàn): Bất Tương Hồ Thiền dùng điểm nạp, Yên Yên La hoán đổi đội hình đối phương
 // ---------------------------------------------------------------------------
 
-/** Bất Tương Hồ Thiền: sau mỗi trận, bản đã nạp có mặt và không bị phong ấn/ếch (đã nhận +3) mất trạng thái nạp. */
+/** Bất Tương Hồ Thiền / Hoa Điểu Quyển: sau mỗi trận, bản đã nạp có mặt và không bị phong ấn/ếch (đã nhận điểm cộng) mất trạng thái nạp. */
 export function consumePrime(state: GameState, p: PlayerState, order: (string | null)[], skip: (slot: number) => boolean) {
   order.forEach((id, i) => {
     if (!id || skip(i)) return;
     const c = p.cards.find((x) => x.id === id);
-    if (!c || keyOf(c) !== PRIME_KEY || !c.primed) return;
+    if (!c || !c.primed || !primeBoostOf(keyOf(c))) return;
     c.primed = false;
   });
 }
@@ -477,7 +467,7 @@ export function foeSwap(state: GameState, b: SwapBattle, A: PlayerState, D: Play
   const plans: { src: PlayerState; foe: PlayerState; side: 'A' | 'D'; slots: [number, number] }[] = [];
   for (const [src, foe, side] of [[A, D, 'D'], [D, A, 'A']] as const) {
     const ids = b.lineups[src.id] ?? [];
-    const c = src.cards.find((x) => ids.includes(x.id) && keyOf(x) === FOE_SWAP_KEY && cdReady(x, src));
+    const c = src.cards.find((x) => ids.includes(x.id) && keyOf(x) === FOE_SWAP_KEY && cdReady(x, src) && !skillLocked(state, src, x.id));
     if (!c) continue;
     const occ = [0, 1, 2].filter((i) => (b.lineups[foe.id] ?? [])[i]);
     if (occ.length < 2) continue;

@@ -2,7 +2,7 @@ import { settleRaid } from './_raid';
 import { describe, expect, it } from 'vitest';
 import { rollSkip } from './_roll';
 import {
-  BOSS_CONFIG, CARD_DEFINITIONS, RULES, Rng, applyAction, bossDefaultSupport, createGame, eligibleBossSupport,
+  BOSS_CONFIG, RULES, Rng, applyAction, bossDefaultSupport, createGame, eligibleBossSupport,
   type CardInstance, type GameState, type RoomSettings,
 } from '@zomj/game-core';
 
@@ -10,7 +10,8 @@ import {
 const settings: RoomSettings = { maxPlayers: 4, mode: 'casual', restEnabled: false, manualRegionIds: null };
 const mk = (n = 2, seed = 21) => createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed });
 const cur = (s: GameState) => s.players.find((p) => p.id === s.turnOrder[s.currentTurnIndex])!;
-const defOfPower = (n: number) => CARD_DEFINITIONS.find((d) => d.basePower === n)!.id;
+// Thẻ không có kỹ năng trong trận và không thuộc hệ được BOSS04 cộng +1 (đợt 23).
+const defOfPower = (n: number) => ({ 2: 'toa-phu', 3: 'thanh-oa-tu-khi', 4: 'di-tan-chan-thien' })[n]!;
 function landOn(s: GameState, tile: number): GameState {
   const pid = s.turnOrder[s.currentTurnIndex];
   const p = s.players.find((x) => x.id === pid)!;

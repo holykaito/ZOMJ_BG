@@ -73,11 +73,11 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
               <div className="hp-goal">
                 <UiIcon name="victory-point" />
                 <p>
-                  Đạt <b>{G.targetVP} VP</b> trước, hoặc nhiều VP nhất sau <b>{G.maxTableRounds} vòng</b>.
-                  <small>Bàn {G.smallTable.maxPlayers} người trở xuống: {G.smallTable.targetVP} VP</small>
+                  Đạt <b>{G.targetVP} <VP /></b> trước, hoặc nhiều <VP /> nhất sau <b>{G.maxTableRounds} vòng</b>.
+                  <small>Bàn {G.smallTable.maxPlayers} người trở xuống: {G.smallTable.targetVP} <VP /></small>
                 </p>
               </div>
-              <h3>Kiếm VP</h3>
+              <h3>Kiếm <VP /></h3>
               <div className="hp-facts">
                 <Fact icon={<UiIcon name="territory" />} big="+1 / 2 / 3">Giữ lãnh địa cấp 1 / 2 / 3</Fact>
                 <Fact icon={<TileImg t="boss" />} big={`+${G.bossWinVP}`}>Thắng Boss</Fact>
@@ -167,7 +167,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                 ))}
               </div>
               <div className="hp-facts">
-                <Fact icon="🏆" big="Thắng">Linh thạch, +{G.bossWinVP} <VP /> và 1 thẻ SR</Fact>
+                <Fact icon={<VP />} big="Thắng"><Coin /> +{G.bossWinVP} <VP /> và 1 thẻ SR</Fact>
                 <Fact icon="💥" big="Thua">Mất {BOSS_CONFIG.lossCoins} <Coin /></Fact>
                 {BOSS_CONFIG.supportSlotEnabled && <Fact icon={<UiIcon name="cards" />} big="4 thẻ">Hai thẻ giữa cộng lực đánh Boss</Fact>}
               </div>

@@ -286,7 +286,9 @@
     "coinSealNeed": 3,
     "coinSealVp": 1,
     "diceFacePowerFaces": [1, 6],
-    "diceFacePower": 3
+    "diceFacePower": 3,
+    "markSkillLockChance": 0.25,
+    "springPassBoost": 2
   },
   "specialTiles": {
     "_note": "Đợt 10 (Toàn): 6 ô mới. Giá trị mặc định chơi thử, chỉnh tại đây.",

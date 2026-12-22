@@ -2,7 +2,7 @@ import { PawnImg } from '../components/Pawn';
 import { useEffect, useRef, useState } from 'react';
 import { BOSS_BY_ID, NEUTRAL_REGION_IMAGE, REGION_BY_ID, TILE_META, type GameView, type PlayerPublicView } from '@zomj/game-core';
 import { assetUrl } from '../components/ui';
-import { ELEMENT_ART, ElIcon, TileArt, UiIcon, regionArt } from '../assets/registry';
+import { ELEMENT_ART, ElIcon, TileArt, UiIcon, tileArtSrc, regionArt } from '../assets/registry';
 import { GRID, tileCell } from './layout';
 import { fxMs } from '../features/game/fxSpeed';
 import { ROLL_LEAD_MS } from '../features/game/Flow';
@@ -29,8 +29,7 @@ function useAnimatedPositions(game: GameView) {
     const roll = game.lastRoll;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     // Đợt 10: gieo trượt ở Khe Nứt (stuck) -> quân đứng yên, không chạy hoạt ảnh đi.
-    // Đợt 12: Hoa Điểu Quyển dịch chuyển -> nhảy thẳng, không chạy từng ô.
-    if (!roll || roll.rollId === lastRollId.current || reduce || roll.stuck || roll.warp) {
+    if (!roll || roll.rollId === lastRollId.current || reduce || roll.stuck) {
       lastRollId.current = roll?.rollId ?? 0;
       return;
     }
@@ -171,7 +170,9 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
         const owner = terr?.ownerId ? playerById.get(terr.ownerId) : undefined;
         const here = byTile.get(tile.index) ?? [];
         const boss = bossByTile.get(tile.index);
-        const bossName = boss ? BOSS_BY_ID.get(boss.definitionId)?.name : undefined;
+        const bossDef = boss ? BOSS_BY_ID.get(boss.definitionId) : undefined;
+        const bossName = bossDef?.name;
+        const live = tileArtSrc(tile.type, region?.id, boss?.definitionId);
         const isCorner = (row === 0 || row === GRID - 1) && (col === 0 || col === GRID - 1);
         const label = region ? region.name : bossName ? `${bossName}${boss!.state === 'DEFEATED_WAIT' ? ' ✝' : ''}` : meta.label;
         const activeHere = here.some((p) => p.id === game.currentPlayerId);
@@ -193,6 +194,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
             {owner && terr && terr.level > 0 && <span className={`tile-lv lv-${terr.level}`} aria-label={`Cấp ${terr.level}`} title={`Cấp ${terr.level}`}>{terr.level}</span>}
             <span className="tile-media">
               <TileArt type={tile.type} regionId={region?.id} bossId={boss?.definitionId} fallback={region ? region.icon : meta.icon} />
+              {live && <LiveArt src={assetUrl(live)} element={region?.element ?? bossDef?.element} kind={region ? 'scene' : bossDef ? 'figure' : 'tile'} className="tile-art" />}
             </span>
             {region ? (
               <span className="tile-name terr-plate">
@@ -208,7 +210,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
                 {marks.map((m) => {
                   const mo = playerById.get(m.ownerId);
                   return (
-                    <span key={m.ownerId} className="tile-mark" style={{ ['--seat' as string]: mo?.color }} title={`Bỉ Ngạn Hoa của ${mo?.name ?? '?'}: đối thủ tiến vào ô này mất 1 VP`} aria-label={`Ô có dấu Bỉ Ngạn Hoa của ${mo?.name ?? '?'}`}>
+                    <span key={m.ownerId} className="tile-mark" style={{ ['--seat' as string]: mo?.color }} title={`Bỉ Ngạn Hoa của ${mo?.name ?? '?'}: đối thủ tiến vào ô này mất 1 VP và có thể bị khóa kỹ năng ở trận kế`} aria-label={`Ô có dấu Bỉ Ngạn Hoa của ${mo?.name ?? '?'}`}>
                       <SpiderLily />
                     </span>
                   );

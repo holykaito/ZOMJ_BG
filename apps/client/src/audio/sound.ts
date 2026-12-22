@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
+import { setTrack, type MusicMode } from './music';
 
 /**
- * Âm thanh nguyên bản tổng hợp bằng WebAudio (không dùng file/âm thanh bên thứ ba).
- * Hai công tắc riêng: hiệu ứng (zomj.sound) và nhạc nền (zomj.music), đều lưu ở localStorage, mặc định BẬT.
+ * Hiệu ứng âm thanh tổng hợp bằng WebAudio; nhạc nền phát từ file (music.ts, đợt 23).
+ * Công tắc và âm lượng riêng cho hiệu ứng (zomj.sound, zomj.soundVol) và nhạc nền (zomj.music, zomj.musicVol), lưu ở localStorage, mặc định BẬT.
  * Trình duyệt chỉ cho phát sau lần bấm đầu tiên, nên trang mới mở luôn im lặng tới khi người chơi chạm vào.
  */
 const KEY = 'zomj.sound';
@@ -13,14 +14,46 @@ const read = (k: string) => {
 const save = (k: string, v: boolean) => {
   try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* bỏ qua */ }
 };
+const SOUND_VOL_KEY = 'zomj.soundVol';
+const MUSIC_VOL_KEY = 'zomj.musicVol';
+const readVol = (k: string, d: number) => {
+  try {
+    const v = Number(localStorage.getItem(k) ?? d);
+    return Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : d;
+  } catch { return d; }
+};
+/** 0–100 → độ lợi; bình phương để thanh kéo nghe đều tay. */
+const toGain = (v: number, max: number) => (v / 100) ** 2 * max;
+const SFX_MAX = 1.25; // mức 80 = âm lượng hiệu ứng cũ
+const MUSIC_MAX = 1.1;
 let on = read(KEY);
 let musicOn = read(MUSIC_KEY);
+let soundVol = readVol(SOUND_VOL_KEY, 80);
+let musicVol = readVol(MUSIC_VOL_KEY, 60);
 const subs = new Set<() => void>();
 const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 const notify = () => subs.forEach((f) => f());
 
 export const useSound = () => useSyncExternalStore(subscribe, () => on);
 export const useMusic = () => useSyncExternalStore(subscribe, () => musicOn);
+export const useSoundVolume = () => useSyncExternalStore(subscribe, () => soundVol);
+export const useMusicVolume = () => useSyncExternalStore(subscribe, () => musicVol);
+const saveVol = (k: string, v: number) => {
+  try { localStorage.setItem(k, String(v)); } catch { /* bỏ qua */ }
+};
+export function setSoundVolume(v: number) {
+  soundVol = v;
+  saveVol(SOUND_VOL_KEY, v);
+  if (rig) rig.sfx.gain.value = toGain(v, SFX_MAX);
+  notify();
+  play('click');
+}
+export function setMusicVolume(v: number) {
+  musicVol = v;
+  saveVol(MUSIC_VOL_KEY, v);
+  if (rig) rig.music.gain.setTargetAtTime(toGain(v, MUSIC_MAX), rig.ctx.currentTime, 0.03);
+  notify();
+}
 export function setSound(v: boolean) {
   on = v;
   save(KEY, v);
@@ -49,9 +82,9 @@ function getRig(): Rig | null {
     const out = ctx.createDynamicsCompressor();
     out.connect(ctx.destination);
     const sfx = ctx.createGain();
-    sfx.gain.value = 0.8;
+    sfx.gain.value = toGain(soundVol, SFX_MAX);
     const music = ctx.createGain();
-    music.gain.value = 0.32;
+    music.gain.value = toGain(musicVol, MUSIC_MAX);
     // Vang nhẹ kiểu sân đền: xung nhiễu tắt dần.
     const len = Math.floor(ctx.sampleRate * 1.8);
     const ir = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -208,60 +241,23 @@ export const TILE_CUE: Record<string, Cue> = {
   fusion: 'skill', vault: 'coin', shrine: 'shrine', spring: 'water', exchange: 'flip', rift: 'rift',
 };
 
-/* ---------- Nhạc nền sinh ngẫu nhiên theo âm giai In ---------- */
-export type MusicMode = 'off' | 'calm' | 'battle' | 'boss';
+/* ---------- Nhạc nền ---------- */
 let mode: MusicMode = 'off';
-let timer = 0;
-let nextAt = 0;
-let beat = 0;
-let degree = 4;
-const SCALE = [D4 / 2, EB4 / 2, G4 / 2, A4 / 2, D4, EB4, G4, A4, BB4, D5, EB5, G5];
-
 export function setMusicMode(m: MusicMode) {
   if (mode === m) return;
   mode = m;
-  beat = 0;
   syncMusic();
 }
+/** Hết giao tranh: về nhạc trong trận (nếu người chơi đã rời trận thì giữ nhạc sảnh). */
+export function endBattleMusic() {
+  if (mode === 'battle' || mode === 'boss') setMusicMode('calm');
+}
 function syncMusic() {
-  const want = musicOn && mode !== 'off' && !document.hidden;
-  if (!want) {
-    window.clearInterval(timer);
-    timer = 0;
-    return;
-  }
-  if (timer) return;
-  const r = getRig();
+  const track = musicOn && mode !== 'off' && !document.hidden ? mode : null;
+  const r = track ? getRig() : rig;
   if (!r) return; // chờ thao tác đầu tiên
-  if (r.ctx.state === 'suspended') void r.ctx.resume();
-  nextAt = r.ctx.currentTime + 0.1;
-  timer = window.setInterval(schedule, 200);
-}
-function schedule() {
-  const r = rig;
-  if (!r) return;
-  const len = mode === 'calm' ? 0.46 : mode === 'battle' ? 0.21 : 0.26;
-  if (nextAt < r.ctx.currentTime) nextAt = r.ctx.currentTime + 0.05; // tab vừa ngủ dậy
-  while (nextAt < r.ctx.currentTime + 0.5) {
-    note(r, nextAt - r.ctx.currentTime, beat++);
-    nextAt += len;
-  }
-}
-function note(r: Rig, at: number, i: number) {
-  const b = r.music;
-  const walk = () => (degree = Math.max(1, Math.min(SCALE.length - 1, degree + Math.floor(Math.random() * 5) - 2)));
-  if (mode === 'calm') {
-    if (i % 16 === 0) { tone(r, b, at, SCALE[0], 6, { v: 0.09, w: 'sine', a: 1.6, wet: 0.5 }); tone(r, b, at, SCALE[3], 6, { v: 0.05, w: 'sine', a: 2.2, wet: 0.5 }); }
-    if (i % 32 === 24) tone(r, b, at, SCALE[6 + (i % 3)], 2.6, { v: 0.07, w: 'sine', a: 0.5, f2: SCALE[6 + (i % 3)] * 0.99, wet: 0.9 }); // sáo xa
-    const p = [0.85, 0.1, 0.45, 0.2, 0.6, 0.1, 0.4, 0.05][i % 8];
-    if (Math.random() < p) koto(r, b, at, SCALE[walk()], 0.17, 1.9);
-    return;
-  }
-  const boss = mode === 'boss';
-  const hit = (boss ? [1, 0, 0, 0.5, 0.9, 0, 0.5, 0.5] : [1, 0, 0.4, 0.7, 0, 0.7, 0.4, 0])[i % 8];
-  if (hit) taiko(r, b, at, 0.85 * hit, boss ? 62 : 84);
-  if (i % 16 === 0) tone(r, b, at, boss ? 55 : 73.4, boss ? 4 : 3, { v: 0.16, w: 'sawtooth', a: 0.4, wet: 0.3 });
-  if (Math.random() < (boss ? 0.28 : 0.45)) koto(r, b, at, SCALE[walk()] * (boss ? 0.5 : 1), 0.13, 0.6);
+  if (track && r.ctx.state === 'suspended') void r.ctx.resume();
+  setTrack(r.ctx, r.music, track);
 }
 
 if (typeof window !== 'undefined') {

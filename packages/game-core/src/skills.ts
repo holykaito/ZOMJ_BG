@@ -15,7 +15,7 @@ export interface SUnit {
   elements: string[];
   /** Đợt 14: điểm tích của Khiêu Ca (instance). */
   charge?: number;
-  /** Đợt 14b: Bất Tương Hồ Thiền đã được kích hoạt (lắc ra 1/6) chờ trận kế tiếp. */
+  /** Đợt 14b/23: Bất Tương Hồ Thiền (lắc ra 1/6) hoặc Hoa Điểu Quyển (qua Suối Linh Tuyền) đã được nạp cho trận kế tiếp. */
   primed?: boolean;
 }
 export type Role = 'DIRECT' | 'ATTACK' | 'DEFEND' | 'PVE';
@@ -32,6 +32,8 @@ export interface SSide {
   extraAllyActivations?: number;
   /** Đợt 14: linh thạch của chủ phe lúc giao tranh (Hấp Huyết Cơ; chỉ có ở PvP). */
   coins?: number;
+  /** Đợt 23: slot bị Bỉ Ngạn Hoa khóa kỹ năng trước trận (không phát phong ấn/vô hiệu hóa, như thẻ bị phong ấn). */
+  locked?: boolean[];
 }
 export interface SInfo {
   regionId: string | null;
@@ -83,11 +85,13 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
   const opp = (s: 0 | 1) => (1 - s) as 0 | 1;
 
   // 1) SEAL đồng thời từ snapshot final.
-  const sealed: [boolean[], boolean[]] = [[false, false, false], [false, false, false]];
+  // Đợt 23: thẻ bị Bỉ Ngạn Hoa khóa kỹ năng từ trước trận coi như bị phong ấn và không phát được phong ấn.
+  const locked = (s: 0 | 1, i: number) => !!sides[s].locked?.[i] && !!U(s, i);
+  const sealed: [boolean[], boolean[]] = [0, 1].map((s) => [0, 1, 2].map((i) => locked(s as 0 | 1, i))) as [boolean[], boolean[]];
   for (const s of [0, 1] as const)
     for (let i = 0; i < 3; i++) {
       const u = U(s, i);
-      if (!u || !SEALERS.has(u.key)) continue;
+      if (!u || !SEALERS.has(u.key) || locked(s, i)) continue;
       if (u.key === 'guard_seal' && sides[s].role !== 'DEFEND') continue;
       // Yêu quái/Boss (sealImmune) miễn phong ấn.
       if (U(opp(s), i) && !sides[opp(s)].sealImmune) sealed[opp(s)][i] = true;
@@ -97,7 +101,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
   // mỗi lần thành công tỉ lệ còn một nửa. Nhiều bản cùng phe chỉ tính bản đầu. Không có RNG / Yêu quái-Boss -> không có tác dụng.
   const nullified: SResult['nullified'] = [];
   for (const s of [0, 1] as const) {
-    const di = [0, 1, 2].find((i) => U(s, i)?.key === DREAM_KEY);
+    const di = [0, 1, 2].find((i) => U(s, i)?.key === DREAM_KEY && !locked(s, i));
     if (di === undefined || !info.rand || sides[opp(s)].sealImmune) continue;
     let chance = RULES.skills.dreamNullifyChance;
     for (let j = 0; j < 3; j++) {
@@ -255,6 +259,8 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
         case 'pve_loss_song_3': if ((u.charge ?? 0) >= RULES.skills.songChargeNeed) self(RULES.skills.songBoost); break;
         // Đợt 14b: Bất Tương Hồ Thiền — đã lắc ra 1/6 khi xuất chiến -> trận này +diceFacePower (dùng hết sau trận).
         case 'dice_face_power_3': if (u.primed) self(RULES.skills.diceFacePower); break;
+        // Đợt 23: Hoa Điểu Quyển — đã đi qua Suối Linh Tuyền -> trận này +springPassBoost (dùng hết sau trận).
+        case 'spring_pass_boost_2': if (u.primed) self(RULES.skills.springPassBoost); break;
         default: break;
       }
     }
@@ -346,7 +352,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
   // Kỹ năng bản đồ/kinh tế/hậu chiến không tính.
   const fired = (s: 0 | 1, i: number): boolean => {
     const u = U(s, i);
-    if (!u || !u.key) return false;
+    if (!u || !u.key || locked(s, i)) return false;
     const o = opp(s);
     if (SEALERS.has(u.key) && !(u.key === 'guard_seal' && sides[s].role !== 'DEFEND') && U(o, i) && sealed[o][i]) return true;
     if (u.key === DREAM_KEY && nullified.some((x) => x.side === s && x.srcSlot === i)) return true;

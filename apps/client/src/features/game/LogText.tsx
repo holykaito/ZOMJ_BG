@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { BOSS_BY_ID, CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, type GameView } from '@zomj/game-core';
+import { rich } from '../../components/Rich';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Tên có sẵn trong game (vùng, thẻ, Boss, sự kiện): khớp trước để tên người chơi ngắn (vd "An") không tô nhầm vào "Bình An Kinh". */
@@ -28,7 +29,7 @@ export function useLogText(game: GameView) {
             {part}
           </b>
         ) : (
-          part
+          <Fragment key={i}>{rich(part)}</Fragment>
         );
       });
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps

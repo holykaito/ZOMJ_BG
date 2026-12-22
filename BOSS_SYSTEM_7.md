@@ -12,6 +12,22 @@ Dành cho Claude Desktop / Claude Code. Tài liệu triển khai thiết kế đ
 - Hệ và tên hộ vệ dùng cho nhận diện/art placeholder, không tạo khắc chế, không thêm vào seed thức thần. Cơ chế dưới đây là thiết kế tabletop riêng từ lore người dùng đưa, không sao chép tài sản hay bộ kỹ năng RPG thương mại. Giữ art placeholder nguyên bản đến khi owner import tài sản có quyền sử dụng.
 - Đồng bộ hai kỹ năng đã yêu cầu sửa: Diêm Ma không chọn 3 lá event; Truy Nguyệt Thần không trộm 40 sau PvP thắng. Xem EVENT_SYSTEM_25.md §6.1. Nếu owner đã chốt phiên bản mới hơn khác đặc tả, giữ bản đã chốt và báo khác biệt, không tự hồi sinh skill cũ.
 
+## 0.1 Hệ được cộng khi đánh Boss (đợt 23, Toàn 2026-12-22)
+
+Thẻ của người chơi thuộc hệ hợp với Boss được +1 chiến lực (`data/bosses.json favoredBonus`, `favoredElements`). Thẻ 2 hệ cùng hợp vẫn chỉ +1. Thẻ thứ hai đứng đối diện Boss chính cũng được +1. Áp dụng cho cả người tới Boss lẫn người bị kéo vào đánh. Hộ vệ và Boss không được cộng.
+
+| Boss | Hệ +1 |
+|---|---|
+| Hoang Cốt Lâu | Quang, Thổ |
+| Địa Thổ Chu | Hỏa, Thủy |
+| Lung Xa | Bách Tướng, Lôi |
+| Thận Khí Lâu | Mộc, Thổ |
+| Địa Chấn Niêm | Mộc, Kim |
+| Quỷ Linh Ca Kỹ | Ám, Kim |
+| Dạ Hoang Thần | Quang, Lôi |
+
+Các dòng về Hoa Điểu Quyển (rút 2, bảo hộ) và Bỉ Ngạn Hoa (preview) bên dưới là bản cũ; kỹ năng hiện tại xem SHIKIGAMI_SKILLS.md #34 và #38.
+
 ## 1. Danh sách chính thức
 
 | ID | Boss | Hệ nhận diện | Hộ vệ | effectKey | Nội tại |

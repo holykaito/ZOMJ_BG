@@ -12,6 +12,7 @@ import { assetUrl } from './ui';
 import { SlotPicker } from './SlotPicker';
 import { Countdown } from './Pvp';
 import { faceOf } from './PlayerTag';
+import { Rich } from './Rich';
 
 type Act = (a: Record<string, unknown>) => void;
 
@@ -166,7 +167,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     body = (
       <>
         <p>
-          Đối thủ là <strong>3 thức thần ngẫu nhiên</strong> — chiến lực được giữ kín tới lúc giao tranh. Thắng nhiều vị trí hơn thua: +{RULES.monster.winCoins} linh thạch. Thua không mất phí. Slot trống tự thua. <Countdown deadline={game.deadline} />
+          Đối thủ là <strong>3 thức thần ngẫu nhiên</strong> — chiến lực được giữ kín tới lúc giao tranh. Thắng nhiều vị trí hơn thua: +{RULES.monster.winCoins} <UiIcon name="currency" label="linh thạch" />. Thua không mất phí. Slot trống tự thua. <Countdown deadline={game.deadline} />
         </p>
         <SlotPicker
           order={order}
@@ -204,7 +205,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
               <div className="offer-info">
                 <strong>{CARD_BY_ID.get(o.definitionId)?.displayName}</strong>
                 <span className="offer-meta">{CARD_BY_ID.get(o.definitionId)?.rarity} · {CARD_BY_ID.get(o.definitionId)?.elements.join(', ')} · ⚔ {CARD_BY_ID.get(o.definitionId)?.basePower}</span>
-                <p className="offer-effect">{CARD_BY_ID.get(o.definitionId)?.effectText}</p>
+                <p className="offer-effect"><Rich>{CARD_BY_ID.get(o.definitionId)?.effectText}</Rich></p>
               </div>
               <button className="btn primary" disabled={me.coins < o.price} onClick={() => act({ type: 'merchantBuy', offerIndex: i })}>
                 Mua {o.price} <UiIcon name="currency" label="linh thạch" />
@@ -253,7 +254,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     body = (
       <>
         <p>
-          Bạn về lãnh địa của mình (cấp {q.level}). Nâng lên <strong>cấp {q.level + 1}</strong>: phí qua đường {RULES.territory.tollByLevel[String(q.level + 1)]}, +1 VP. Mỗi lượt nâng cấp tối đa 1 lần.
+          Bạn về lãnh địa của mình (cấp {q.level}). Nâng lên <strong>cấp {q.level + 1}</strong>: phí qua đường {RULES.territory.tollByLevel[String(q.level + 1)]} <UiIcon name="currency" label="linh thạch" />, +1 <UiIcon name="victory-point" label="VP" />. Mỗi lượt nâng cấp tối đa 1 lần.
         </p>
         {t && <LevelCrest level={t.level} />}
         {opts.length > 0 && (
@@ -262,7 +263,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
             <select value={discountSrc} onChange={(e) => setDiscountSrc(e.target.value)}>
               <option value="">Không dùng</option>
               {opts.map((d) => (
-                <option key={d.source} value={d.source}>{discountLabel(game, d.source)} → {d.price} 💎</option>
+                <option key={d.source} value={d.source}>{discountLabel(game, d.source)} → {d.price}</option>
               ))}
             </select>
           </label>
@@ -275,7 +276,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
             Để sau
           </button>
         </div>
-        {me.coins < price && <p className="hint">Không đủ linh thạch.</p>}
+        {me.coins < price && <p className="hint">Không đủ <UiIcon name="currency" label="linh thạch" />.</p>}
       </>
     );
   } else if (pd.kind === 'buy') {
@@ -286,14 +287,14 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     title = `🏯 ${regionName(game, pd.territorySlot!)}`;
     body = (
       <>
-        <p>Lãnh địa chưa có chủ. Mua để sở hữu cấp 1 (+1 VP, phí qua đường 40). Sau khi mua có thể phân công trấn thủ ở bước quản lý.</p>
+        <p>Lãnh địa chưa có chủ. Mua để sở hữu cấp 1 (+1 <UiIcon name="victory-point" label="VP" />, phí qua đường {RULES.territory.tollByLevel['1']} <UiIcon name="currency" label="linh thạch" />). Sau khi mua có thể phân công trấn thủ ở bước quản lý.</p>
         {opts.length > 0 && (
           <label className="check">
             Giảm giá (chỉ 1 nguồn):{' '}
             <select value={discountSrc} onChange={(e) => setDiscountSrc(e.target.value)}>
               <option value="">Không dùng</option>
               {opts.map((d) => (
-                <option key={d.source} value={d.source}>{discountLabel(game, d.source)} → {d.price} 💎</option>
+                <option key={d.source} value={d.source}>{discountLabel(game, d.source)} → {d.price}</option>
               ))}
             </select>
           </label>
@@ -306,7 +307,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
             Không mua
           </button>
         </div>
-        {me.coins < price && <p className="hint">Không đủ linh thạch.</p>}
+        {me.coins < price && <p className="hint">Không đủ <UiIcon name="currency" label="linh thạch" />.</p>}
       </>
     );
   } else if (pd.kind === 'capture') {
@@ -314,7 +315,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     title = `🏯 Chiến thắng ${regionName(game, pd.territorySlot!)}`;
     body = (
       <>
-        <p>Bạn thắng, được qua miễn phí. Tiếp quản với {price} linh thạch (trả chủ cũ; cấp càng cao càng đắt): lãnh địa về cấp 1, trấn thủ cũ về dự bị của chủ cũ. Nếu không đủ tiền, lãnh địa trở thành vô chủ.</p>
+        <p>Bạn thắng, được qua miễn phí. Tiếp quản với {price} <UiIcon name="currency" label="linh thạch" /> (trả chủ cũ; cấp càng cao càng đắt): lãnh địa về cấp 1, trấn thủ cũ về dự bị của chủ cũ. Nếu không đủ tiền, lãnh địa trở thành vô chủ.</p>
         <div className="modal-actions">
           <button className={`btn ${me.coins < price ? 'danger' : 'primary'}`} onClick={() => act({ type: 'captureTerritory', take: true })}>
             {me.coins < price ? `Thiếu tiền (${price}): lãnh địa thành vô chủ` : `Tiếp quản ${price}`} <UiIcon name="currency" label="linh thạch" />
@@ -352,7 +353,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
             <button key={id} className="btn" onClick={() => act({ type: 'eventChoose', choice: id })}>
               <strong>{EVENT_BY_ID.get(id)?.name ?? id}</strong>
               <br />
-              <small>{EVENT_BY_ID.get(id)?.description}</small>
+              <small><Rich>{EVENT_BY_ID.get(id)?.description}</Rich></small>
             </button>
           ))}
         </div>
@@ -414,12 +415,12 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     };
     body = (
       <>
-        <p>{def.description}</p>
+        <p><Rich>{def.description}</Rich></p>
         <p className="hint">{HINT[pd.choose ?? 'STEPS']} Quá giờ = lựa chọn đầu tiên.</p>
         <div className="modal-actions">
           {pd.options!.map((o) => (
             <button key={String(o)} className="btn" onClick={() => act({ type: 'eventChoose', choice: o })}>
-              {label(o)}
+              <Rich>{label(o)}</Rich>
             </button>
           ))}
         </div>
@@ -453,7 +454,7 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal panel terr-modal" role="dialog" aria-modal="true" aria-label="Quản lý lãnh địa" onClick={(e) => e.stopPropagation()}>
         <h2>{onlySlot === undefined ? 'Lãnh địa của bạn' : `Đổi trấn thủ · ${regionName(game, onlySlot)}`}</h2>
-        {mine.length === 0 && <p className="hint terr-empty">Bạn chưa có lãnh địa nào. Dừng ở ô lãnh địa chưa có chủ để mua ({RULES.territory.purchasePrice} linh thạch).</p>}
+        {mine.length === 0 && <p className="hint terr-empty">Bạn chưa có lãnh địa nào. Dừng ở ô lãnh địa chưa có chủ để mua ({RULES.territory.purchasePrice} <UiIcon name="currency" label="linh thạch" />).</p>}
         {mine.map((t) => {
           const g = garrisonOf(t.regionSlot);
           const region = REGION_BY_ID.get(t.regionId);
@@ -529,6 +530,7 @@ export const STATUS_LABEL: Record<string, string> = {
   NEXT_BATTLE_EVENT_WEAKEN: 'Trận kế: -1 chiến lực/thẻ',
   NEXT_BATTLE_LOSS_DRAW: 'Trận kế: vị trí thua tính hòa',
   NEXT_BATTLE_EVENT_CURSE: 'Trận kế: -2 chiến lực/thẻ',
+  NEXT_BATTLE_SKILL_LOCK: `Trận kế: mỗi thẻ ${Math.round(RULES.skills.markSkillLockChance * 100)}% bị khóa kỹ năng`,
   SKIP_MOVE: 'Bỏ di chuyển lượt kế',
   EVENT_CARD_LOCK: 'Thẻ bị khóa',
   BLOCK_TERRITORY_TOLL: 'Phong tỏa thu phí',
@@ -563,7 +565,7 @@ export function StatusStrip({ game, onOpenEvents }: { game: GameView; onOpenEven
       )}
       {mineOrGlobal.map((s, i) => (
         <span key={i} className={`chip ${s.scope === 'GLOBAL' ? 'global' : ''}`} title={EVENT_BY_ID.get(s.sourceEventId)?.description}>
-          {STATUS_LABEL[s.statusKey] ?? s.statusKey}
+          <Rich>{STATUS_LABEL[s.statusKey] ?? s.statusKey}</Rich>
           {s.scope === 'TERRITORY' ? ` (${regionName(game, Number(s.targetId))})` : ''}
         </span>
       ))}
@@ -601,7 +603,7 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
               </h2>
               {done && (
                 <p>
-                  {r.outcome === 'WIN' ? `+${r.coins} linh thạch.` : r.outcome === 'LOSS' ? 'Thua: không mất phí.' : 'Hòa: không thưởng.'}
+                  {r.outcome === 'WIN' ? <Rich>{`+${r.coins} linh thạch`}</Rich> : r.outcome === 'LOSS' ? 'Thua: không mất phí.' : 'Hòa: không thưởng.'}
                   {r.restCardId ? ' Một thẻ thua phải nghỉ.' : ''}
                 </p>
               )}
@@ -654,24 +656,5 @@ export function VaultPanel({ deposits, round }: { deposits: Deposits; round: num
         );
       })}
     </section>
-  );
-}
-
-/** Dòng Linh Khố gọn trong danh sách người chơi (ai cũng thấy của mọi người). */
-export function VaultList({ deposits, round }: { deposits: Deposits; round: number }) {
-  return (
-    <div className="vault-list" aria-label="Linh Khố">
-      {deposits.map((v, i) => {
-        const left = v.maturesAtRound - round;
-        return (
-          <div key={i} className="vl-row" title={`Gửi ${v.amount}, nhận lại ${v.payout} ở vòng ${v.maturesAtRound}`}>
-            <span className="vl-money">
-              🏦 {v.amount} <i aria-hidden>➜</i> <strong>{v.payout}</strong>
-            </span>
-            <span className="vl-left">{left > 0 ? `còn ${left} vòng` : 'lượt tới'}</span>
-          </div>
-        );
-      })}
-    </div>
   );
 }

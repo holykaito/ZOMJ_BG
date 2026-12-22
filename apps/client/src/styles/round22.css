@@ -46,12 +46,6 @@
 @keyframes vpdue { to { filter: brightness(1.25); } }
 .modal .vault-panel { margin: 8px 0; }
 .modal .vault-panel .vp-item { grid-template-columns: 1fr auto; align-items: end; }
-.score-list.compact .vault-list { padding: 4px 6px; border: 1px solid #e8b94a99; background: linear-gradient(90deg, #4a3410cc, #2a2013cc); }
-.vault-list .vl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; font-size: 0.76rem; white-space: nowrap; }
-.vault-list .vl-money { font-variant-numeric: tabular-nums; }
-.vault-list .vl-money i { font-style: normal; color: #ffd876; }
-.vault-list .vl-row strong { font-size: 0.95rem; color: #ffe08a; }
-.vault-list .vl-left { color: #fff3d6; font-weight: 600; }
 .vault-terms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0; }
 .vault-terms span { display: grid; justify-items: center; padding: 6px 4px; border-radius: 8px; background: #ffffff12; }
 .vault-terms small { font-size: 0.75rem; opacity: 0.85; }

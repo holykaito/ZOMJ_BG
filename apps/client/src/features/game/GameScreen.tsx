@@ -13,15 +13,17 @@ import { Dice } from '../../components/Dice';
 import { EncounterModal, InterruptModal, PvpRecapModal } from '../../components/Pvp';
 import { HelpModal } from './Help';
 import { EventsModal } from './Events';
-import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip, VaultList, VaultPanel } from '../../components/Interact';
+import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip, VaultPanel } from '../../components/Interact';
 import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
 import { assetUrl } from '../../components/ui';
 import { ElIcon, TILE_ART, UiIcon } from '../../assets/registry';
-import { play, setMusic, setMusicMode, setSound, useMusic, useSound } from '../../audio/sound';
+import { play, setMusicMode, setSound, useSound } from '../../audio/sound';
+import { AudioPanel } from '../../audio/AudioPanel';
 import { GameOverRanking } from './GameOver';
 import { setPresentHold } from './hold';
 import { ClaimScene } from './Claim';
 import { useLogText } from './LogText';
+import { Rich } from '../../components/Rich';
 
 function useCountdown(deadline: number | null) {
   const [now, setNow] = useState(Date.now());
@@ -146,9 +148,8 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   }, [over]);
   useEffect(() => {
     setMusicMode('calm');
-    return () => setMusicMode('off');
+    return () => setMusicMode('lobby');
   }, []);
-  const musicOn = useMusic();
   // 5 giây cuối của lượt mình: tiếng tích tắc.
   useEffect(() => {
     if (secs !== null && secs > 0 && secs <= 5 && (myTurn || game.interrupt?.awaiting.includes(myId))) play('tick');
@@ -246,9 +247,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
           <button className="icon-btn" aria-pressed={soundOn} onClick={() => setSound(!soundOn)} aria-label={soundOn ? 'Âm thanh: bật' : 'Âm thanh: tắt'} title={soundOn ? 'Âm thanh: bật' : 'Âm thanh: tắt'}>
             <UiIcon name={soundOn ? 'sound-on' : 'sound-off'} />
           </button>
-          <button className={`icon-btn music-btn ${musicOn ? '' : 'off'}`} aria-pressed={musicOn} onClick={() => setMusic(!musicOn)} aria-label={musicOn ? 'Nhạc nền: bật' : 'Nhạc nền: tắt'} title={musicOn ? 'Nhạc nền: bật' : 'Nhạc nền: tắt'}>
-            <span aria-hidden>♫</span>
-          </button>
+          <AudioPanel />
           <button className="btn leave-btn" onClick={() => (iAmOut || game.phase === 'GAME_OVER' ? client.forget() : setLeaveOpen(true))} aria-label="Thoát trận" title="Thoát trận">
             🚪 Thoát
           </button>
@@ -294,7 +293,6 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                   </span>
                   <span title="Vị trí hiện tại">Ô {p.position}</span>
                 </span>
-                {p.vault.length > 0 && <VaultList deposits={p.vault} round={shown.tableRound} />}
               </li>
             );
           })}
@@ -343,7 +341,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                     {!selOwner && (
                       <div>
                         <dt>Giá mua</dt>
-                        <dd>{RULES.territory.purchasePrice}</dd>
+                        <dd>{RULES.territory.purchasePrice} <UiIcon name="currency" label="linh thạch" /></dd>
                       </div>
                     )}
                   </dl>
@@ -354,8 +352,8 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                         {[1, 2, 3].map((lv) => (
                           <li key={lv} className={`${lv === selTerr!.level ? 'cur' : ''} ${lv < selTerr!.level ? 'past' : ''}`}>
                             <b>Cấp {lv}</b>
-                            <span>Phí {RULES.territory.tollByLevel[String(lv)]}</span>
-                            <span>{lv} VP</span>
+                            <span>Phí {RULES.territory.tollByLevel[String(lv)]} <UiIcon name="currency" label="linh thạch" /></span>
+                            <span>{lv} <UiIcon name="victory-point" label="VP" /></span>
                           </li>
                         ))}
                       </ol>
@@ -399,7 +397,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                     {TILE_META[selTile.type].label}
                   </h3>
                   <p className="muted">Ô {selTile.index}</p>
-                  <p>{TILE_META[selTile.type].description}</p>
+                  <p><Rich>{TILE_META[selTile.type].description}</Rich></p>
                 </>
               )}
             </div>
@@ -528,7 +526,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
         <div className="modal-backdrop" onClick={() => setLeaveOpen(false)}>
           <div className="modal panel" role="dialog" aria-modal="true" aria-label="Xác nhận thoát trận" onClick={(e) => e.stopPropagation()}>
             <h2>Thoát trận?</h2>
-            <p>Thoát giữa trận sẽ bị <strong>xử thua</strong>: bạn rời bàn cờ, lãnh địa trở về vô chủ, thức thần và linh thạch không còn. Mất kết nối quá 30 giây cũng bị xử thua như vậy.</p>
+            <p>Thoát giữa trận sẽ bị <strong>xử thua</strong>: bạn rời bàn cờ, lãnh địa trở về vô chủ, thức thần và <UiIcon name="currency" label="linh thạch" /> không còn. Mất kết nối quá 30 giây cũng bị xử thua như vậy.</p>
             <div className="modal-actions">
               <button className="btn danger" onClick={() => { setLeaveOpen(false); void client.leaveGame(); }}>Thoát và chịu thua</button>
               <button className="btn primary" onClick={() => setLeaveOpen(false)} autoFocus>Ở lại</button>
@@ -562,7 +560,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                 const name = c ? CARD_BY_ID.get(c.definitionId)?.displayName : o.cardId;
                 return (
                   <button key={i} className="btn" onClick={() => client.act(o.kind === 'delta' ? { type: 'rollModify', kind: 'delta', cardId: o.cardId, delta: o.delta } : { type: 'rollModify', kind: o.kind, cardId: o.cardId })}>
-                    {name}: {o.kind === 'reroll' ? 'gieo lại' : o.kind === 'flip' ? `mặt đối diện → ${game.roll!.value + o.delta}` : o.kind === 'warp' ? `🌸 dịch chuyển tới ô ${o.to} (${TILE_META[game.tiles[o.to!].type].label})` : `${o.delta > 0 ? '+' : ''}${o.delta} → ${Math.max(1, game.roll!.value + o.delta)}${c && CARD_BY_ID.get(c.definitionId)?.effectKey === 'summon_step_1' ? ' (🏮 tới ô Triệu hồi)' : c && CARD_BY_ID.get(c.definitionId)?.effectKey === 'dice_24_step_1' ? ' (🎻 đi thêm 1 ô)' : ''}`}
+                    {name}: {o.kind === 'reroll' ? 'gieo lại' : o.kind === 'flip' ? `mặt đối diện → ${game.roll!.value + o.delta}` : `${o.delta > 0 ? '+' : ''}${o.delta} → ${Math.max(1, game.roll!.value + o.delta)}${c && CARD_BY_ID.get(c.definitionId)?.effectKey === 'summon_step_1' ? ' (🏮 tới ô Triệu hồi)' : c && CARD_BY_ID.get(c.definitionId)?.effectKey === 'dice_24_step_1' ? ' (🎻 đi thêm 1 ô)' : ''}`}
                   </button>
                 );
               })}

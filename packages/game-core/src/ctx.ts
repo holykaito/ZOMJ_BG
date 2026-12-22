@@ -8,8 +8,9 @@ export class GameError extends Error {
 
 const MAX_LOG = 200;
 
-export function log(state: GameState, text: string, playerId?: string) {
-  state.log.push({ seq: state.logSeq++, round: state.tableRound, text, playerId });
+/** `secret`: chỉ `playerId` thấy dòng này (vd. Linh Khố, đợt 23); view lọc bỏ với người khác. */
+export function log(state: GameState, text: string, playerId?: string, secret = false) {
+  state.log.push({ seq: state.logSeq++, round: state.tableRound, text, playerId, ...(secret ? { secret: true } : {}) });
   if (state.log.length > MAX_LOG) state.log.splice(0, state.log.length - MAX_LOG);
 }
 

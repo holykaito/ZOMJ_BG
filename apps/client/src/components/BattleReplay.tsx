@@ -1,13 +1,15 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BOSS_BY_ID, CARD_BY_ID, type BattleTrace, type TraceStage, type TraceStep } from '@zomj/game-core';
-import { ArtCard, CardBack } from './ArtCard';
+import { ArtCard, CardBack, powerTone } from './ArtCard';
 import { assetUrl } from './ui';
 import { fxMs } from '../features/game/fxSpeed';
-import { play, setMusicMode, type Cue } from '../audio/sound';
+import { endBattleMusic, play, setMusicMode, type Cue } from '../audio/sound';
 import { LiveArt } from './LiveArt';
 import { FxCanvas, type FxHandle } from './Particles';
 import { PawnImg } from './Pawn';
+import { Rich } from './Rich';
+import { UiIcon } from '../assets/registry';
 
 /**
  * Màn chiến đấu chạy từng giai đoạn (chỉ trình diễn dữ liệu trace đã chốt từ server):
@@ -33,7 +35,7 @@ const EL_COLOR: Record<string, string> = { 'Bách Tướng': '#ffd27a', Hỏa: '
 
 const STAGE_LABEL: Record<TraceStage, string> = {
   SEAL: 'Phong ấn',
-  REGION: 'Hệ lãnh địa & tích lũy',
+  REGION: 'Hệ & tích lũy',
   SUPPORT: 'Thẻ thứ hai đấu Boss',
   SKILL: 'Kỹ năng thức thần',
   EVENT: 'Sự kiện',
@@ -45,6 +47,8 @@ const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').
 const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 function sourceOf(st: TraceStep): { name: string; desc: string } {
+  if (st.effectKey.startsWith('boss_element')) return { name: CARD_BY_ID.get(st.defId)?.displayName ?? st.label, desc: 'Thuộc hệ được cộng chiến lực khi đánh Boss này.' };
+  if (st.effectKey === 'mark_tile_vp' && st.seal) return { name: 'Bỉ Ngạn Hoa', desc: 'Đã giẫm dấu ấn: thẻ này bị khóa kỹ năng trong trận.' };
   if (st.effectKey === 'boss_support') return { name: CARD_BY_ID.get(st.defId)?.displayName ?? 'Thẻ thứ hai', desc: 'Cùng đối đầu Boss chính: cộng chiến lực gốc (không kích hoạt kỹ năng).' };
   if (st.defId) {
     const d = CARD_BY_ID.get(st.defId);
@@ -125,7 +129,7 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
   useEffect(() => {
     setMusicMode(theme === 'boss' ? 'boss' : 'battle');
     if (!reduced()) play(theme === 'boss' ? 'boss' : 'intro');
-    return () => setMusicMode('calm');
+    return endBattleMusic;
   }, [theme]);
 
   // Âm thanh + hạt theo từng nhịp (đúng lúc hình chạy, không báo trước kết quả).
@@ -189,6 +193,8 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
     return m;
   }, [applied, trace.steps]);
 
+  /** Thẻ mất kỹ năng do giẫm dấu Bỉ Ngạn Hoa (không phải bị phong ấn trong trận). */
+  const locked = new Set(trace.steps.filter((x) => x.seal && x.effectKey === 'mark_tile_vp').map((x) => `${x.targetSide}:${x.targetSlot}`));
   const step = cur >= 0 ? trace.steps[cur] : null;
   const cmp = Math.max(0, tick - N);
   const chain: ({ head: string } | { idx: number })[] = [{ head: 'Chiến lực gốc' }];
@@ -205,15 +211,19 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
   // Đợt 8c: trận Boss có thẻ thứ hai → Boss chính đối diện 2 thẻ (vị trí giữa + thẻ thứ hai), hàng người chơi 4 ô.
   const pair = sides[0][1]?.support ?? null;
   const supStep = trace.steps.findIndex((x) => x.effectKey === 'boss_support');
-  const supPower = supStep >= 0 ? trace.steps[supStep].amount : pair ? CARD_BY_ID.get(pair)?.basePower ?? 0 : 0;
-  const ownMid = totals[0][1] - (supStep >= 0 && (supStep < applied || applied >= N) ? supPower : 0);
+  const supBase = supStep >= 0 ? trace.steps[supStep].amount : pair ? CARD_BY_ID.get(pair)?.basePower ?? 0 : 0;
+  // Đợt 23: +1 hệ của thẻ thứ hai hiện trên chính thẻ đó.
+  const supElStep = trace.steps.findIndex((x) => x.effectKey === 'boss_element_support');
+  const ran = (idx: number) => idx >= 0 && (idx < applied || applied >= N);
+  const supPower = supBase + (ran(supElStep) ? trace.steps[supElStep].amount : 0);
+  const ownMid = totals[0][1] - (ran(supStep) ? supBase : 0) - (supPower - supBase);
   const supportCell = () => {
     if (!pair) return null;
     const win = cmp > 1 ? results[1] : null;
     const state = win === 'T' ? 'tie' : win === '0' ? 'win' : win ? 'lose' : '';
     return (
       <div key="sup" className={`bs-cell ${state}`} onClick={() => setPinned(null)}>
-        <ArtCard definitionId={pair} power={supPower} live />
+        <ArtCard definitionId={pair} power={supPower} base={supBase} live />
         {win && <span className={`bs-badge ${state}`}>{state === 'win' ? 'Thắng' : state === 'lose' ? 'Thua' : 'Hòa'}</span>}
       </div>
     );
@@ -234,14 +244,16 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
         {faceDown && (u?.defId || u?.image) ? (
           <CardBack />
         ) : u?.defId ? (
-          <ArtCard live definitionId={u.defId} power={shown} note={sealed.has(`${side}:${i}`) ? 'Phong ấn' : u.note} />
+          <ArtCard live definitionId={u.defId} power={shown} base={trace.base[side][i]} note={sealed.has(`${side}:${i}`) ? (locked.has(`${side}:${i}`) ? 'Khóa kỹ năng' : 'Phong ấn') : u.note} />
         ) : u?.image ? (
           <div className="art-card foe-art" role="group" aria-label={u.name}>
             <img className="ac-art" src={assetUrl(u.image)} alt="" draggable={false} />
             {u.image.includes('/bosses/') && <LiveArt src={assetUrl(u.image)} element="Hỏa" className="ac-art boss-cover" />}
             <span className="ac-plate">
               <span className="ac-name">{u.name}</span>
-              <span className="ac-power">⚔ {totals[side][i]}</span>
+              <span className={`ac-power ${powerTone(totals[side][i], trace.base[side][i])}`} title="Chiến lực">
+                <UiIcon name="battle" /> {totals[side][i]}
+              </span>
             </span>
           </div>
         ) : (
@@ -259,7 +271,7 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
         {isSrc && step && !step.seal && (
           <div className="bs-pop" role="status">
             <strong>{sourceOf(step).name}</strong>
-            <span>{sourceOf(step).desc}</span>
+            <span><Rich>{sourceOf(step).desc}</Rich></span>
             <em>
               {step.targetSide === step.side && step.targetSlot === step.srcSlot ? 'Tự thân' : `${titles[step.targetSide]} · ${slotLabels?.[step.targetSlot] ?? `Vị trí ${step.targetSlot + 1}`}`}: {sign(step.amount)}
               {step.blocked ? ` (${step.blocked})` : ''}
@@ -270,6 +282,12 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
           <div className="bs-pop" role="status">
             <strong>{sourceOf(step).name}</strong>
             <span>Phong ấn thức thần đối diện: mất kỹ năng trong trận này.</span>
+          </div>
+        )}
+        {(isTgt || isSealTgt) && step && step.srcSlot === null && (step.effectKey === 'mark_tile_vp' || step.effectKey.startsWith('boss_element')) && (
+          <div className="bs-pop" role="status">
+            <strong>{sourceOf(step).name}</strong>
+            <span>{sourceOf(step).desc}</span>
           </div>
         )}
         {win && <span className={`bs-badge ${state}`}>{state === 'win' ? 'Thắng' : state === 'lose' ? 'Thua' : 'Hòa'}</span>}
@@ -295,9 +313,9 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
         return createPortal(
           <div className="bs-info-backdrop" onClick={() => setPinned(null)}>
             <div className="bs-info" role="dialog" aria-label="Hiệu ứng thức thần" onClick={(e) => e.stopPropagation()}>
-              {u?.defId && <ArtCard live definitionId={u.defId} power={totals[ps][pi]} />}
+              {u?.defId && <ArtCard live definitionId={u.defId} power={totals[ps][pi]} base={trace.base[ps][pi]} />}
               <strong>{u?.defId ? CARD_BY_ID.get(u.defId)?.displayName : u?.name ?? 'Trống'}</strong>
-              <span>{u?.defId ? CARD_BY_ID.get(u.defId)?.effectText || 'Không có kỹ năng.' : u?.image ? 'Không có thông tin thêm.' : 'Vị trí trống.'}</span>
+              <span><Rich>{u?.defId ? CARD_BY_ID.get(u.defId)?.effectText || 'Không có kỹ năng.' : u?.image ? 'Không có thông tin thêm.' : 'Vị trí trống.'}</Rich></span>
               <em>Chiến lực hiện tại: {totals[ps][pi]}</em>
               <button className="btn" onClick={() => setPinned(null)}>Đóng</button>
             </div>
@@ -326,7 +344,7 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
         <div className={`bs-verdict ${verdict.tone}`} role="status" onClick={endVerdict}>
           <div className="bs-verdict-burst" />
           <strong>{verdict.text}</strong>
-          {verdict.sub && <span>{verdict.sub}</span>}
+          {verdict.sub && <span><Rich>{verdict.sub}</Rich></span>}
           {verdict.tone === 'win' && Array.from({ length: 14 }).map((_, i) => <i key={i} className="confetti" style={{ ['--cx' as string]: `${(i - 7) * 38}px`, ['--cd' as string]: `${(i % 5) * 0.12}s`, ['--ch' as string]: `${(i * 47) % 360}` }} />)}
         </div>
       )}
@@ -367,7 +385,7 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
             const state = c.idx === cur ? 'on' : c.idx < applied ? 'done' : '';
             return (
               <li key={`s${c.idx}`} className={`bs-step ${state} ${s.blocked ? 'blocked' : ''}`}>
-                <b>{src.name}</b> → {titles[s.targetSide]} · {slotLabels?.[s.targetSlot] ?? `V${s.targetSlot + 1}`}: {s.seal ? 'phong ấn' : <strong className={s.amount < 0 ? 'neg' : 'pos'}>{sign(s.amount)}</strong>}
+                <b>{src.name}</b> → {titles[s.targetSide]} · {slotLabels?.[s.targetSlot] ?? `V${s.targetSlot + 1}`}: {s.seal ? (s.effectKey === 'mark_tile_vp' ? 'khóa kỹ năng' : 'phong ấn') : <strong className={s.amount < 0 ? 'neg' : 'pos'}>{sign(s.amount)}</strong>}
                 {s.blocked && <small> ({s.blocked})</small>}
               </li>
             );

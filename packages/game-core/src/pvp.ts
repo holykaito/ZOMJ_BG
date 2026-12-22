@@ -5,7 +5,7 @@ import { hasDrawWin, resolveSkills, reviveFirstLoss, saltedRand, type SSide, typ
 import { chargeMandatory, consumeCharge, credit, debitAvailable, directPvpBlocked, findStatus, garrisonCards, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, transferAvailable } from './economy';
 
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw } from './events';
-import { shieldOf, lossGrowth, consumeSong, consumePrime, foeSwap } from './mapskills';
+import { shieldOf, lossGrowth, consumeSong, consumePrime, foeSwap, skillLocked } from './mapskills';
 import type { BattleSetup, BattleSource, CardInstance, GameState, Interrupt, InterruptView, PlayerState, PvpRecap, PvpSlotRecap, TradeOffer } from './types';
 
 /**
@@ -90,7 +90,7 @@ export function doRespondChallenge(state: GameState, playerId: string, response:
     log(state, `${df.name} từ chối lời thách đấu, trả ${paid} linh thạch cho ${ch.name}${debt > 0 ? ` (nợ ${debt})` : ''}.`, df.id);
     return;
   }
-  if (!challengeMode) throw new GameError('BAD_RESPONSE', 'Phòng Giải trí: dùng "từ chối" miễn phí');
+  if (!challengeMode) throw new GameError('BAD_RESPONSE', 'Phòng Giải trí: dùng "từ chối" (trả phí)');
   if (df.coins < retreatFee()) throw new GameError('NO_FUNDS', `Không đủ ${retreatFee()} linh thạch để rút lui — phải đánh`);
   debitAvailable(state, df.id, retreatFee());
   credit(state, ch.id, retreatFee());
@@ -202,6 +202,8 @@ export const sideSetup = (state: GameState, pl: PlayerState, ids: (string | null
   targets,
   extra: battleEventEntries(state, pl.id, ids.map((x) => x !== null)).map((m) => ({ slot: m.targetSlot, amount: m.amount, label: `Sự kiện ${m.effectKey}` })),
   coins: pl.coins,
+  // Bỉ Ngạn Hoa (đợt 23): thẻ bị khóa kỹ năng trong trận này.
+  locked: ids.map((id) => !!id && skillLocked(state, pl, id)),
 });
 
 function resolveBattle(state: GameState, autoWin: boolean) {
@@ -216,6 +218,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   const swaps = foeSwap(state, b, A, D);
   const sa = sideSetup(state, A, b.lineups[A.id], war ? 'ATTACK' : 'DIRECT', b.targets[A.id] ?? {});
   const sd = sideSetup(state, D, b.lineups[D.id], war ? 'DEFEND' : 'DIRECT', b.targets[D.id] ?? {});
+  if (autoWin) sa.locked = sd.locked = undefined; // không giao tranh thật: hiệu ứng "trận kế tiếp" giữ nguyên
   const regionId = war ? territoryOf(state, b.territorySlot!).regionId : null;
   const res = resolveSkills([sa, sd], { regionId, regionElement: elem, disableGuardBonus: hasGlobal(state, 'DISABLE_GUARD_COMBAT_BONUS'), rand: saltedRand(state.rngState, b.battleId) });
   // Thiên Chiếu (đợt 12): vị trí hòa chiến lực (hai bên đều có thẻ) tính thắng cho phe có Thiên Chiếu; cả hai cùng có thì như thường.
@@ -223,8 +226,8 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   const lossDraw: [boolean, boolean] = [hasLossDraw(state, A.id), hasLossDraw(state, D.id)];
   // Trận thật mới tiêu trạng thái "trận kế tiếp" (EVENT_SYSTEM_35 §3.3: thắng tự động do trấn thủ rỗng thì không tiêu).
   if (!autoWin) {
-    consumeBattleStatuses(state, A.id);
-    consumeBattleStatuses(state, D.id);
+    consumeBattleStatuses(state, A.id, sa);
+    consumeBattleStatuses(state, D.id, sd);
   }
   const names = [A, D];
   const card = (s: 0 | 1, i: number): PvpSlotRecap['attackerCard'] => {
@@ -285,7 +288,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
       consumeCharge(state, 'PVP_BOUNTY', loser.id);
       credit(state, winner.id, amount);
       rec.bounty = amount;
-      note += ` Truy nã ${loser.name}: ${winner.name} nhận thêm ${amount}.`;
+      note += ` Truy nã ${loser.name}: ${winner.name} nhận thêm ${amount} linh thạch.`;
     }
   } else if (war && outcome === 'ATTACKER') {
     const t = territoryOf(state, b.territorySlot!);
@@ -302,7 +305,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
       note = ` ${A.name} thắng: ${REGION_BY_ID.get(t.regionId)!.name} của ${D.name} bị hạ xuống cấp ${t.level}.`;
     } else {
       state.pending = { kind: 'capture', territorySlot: b.territorySlot! };
-      note = ` ${A.name} thắng, có thể tiếp quản (${capturePriceOf(t.level)}).`;
+      note = ` ${A.name} thắng, có thể tiếp quản (${capturePriceOf(t.level)} linh thạch).`;
     }
   } else if (war) {
     const t = territoryOf(state, b.territorySlot!);
@@ -311,7 +314,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
     const r = chargeMandatory(state, A.id, D.id, toll);
     rec.tollPaid = r.paid;
     rec.tollDebt = r.debt;
-    note = ` ${A.name} thua, nộp thêm ${toll}${r.debt ? ` (ghi nợ ${r.debt})` : ''}.`;
+    note = ` ${A.name} thua, nộp thêm ${toll} linh thạch${r.debt ? ` (ghi nợ ${r.debt})` : ''}.`;
   } else note = ' Hòa: không thưởng.';
 
   // Hậu chiến (POST_RESULT / POST_REWARD): chỉ thẻ có mặt, không bị phong ấn.

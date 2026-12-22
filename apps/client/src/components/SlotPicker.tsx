@@ -7,7 +7,14 @@ export interface SlotOption {
   id: string;
   definitionId: string;
   card?: CardView;
+  /** Đợt 23: chiến lực cộng thêm ở trận sắp đánh (hệ được Boss cộng). */
+  bonus?: number;
 }
+const powerProps = (o: SlotOption) => {
+  if (!o.bonus) return {};
+  const base = (CARD_BY_ID.get(o.definitionId)?.basePower ?? 0) + (o.card?.runtimeBonus ?? 0);
+  return { power: base + o.bonus, base };
+};
 
 /**
  * Chọn thức thần cho từng vị trí bằng thẻ (thay dropdown). Chỉ thay giao diện: onSet(i, id|null) chính là handler cũ
@@ -72,7 +79,7 @@ export function SlotPicker({ order, options, onSet, top, topCols, middle, labels
               <div className="bg-label">{labels?.[i] ?? `Vị trí ${i + 1}`}</div>
               {o ? (
                 <div className={`dnd-card ${drag.dragging === o.id ? 'dragging' : ''}`} {...drag.source(o.id, o.definitionId)}>
-                  <ArtCard definitionId={o.definitionId} card={o.card} onOpen={() => (reorderOnly ? clickSlot(i) : setOpen(open === i ? null : i))} selected={open === i} note={o.card && usage ? noWar(usage(o)) : undefined} />
+                  <ArtCard definitionId={o.definitionId} card={o.card} {...powerProps(o)} onOpen={() => (reorderOnly ? clickSlot(i) : setOpen(open === i ? null : i))} selected={open === i} note={o.card && usage ? noWar(usage(o)) : undefined} />
                 </div>
               ) : (
                 <button className={`art-card empty-slot ${open === i ? 'selected' : ''}`} onClick={() => (reorderOnly ? clickSlot(i) : setOpen(open === i ? null : i))} aria-label={`${labels?.[i] ?? `Vị trí ${i + 1}`}: trống`}>
@@ -110,6 +117,7 @@ export function SlotPicker({ order, options, onSet, top, topCols, middle, labels
                 <ArtCard
                   definitionId={o.definitionId}
                   card={o.card}
+                  {...powerProps(o)}
                   className="pickable"
                   selected={open !== null && order[open] === o.id}
                   note={at >= 0 ? labels?.[at] ?? `Vị trí ${at + 1}` : noWar(usage?.(o))}

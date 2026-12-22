@@ -1,15 +1,19 @@
 import { useState } from 'react';
-import { CARD_BY_ID, PLACEHOLDER_SHIKIGAMI_IMAGE, type CardView } from '@zomj/game-core';
+import { CARD_BY_ID, PLACEHOLDER_SHIKIGAMI_IMAGE, primeBoostOf, type CardView } from '@zomj/game-core';
 import { assetUrl } from './ui';
 import { CARD_BACK, ElIcon, UiIcon } from '../assets/registry';
 import type { UsageInfo } from './usage';
 import { LiveArt } from './LiveArt';
+
+/** Màu số chiến lực theo thay đổi so với gốc: tăng xanh, giảm đỏ. */
+export const powerTone = (power?: number, base?: number) => (power === undefined || base === undefined || power === base ? '' : power > base ? 'up' : 'down');
 
 /** Thẻ "art-first" (ảnh nhân vật chiếm toàn thẻ; tên + chiến lực ở thanh dưới). Mọi số liệu lấy từ định nghĩa/trạng thái thật. */
 export function ArtCard({
   definitionId,
   card,
   power,
+  base,
   onOpen,
   selected,
   className,
@@ -21,6 +25,8 @@ export function ArtCard({
   card?: CardView;
   /** Chiến lực hiển thị (mặc định basePower; recap truyền giá trị cuối). */
   power?: number;
+  /** Chiến lực gốc để so: `power` cao hơn → xanh, thấp hơn → đỏ (đợt 23). */
+  base?: number;
   onOpen?: () => void;
   selected?: boolean;
   className?: string;
@@ -67,12 +73,12 @@ export function ArtCard({
       )}
       <span className="ac-plate">
         <span className="ac-name">{def.displayName}</span>
-        <span className="ac-power" title="Chiến lực">
+        <span className={`ac-power ${powerTone(power, base)}`} title="Chiến lực">
           <UiIcon name="battle" /> {power ?? def.basePower + (card?.runtimeBonus ?? 0)}
           {power === undefined && card?.runtimeBonus ? <small className="ac-runtime" title="Chiến lực tích lũy">+{card.runtimeBonus}</small> : null}
           {power === undefined && card?.songCharge ? <small className="ac-runtime" title="Điểm tích Khiêu Ca (đủ 3: trận kế tiếp +3)">♪{card.songCharge}</small> : null}
           {power === undefined && card?.seals ? <small className="ac-runtime" title="Ấn ký Bì Sa Thiên Môn (đủ 3: +1 VP)">印{card.seals}</small> : null}
-          {power === undefined && card?.primed ? <small className="ac-runtime" title="Bất Tương Hồ Thiền: trận kế tiếp +3">+3!</small> : null}
+          {power === undefined && card?.primed ? <small className="ac-runtime" title={`${def.displayName}: trận kế tiếp +${primeBoostOf(def.effectKey)}`}>+{primeBoostOf(def.effectKey)}!</small> : null}
         </span>
       </span>
     </>

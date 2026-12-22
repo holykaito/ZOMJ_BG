@@ -10,11 +10,12 @@ import { GameError, fxCard, getPlayer, log } from './ctx';
 import { credit, debitAvailable, grantCard, isUsable, rollSkillsBlocked } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
 import { activeSkillCards, consumePrime, dicePrime, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, vpRestore, vpSnapshot } from './mapskills';
+import { lockSteps } from './trace';
 import { DRAW_WIN_KEY, resolveSkills, saltedRand, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
 import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
 import type { GameState, Phase, PlayerState, RoomSettings } from './types';
-import { doExchange, doFuse, doRiftPay, doVaultDeposit, isStuck, payMaturedVault, refundVaultAtEnd, riftRollEscapes } from './specialtiles';
+import { doExchange, doFuse, doRiftPay, doVaultDeposit, isStuck, payMaturedVault, refundVaultAtEnd, riftRollEscapes, springPass } from './specialtiles';
 
 export { GameError };
 
@@ -33,7 +34,7 @@ export const GameActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('setTeam'), order: z.array(z.string().max(40).nullable()).length(3) }).strict(),
   z.object({ type: z.literal('setGarrison'), territorySlot: z.number().int().min(0).max(7), cardIds: z.array(z.string().max(40)).max(3) }).strict(),
   z.object({ type: z.literal('upgrade'), territorySlot: z.number().int().min(0).max(7), useDiscount: z.boolean().optional(), discount: z.string().max(40).optional() }).strict(),
-  z.object({ type: z.literal('rollModify'), kind: z.enum(['none', 'delta', 'reroll', 'flip', 'warp']), cardId: z.string().max(40).optional(), delta: z.number().int().min(-2).max(2).optional() }).strict(),
+  z.object({ type: z.literal('rollModify'), kind: z.enum(['none', 'delta', 'reroll', 'flip']), cardId: z.string().max(40).optional(), delta: z.number().int().min(-2).max(2).optional() }).strict(),
   /** Đợt 12: kỹ năng bản đồ chủ động (Quỷ Nữ Hồng Diệp, Nhất Mục Liên) trước khi gieo hoặc ở bước quản lý. */
   z.object({ type: z.literal('placeMaple'), tile: z.number().int().min(0).max(63) }).strict(),
   z.object({ type: z.literal('shieldTerritory'), territorySlot: z.number().int().min(0).max(7) }).strict(),
@@ -268,9 +269,6 @@ function doRollModify(state: GameState, rules: Rules, rng: Rng, a: Extract<GameA
       value = rules.board.diceSides + 1 - ctx.value;
       face = value;
       log(state, `${p.name}: Giác đổi xúc xắc ${ctx.value} → mặt đối diện ${value}.`, p.id);
-    } else if (opt.kind === 'warp') {
-      warpPlayer(state, rules, rng, opt.to!, face);
-      return;
     } else {
       value = Math.max(1, ctx.value + opt.delta);
       log(state, `${p.name} chỉnh xúc xắc ${ctx.value} → ${value}.`, p.id);
@@ -288,21 +286,6 @@ function markBonusRoll(state: GameState, rules: Rules, p: PlayerState, face: num
   if (!rules.board.bonusRollFaces.includes(face) || used >= rules.board.maxBonusRollsPerTurn) return;
   state.turnCtx.bonusPending = true;
   log(state, `🎲 ${p.name} gieo ra ${face}: được gieo thêm 1 lần sau khi xử lý ô.`, p.id);
-}
-
-/** Hoa Điểu Quyển (đợt 12): dịch chuyển thẳng tới ô Thần Xã/Suối Linh Tuyền, không thưởng Xuất phát, không bị lá phong chặn. */
-function warpPlayer(state: GameState, rules: Rules, rng: Rng, to: number, face: number) {
-  const p = player(state, currentPlayerId(state)!);
-  state.phase = 'MOVING';
-  const from = p.position;
-  p.position = to;
-  leaveTile(state, p, from);
-  state.turnCtx.displaced = true;
-  state.lastRoll = { playerId: p.id, value: state.lastRoll?.value ?? face, from, to, passedStart: false, rollId: (state.lastRoll?.rollId ?? 0) + 1, warp: true };
-  markBonusRoll(state, rules, p, face);
-  log(state, `🌸 ${p.name}: Hoa Điểu Quyển dịch chuyển tới ô ${to} (${TILE_META[state.tiles[to].type].label}).`, p.id);
-  state.phase = 'TILE_ACTION';
-  enterTile(state, p, rng);
 }
 
 function movePlayer(state: GameState, rules: Rules, rng: Rng, rolled: number, face: number) {
@@ -326,6 +309,8 @@ function movePlayer(state: GameState, rules: Rules, rng: Rng, rolled: number, fa
   const tile = state.tiles[mv.to];
   markBonusRoll(state, rules, p, face);
   log(state, `${p.name} gieo ${rolled}, tới ô ${mv.to} (${TILE_META[tile.type].label}).${reward ? ` Qua Xuất phát +${reward} linh thạch.` : ''}${startCards.length ? ` Nhận thức thần ${startCards.join(', ')}.` : ''}`, p.id);
+  // Hoa Điểu Quyển (đợt 23): đi qua Suối Linh Tuyền (ô dừng để enterTile xử lý).
+  springPass(state, p, from, value, false);
   state.phase = 'TILE_ACTION';
   enterTile(state, p, rng);
 }
@@ -875,7 +860,9 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
     lossDraw, reviveSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'revive_ally' && !sk.sealed[0][i]),
     drawWinSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === DRAW_WIN_KEY && !sk.sealed[0][i]),
     mirrorSrc: [0, 1, 2].filter((i) => playerSide.units[i]?.key === 'mirror_debuff' && !sk.sealed[0][i]), mirrorMax: RULES.skills.mirrorDebuffMax });
-  consumeBattleStatuses(state, p.id);
+  // Bỉ Ngạn Hoa (đợt 23): thẻ bị khóa kỹ năng hiện ở đầu chuỗi xử lý.
+  res.trace.steps.unshift(...lockSteps(playerSide, 0));
+  consumeBattleStatuses(state, p.id, playerSide);
 
   let reward: NonNullable<GameState['lastBossBattle']>['reward'] = null;
   let restCardId: string | null = null;

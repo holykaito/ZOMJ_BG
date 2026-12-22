@@ -1,6 +1,7 @@
 import { REGIONS, RULES, targetVPFor, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
 import { SEAT_COLORS } from '@zomj/game-core';
+import { Rich } from '../../components/Rich';
 
 export function Lobby({ client, room, myId }: { client: GameClient; room: RoomView; myId: string }) {
   const me = room.seats.find((s) => s.playerId === myId);
@@ -101,10 +102,13 @@ export function Lobby({ client, room, myId }: { client: GameClient; room: RoomVi
           <label className="field">
             <span>Chế độ</span>
             <select value={s.mode} onChange={(e) => client.updateSettings({ mode: e.target.value as 'casual' | 'challenge' })}>
-              <option value="casual">Giải trí — từ chối thách đấu trả {RULES.combat.declineFee} linh thạch</option>
-              <option value="challenge">Tranh bá — không được từ chối, rút lui mất {RULES.combat.retreatFee} linh thạch</option>
+              <option value="casual">Giải trí</option>
+              <option value="challenge">Tranh bá</option>
             </select>
           </label>
+          <p className="hint">
+            <Rich>{s.mode === 'casual' ? `Từ chối thách đấu: trả ${RULES.combat.declineFee} linh thạch cho người thách.` : `Không được từ chối thách đấu; rút lui: trả ${RULES.combat.retreatFee} linh thạch.`}</Rich>
+          </p>
           <label className="check">
             <input type="checkbox" checked={false} disabled onChange={(e) => client.updateSettings({ restEnabled: e.target.checked })} />
             <span>Trạng thái nghỉ sau khi thua giao tranh</span>
@@ -129,7 +133,7 @@ export function Lobby({ client, room, myId }: { client: GameClient; room: RoomVi
         </fieldset>
         {!isHost && <p className="hint">Chỉ chủ phòng chỉnh được luật.</p>}
         <p className="hint">
-          {RULES.board.tileCount} ô · {RULES.gameEnd.maxTableRounds} vòng · thắng sớm khi đạt {targetVPFor(s.maxPlayers)} VP cuối vòng ({RULES.gameEnd.smallTable.targetVP} VP nếu ≤{RULES.gameEnd.smallTable.maxPlayers} người)
+          <Rich>{RULES.board.tileCount} ô · {RULES.gameEnd.maxTableRounds} vòng · thắng sớm khi đạt {targetVPFor(s.maxPlayers)} VP cuối vòng ({RULES.gameEnd.smallTable.targetVP} VP nếu ≤{RULES.gameEnd.smallTable.maxPlayers} người)</Rich>
         </p>
       </section>
     </main>

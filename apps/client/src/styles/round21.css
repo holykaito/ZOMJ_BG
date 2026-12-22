@@ -21,26 +21,7 @@
 .flow-pop .fp-art::before { content: ''; position: absolute; inset: -18%; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 8%, #ffe9a855 12%, transparent 18% 33%, #ffe9a855 38%, transparent 44% 60%, #ffe9a855 65%, transparent 71%); animation: raysspin 9s linear infinite; }
 .flow-pop .fp-art.is-boss::before { display: none; }
 @keyframes raysspin { to { transform: rotate(360deg); } }
-.flow-pop.t-summon .fp-art img, .tile-summon .tile-art { animation: artglow 2.4s ease-in-out infinite alternate; }
 .flow-pop.t-summon .fp-art::before { background: conic-gradient(from 0deg, #8a5cff00, #8a5cffcc, #5ce1ff00, #ff7ab8cc, #8a5cff00); animation-duration: 2.4s; -webkit-mask: radial-gradient(circle, transparent 52%, #000 56%, #000 64%, transparent 69%); mask: radial-gradient(circle, transparent 52%, #000 56%, #000 64%, transparent 69%); }
-.flow-pop.t-merchant .fp-art img, .tile-merchant .tile-art { transform-origin: 50% 0; animation: lantern 3.2s ease-in-out infinite; }
-.flow-pop.t-monster .fp-art img, .tile-monster .tile-art { animation: prowl 2.6s ease-in-out infinite; }
-.flow-pop.t-teleport .fp-art img, .flow-pop.t-rift .fp-art img, .tile-teleport .tile-art, .tile-rift .tile-art { animation: vortex 4s ease-in-out infinite; }
-.flow-pop.t-spring .fp-art img, .tile-spring .tile-art { animation: ripple 3.4s ease-in-out infinite; }
-.flow-pop.t-event .fp-art img, .tile-event .tile-art { animation: scrollfloat 3.6s ease-in-out infinite; }
-.flow-pop.t-vault .fp-art img, .flow-pop.t-exchange .fp-art img, .flow-pop.t-fusion .fp-art img, .flow-pop.t-shrine .fp-art img, .flow-pop.t-start .fp-art img,
-.tile-vault .tile-art, .tile-exchange .tile-art, .tile-fusion .tile-art, .tile-shrine .tile-art, .tile-start .tile-art { animation: artglow 3s ease-in-out infinite alternate; }
-.tile-boss .tile-art { animation: bosstile 2.8s ease-in-out infinite; }
-/* So le để cả bàn cờ không nhấp nhô cùng lúc */
-.tile:nth-child(3n) .tile-art { animation-delay: -1.1s; } .tile:nth-child(3n + 1) .tile-art { animation-delay: -2.3s; }
-@keyframes artglow { from { transform: scale(var(--s, 1.2)); } to { transform: scale(calc(var(--s, 1.2) * 1.09)) rotate(1.5deg); } }
-@keyframes lantern { 0%, 100% { transform: scale(var(--s, 1.2)) rotate(-4deg); } 50% { transform: scale(var(--s, 1.2)) rotate(4deg); } }
-@keyframes prowl { 0%, 100% { transform: scale(var(--s, 1.2)) translateX(-3%); } 45% { transform: scale(calc(var(--s, 1.2) * 1.12)) translateX(3%); } 55% { transform: scale(calc(var(--s, 1.2) * 1.12)) translateX(1%) rotate(2deg); } }
-@keyframes vortex { 0%, 100% { transform: scale(var(--s, 1.2)) rotate(-7deg); } 50% { transform: scale(calc(var(--s, 1.2) * 1.14)) rotate(7deg); } }
-@keyframes ripple { 0%, 100% { transform: scale(var(--s, 1.2), calc(var(--s, 1.2) * 0.97)); } 50% { transform: scale(calc(var(--s, 1.2) * 0.97), calc(var(--s, 1.2) * 1.05)) translateY(-2%); } }
-@keyframes scrollfloat { 0%, 100% { transform: scale(var(--s, 1.2)) translateY(3%); } 50% { transform: scale(var(--s, 1.2)) translateY(-4%) rotate(-2deg); } }
-@keyframes bosstile { 0%, 100% { transform: scale(1.04); filter: brightness(1); } 50% { transform: scale(1.13); filter: brightness(1.18); } }
-.flow-pop .fp-art img { --s: 1; }
 
 /* Quân cờ: đứng yên cũng đung đưa nhẹ, mỗi quân một nhịp */
 .pawn.pawn-round:not(.active):not(.moving) { animation: pawnidle 3.4s ease-in-out infinite; }

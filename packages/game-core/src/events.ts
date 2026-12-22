@@ -5,8 +5,12 @@ import { newCardInstance } from './cards';
 import { Rng } from './rng';
 import { dodgeBadEvent, forcedMoveImmune, leaveTile, triggerMarks } from './mapskills';
 import type { LedgerEntry } from './boss';
+import type { SSide } from './skills';
 import type { CardInstance, EventChoiceKind, EventDeckState, GameState, PendingAction, PlayerState } from './types';
 import type { Rarity } from './schemas';
+
+/** Đợt 23: chi tiết Linh Khố là riêng tư — ghi chú công khai của EVT28 không nói số tiền hay có khoản gửi hay không. */
+const VAULT_NOTE = (name: string) => `Linh Khố của ${name} được chúc phúc.`;
 
 /** Đợt 8: số sự kiện gần nhất giữ lại cho bảng Sự kiện. */
 export const RECENT_EVENTS_MAX = 8;
@@ -291,10 +295,12 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
       if (deps.length) {
         const principal = deps.reduce((a, v) => a + v.amount, 0);
         const total = settleVault(c.state, c.p, deps.slice());
-        return `Linh Khố của ${c.p.name} đáo hạn sớm: nhận ${total} linh thạch (gốc ${principal}).`;
+        log(c.state, `Linh Khố của ${c.p.name} đáo hạn sớm: nhận ${total} linh thạch (gốc ${principal}).`, c.p.id, true);
+        return VAULT_NOTE(c.p.name);
       }
       self('VAULT_NEXT_RATE', 1)(c);
-      return `${c.p.name}: lần gửi Linh Khố kế tiếp hưởng lãi ${num(c, 'rateBasisPoints') / 100}% (thay mức thường).`;
+      log(c.state, `${c.p.name}: lần gửi Linh Khố kế tiếp hưởng lãi ${num(c, 'rateBasisPoints') / 100}% (thay mức thường).`, c.p.id, true);
+      return VAULT_NOTE(c.p.name);
     },
   },
   block_next_roll_skills: {
@@ -530,7 +536,12 @@ export function battleEventEntries(state: GameState, playerId: string, present: 
 /** EVT07: trận kế tiếp, mọi vị trí thua tính là hòa (đọc TRƯỚC khi consumeBattleStatuses). */
 export const hasLossDraw = (state: GameState, playerId: string) => !!findStatus(state, 'NEXT_BATTLE_LOSS_DRAW', playerId);
 
-export function consumeBattleStatuses(state: GameState, playerId: string) {
+/** `side`: đội đã ra trận, để ghi nhật ký thẻ bị Bỉ Ngạn Hoa khóa kỹ năng (đợt 23). */
+export function consumeBattleStatuses(state: GameState, playerId: string, side: SSide) {
+  if (consumeCharge(state, 'NEXT_BATTLE_SKILL_LOCK', playerId)) {
+    const names = side.units.filter((u, i) => u && side.locked?.[i]).map((u) => CARD_BY_ID.get(u!.defId)!.displayName);
+    log(state, `Bỉ Ngạn Hoa: ${getPlayer(state, playerId).name} ${names.length ? `bị khóa kỹ năng ${names.join(', ')} trong trận này` : 'không có thẻ nào bị khóa kỹ năng'}.`, playerId);
+  }
   for (const k of ['NEXT_BATTLE_EVENT_BUFF', 'NEXT_BATTLE_EVENT_WEAKEN', 'NEXT_BATTLE_EVENT_CURSE', 'NEXT_BATTLE_LOSS_DRAW'] as const) consumeCharge(state, k, playerId);
 }
 

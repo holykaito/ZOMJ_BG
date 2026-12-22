@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { GameView } from '@zomj/game-core';
+import { UiIcon } from '../../assets/registry';
 import { PawnImg } from '../../components/Pawn';
 
 /** Màn hình xếp hạng cuối trận: các hạng lần lượt hiện từ cuối lên đầu. */
@@ -45,8 +46,8 @@ export function GameOverRanking({ game, onHome }: { game: GameView; onHome: () =
                   <span className="go-out">{p.out === 'leave' ? 'Bỏ cuộc' : 'Mất kết nối'} · xử thua</span>
                 ) : (
                   <>
-                    <span className="go-vp"><strong>{p.totalVP}</strong> VP</span>
-                    <span className="go-coins">{p.coins} 💰</span>
+                    <span className="go-vp"><strong>{p.totalVP}</strong> <UiIcon name="victory-point" label="VP" /></span>
+                    <span className="go-coins">{p.coins} <UiIcon name="currency" label="linh thạch" /></span>
                   </>
                 )}
               </li>
