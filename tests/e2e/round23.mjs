@@ -1,11 +1,11 @@
-// E2E đợt 23: nhạc nền mới + thanh âm lượng, thành tố trong hình ô chuyển động, chiến lực góc dưới phải đổi màu,
+// E2E đợt 23: nhạc nền mới + thanh âm lượng, thành tố trong hình ô chuyển động, chiến lực dưới tên đổi màu, tên không bị cắt,
 // hệ được Boss cộng, dấu Bỉ Ngạn khóa kỹ năng, Linh Khố chỉ chủ nhân thấy. Server thật chạy trong tiến trình.
 // Chạy: npm run build && npm run test:e2e:round23
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../../apps/server/src/app.ts';
-import { RULES, Rng } from '../../packages/game-core/src/index.ts';
+import { CARD_BY_ID, RULES, Rng } from '../../packages/game-core/src/index.ts';
 
 const OUT = process.env.R23_OUT ?? fileURLToPath(new URL('./output/', import.meta.url));
 mkdirSync(OUT, { recursive: true });
@@ -92,10 +92,11 @@ try {
   await other.waitForTimeout(300);
   assert(!(await other.locator('body').innerText()).includes('390'), 'Người khác thấy khoản gửi Linh Khố');
 
+  const LONG = [...CARD_BY_ID.values()].sort((x, y) => y.displayName.length - x.displayName.length)[0].id; // tên dài nhất
   // 3. Trận Boss: Quang/Thổ được cộng khi đánh BOSS01; một thẻ bị khóa kỹ năng
   g().bosses[0].definitionId = 'BOSS01';
   const act = me().cards.filter((c) => c.assignment.kind === 'active').sort((x, y) => x.assignment.slot - y.assignment.slot);
-  ['thien-chieu', 'diem-ma', 'bat-nha'].forEach((d, i) => (act[i].definitionId = d));
+  ['thien-chieu', LONG, 'bat-nha'].forEach((d, i) => (act[i].definitionId = d));
   g().statuses.push({ id: 'st-lock', statusKey: 'NEXT_BATTLE_SKILL_LOCK', sourceEventId: 'BI_NGAN', scope: 'PLAYER', targetId: curId, charges: 1, createdRound: g().tableRound, value: 0 });
   me().position = 4;
   g().rngState = rngOf(3);
@@ -117,9 +118,9 @@ try {
   const hit = await cur.evaluate(() => [...document.querySelectorAll('.bs-cell')].map((c) => {
     const p = c.querySelector('.ac-power')?.getBoundingClientRect(), k = c.querySelector('.bs-badge')?.getBoundingClientRect(), art = c.querySelector('.art-card')?.getBoundingClientRect();
     if (!p || !art) return null;
-    return { corner: p.right > art.right - art.width * 0.2 && p.bottom > art.bottom - art.height * 0.2, covered: !!k && !(k.right < p.left || k.left > p.right || k.bottom < p.top || k.top > p.bottom), cls: c.querySelector('.ac-power').className };
+    return { center: Math.abs((p.left + p.right) / 2 - (art.left + art.right) / 2) < art.width * 0.06 && p.bottom > art.bottom - art.height * 0.2, cut: (() => { const n = c.querySelector('.ac-name'); return n.scrollWidth > n.clientWidth + 1 || n.getBoundingClientRect().bottom > p.top + 1; })(), covered: !!k && !(k.right < p.left || k.left > p.right || k.bottom < p.top || k.top > p.bottom), cls: c.querySelector('.ac-power').className };
   }).filter(Boolean));
-  assert(hit.length >= 6 && hit.every((h) => h.corner && !h.covered), `Chiến lực sai vị trí hoặc bị che: ${JSON.stringify(hit)}`);
+  assert(hit.length >= 6 && hit.every((h) => h.center && !h.cut && !h.covered), `Chiến lực sai vị trí, bị che hoặc tên bị cắt: ${JSON.stringify(hit)}`);
   const chain = (await cur.locator('.bs-chain').innerText()).replace(/\n+/g, ' | ');
   console.log('Chuỗi xử lý:', chain.slice(0, 500));
   assert(/Thiên Chiếu → [^|]*\+1/.test(chain), 'Thẻ hệ Quang không được +1 khi đánh Hoang Cốt Lâu');

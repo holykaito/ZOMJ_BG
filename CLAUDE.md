@@ -344,6 +344,6 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Bỉ Ngạn Hoa: đối thủ giẫm dấu ngoài mất 1 VP còn bị `NEXT_BATTLE_SKILL_LOCK`: trận kế tiếp mỗi thẻ 25% bị khóa kỹ năng.
 - Linh Khố bí mật: khoản gửi, nhật ký gửi/nhận và phiếu lãi chỉ gửi cho chính chủ (`LogEntry.secret`, lọc ở `view.ts`). Thay dòng "ai cũng thấy" của đợt 20/22 (bỏ `VaultList`). Số dư linh thạch vẫn công khai.
 - Từ chối thách đấu 50 linh thạch: đã có từ đợt 19, không đổi.
-- Giao diện: chữ "linh thạch"/"VP" thay bằng icon (`components/Rich.tsx`; bọc nội dung mới bằng `<Rich>`, trừ `<option>`/aria-label). Trong màn giao tranh, chiến lực ở góc dưới phải thẻ: xanh khi cao hơn gốc, đỏ khi thấp hơn; nhãn Thắng/Thua/Hòa nằm ở mép trên thẻ.
+- Giao diện: chữ "linh thạch"/"VP" thay bằng icon (`components/Rich.tsx`; bọc nội dung mới bằng `<Rich>`, trừ `<option>`/aria-label). Trong màn giao tranh, chiến lực ở giữa, ngay dưới tên thẻ (Toàn chốt lại sau khi thử góc phải): xanh khi cao hơn gốc, đỏ khi thấp hơn; tên dùng trọn chiều ngang, tối đa 2 dòng, không cắt; nhãn Thắng/Thua/Hòa nằm ở mép trên thẻ.
 - Hình ô động: từng thành tố trong ảnh chuyển động riêng bằng shader (`components/tileMotion.ts`, tọa độ theo ảnh; đổi ảnh ô thì chỉnh lại), khung ảnh đứng yên.
 - Nhạc nền: 4 file của Toàn ở `assets/audio/{lobby,calm,battle,boss}.m4a` (AAC, cân độ to −18 LUFS), phát bởi `audio/music.ts` (nối vòng chồng tiếng, chuyển bài mờ dần). Thay nhạc tự tổng hợp của đợt 21; hiệu ứng âm thanh vẫn tự tổng hợp. Nút ♫ mở bảng âm lượng nhạc nền/hiệu ứng (`audio/AudioPanel.tsx`), có cả ngoài trận.

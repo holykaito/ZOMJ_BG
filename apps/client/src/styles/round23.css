@@ -9,18 +9,17 @@
 /* Màu chiến lực theo thay đổi */
 .ac-power.up { color: #6dff9e; } .ac-power.down { color: #ff6d62; }
 
-/* Màn giao tranh: chiến lực ở góc dưới phải, to, không bị nhãn kết quả che */
-.bs-cell .ac-plate, .recap-card .ac-plate { align-items: flex-start; padding: 26px 4px 5px 6px; }
-.bs-cell .ac-name, .recap-card .ac-name { width: 100%; padding-right: 46px; text-align: left; box-sizing: border-box; white-space: normal; line-height: 1.15; }
+/* Màn giao tranh: tên dùng trọn chiều ngang (tối đa 2 dòng), chiến lực to ở giữa ngay dưới tên; nhãn kết quả nằm mép trên nên không che */
+.bs-cell .ac-plate, .recap-card .ac-plate { padding: 26px 4px 5px; gap: 3px; }
+.bs-cell .ac-name, .recap-card .ac-name { width: 100%; box-sizing: border-box; text-align: center; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; text-wrap: balance; }
 .bs-cell .ac-power, .recap-card .ac-power, .bs-info .ac-power {
-  position: absolute; right: 4px; bottom: 4px; z-index: 5; min-width: 40px; justify-content: center; padding: 1px 7px; gap: 2px;
+  min-width: 48px; justify-content: center; padding: 1px 9px; gap: 3px;
   font-size: 1.35rem; line-height: 1.25; border-radius: 9px; background: #0a0d18f2; border: 2px solid #d9b25f; color: #fff3cf; box-shadow: 0 2px 8px #000c;
 }
 .bs-cell .ac-power.up, .recap-card .ac-power.up, .bs-info .ac-power.up { color: #7dffab; border-color: #38c774; background: #06281af2; }
 .bs-cell .ac-power.down, .recap-card .ac-power.down, .bs-info .ac-power.down { color: #ff8d84; border-color: #e0483c; background: #330b09f2; }
 .bs-cell .ac-power .ui-ico, .recap-card .ac-power .ui-ico { width: 17px; height: 17px; }
 .bs-cell .bs-badge { bottom: auto; top: -11px; font-size: 1rem; }
-.bs-cell .bs-num { position: absolute; right: 6px; bottom: 4px; font-size: 1.35rem; }
 
 /* Hệ được cộng khi đánh Boss */
 .boss-favored { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 3px 10px; border-radius: 999px; border: 1px solid #38c774; background: #06281acc; color: #d9ffe6; }
@@ -43,7 +42,10 @@
 /* Thẻ thua mờ đi nhưng số chiến lực vẫn giữ nguyên màu */
 .bs-cell.lose { filter: none; }
 .bs-cell.lose .ac-art, .bs-cell.lose .ac-name, .bs-cell.lose .ac-elements { filter: grayscale(0.75) brightness(0.6); }
-/* Màn xếp đội: chiến lực cũng nằm góc dưới phải */
-.boss-screen .art-card .ac-power, .boss-modal .art-card .ac-power { align-self: flex-end; padding: 0 6px; border-radius: 7px; background: #0a0d18e6; border: 1px solid #d9b25f88; }
+/* Màn xếp đội: cùng kiểu số chiến lực; tên dài được xuống dòng */
+.boss-screen .art-card .ac-name, .boss-modal .art-card .ac-name { width: 100%; box-sizing: border-box; text-align: center; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.12; text-wrap: balance; }
+.boss-screen .art-card.pickable .ac-name, .boss-modal .art-card.pickable .ac-name { font-size: .7rem; letter-spacing: 0; padding-inline: 0; }
+.boss-screen .art-card.pickable .ac-badge, .boss-modal .art-card.pickable .ac-badge { top: 27px; bottom: auto; }
+.boss-screen .art-card .ac-power, .boss-modal .art-card .ac-power { padding: 0 6px; border-radius: 7px; background: #0a0d18e6; border: 1px solid #d9b25f88; }
 .boss-screen .art-card .ac-power.up, .boss-modal .art-card .ac-power.up { border-color: #38c774; background: #06281af2; }
 .boss-screen .art-card .ac-power.down, .boss-modal .art-card .ac-power.down { border-color: #e0483c; background: #330b09f2; }
