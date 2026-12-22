@@ -13,7 +13,7 @@ import { Dice } from '../../components/Dice';
 import { EncounterModal, InterruptModal, PvpRecapModal } from '../../components/Pvp';
 import { HelpModal } from './Help';
 import { EventsModal } from './Events';
-import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip } from '../../components/Interact';
+import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip, VaultList } from '../../components/Interact';
 import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
 import { assetUrl } from '../../components/ui';
 import { ElIcon, TILE_ART, UiIcon } from '../../assets/registry';
@@ -241,11 +241,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                   <span title="Số thức thần" data-hud="cards" data-pid={p.id}>
                     <UiIcon name="cards" label="Thức thần" /> <Flash value={p.cardCount} />
                   </span>
-                  {p.vault.length > 0 && (
-                    <span title={`Linh Khố: ${p.vault.map((v) => `${v.amount} → ${v.payout} (vòng ${v.maturesAtRound})`).join('; ')}`}>🏦 {p.vault.reduce((a, v) => a + v.amount, 0)}</span>
-                  )}
                   <span title="Vị trí hiện tại">Ô {p.position}</span>
                 </span>
+                {p.vault.length > 0 && <VaultList deposits={p.vault} round={game.tableRound} />}
               </li>
             );
           })}

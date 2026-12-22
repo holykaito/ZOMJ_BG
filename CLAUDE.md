@@ -317,3 +317,8 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Yêu quái mạnh dần: mỗi thẻ quái + `rules.monster.roundPowerBonus` (vòng bàn ≥ 7: +1, ≥ 14: +2).
 - Trận Boss: màn kết quả chỉ chiếu trận của chính mình (trận chính hoặc trận bị ép); kết quả người khác chỉ hiện 1 dòng (thay dòng "Trận tiếp ▶" của đợt 6).
 - Linh Lộc Ngự Tiền: hệ Thủy + Lôi. Khôi Lỗi Sư: chiến lực 4.
+
+## Đổi luật đợt 20 — Linh Khố (2026-12-21, theo yêu cầu của Toàn; giá trị mặc định chơi thử, chỉnh trong `data/rules.json specialTiles.vault`)
+- Bậc gửi 100/200/300/500/700/1000 (thay "Gửi 100/200/300" ở đợt 10). Lãi 30%, 3 vòng bàn, tối đa 2 khoản, không rút sớm: giữ nguyên. Nhận lại: 130/260/390/650/910/1300.
+- Hiển thị: hộp thoại ô ghi từng bậc "Gửi X → nhận Y (+lãi) · vòng N", vòng đáo hạn (đầu lượt của mình ở vòng bàn N), cảnh báo nếu N quá vòng cuối (trận hết trước thì chỉ hoàn gốc), các khoản đang gửi. Bảng người chơi hiện từng khoản "Gốc → nhận · vòng N (còn K vòng)". Nhật ký ghi khi gửi (lãi %, số nhận, vòng đáo hạn) và khi nhận (gốc + lãi).
+

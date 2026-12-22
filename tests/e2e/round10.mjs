@@ -85,19 +85,22 @@ try {
     await endTurn(page);
   }
 
-  step('Linh Khố: gửi 200, người khác thấy 🏦 200 trong danh sách');
+  step('Linh Khố: 6 bậc gửi ghi rõ số nhận + vòng; gửi 200, người khác thấy khoản gửi trong danh sách');
   {
     const { me } = turn();
-    me.coins = 700;
+    me.coins = 1200;
     const page = await rollTo(9);
     const dlg = page.getByRole('dialog', { name: /Linh Khố/ });
     await dlg.waitFor({ timeout: 15000 });
+    for (const [a, out] of [[100, 130], [500, 650], [1000, 1300]]) await dlg.getByRole('button', { name: new RegExp(`^Gửi ${a}, nhận ${out} ở vòng \\d+`) }).waitFor({ timeout: 3000 });
     await page.screenshot({ path: OUT + 'r10-vault.png' });
     await dlg.getByRole('button', { name: /Gửi 200/ }).click();
     await dlg.waitFor({ state: 'detached', timeout: 10000 });
     if (turn().me.vault?.[0]?.amount !== 200) throw new Error('Linh Khố chưa ghi khoản gửi');
     const other = page === A ? B : A;
-    await other.locator('.p-sub', { hasText: '🏦 200' }).waitFor({ timeout: 8000 });
+    await other.locator('.vault-list', { hasText: /Gốc 200 → nhận 260 · vòng \d+/ }).waitFor({ timeout: 8000 });
+    await other.locator('.vault-list', { hasText: 'còn 3 vòng' }).waitFor({ timeout: 3000 });
+    await other.locator('.side-left').screenshot({ path: OUT + 'r10-vault-panel.png' });
     await endTurn(page);
   }
 
