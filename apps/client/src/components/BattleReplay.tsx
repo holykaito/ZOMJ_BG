@@ -4,6 +4,10 @@ import { BOSS_BY_ID, CARD_BY_ID, type BattleTrace, type TraceStage, type TraceSt
 import { ArtCard, CardBack } from './ArtCard';
 import { assetUrl } from './ui';
 import { fxMs } from '../features/game/fxSpeed';
+import { play, setMusicMode, type Cue } from '../audio/sound';
+import { LiveArt } from './LiveArt';
+import { FxCanvas, type FxHandle } from './Particles';
+import { PawnImg } from './Pawn';
 
 /**
  * Màn chiến đấu chạy từng giai đoạn (chỉ trình diễn dữ liệu trace đã chốt từ server):
@@ -17,6 +21,15 @@ export interface ReplayUnit {
   /** Đợt 8: thẻ hỗ trợ đứng cùng vị trí này (trận Boss, vị trí giữa). */
   support?: string;
 }
+
+/** Người chơi đứng sau một bên (để hiện quân cờ + màu phe cạnh tên). */
+export interface ReplayFace {
+  characterId: string | null;
+  color: string;
+}
+
+/** Màu tia kỹ năng theo hệ của thẻ nguồn. */
+const EL_COLOR: Record<string, string> = { 'Bách Tướng': '#ffd27a', Hỏa: '#ff7a2a', Thủy: '#4ab8ff', Phong: '#9dffd0', Mộc: '#8be05a', Thổ: '#e0b066', Kim: '#fff0b0', Lôi: '#b89cff', Hàn: '#bff0ff', Ám: '#a04bff', Quang: '#fff3a0' };
 
 const STAGE_LABEL: Record<TraceStage, string> = {
   SEAL: 'Phong ấn',
@@ -64,19 +77,28 @@ const STEP_SHORT_MS = 1500;
 const CMP_MS = 1900;
 const VERDICT_MS = 3200;
 
-export function BattleReplay({ trace, sides, titles, results, slotLabels, footer, theme = 'pvp', intro, verdict, onDone, saved }: { saved?: ({ side: 0 | 1; by: 'revive' | 'event' | 'light' } | null)[]; trace: BattleTrace; sides: [ReplayUnit[], ReplayUnit[]]; titles: [string, string]; results: ('0' | '1' | 'T')[]; slotLabels?: string[]; footer?: (done: boolean) => ReactNode; theme?: 'pvp' | 'monster' | 'boss'; intro?: ReplayIntro; verdict?: ReplayVerdict; onDone?: () => void }) {
+export function BattleReplay({ trace, sides, titles, results, slotLabels, footer, theme = 'pvp', intro, verdict, onDone, saved, faces }: { faces?: [ReplayFace | null, ReplayFace | null]; saved?: ({ side: 0 | 1; by: 'revive' | 'event' | 'light' } | null)[]; trace: BattleTrace; sides: [ReplayUnit[], ReplayUnit[]]; titles: [string, string]; results: ('0' | '1' | 'T')[]; slotLabels?: string[]; footer?: (done: boolean) => ReactNode; theme?: 'pvp' | 'monster' | 'boss'; intro?: ReplayIntro; verdict?: ReplayVerdict; onDone?: () => void }) {
   const N = trace.steps.length;
-  const [tick, setTick] = useState(() => (reduced() ? N + 3 : 0));
+  const [tick, setTick] = useState(() => (reduced() ? N + 4 : 0));
   const [introOn, setIntroOn] = useState(() => !reduced());
   const [verdictOn, setVerdictOn] = useState(false);
   const skipped = useRef(false);
   const [pinned, setPinned] = useState<string | null>(null); // bấm thẻ để xem hiệu ứng
-  const done = tick >= N + 3;
+  const done = tick >= N + 4; // đã so xong cả 3 vị trí
+  /** Phán quyết đã chiếu xong: tới lúc này mới hiện bảng kết quả + phần thưởng. */
+  const [settled, setSettled] = useState(false);
+  const fx = useRef<FxHandle>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const cellEl = (side: number, slot: number) => rootRef.current?.querySelector(`[data-cell="${side}:${slot}"]`) ?? null;
   const cur = tick >= 1 && tick <= N ? tick - 1 : -1;
   /** Trước bước đầu tiên: thẻ úp (mặt sau), rồi lật đồng thời. Chỉ trình diễn. */
   const faceDown = tick === 0;
   const chainRef = useRef<HTMLOListElement>(null);
 
+  const endVerdict = () => {
+    setVerdictOn(false);
+    setSettled(true);
+  };
   useEffect(() => {
     if (!introOn) return;
     const t = setTimeout(() => setIntroOn(false), fxMs(INTRO_MS));
@@ -84,15 +106,58 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
   }, [introOn]);
 
   useEffect(() => {
-    if (done) onDone?.();
-  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (settled) onDone?.();
+  }, [settled]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!done || reduced() || skipped.current) return;
+    if (!done) return;
+    play(verdict?.tone ?? 'draw');
+    if (reduced() || skipped.current || !verdict) {
+      setSettled(true);
+      return;
+    }
     setVerdictOn(true);
-    const t = setTimeout(() => setVerdictOn(false), fxMs(VERDICT_MS));
+    const t = setTimeout(endVerdict, fxMs(VERDICT_MS));
     return () => clearTimeout(t);
-  }, [done]);
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Nhạc trận + tiếng dạo đầu.
+  useEffect(() => {
+    setMusicMode(theme === 'boss' ? 'boss' : 'battle');
+    if (!reduced()) play(theme === 'boss' ? 'boss' : 'intro');
+    return () => setMusicMode('calm');
+  }, [theme]);
+
+  // Âm thanh + hạt theo từng nhịp (đúng lúc hình chạy, không báo trước kết quả).
+  useEffect(() => {
+    if (introOn || skipped.current || reduced()) return;
+    const timers: number[] = [];
+    const at = (ms: number, f: () => void) => timers.push(window.setTimeout(f, fxMs(ms)));
+    if (tick === 1) play('flip');
+    const st = tick >= 1 && tick <= N ? trace.steps[tick - 1] : null;
+    if (st) {
+      const color = st.seal ? '#b388ff' : (st.defId && EL_COLOR[CARD_BY_ID.get(st.defId)?.elements[0] ?? '']) || (st.bossId ? '#ff4b3a' : '#ffd27a');
+      const src = st.srcSlot !== null && st.srcSlot !== undefined ? cellEl(st.side, st.srcSlot) : null;
+      const tgt = cellEl(st.targetSide, st.targetSlot);
+      const bad = !!st.seal || st.amount < 0;
+      at(tick === 1 ? 260 : 60, () => play(st.seal ? 'seal' : bad ? 'debuff' : 'skill'));
+      at(250, () => (src && src !== tgt ? fx.current?.beam(src, tgt, color, bad) : fx.current?.burst(tgt, color)));
+    }
+    const k = tick - N - 1; // vị trí đang so
+    if (k >= 0 && k < 3) {
+      play('clash');
+      at(420, () => fx.current?.slash(cellEl(0, k), cellEl(1, k)));
+    }
+    const p = k - 1; // vị trí vừa có kết quả
+    if (p >= 0 && p < 3) {
+      const sv = saved?.[p];
+      const cue: Cue = sv?.by === 'revive' ? 'revive' : results[p] === 'T' ? 'slotTie' : results[p] === '0' ? 'slotWin' : 'slotLose';
+      at(40, () => play(cue));
+      if (sv?.by === 'revive') at(500, () => fx.current?.burst(cellEl(sv.side, p), '#ffb0cc', 46, 'petal'));
+      else if (results[p] !== 'T') at(80, () => fx.current?.burst(cellEl(Number(results[p]), p), '#8dffb4', 26));
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [tick, introOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (done || introOn) return;
@@ -148,7 +213,7 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
     const state = win === 'T' ? 'tie' : win === '0' ? 'win' : win ? 'lose' : '';
     return (
       <div key="sup" className={`bs-cell ${state}`} onClick={() => setPinned(null)}>
-        <ArtCard definitionId={pair} power={supPower} />
+        <ArtCard definitionId={pair} power={supPower} live />
         {win && <span className={`bs-badge ${state}`}>{state === 'win' ? 'Thắng' : state === 'lose' ? 'Thua' : 'Hòa'}</span>}
       </div>
     );
@@ -165,14 +230,15 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
     const shown = side === 0 && i === 1 && pair ? ownMid : totals[side][i];
     const delta = isTgt && step && step.amount && !step.blocked ? step.amount : 0;
     return (
-      <div key={`${side}${i}`} role="button" tabIndex={0} aria-label={faceDown ? 'Thẻ chưa lật' : `Xem hiệu ứng ${u?.name ?? 'thẻ'}`} onClick={() => !faceDown && setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} onKeyDown={(e) => e.key === 'Enter' && !faceDown && setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} className={`bs-cell clickable ${faceDown ? 'face-down' : tick === 1 ? 'flip-in' : ''} ${isSrc ? 'src-flash' : ''} ${isTgt ? 'tgt-flash' : ''} ${isSealTgt ? 'seal-flash' : ''} ${sealed.has(`${side}:${i}`) ? 'is-sealed' : ''} ${state} ${clash} ${sv ? `saved-${sv.by}` : ''}`}>
+      <div key={`${side}${i}`} data-cell={`${side}:${i}`} role="button" tabIndex={0} aria-label={faceDown ? 'Thẻ chưa lật' : `Xem hiệu ứng ${u?.name ?? 'thẻ'}`} onClick={() => !faceDown && setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} onKeyDown={(e) => e.key === 'Enter' && !faceDown && setPinned((p) => (p === `${side}:${i}` ? null : `${side}:${i}`))} className={`bs-cell clickable ${faceDown ? 'face-down' : tick === 1 ? 'flip-in' : ''} ${isSrc ? 'src-flash' : ''} ${isTgt ? 'tgt-flash' : ''} ${isSealTgt ? 'seal-flash' : ''} ${sealed.has(`${side}:${i}`) ? 'is-sealed' : ''} ${state} ${clash} ${sv ? `saved-${sv.by}` : ''}`}>
         {faceDown && (u?.defId || u?.image) ? (
           <CardBack />
         ) : u?.defId ? (
-          <ArtCard definitionId={u.defId} power={shown} note={sealed.has(`${side}:${i}`) ? 'Phong ấn' : u.note} />
+          <ArtCard live definitionId={u.defId} power={shown} note={sealed.has(`${side}:${i}`) ? 'Phong ấn' : u.note} />
         ) : u?.image ? (
           <div className="art-card foe-art" role="group" aria-label={u.name}>
             <img className="ac-art" src={assetUrl(u.image)} alt="" draggable={false} />
+            {u.image.includes('/bosses/') && <LiveArt src={assetUrl(u.image)} element="Hỏa" className="ac-art boss-cover" />}
             <span className="ac-plate">
               <span className="ac-name">{u.name}</span>
               <span className="ac-power">⚔ {totals[side][i]}</span>
@@ -211,15 +277,25 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
     );
   };
 
+  const sideName = (i: 0 | 1) => {
+    const f = faces?.[i];
+    return (
+      <span className={`duel-name ${f ? 'with-face' : ''}`} style={f ? { ['--seat' as string]: f.color } : undefined}>
+        {f && <PawnImg characterId={f.characterId} color={f.color} className="dn-av" />}
+        {titles[i]}
+      </span>
+    );
+  };
+
   return (
-    <div className={`bs theme-${theme} ${introOn ? 'in-intro' : ''} ${step && !step.seal && !step.blocked ? 'hit' : ''}`}>
+    <div ref={rootRef} className={`bs theme-${theme} ${introOn ? 'in-intro' : ''} ${step && !step.seal && !step.blocked ? 'hit' : ''}`}>
       {pinned && (() => {
         const [ps, pi] = pinned.split(':').map(Number) as [0 | 1, number];
         const u = sides[ps][pi];
         return createPortal(
           <div className="bs-info-backdrop" onClick={() => setPinned(null)}>
             <div className="bs-info" role="dialog" aria-label="Hiệu ứng thức thần" onClick={(e) => e.stopPropagation()}>
-              {u?.defId && <ArtCard definitionId={u.defId} power={totals[ps][pi]} />}
+              {u?.defId && <ArtCard live definitionId={u.defId} power={totals[ps][pi]} />}
               <strong>{u?.defId ? CARD_BY_ID.get(u.defId)?.displayName : u?.name ?? 'Trống'}</strong>
               <span>{u?.defId ? CARD_BY_ID.get(u.defId)?.effectText || 'Không có kỹ năng.' : u?.image ? 'Không có thông tin thêm.' : 'Vị trí trống.'}</span>
               <em>Chiến lực hiện tại: {totals[ps][pi]}</em>
@@ -233,7 +309,12 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
         <div className="bs-intro" role="presentation" onClick={() => setIntroOn(false)}>
           <div className="bs-intro-side l">{titles[0]}</div>
           <div className="bs-intro-mid">
-            {intro?.art && <img className="bs-intro-art" src={assetUrl(intro.art)} alt="" draggable={false} />}
+            {intro?.art && (
+              <span className="bs-intro-art">
+                <img src={assetUrl(intro.art)} alt="" draggable={false} />
+                {intro.art.includes('/bosses/') && <LiveArt src={assetUrl(intro.art)} element="Hỏa" />}
+              </span>
+            )}
             <small>{intro?.kicker ?? 'Giao tranh'}</small>
             <b>VS</b>
             {intro?.sub && <em>{intro.sub}</em>}
@@ -242,7 +323,7 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
         </div>
       )}
       {verdictOn && verdict && (
-        <div className={`bs-verdict ${verdict.tone}`} role="status" onClick={() => setVerdictOn(false)}>
+        <div className={`bs-verdict ${verdict.tone}`} role="status" onClick={endVerdict}>
           <div className="bs-verdict-burst" />
           <strong>{verdict.text}</strong>
           {verdict.sub && <span>{verdict.sub}</span>}
@@ -250,8 +331,9 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
         </div>
       )}
       <div className="bs-board">
+        <FxCanvas handle={fx} />
         <div className="bs-side">
-          <span className="duel-name">{titles[0]}</span>
+          {sideName(0)}
           <div className={`bs-row ${pair ? 'four' : ''}`}>
             {pair ? [unitCell(0, 0), unitCell(0, 1), supportCell(), unitCell(0, 2)] : [0, 1, 2].map((i) => unitCell(0, i))}
           </div>
@@ -259,7 +341,7 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
         </div>
         <div className="bs-vs">VS</div>
         <div className="bs-side">
-          <span className="duel-name">{titles[1]}</span>
+          {sideName(1)}
           <div className={`bs-row ${pair ? 'four' : ''}`}>
             {[0, 1, 2].map((i) => (pair && i === 1 ? <div key={i} className="bs-span2">{unitCell(1, i)}</div> : unitCell(1, i)))}
           </div>
@@ -293,12 +375,12 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
           {N === 0 && <li className="bs-step muted">Không có hiệu ứng nào kích hoạt.</li>}
         </ol>
         {!done && (
-          <button className="btn" onClick={() => { skipped.current = true; setIntroOn(false); setTick(N + 3); }}>
+          <button className="btn" onClick={() => { skipped.current = true; setIntroOn(false); setTick(N + 4); }}>
             Bỏ qua hoạt ảnh
           </button>
         )}
       </aside>
-      {footer?.(done)}
+      {footer?.(settled)}
     </div>
   );
 }

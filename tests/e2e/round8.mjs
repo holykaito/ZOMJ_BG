@@ -15,7 +15,16 @@ const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_P
 const errors = [];
 const mk = async (viewport, mobile) => {
   const ctx = await browser.newContext({ viewport, ...(mobile ? { isMobile: true, hasTouch: true } : {}), deviceScaleFactor: mobile ? undefined : 1 });
-  await ctx.addInitScript(() => localStorage.setItem('zomj.fx', 'fast'));
+  await ctx.addInitScript(() => {
+    localStorage.setItem('zomj.fx', 'fast');
+    // Popup ở tốc độ nhanh chỉ hiện chưa tới 1 giây: ghi lại thay vì chờ bắt đúng lúc
+    window.__arrive = { seen: false, overlap: false };
+    new MutationObserver(() => {
+      if (!document.querySelector('.flow-pop.arrive .fp-av')) return;
+      window.__arrive.seen = true;
+      if (document.querySelector('[role="dialog"]')) window.__arrive.overlap = true;
+    }).observe(document, { childList: true, subtree: true });
+  });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(`console: ${m.text()}`));
@@ -80,7 +89,9 @@ try {
   const page = curId === pA.id ? A : B, other = page === A ? B : A;
   const otherId = curId === pA.id ? pB.id : pA.id;
   // Đặt đối thủ ở ô sẽ dừng (để có Gặp mặt → Giao dịch), ô đích là ô Triệu hồi/Sự kiện… bất kỳ không phải Boss/lãnh địa
-  const die = new Rng(g().rngState).die(6);
+  // Tránh mặt 1/6 (được gieo thêm nên lượt chưa kết thúc)
+  const plainDie = () => { while ([1, 6].includes(new Rng(g().rngState).die(6))) g().rngState++; return new Rng(g().rngState).die(6); };
+  const die = plainDie();
   const me = g().players.find((p) => p.id === curId);
   let to = (me.position + die) % 28;
   const bad = (i) => [2, 3, 7, 9, 10, 12, 13, 14, 16, 17, 18, 20, 21, 23, 24].includes(i); // đợt 10: + ô mới có hộp thoại/kẹt
@@ -92,10 +103,9 @@ try {
   await page.getByRole('button', { name: 'Gieo xúc xắc' }).click();
   const keep0 = page.getByRole('dialog', { name: /Chỉnh xúc xắc/ }).getByRole('button', { name: /^Giữ nguyên$/ });
   if (await keep0.waitFor({ timeout: 2000 }).then(() => true, () => false)) await keep0.click();
-  await page.locator('.flow-pop.arrive .fp-av').waitFor({ timeout: 8000 });
-  await other.locator('.flow-pop.arrive .fp-av').waitFor({ timeout: 8000 });
+  for (const p of [page, other]) await p.waitForFunction(() => window.__arrive.seen, null, { timeout: 10000 });
   await page.screenshot({ path: OUT + 'r8-arrive-avatar.png' });
-  if (await page.locator('.flow-pop.arrive').count() && (await page.getByRole('dialog').count())) throw new Error('Hộp thoại ô hiện chồng lên popup đến ô');
+  if (await page.evaluate(() => window.__arrive.overlap)) throw new Error('Hộp thoại ô hiện chồng lên popup đến ô');
 
   step('Giao dịch: hình thẻ + ô linh thạch gõ được');
   for (let i = 0; i < 40 && !(await page.getByRole('dialog', { name: 'Gặp mặt người chơi' }).count()); i++) {
@@ -137,8 +147,9 @@ try {
   }
   await page.getByRole('button', { name: 'Kết thúc lượt' }).click();
   await other.waitForFunction(() => document.querySelector('.turn-card')?.textContent?.includes('Lượt của bạn'), null, { timeout: 15000 });
-  const die2 = new Rng(g().rngState).die(6);
+  const die2 = plainDie();
   g().players.find((p) => p.id === otherId).position = (7 - die2 + 28) % 28;
+  g().players.find((p) => p.id !== otherId).position = 15; // tránh Khiêu Muội (30% chặn người đi ngang) giữa đường tới Boss
   push();
   await other.waitForTimeout(3000); // banner lượt
   await other.getByRole('button', { name: 'Gieo xúc xắc' }).click({ timeout: 15000 });

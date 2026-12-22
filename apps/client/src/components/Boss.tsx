@@ -9,6 +9,8 @@ import { cardUsage } from './usage';
 import { Countdown } from './Pvp';
 import { assetUrl } from './ui';
 import { AutoCloseButton } from './AutoClose';
+import { LiveArt } from './LiveArt';
+import { PlayerTag, faceOf } from './PlayerTag';
 
 /** Đợt 7g: nền riêng từng Boss qua biến CSS --boss-bg (lớp phủ tối trong round7.css giữ chữ/thẻ dễ đọc). */
 const bgStyle = (bg: string | undefined) => (bg ? ({ ['--boss-bg' as string]: `url(${assetUrl(bg)})` } as CSSProperties) : undefined);
@@ -90,6 +92,7 @@ export function BossEncounterModal({ game, onFight }: { game: GameView; onFight:
         <div className="foe-card core">
           <div className="art-card foe-boss" role="group" aria-label={`Boss ${def.name}, chiến lực ${boss.basePowers[1]}`}>
             <img className="ac-art" src={assetUrl(art)} alt="" aria-hidden />
+            {art?.includes('/bosses/') && <LiveArt src={assetUrl(art)} element={def.element} className="ac-art" />}
             <span className="foe-ribbon">BOSS</span>
             <span className="ac-plate">
               <span className="ac-name">{def.name}</span>
@@ -183,14 +186,37 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
   // Đợt 19: chỉ chiếu trận Boss của chính mình (trận chính hoặc trận bị ép); người không đánh xem trận chính.
   const all = [game.lastBossBattle!, ...(game.lastBossRaid ?? [])];
   const r = all.find((x) => x.playerId === game.myId) ?? all[0];
-  const others = all.filter((x) => x !== r);
   const def = BOSS_BY_ID.get(r.bossDefinitionId)!;
   const nameOf = (id: string) => game.players.find((p) => p.id === id)?.name ?? game.outPlayers?.find((p) => p.id === id)?.name ?? '?';
   const who = nameOf(r.playerId);
   const labels = ['Cánh trái', 'Boss chính', 'Cánh phải'];
   const [done, setDone] = useState(false);
+  const shown = done || !r.trace; // kết quả của mọi người chỉ lộ khi tiến trình trận của mình chạy xong
   const mine = r.playerId === game.myId;
   const forced = r !== all[0];
+  // Đang đánh: danh sách ở trên cùng; đánh xong: chuyển xuống cạnh phần thưởng để không bị cuộn khuất.
+  const roster = all.length > 1 && (
+      <ul className="raid-roster" aria-label="Người chơi đánh Boss">
+        {all.map((x) => (
+          <li key={x.battleId} className={shown ? `res-${x.overall === 'WIN' ? 'W' : x.overall === 'LOSS' ? 'L' : 'T'}` : ''} style={{ ['--seat' as string]: faceOf(game, x.playerId)?.color }}>
+            <PlayerTag game={game} id={x.playerId} />
+            {shown ? (
+              <>
+                <span className="rr-slots" aria-label="Kết quả 3 vị trí">
+                  {x.slots.map((sl) => <i key={sl.slot} className={`p-${sl.result}`} title={`${labels[sl.slot]}: ${RES[sl.result]}`} />)}
+                </span>
+                <b className="rr-res">{OVERALL[x.overall]}</b>
+                <small>
+                  {x.reward ? `+${x.reward.coins} linh thạch · +${x.reward.vp} VP${x.reward.cardDefinitionId ? ` · ${CARD_BY_ID.get(x.reward.cardDefinitionId)!.displayName}` : ''}` : x.lossCoins ? `−${x.lossCoins} linh thạch` : 'Không đổi'}
+                </small>
+              </>
+            ) : (
+              <small className="rr-fighting">đang giao chiến…</small>
+            )}
+          </li>
+        ))}
+      </ul>
+  );
   return (
     <div className="modal-backdrop boss-dark">
       <div className={`modal panel boss-modal bs-modal boss-tense ${bossBg(def.id) ? 'boss-bg' : ''}`} style={bgStyle(bossBg(def.id))} role="dialog" aria-modal="true" aria-label="Kết quả giao tranh Boss" onClick={(e) => e.stopPropagation()}>
@@ -203,6 +229,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
             ⚠️ {def.name} kéo mọi người chơi vào trận! {forced ? `${mine ? 'Bạn' : who} bị ép đánh Boss (${nameOf(all[0].playerId)} khiêu chiến).` : `${mine ? 'Bạn' : who} khiêu chiến Boss.`}
           </p>
         )}
+        {!shown && roster}
         {r.trace && (
           <BattleReplay
             key={r.battleId}
@@ -212,6 +239,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
               r.slots.map((sl) => (sl.slot === 1 ? { image: bossArt(def.id) ?? TILE_ART.boss, name: def.name } : { defId: sl.bossGuardCardId ?? null, name: `${sl.bossGuardCount}× ${def.guardName}` })),
             ]}
             titles={[who, def.name]}
+            faces={[faceOf(game, r.playerId), null]}
             slotLabels={labels}
             theme="boss"
             onDone={() => setDone(true)}
@@ -265,6 +293,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
             ))}
           </tbody>
         </table>
+        {roster}
         {r.frogSlot !== null && <p className="hint">🐸 {labels[r.frogSlot]} bị biến thành ếch: không dùng kỹ năng, -1 chiến lực.</p>}
         {r.blockedSupportSlot !== null && <p className="hint">Khói: {labels[r.blockedSupportSlot]} không nhận hỗ trợ từ đồng minh.</p>}
         {r.extraSpiders.length > 0 && <p className="hint">🕷️ Nhện bổ sung: {r.extraSpiders.map((i) => labels[i]).join(', ')} (+1 mỗi bên).</p>}
@@ -277,20 +306,6 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
           </p>
         ) : (
           <p className="hint">{r.overall === 'LOSS' ? `Thua: mất ${r.lossCoins ?? 0} linh thạch.` : 'Hòa: không thưởng, không mất.'}{r.restCardId ? ' Một thẻ thua phải nghỉ đến hết lượt cá nhân kế tiếp.' : ''}</p>
-        )}
-        {others.length > 0 && (
-          <div className="raid-list">
-            <h3 className="ribbon">Kết quả người khác</h3>
-            <ul>
-              {others.map((x) => (
-                <li key={x.battleId} className={`res-${x.overall === 'WIN' ? 'W' : x.overall === 'LOSS' ? 'L' : 'T'}`}>
-                  <strong>{nameOf(x.playerId)}</strong>: {x.slots.map((sl) => sl.result).join('/')} → {OVERALL[x.overall]}
-                  {x.reward ? ` (+${x.reward.coins} linh thạch, +${x.reward.vp} VP${x.reward.cardDefinitionId ? `, thẻ ${CARD_BY_ID.get(x.reward.cardDefinitionId)!.displayName}` : ''})` : ''}
-                  {x.lossCoins ? ` (−${x.lossCoins} linh thạch)` : ''}
-                </li>
-              ))}
-            </ul>
-          </div>
         )}
         </>}
         {/* Đợt 8: chưa đánh xong thì không có nút đóng/sang trận (chỉ có "Bỏ qua hoạt ảnh" trong màn chiến đấu). */}

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CARD_BY_ID, CHARACTER_BY_ID, REGION_BY_ID, RULES, TILE_META, type CardView, type GameView, type RoomView } from '@zomj/game-core';
+import { CARD_BY_ID, CHARACTER_BY_ID, REGION_BY_ID, RULES, TILE_META, lastWarLog, type CardView, type GameView, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
 import { Board, LevelCrest } from '../../board/Board';
 import { ArtCard, CardBack } from '../../components/ArtCard';
@@ -17,7 +17,7 @@ import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip, VaultList } 
 import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
 import { assetUrl } from '../../components/ui';
 import { ElIcon, TILE_ART, UiIcon } from '../../assets/registry';
-import { play, setSound, useSound } from '../../audio/sound';
+import { play, setMusic, setMusicMode, setSound, useMusic, useSound } from '../../audio/sound';
 import { GameOverRanking } from './GameOver';
 import { setPresentHold } from './hold';
 
@@ -65,19 +65,44 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const secs = useCountdown(game.deadline);
   const [manageOpen, setManageOpen] = useState(false);
   const [manageSlot, setManageSlot] = useState<number | undefined>(undefined);
-  const [recapSeen, setRecapSeen] = useState<string | null>(null);
-  const [pvpSeen, setPvpSeen] = useState<string | null>(null);
   const botIds = useMemo(() => new Set(room.seats.filter((x) => x.isBot).map((x) => x.playerId)), [room.seats]);
   const flow = useFlow(game, botIds);
   const flowStage = flow.stage;
+  /*
+   * Đợt 21 — thứ tự trình diễn: xúc xắc → đi → popup "đến ô" → màn xâm nhập → màn chiến đấu → kết quả → phần thưởng → hộp thoại kế tiếp.
+   * Server trả kết quả ngay một lần, nên ở đây giữ lại mọi thứ có thể lộ trước (số liệu, nhật ký, cờ lãnh địa, thẻ bay) cho tới khi chiếu xong.
+   */
   const mon = game.lastMonsterBattle;
-  const [monSeen, setMonSeen] = useState<string | null>(mon?.battleId ?? null);
-  const showMon = !flowStage && !!mon && monSeen !== mon.battleId && !game.interrupt && !(game.phase === 'TILE_ACTION' && game.pending && game.currentPlayerId === myId);
   const pvp = game.lastPvpBattle;
-  const showPvp = !flowStage && !!pvp && pvpSeen !== pvp.battleId && !game.interrupt;
   const recap = game.lastBossBattle;
-  const showRecap = !flowStage && !!recap && recapSeen !== recap.battleId && !(game.bossEncounter && myTurn) && game.interrupt?.kind !== 'bossRaid';
-  const selBoss = selected !== null ? game.bosses.find((b) => b.tileIndex === selected) : undefined;
+  const [monSeen, setMonSeen] = useState<string | null>(mon?.battleId ?? null);
+  const [pvpSeen, setPvpSeen] = useState<string | null>(pvp?.battleId ?? null);
+  const [recapSeen, setRecapSeen] = useState<string | null>(recap?.battleId ?? null);
+  const warLog = lastWarLog(game.log) ?? null;
+  const [warSeen, setWarSeen] = useState(warLog?.seq ?? 0);
+  const warPending = !!warLog && warLog.seq > warSeen;
+  const monNew = !!mon && monSeen !== mon.battleId;
+  const pvpNew = !!pvp && pvpSeen !== pvp.battleId;
+  const recapNew = !!recap && recapSeen !== recap.battleId;
+  const stageClear = !flowStage && !warPending;
+  const showMon = stageClear && monNew;
+  const showPvp = stageClear && pvpNew && !showMon;
+  // Boss đánh cùng lúc: chờ mọi người bị ép đánh xếp đội xong mới chiếu.
+  const showRecap = stageClear && recapNew && !showMon && !showPvp && !(game.bossEncounter && myTurn) && game.interrupt?.kind !== 'bossRaid';
+  const held = !stageClear || monNew || pvpNew || recapNew;
+  const lastShown = useRef(game);
+  if (!held) lastShown.current = game;
+  /** Trạng thái được phép hiện ra lúc này: bản trước khi có kết quả nếu đang giữ. */
+  const shown = held ? lastShown.current : game;
+  const shownMe = shown.players.find((p) => p.id === myId);
+  const boardGame = useMemo<GameView>(() => {
+    if (shown === game) return game;
+    const r = game.lastRoll;
+    const newRoll = !!r && r.rollId !== (shown.lastRoll?.rollId ?? 0);
+    // Quân cờ vẫn đi theo lượt gieo mới; phần còn lại của bàn cờ giữ nguyên.
+    return { ...shown, version: game.version, lastRoll: r, currentPlayerId: game.currentPlayerId, players: shown.players.map((p) => (newRoll && p.id === r.playerId ? { ...p, position: r.to } : p)) };
+  }, [shown, game]);
+  const selBoss = selected !== null ? shown.bosses.find((b) => b.tileIndex === selected) : undefined;
 
   useEffect(() => {
     if (game.lastRoll) setSelected(game.lastRoll.to);
@@ -94,38 +119,42 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   useEffect(() => {
     if (myTurn && game.phase === 'WAIT_ROLL') play('turn');
   }, [myTurn, game.currentPlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const over = game.phase === 'GAME_OVER' && !held;
   useEffect(() => {
-    if (pvp) play(pvp.outcome === 'DRAW' ? 'toggle' : (pvp.outcome === 'ATTACKER') === (pvp.attackerId === myId) ? 'win' : 'lose');
-  }, [pvp?.battleId]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (over) play('over');
+  }, [over]);
   useEffect(() => {
-    if (recap) play(recap.overall === 'WIN' ? 'win' : 'lose');
-  }, [recap?.battleId]); // eslint-disable-line react-hooks/exhaustive-deps
+    setMusicMode('calm');
+    return () => setMusicMode('off');
+  }, []);
+  const musicOn = useMusic();
+  // 5 giây cuối của lượt mình: tiếng tích tắc.
   useEffect(() => {
-    if (game.phase === 'GAME_OVER') play('over');
-  }, [game.phase]);
+    if (secs !== null && secs > 0 && secs <= 5 && (myTurn || game.interrupt?.awaiting.includes(myId))) play('tick');
+  }, [secs]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ranking = useMemo(() => game.players.slice().sort((a, b) => b.totalVP - a.totalVP || b.coins - a.coins), [game.players]);
+  const ranking = useMemo(() => shown.players.slice().sort((a, b) => b.totalVP - a.totalVP || b.coins - a.coins), [shown.players]);
   const sortedCards = useMemo(
     () => game.myCards.slice().sort((a, b) => (a.assignment.kind === 'active' ? 0 : 1) - (b.assignment.kind === 'active' ? 0 : 1) || (a.assignment.kind === 'active' && b.assignment.kind === 'active' ? a.assignment.slot - b.assignment.slot : 0)),
     [game.myCards],
   );
 
   const selTile = selected !== null ? game.tiles[selected] : null;
-  const selTerr = selTile?.type === 'territory' ? game.territories.find((t) => t.tileIndex === selTile.index) : undefined;
+  const selTerr = selTile?.type === 'territory' ? shown.territories.find((t) => t.tileIndex === selTile.index) : undefined;
   const selRegion = selTerr ? REGION_BY_ID.get(selTerr.regionId) : undefined;
-  const selOwner = selTerr?.ownerId ? game.players.find((p) => p.id === selTerr.ownerId) : undefined;
-  const over = game.phase === 'GAME_OVER';
+  const selOwner = selTerr?.ownerId ? shown.players.find((p) => p.id === selTerr.ownerId) : undefined;
   const garrison = selOwner && selTerr ? selOwner.garrison.filter((c) => c.assignment.kind === 'garrison' && c.assignment.territorySlot === selTerr.regionSlot).sort((a, b) => (a.assignment.kind === 'garrison' && b.assignment.kind === 'garrison' ? a.assignment.slot - b.assignment.slot : 0)) : [];
   const hiddenGarrison = selOwner && selTerr ? selOwner.garrisonSlots.filter((x) => x.territorySlot === selTerr.regionSlot).length : 0;
   const garrisonPower = garrison.reduce((a, c) => a + (CARD_BY_ID.get(c.definitionId)?.basePower ?? 0), 0);
 
   const leader = ranking[0] && ranking[0].totalVP > 0 && (ranking.length < 2 || ranking[0].totalVP > ranking[1].totalVP) ? ranking[0].id : null;
-  const seatOrder = useMemo(() => game.players.slice().sort((a, b) => a.seat - b.seat), [game.players]);
-  const [fxBusy, setFxBusy] = useState(false);
+  const seatOrder = useMemo(() => shown.players.slice().sort((a, b) => a.seat - b.seat), [shown.players]);
+  const [fxShowing, setFxShowing] = useState(false); // thẻ đang bay
+  const [fxWaiting, setFxWaiting] = useState(false); // thẻ đang xếp hàng (không chặn hộp thoại khi chính nó đang bị giữ)
   const battleOpen = showMon || showPvp || showRecap;
-  useLayoutEffect(() => setPresentHold(battleOpen), [battleOpen]);
+  useLayoutEffect(() => setPresentHold(held), [held]);
   useEffect(() => () => setPresentHold(false), []);
-  const busy = flow.busy || fxBusy || battleOpen;
+  const busy = flow.busy || warPending || fxShowing || (fxWaiting && !held) || battleOpen;
   // Đợt 9: đánh Boss cùng lúc — khi màn xếp đội Boss đã mở thì giữ nguyên (không đóng/reset khi người khác gửi đội
   // và hoạt ảnh của họ chạy), tránh mất thứ tự đang xếp.
   const [bossShown, setBossShown] = useState<string | null>(null);
@@ -165,7 +194,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
     setFocusTile(pos);
     setTimeout(() => setFocusTile((f) => (f === pos ? null : f)), 1500);
   };
-  const phaseText = over ? 'Kết thúc' : PHASE_LABEL[game.phase] ?? game.phase;
+  const phaseText = over ? 'Kết thúc' : held ? 'Đang diễn ra…' : PHASE_LABEL[game.phase] ?? game.phase;
   const waitingFor = !myTurn && current ? `Đang chờ ${current.name}${botIds.has(current.id) ? ' (Bot)' : ''}` : null;
 
   return (
@@ -197,6 +226,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
           </button>
           <button className="icon-btn" aria-pressed={soundOn} onClick={() => setSound(!soundOn)} aria-label={soundOn ? 'Âm thanh: bật' : 'Âm thanh: tắt'} title={soundOn ? 'Âm thanh: bật' : 'Âm thanh: tắt'}>
             <UiIcon name={soundOn ? 'sound-on' : 'sound-off'} />
+          </button>
+          <button className={`icon-btn music-btn ${musicOn ? '' : 'off'}`} aria-pressed={musicOn} onClick={() => setMusic(!musicOn)} aria-label={musicOn ? 'Nhạc nền: bật' : 'Nhạc nền: tắt'} title={musicOn ? 'Nhạc nền: bật' : 'Nhạc nền: tắt'}>
+            <span aria-hidden>♫</span>
           </button>
           <button className="btn leave-btn" onClick={() => (iAmOut || game.phase === 'GAME_OVER' ? client.forget() : setLeaveOpen(true))} aria-label="Thoát trận" title="Thoát trận">
             🚪 Thoát
@@ -251,7 +283,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
       </aside>
 
       <section className="board-area">
-        <Board game={game} selected={selected} onSelect={(i) => {
+        <Board game={boardGame} selected={selected} onSelect={(i) => {
           if (swallowZone.current) { swallowZone.current = false; return; }
           setSelected(i);
           setInfoOpen(true);
@@ -365,11 +397,11 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
               </button>
             </div>
             <ol className="log" aria-live="polite">
-              {game.log
+              {shown.log
                 .slice()
                 .reverse()
                 .map((l) => {
-                  const p = l.playerId ? game.players.find((x) => x.id === l.playerId) : undefined;
+                  const p = l.playerId ? shown.players.find((x) => x.id === l.playerId) : undefined;
                   return (
                     <li key={l.seq} style={{ ['--seat' as string]: p?.color ?? 'transparent' }}>
                       {l.text}
@@ -385,7 +417,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
 
       <aside className="panel side-right" aria-label="Lượt chơi">
         <div className="actions">
-          <StatusStrip game={game} onOpenEvents={() => setEventsOpen(true)} />
+          <StatusStrip game={shown} onOpenEvents={() => setEventsOpen(true)} />
           <div className={`turn-card ${myTurn ? 'mine' : ''}`} role="status">
             {iAmOut && !over ? (
               <strong>Bạn đã rời trận (bị xử thua). Bạn vẫn có thể xem tiếp.</strong>
@@ -447,16 +479,16 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
           {me && (
             <div className="my-res" title="Tài nguyên của bạn">
               <span>
-                <UiIcon name="currency" label="Linh thạch" /> <Flash value={me.coins} />
+                <UiIcon name="currency" label="Linh thạch" /> <Flash value={(shownMe ?? me).coins} />
               </span>
               <span>
-                <UiIcon name="victory-point" label="VP" /> <Flash value={me.totalVP} />
+                <UiIcon name="victory-point" label="VP" /> <Flash value={(shownMe ?? me).totalVP} />
               </span>
             </div>
           )}
           <nav className="menu-grid" aria-label="Chức năng">
             <button className="menu-btn" onClick={() => setCollection('cards')}>
-              <UiIcon name="cards" /> <span>Thức thần (<Flash value={game.myCards.length} />)</span>
+              <UiIcon name="cards" /> <span>Thức thần (<Flash value={shown.myCards.length} />)</span>
             </button>
             <button className="menu-btn" onClick={() => setCollection('team')}>
               <UiIcon name="battle" /> <span>Đội hình</span>
@@ -495,10 +527,10 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
         />
       )}
       {game.phase === 'OPTIONAL_ENCOUNTER' && myTurn && !busy && !game.interrupt && game.encounter && <EncounterModal key={`enc-${game.turnSerial}`} game={game} act={(a) => client.act(a as never)} />}
-      {game.interrupt && <InterruptModal key={`${game.interrupt.kind}-${game.version}`} game={game} act={(a) => client.act(a as never)} />}
+      {game.interrupt && !busy && <InterruptModal key={`${game.interrupt.kind}-${game.version}`} game={game} act={(a) => client.act(a as never)} />}
       {showMon && <MonsterRecapModal game={game} onClose={() => setMonSeen(mon!.battleId)} />}
       {showPvp && <PvpRecapModal game={game} onClose={() => setPvpSeen(pvp!.battleId)} />}
-      {game.phase === 'ROLL_MODIFIER' && myTurn && game.roll && (
+      {game.phase === 'ROLL_MODIFIER' && myTurn && game.roll && stageClear && (
         <div className="modal-backdrop">
           <div className="modal panel boss-modal" role="dialog" aria-modal="true" aria-label="Chỉnh xúc xắc">
             <h2>🎲 Xúc xắc: {game.roll.value}</h2>
@@ -525,7 +557,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
       {showRecap && <BossRecapModal game={game} onClose={() => setRecapSeen(recap!.battleId)} />}
       {openCard && <CardDetail card={openCard} onClose={() => setOpenCard(null)} />}
       <FlowBanners items={flow.items} />
-      <FxLayer game={game} myId={myId} onBusy={setFxBusy} />
+      <FxLayer game={game} myId={myId} warLog={!flowStage && warPending ? warLog : null} onWarDone={setWarSeen} onShowing={setFxShowing} onWaiting={setFxWaiting} />
       {over && !busy && <GameOverRanking game={game} onHome={client.forget} />}
     </main>
   );

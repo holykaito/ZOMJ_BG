@@ -322,3 +322,10 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Bậc gửi 100/200/300/500/700/1000 (thay "Gửi 100/200/300" ở đợt 10). Lãi 30%, 3 vòng bàn, tối đa 2 khoản, không rút sớm: giữ nguyên. Nhận lại: 130/260/390/650/910/1300.
 - Hiển thị: hộp thoại ô ghi từng bậc "Gửi X → nhận Y (+lãi) · vòng N", vòng đáo hạn (đầu lượt của mình ở vòng bàn N), cảnh báo nếu N quá vòng cuối (trận hết trước thì chỉ hoàn gốc), các khoản đang gửi. Bảng người chơi hiện từng khoản "Gốc → nhận · vòng N (còn K vòng)". Nhật ký ghi khi gửi (lãi %, số nhận, vòng đáo hạn) và khi nhận (gốc + lãi).
 
+
+## Đợt 21 — nhịp giao tranh, popup đến ô, âm thanh, hình động (2026-12-22, theo yêu cầu của Toàn; không đổi luật)
+- Thứ tự trình diễn (client): xúc xắc → quân đi → popup "đến ô" → (popup sự kiện) → thẻ/hộp thoại của ô; giao tranh: dạo đầu → từng cặp → phán quyết → bảng kết quả + phần thưởng → HUD/nhật ký/bàn cờ cập nhật → hộp thoại kế. Server vẫn xử lý xong ngay; client giữ hình cũ (`GameScreen` `held`) tới khi chiếu xong. Mọi hiệu ứng/kết quả mới phải đi theo thứ tự này, không lộ trước.
+- `GameState.landing {serial, playerId, tile}` (công khai, chỉ để trình diễn): đánh dấu mỗi lần dừng ô, kể cả khi đi bằng dịch chuyển/sự kiện. Đổi thời lượng trình diễn ở client thì phải đổi hằng số ở `game-core/src/pace.ts`.
+- Âm thanh và nhạc nền tự tổng hợp (WebAudio, không file), MẶC ĐỊNH BẬT sau cú bấm đầu tiên; hai nút tắt riêng "Âm thanh" và "Nhạc nền". Thay dòng "mặc định tắt" của M6.
+- Hình động: ảnh gốc của Toàn được làm chuyển động khi chạy (`components/LiveArt.tsx` WebGL, `Particles.tsx`), không sửa file ảnh. Tắt khi chọn hoạt ảnh nhanh hoặc máy bật giảm chuyển động.
+- Màn Yêu quái không ghi "Thức thần ẩn". Màn Boss có danh sách mọi người đánh: token, màu người chơi, đang đánh/Thắng/Hòa/Thua (vẫn chỉ chiếu trận của mình như đợt 19).

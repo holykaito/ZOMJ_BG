@@ -44,12 +44,12 @@ try {
   for (const p of pages) await p.locator('.board').waitFor();
   step('Trận bắt đầu trên 6 trình duyệt');
 
-  // Âm thanh: mặc định tắt, bật/tắt được, lưu localStorage.
+  // Âm thanh: mặc định bật (đợt 21), bật/tắt được, lưu localStorage.
   const snd = pages[0].getByRole('button', { name: /Âm thanh/ });
-  if (!(await snd.getAttribute('aria-label')).includes('tắt')) throw new Error('Âm thanh phải mặc định tắt');
+  if (!(await snd.getAttribute('aria-label')).includes('bật')) throw new Error('Âm thanh phải mặc định bật');
   await snd.click();
-  if ((await snd.getAttribute('aria-pressed')) !== 'true') throw new Error('Không bật được âm thanh');
-  if ((await pages[0].evaluate(() => localStorage.getItem('zomj.sound'))) !== '1') throw new Error('Không lưu lựa chọn âm thanh');
+  if ((await snd.getAttribute('aria-pressed')) !== 'false') throw new Error('Không tắt được âm thanh');
+  if ((await pages[0].evaluate(() => localStorage.getItem('zomj.sound'))) !== '0') throw new Error('Không lưu lựa chọn âm thanh');
   await snd.click();
   step('Bật/tắt âm thanh, lưu lựa chọn');
 

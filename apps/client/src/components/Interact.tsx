@@ -10,6 +10,7 @@ import { ArtCard, CardBack } from './ArtCard';
 import { ElIcon, UiIcon } from '../assets/registry';
 import { SlotPicker } from './SlotPicker';
 import { Countdown } from './Pvp';
+import { faceOf } from './PlayerTag';
 
 type Act = (a: Record<string, unknown>) => void;
 
@@ -169,8 +170,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
           usage={(o) => (o.card ? cardUsage(game, o.card) : undefined)}
           top={[0, 1, 2].map((i) => (
             <div key={i} className="foe-tile hidden-foe">
-              <CardBack label="Thức thần ẩn" size="thumb" />
-              <small>Thức thần ẩn</small>
+              <CardBack size="thumb" />
             </div>
           ))}
         />
@@ -584,8 +584,9 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
             r.slots.map((sl, i) => ({ defId: r.monsterCardIds[i], name: `Yêu quái ${r.powers[i]}` })),
           ]}
           titles={[who, 'Yêu quái']}
+          faces={[faceOf(game, r.playerId), null]}
           theme="monster"
-          intro={{ kicker: 'Yêu quái xuất hiện!', sub: '3 thức thần bí ẩn chặn đường' }}
+          intro={{ kicker: 'Yêu quái xuất hiện!', sub: '3 thức thần chặn đường' }}
           verdict={{ text: r.outcome === 'WIN' ? (mine ? 'CHIẾN THẮNG!' : `${who} THẮNG`) : r.outcome === 'LOSS' ? (mine ? 'THẤT BẠI' : `${who} THUA`) : 'HÒA', sub: r.outcome === 'WIN' ? `+${r.coins} linh thạch` : undefined, tone: r.outcome === 'DRAW' ? 'draw' : mine ? (r.outcome === 'WIN' ? 'win' : 'lose') : 'draw' }}
           results={r.slots.map((sl) => (sl.result === 'W' ? '0' : sl.result === 'L' ? '1' : 'T'))}
           saved={r.slots.map((sl) => (sl.saved ? { side: 0 as const, by: sl.saved } : sl.lightWin ? { side: 0 as const, by: 'light' as const } : null))}

@@ -53,6 +53,7 @@ export const purchaseQuote = (state: GameState, playerId: string, base: number) 
 /** Gọi sau khi người chơi dừng ở 1 ô (gieo xúc xắc, EVT05, dịch chuyển). Không xử lý Boss (engine lo). */
 export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEvent?: boolean } = {}) {
   const tile = state.tiles[p.position];
+  state.landing = { serial: (state.landing?.serial ?? 0) + 1, playerId: p.id, tile: p.position };
   triggerMarks(state, p);
   switch (tile.type) {
     case 'summon': {

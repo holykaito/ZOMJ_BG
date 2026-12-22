@@ -209,11 +209,11 @@
 .art-card.foe-boss .ac-art { object-fit: cover; object-position: center 30%; padding: 0; }
 .art-card.foe-art .ac-art[src*="/bosses/"] { object-fit: cover; object-position: center 30%; padding: 0; }
 .bs-intro-art[src*="/bosses/"] { width: min(170px, 26vw); height: auto; max-height: none; aspect-ratio: 5 / 7; object-fit: cover; border: 2px solid #e0b25a; border-radius: 12px; box-shadow: 0 0 30px #ff3a2a; filter: none; }
-.flow-pop .fp-art[src*="/bosses/"] { width: 110px; height: 154px; object-fit: cover; border: 2px solid #e0b25a; border-radius: 10px; }
+.flow-pop .fp-art.is-boss { width: 110px; height: 154px; object-fit: cover; border: 2px solid #e0b25a; border-radius: 10px; }
 .tile-boss .tile-art { object-fit: cover; object-position: center 30%; }
 @media (max-width: 600px) {
   .boss-art, .modal.boss-v7.boss-tense .boss-hero .boss-art { width: 64px; height: 90px; margin: 0; }
-  .flow-pop .fp-art[src*="/bosses/"] { width: 64px; height: 90px; }
+  .flow-pop .fp-art.is-boss { width: 64px; height: 90px; }
 }
 
 /* ---- Đợt 7g: nền giao tranh riêng từng Boss ---- */
