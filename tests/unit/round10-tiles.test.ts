@@ -47,17 +47,19 @@ describe('Đợt 10: bố trí bàn cờ', () => {
 });
 
 describe('Điện Dung Hợp', () => {
-  it('ghép 2 R thành 1 SR, mất 2 thẻ nhận 1 thẻ, chỉ 1 lần mỗi lần ghé', () => {
+  it('ghép 3 R thành 1 SR (đợt 24), mất 3 thẻ nhận 1 thẻ, chỉ 1 lần mỗi lần ghé', () => {
     let s = mk();
-    const [a, b] = [giveCard(s, rOf('R')[0].id), giveCard(s, rOf('R')[1].id)];
+    expect(RULES.specialTiles.fusion.inputCount).toEqual({ R: 3, SR: 3 });
+    const [a, b, c3] = [0, 1, 2].map((i) => giveCard(s, rOf('R')[i].id));
     s = landOn(s, tileOf('fusion'));
     expect(s.pending).toMatchObject({ kind: 'fusion' });
     expect(toGameView(s, cur(s).id, new Set()).pending?.fusionInputs).toEqual(RULES.specialTiles.fusion.inputCount);
     const n = cur(s).cards.length;
-    s = act(s, { type: 'fuse', cardIds: [a.id, b.id] });
+    expect(() => act(s, { type: 'fuse', cardIds: [a.id, b.id] })).toThrow(/Cần đúng 3/);
+    s = act(s, { type: 'fuse', cardIds: [a.id, b.id, c3.id] });
     const p = cur(s);
-    expect(p.cards.length).toBe(n - 1);
-    expect(p.cards.some((c) => c.id === a.id || c.id === b.id)).toBe(false);
+    expect(p.cards.length).toBe(n - 2);
+    expect(p.cards.some((c) => [a.id, b.id, c3.id].includes(c.id))).toBe(false);
     expect(CARD_BY_ID.get(p.cards[p.cards.length - 1].definitionId)!.rarity).toBe('SR');
     expect(s.pending).toBeNull();
     expect(s.phase).toBe('TURN_MANAGE');
@@ -68,15 +70,16 @@ describe('Điện Dung Hợp', () => {
     const r = giveCard(s, rOf('R')[0].id);
     const sr = giveCard(s, rOf('SR')[0].id);
     const r2 = giveCard(s, rOf('R')[1].id);
+    const r3 = giveCard(s, rOf('R')[2].id);
     s = landOn(s, tileOf('fusion'));
     expect(() => act(s, { type: 'fuse', cardIds: [r.id, sr.id] })).toThrow(/cùng độ hiếm/);
-    expect(() => act(s, { type: 'fuse', cardIds: [r.id, r2.id, cur(s).cards[0].id] })).toThrow(/Cần đúng/);
+    expect(() => act(s, { type: 'fuse', cardIds: [r.id, r2.id] })).toThrow(/Cần đúng/);
     const g = structuredClone(s);
     cur(g).cards.find((c) => c.id === r.id)!.assignment = { kind: 'garrison', territorySlot: 0, slot: 0 };
-    expect(() => act(g, { type: 'fuse', cardIds: [r.id, r2.id] })).toThrow(/trấn thủ/);
+    expect(() => act(g, { type: 'fuse', cardIds: [r.id, r2.id, r3.id] })).toThrow(/trấn thủ/);
     const few = structuredClone(s);
-    cur(few).cards = cur(few).cards.filter((c) => c.id === r.id || c.id === r2.id);
-    expect(() => act(few, { type: 'fuse', cardIds: [r.id, r2.id] })).toThrow(/tối thiểu/);
+    cur(few).cards = cur(few).cards.filter((c) => [r.id, r2.id, r3.id].includes(c.id));
+    expect(() => act(few, { type: 'fuse', cardIds: [r.id, r2.id, r3.id] })).toThrow(/tối thiểu/);
     // Bỏ qua được
     expect(act(s, { type: 'resolveTile' }).pending).toBeNull();
   });
@@ -84,10 +87,11 @@ describe('Điện Dung Hợp', () => {
   it('ghép thẻ đang xuất chiến: thẻ mới vào vị trí xuất chiến trống đầu tiên', () => {
     let s = mk();
     giveCard(s, rOf('SR')[0].id);
+    const spare = [giveCard(s, rOf('R')[0].id), giveCard(s, rOf('SR')[1].id)][0];
     s = landOn(s, tileOf('fusion'));
     const p = cur(s);
     const actives = p.cards.filter((c) => c.assignment.kind === 'active').sort((x, y) => (x.assignment as { slot: number }).slot - (y.assignment as { slot: number }).slot);
-    const ids = actives.slice(1, 3).map((c) => c.id); // vị trí 1 và 2 (đều R)
+    const ids = [...actives.slice(1, 3).map((c) => c.id), spare.id]; // vị trí 1 và 2 (đều R) + 1 thẻ dự bị
     s = act(s, { type: 'fuse', cardIds: ids });
     const fresh = cur(s).cards[cur(s).cards.length - 1];
     expect(fresh.assignment).toEqual({ kind: 'active', slot: 1 });
@@ -304,10 +308,11 @@ describe('Bot với ô mới', () => {
     let f = mk();
     const a = giveCard(f, rOf('R')[0].id);
     const b = giveCard(f, rOf('R')[1].id);
+    const c3 = giveCard(f, rOf('R')[2].id);
     f = landOn(f, tileOf('fusion'));
     const fa = botAction(f, cur(f).id, def);
     expect(fa).toMatchObject({ type: 'fuse' });
-    expect(new Set((fa as { cardIds: string[] }).cardIds)).toEqual(new Set([a.id, b.id]));
+    expect(new Set((fa as { cardIds: string[] }).cardIds)).toEqual(new Set([a.id, b.id, c3.id]));
     expect(() => applyAction(f, cur(f).id, fa)).not.toThrow();
 
     let v = mk();

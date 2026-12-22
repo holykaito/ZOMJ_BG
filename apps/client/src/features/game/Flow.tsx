@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BOSS_BY_ID, EVENT_BY_ID, REGION_BY_ID, TILE_META, type Element, type GameView } from '@zomj/game-core';
 import { assetUrl } from '../../components/ui';
-import { TILE_ART, bossArt, territoryArt } from '../../assets/registry';
+import { TILE_ART, bossArt, regionArt } from '../../assets/registry';
 import { fxMs } from './fxSpeed';
 import { whenCalm } from './hold';
 import { PawnImg } from '../../components/Pawn';
@@ -104,7 +104,7 @@ export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
     const label = region ? `Lãnh địa ${region.name}` : boss ? `Boss ${BOSS_BY_ID.get(boss.definitionId)?.name ?? ''}` : TILE_META[tile.type].label;
     const owner = terr?.ownerId ? game.players.find((p) => p.id === terr.ownerId) : undefined;
     const mine = !!terr && terr.ownerId === playerId;
-    const art = region ? territoryArt(region.id) : boss ? bossArt(boss.definitionId) ?? TILE_ART.boss : TILE_ART[tile.type];
+    const art = region ? regionArt(region.id, 'md') : boss ? bossArt(boss.definitionId) ?? TILE_ART.boss : TILE_ART[tile.type];
     const desc = !terr ? TILE_META[tile.type].description : mine ? 'Về lãnh địa của mình — nhận linh thạch.' : owner ? 'Lãnh địa của đối thủ: tự nộp phí qua đường rồi giao tranh!' : 'Lãnh địa chưa có chủ — có thể mua.';
     push({ kind: 'arrive', tile: tile.type, element: region?.element, title: label, sub: owner ? `Chủ: ${owner.name}` : undefined, desc, art, tag: `${nameOf(playerId)} đến ô ${to}`, color: colorOf(playerId), who: whoOf(playerId) }, ARRIVE_MS, delay);
   };
@@ -178,7 +178,8 @@ export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
   return { items, busy: busy || staging, stage: staging };
 }
 
-export function FlowBanners({ items }: { items: FlowItem[] }) {
+/** `text`: tô nổi tên người chơi, thức thần, độ hiếm, vùng, sự kiện (LogText.tsx). */
+export function FlowBanners({ items, text }: { items: FlowItem[]; text: (s: string) => ReactNode }) {
   const small = items.filter((i) => i.kind !== 'arrive' && i.kind !== 'event');
   const big = items.filter((i) => i.kind === 'arrive' || i.kind === 'event');
   return (
@@ -188,8 +189,8 @@ export function FlowBanners({ items }: { items: FlowItem[] }) {
           <div key={it.id} className={`flow-banner ${it.kind}`} style={it.color ? { ['--seat' as string]: it.color } : undefined}>
             {it.who && <PawnImg characterId={it.who.characterId} color={it.who.color} className="fb-av" />}
             <span className="fb-text">
-              <strong><Rich>{it.title}</Rich></strong>
-              {it.sub && <span><Rich>{it.sub}</Rich></span>}
+              <strong>{text(it.title)}</strong>
+              {it.sub && <span>{text(it.sub)}</span>}
             </span>
           </div>
         ))}
@@ -200,9 +201,9 @@ export function FlowBanners({ items }: { items: FlowItem[] }) {
             {it.art && <div className="fp-bg" style={{ backgroundImage: `url(${assetUrl(it.art)})` }} />}
             <div className="fp-shine" />
             {it.art && (
-              <span className={`fp-art ${it.art.includes('/bosses/') ? 'is-boss' : ''}`}>
+              <span className={`fp-art ${it.art.includes('/bosses/') ? 'is-boss' : it.art.includes('/regions/') ? 'is-scene' : ''}`}>
                 <img src={assetUrl(it.art)} alt="" draggable={false} />
-                <LiveArt src={assetUrl(it.art)} element={it.element ?? 'Hỏa'} kind={/\/tiles\//.test(it.art) ? 'tile' : 'figure'} />
+                <LiveArt src={assetUrl(it.art)} element={it.element ?? 'Hỏa'} kind={/\/tiles\//.test(it.art) ? 'tile' : it.art.includes('/regions/') ? 'scene' : 'figure'} />
               </span>
             )}
             {it.who && (
@@ -214,8 +215,8 @@ export function FlowBanners({ items }: { items: FlowItem[] }) {
             <div className="fp-text">
               {it.tag && <small className="fp-tag">{it.tag}</small>}
               <h2>{it.title}</h2>
-              {it.sub && <p className="fp-sub"><Rich>{it.sub}</Rich></p>}
-              {it.desc && <p className="fp-desc"><Rich>{it.desc}</Rich></p>}
+              {it.sub && <p className="fp-sub">{text(it.sub)}</p>}
+              {it.desc && <p className="fp-desc">{text(it.desc)}</p>}
             </div>
           </div>
         ))}

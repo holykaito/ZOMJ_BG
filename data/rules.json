@@ -294,7 +294,7 @@
     "_note": "Đợt 10 (Toàn): 6 ô mới. Giá trị mặc định chơi thử, chỉnh tại đây.",
     "fusion": {
       "inputCount": {
-        "R": 2,
+        "R": 3,
         "SR": 3
       },
       "maxPerVisit": 1

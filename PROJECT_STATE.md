@@ -1,6 +1,6 @@
 # PROJECT_STATE — ZOMJ BG
 
-_Cập nhật: 2026-12-22 (đợt 23: nhạc nền mới, chiến lực, Boss cộng hệ, kỹ năng thẻ) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
+_Cập nhật: 2026-12-22 (đợt 24: gặp mặt mọi ô, dung hợp 3 R, nhạc trận từ thông báo, hiệu ứng theo hệ, lãnh địa động) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
 
 Đọc file này trước khi làm tiếp. Chi tiết kiến trúc ở `ARCHITECTURE.md`, kế hoạch ở `ROADMAP.md`, luật gốc ở `CLAUDE.md`.
 
@@ -14,6 +14,10 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m2                         # ô tư
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
+
+## Đợt 24 (2026-12-22)
+
+Luật và giao diện: cuối `CLAUDE.md`. Code: `pvp.ts encounterTargets` (`EncounterBlock`), `engine.ts` (Boss → gặp mặt), `rules.json` fusion R = 3; client `audio/{kit,cues}.ts`, `LiveArt.tsx` (hiệu ứng hệ, `fx2`), `tileMotion.ts REGION_MOTION`, `Interact.tsx ManageModal`, `LogText.tsx`, `styles/round24.css`. Test mới: `tests/unit/round24.test.ts`, E2E `npm run test:e2e:round24`. Vitest 402 PASS. Chưa nghe thử bằng tai và chưa đo tốc độ trên GPU thật.
 
 ## Đợt 23 (2026-12-22)
 

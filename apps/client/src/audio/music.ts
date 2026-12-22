@@ -7,6 +7,7 @@ export type MusicMode = 'off' | 'lobby' | 'calm' | 'battle' | 'boss';
 type Track = Exclude<MusicMode, 'off'>;
 
 const SWITCH_S = 1.2; // chuyển bài
+const HIT_S = 0.25; // nhạc giao tranh vào nhanh ngay lúc có thông báo
 const LOOP_S = 4; // nối lại từ đầu
 
 interface Voice { track: Track; el: HTMLAudioElement; gain: GainNode; node: MediaElementAudioSourceNode; ending: boolean }
@@ -30,6 +31,8 @@ function load(track: Track) {
   }
   return p;
 }
+
+export const preload = (tracks: Track[]) => tracks.forEach((t) => void load(t));
 
 function fadeOut(ctx: AudioContext, v: Voice, secs: number) {
   if (v.track === 'calm' && !v.ending) calmAt = v.el.currentTime;
@@ -83,6 +86,6 @@ export function setTrack(ctx: AudioContext, bus: AudioNode, track: Track | null)
   if (!track || voice) return;
   void load(track).then((url) => {
     if (!url || want !== track || voice) return;
-    start(ctx, bus, track, url, track === 'calm' ? calmAt : 0, SWITCH_S);
+    start(ctx, bus, track, url, track === 'calm' ? calmAt : 0, track === 'battle' || track === 'boss' ? HIT_S : SWITCH_S);
   });
 }

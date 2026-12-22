@@ -3,8 +3,17 @@ import { BOSS_BY_ID, CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, type GameView } from
 import { rich } from '../../components/Rich';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** Tên có sẵn trong game (vùng, thẻ, Boss, sự kiện): khớp trước để tên người chơi ngắn (vd "An") không tô nhầm vào "Bình An Kinh". */
-const gameNames = () => [...REGION_BY_ID.values()].map((r) => r.name).concat([...CARD_BY_ID.values()].map((c) => c.displayName), [...BOSS_BY_ID.values()].map((b) => b.name), [...EVENT_BY_ID.values()].map((e) => e.name));
+interface Known { cls: string; color?: string }
+/** Tên có sẵn trong game (vùng, thẻ, Boss, sự kiện) → kiểu chữ. Khớp trước để tên người chơi ngắn (vd "An") không tô nhầm vào "Bình An Kinh". */
+const KNOWN = new Map<string, Known>([
+  ...[...EVENT_BY_ID.values()].map((e): [string, Known] => [e.name, { cls: 'hl-event' }]),
+  ...[...REGION_BY_ID.values()].map((r): [string, Known] => [r.name, { cls: 'hl-region', color: r.color }]),
+  ...[...BOSS_BY_ID.values()].map((b): [string, Known] => [b.name, { cls: 'hl-boss' }]),
+  ...[...CARD_BY_ID.values()].map((c): [string, Known] => [c.displayName, { cls: `hl-card r-${c.rarity}` }]),
+]);
+/** Độ hiếm đứng riêng, và số đi liền trước linh thạch / VP / chiến lực. */
+const RARITY = 'SSR|SR|SP|R';
+const AMOUNT = '[+−-]?\\d[\\d.]*(?=\\s*(?:linh thạch|💎|VP|chiến lực))';
 
 /** Chữ đen hay trắng trên nền màu phe (theo độ sáng tương đối). */
 export function inkOn(hex: string): string {
@@ -13,24 +22,26 @@ export function inkOn(hex: string): string {
   return 1.05 / (l + 0.05) > (l + 0.05) / 0.05 ? '#fff' : '#14110a';
 }
 
-/** Trả về hàm đổi một dòng nhật ký thành chữ có tên người chơi tô đúng màu phe (nền = màu phe, chữ tự chọn đen/trắng cho dễ đọc). */
+/**
+ * Hàm đổi một dòng (nhật ký, thông báo nhanh) thành chữ có điểm nhấn: người chơi nền màu phe, thức thần màu theo độ hiếm,
+ * độ hiếm dạng nhãn, vùng/Boss/sự kiện màu riêng, số linh thạch/VP đậm.
+ */
 export function useLogText(game: GameView) {
   const people = [...game.players, ...(game.outPlayers ?? [])];
   const key = people.map((p) => `${p.name}\u0000${p.color}`).join('\u0001');
   return useMemo(() => {
     const color = new Map(people.map((p) => [p.name, p.color]));
-    const names = [...new Set([...color.keys(), ...gameNames()])].filter(Boolean).sort((a, b) => b.length - a.length);
-    const re = new RegExp(`(?<![\\p{L}\\p{N}])(${names.map(esc).join('|')})(?![\\p{L}\\p{N}])`, 'gu');
+    const names = [...new Set([...color.keys(), ...KNOWN.keys()])].filter(Boolean).sort((a, b) => b.length - a.length);
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])(${names.map(esc).join('|')}|${RARITY}|${AMOUNT})(?![\\p{L}\\p{N}])`, 'gu');
     return (text: string) =>
       text.split(re).map((part, i) => {
-        const c = i % 2 ? color.get(part) : undefined;
-        return c ? (
-          <b key={i} className="log-name" style={{ background: c, color: inkOn(c) }}>
-            {part}
-          </b>
-        ) : (
-          <Fragment key={i}>{rich(part)}</Fragment>
-        );
+        if (i % 2 === 0) return <Fragment key={i}>{rich(part)}</Fragment>;
+        const c = color.get(part);
+        if (c) return <b key={i} className="log-name" style={{ background: c, color: inkOn(c) }}>{part}</b>;
+        const k = KNOWN.get(part);
+        if (k) return <b key={i} className={`hl ${k.cls}`} style={k.color ? { ['--c' as string]: k.color } : undefined}>{part}</b>;
+        if (/^[A-Z]/.test(part)) return <b key={i} className={`hl-rar r-${part}`}>{part}</b>;
+        return <b key={i} className={`hl-num ${/^[−-]/.test(part) ? 'minus' : ''}`}>{part}</b>;
       });
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 }

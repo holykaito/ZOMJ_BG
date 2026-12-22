@@ -97,7 +97,7 @@ describe('E35-1. Schema & bộ bài', () => {
 });
 
 describe('E35-2. EVT26 Linh Hợp Thiên Cơ (dung hợp)', () => {
-  it('2 SR -> SSR với phiếu, tiêu phiếu khi commit; R vẫn 2 thẻ và giữ phiếu; không cộng dồn', () => {
+  it('2 SR -> SSR với phiếu, tiêu phiếu khi commit; R cũng chỉ còn 2 thẻ (đợt 24); không cộng dồn', () => {
     let s = trigger(mk(3, 21), 'EVT26');
     const p = cur(s);
     expect(st(s, 'FUSION_REDUCED_MATERIALS', p.id)?.charges).toBe(1);
@@ -106,15 +106,16 @@ describe('E35-2. EVT26 Linh Hợp Thiên Cơ (dung hợp)', () => {
     expect(s.statuses.filter((x) => x.statusKey === 'FUSION_REDUCED_MATERIALS').length).toBe(1);
     expect(st(s, 'FUSION_REDUCED_MATERIALS', p.id)?.charges).toBe(1);
     expect(fusionNeed(s, by(s, p.id), 'SR')).toBe(2);
-    expect(fusionNeed(s, by(s, p.id), 'R')).toBe(RULES.specialTiles.fusion.inputCount.R);
+    expect(fusionNeed(s, by(s, p.id), 'R')).toBe(2);
     s = toTurnOf(s, p.id);
-    const r = defs('R').slice(0, 2).map((d) => give(s, p.id, d.id).id);
+    const r = defs('R').slice(0, 3).map((d) => give(s, p.id, d.id).id);
     const sr = defs('SR').slice(0, 2).map((d) => give(s, p.id, d.id).id);
     s = landOn(s, tileOf('fusion'));
-    expect(toGameView(s, p.id, new Set()).pending?.fusionInputs).toEqual({ R: RULES.specialTiles.fusion.inputCount.R, SR: 2 });
-    // R: không có lợi -> dùng công thức thường, phiếu còn.
+    expect(toGameView(s, p.id, new Set()).pending?.fusionInputs).toEqual({ R: 2, SR: 2 });
+    // Đủ 3 R -> dùng công thức thường, phiếu còn; 2 R -> tiêu phiếu.
     const s1 = act(structuredClone(s), { type: 'fuse', cardIds: r });
     expect(st(s1, 'FUSION_REDUCED_MATERIALS', p.id)).toBeDefined();
+    expect(st(act(structuredClone(s), { type: 'fuse', cardIds: r.slice(0, 2) }), 'FUSION_REDUCED_MATERIALS', p.id)).toBeUndefined();
     // SR: 2 thẻ + phiếu -> SSR, phiếu bị tiêu.
     const coins = by(s, p.id).coins;
     const s2 = act(structuredClone(s), { type: 'fuse', cardIds: sr });

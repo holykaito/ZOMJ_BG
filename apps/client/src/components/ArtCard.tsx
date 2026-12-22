@@ -50,7 +50,7 @@ export function ArtCard({
         draggable={false}
         onError={(e) => ((e.currentTarget as HTMLImageElement).src = assetUrl(PLACEHOLDER_SHIKIGAMI_IMAGE))}
       />
-      {(live || hover) && !resting && <LiveArt src={assetUrl(def.imageUrl ?? PLACEHOLDER_SHIKIGAMI_IMAGE)} element={def.elements[0]} className="ac-art" />}
+      {(live || hover) && !resting && <LiveArt src={assetUrl(def.imageUrl ?? PLACEHOLDER_SHIKIGAMI_IMAGE)} element={def.elements[0]} element2={def.elements[1]} className="ac-art" />}
       {live && (def.rarity === 'SSR' || def.rarity === 'SP') && <span className="ac-foil" aria-hidden />}
       <span className="ac-rarity">{def.rarity}</span>
       <span className="ac-elements">

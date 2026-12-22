@@ -65,22 +65,23 @@ try {
     await nextPage.waitForTimeout(2500); // banner lượt
   };
 
-  step('Điện Dung Hợp: chọn 2 thẻ R → 1 SR');
+  step('Điện Dung Hợp: chọn 3 thẻ R → 1 SR');
   {
     const { me } = turn();
     const R = CARD_DEFINITIONS.filter((d) => d.rarity === 'R');
-    for (const d of R.slice(0, 2)) me.cards.push(newCardInstance(g(), d.id, me.id));
+    for (const d of R.slice(0, 3)) me.cards.push(newCardInstance(g(), d.id, me.id));
     const page = await rollTo(12);
     const dlg = page.getByRole('dialog', { name: /Điện Dung Hợp/ });
     await dlg.waitFor({ timeout: 15000 });
     const n = me.cards.length;
     await dlg.locator('.fuse-item').nth(0).click();
     await dlg.locator('.fuse-item').nth(1).click();
+    await dlg.locator('.fuse-item').nth(2).click();
     await page.screenshot({ path: OUT + 'r10-fusion.png' });
-    await dlg.getByRole('button', { name: /Dung hợp 2\/2 thẻ R/ }).click();
+    await dlg.getByRole('button', { name: /Dung hợp 3\/3 thẻ R/ }).click();
     await dlg.waitFor({ state: 'detached', timeout: 10000 });
     const after = turn().me.cards;
-    if (after.length !== n - 1) throw new Error(`Dung hợp: số thẻ ${after.length} != ${n - 1}`);
+    if (after.length !== n - 2) throw new Error(`Dung hợp: số thẻ ${after.length} != ${n - 2}`);
     if (CARD_DEFINITIONS.find((d) => d.id === after[after.length - 1].definitionId).rarity !== 'SR') throw new Error('Dung hợp không ra SR');
     await endTurn(page);
   }

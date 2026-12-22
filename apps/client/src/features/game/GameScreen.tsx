@@ -17,7 +17,7 @@ import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip, VaultPanel }
 import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
 import { assetUrl } from '../../components/ui';
 import { ElIcon, TILE_ART, UiIcon } from '../../assets/registry';
-import { play, setMusicMode, setSound, useSound } from '../../audio/sound';
+import { play, preloadBattleMusic, setMusicMode, setSound, useSound } from '../../audio/sound';
 import { AudioPanel } from '../../audio/AudioPanel';
 import { GameOverRanking } from './GameOver';
 import { setPresentHold } from './hold';
@@ -147,9 +147,24 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
     if (over) play('over');
   }, [over]);
   useEffect(() => {
-    setMusicMode('calm');
-    return () => setMusicMode('lobby');
+    const t = window.setTimeout(preloadBattleMusic, 1500); // sau nhạc trong trận
+    return () => { clearTimeout(t); setMusicMode('lobby'); };
   }, []);
+  // Đợt 24: nhạc giao tranh / Boss vào ngay khi thông báo hiện ra và giữ tới khi xem xong kết quả.
+  const popup = flow.items.find((i) => i.kind === 'arrive' || i.kind === 'event');
+  const it = game.interrupt?.kind;
+  const bossOn = !!game.bossEncounter || it === 'bossRaid' || recapNew;
+  const fightOn = warPending || monNew || pvpNew || it === 'challenge' || it === 'arrange' || game.pending?.kind === 'monster';
+  const music = battle
+    ? battle.kind === 'boss' ? 'boss' : 'battle'
+    : flowStage
+      ? !popup
+        ? null // giữa hai popup / quân đang đi: giữ nguyên bài đang phát, không báo trước
+        : bossOn && popup.tile === 'boss' ? 'boss' : fightOn && (popup.tile === 'territory' || popup.tile === 'monster') ? 'battle' : 'calm'
+      : bossOn ? 'boss' : fightOn ? 'battle' : 'calm';
+  useEffect(() => {
+    if (music) setMusicMode(music);
+  }, [music]);
   // 5 giây cuối của lượt mình: tiếng tích tắc.
   useEffect(() => {
     if (secs !== null && secs > 0 && secs <= 5 && (myTurn || game.interrupt?.awaiting.includes(myId))) play('tick');
@@ -575,7 +590,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
       {manageOpen && <ManageModal game={game} act={(a) => client.act(a as never)} onlySlot={manageSlot} onClose={() => setManageOpen(false)} />}
       {battle?.kind === 'boss' && <BossRecapModal key={battle.id} game={battle.game} onClose={closeBattle} />}
       {openCard && <CardDetail card={openCard} onClose={() => setOpenCard(null)} />}
-      <FlowBanners items={flow.items} />
+      <FlowBanners items={flow.items} text={logText} />
       <FxLayer game={game} myId={myId} warLog={!flowStage && !battle && warPending ? warLog : null} onWarDone={setWarSeen} onShowing={setFxShowing} onWaiting={setFxWaiting} />
       {over && !busy && <GameOverRanking game={game} onHome={client.forget} />}
     </main>

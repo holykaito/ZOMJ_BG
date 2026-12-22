@@ -49,6 +49,12 @@ export function DnDSlots({
     onChange(next);
     setArmed(null);
   };
+  /** Bản gọn (màn Lãnh địa): chạm thẻ là vào ô trống đầu tiên; hết ô trống thì chọn thẻ rồi chạm vị trí muốn thay. */
+  const pick = (id: string) => {
+    const free = compact && !armed ? order.indexOf(null) : -1;
+    if (free >= 0) put(free, id);
+    else setArmed(armed === id ? null : id);
+  };
   const clear = (i: number) => {
     if (disabled) return;
     const next = order.slice();
@@ -88,7 +94,7 @@ export function DnDSlots({
                 </div>
               ) : (
                 <button className="art-card empty-slot" disabled={disabled || !armed} onClick={() => armed && put(i, armed)} aria-label={`${name}: trống${armed ? ', bấm để đặt thẻ đã chọn' : ''}`}>
-                  {disabled ? 'Trống' : armed ? 'Đặt vào đây' : 'Chạm thẻ bên dưới'}
+                  <span className="slot-plus" aria-hidden>{disabled ? '–' : '+'}</span>
                 </button>
               )}
             </div>
@@ -124,7 +130,7 @@ export function DnDSlots({
                   selected={armed === c.id}
                   usage={u}
                   note={u ? undefined : noteFor?.(c)}
-                  onOpen={disabled ? undefined : () => setArmed(armed === c.id ? null : c.id)}
+                  onOpen={disabled ? undefined : () => pick(c.id)}
                 />
               </div>
             );
