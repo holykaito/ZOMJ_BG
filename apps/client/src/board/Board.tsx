@@ -6,6 +6,9 @@ import { ELEMENT_ART, ElIcon, TileArt, UiIcon, regionArt } from '../assets/regis
 import { GRID, tileCell } from './layout';
 import { fxMs } from '../features/game/fxSpeed';
 import { ROLL_LEAD_MS } from '../features/game/Flow';
+import { LiveArt } from '../components/LiveArt';
+import { FxCanvas } from '../components/Particles';
+import { play } from '../audio/sound';
 
 /** Hiển thị vị trí từng ô theo animation bước-một-ô khi có lượt gieo mới. */
 function useAnimatedPositions(game: GameView) {
@@ -21,7 +24,7 @@ function useAnimatedPositions(game: GameView) {
     const base = baseOf();
     setPos((p) => (anim.current ? { ...base, [anim.current]: p[anim.current] ?? base[anim.current] } : base));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game.version]);
+  }, [game.version, game.players]);
   useEffect(() => {
     const roll = game.lastRoll;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -44,6 +47,7 @@ function useAnimatedPositions(game: GameView) {
         step++;
         const at = (roll.from + step) % game.tiles.length;
         setPos((p) => ({ ...p, [roll.playerId]: at }));
+        play('step');
         if (at === roll.to || step >= roll.value) {
           clearInterval(id);
           anim.current = null;
@@ -116,6 +120,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
                 alt=""
                 onError={(e) => ((e.currentTarget as HTMLImageElement).src = assetUrl(NEUTRAL_REGION_IMAGE))}
               />
+              {region && <LiveArt src={assetUrl(regionArt(region.id, 'md'))} element={region.element} kind="scene" className="zone-art" />}
               <span className="zone-label">
                 <span className="zone-name">{region?.name}</span>
                 {owner && t.level > 0 && <LevelCrest level={t.level} className="zone-crest" />}
@@ -148,6 +153,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
           <path d="M0 0L100 100M100 0L0 100" className="seam" />
           <path d="M0 0L100 100M100 0L0 100" className="road" />
         </svg>
+        <FxCanvas ambient />
         <div className="board-center">
           <div className="center-title">Bách Quỷ Kỳ Trận</div>
           <div className="center-round">

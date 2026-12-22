@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { CARD_BY_ID, PLACEHOLDER_SHIKIGAMI_IMAGE, type CardView } from '@zomj/game-core';
 import { assetUrl } from './ui';
 import { CARD_BACK, ElIcon, UiIcon } from '../assets/registry';
 import type { UsageInfo } from './usage';
+import { LiveArt } from './LiveArt';
 
 /** Thẻ "art-first" (ảnh nhân vật chiếm toàn thẻ; tên + chiến lực ở thanh dưới). Mọi số liệu lấy từ định nghĩa/trạng thái thật. */
 export function ArtCard({
@@ -13,6 +15,7 @@ export function ArtCard({
   className,
   note,
   usage,
+  live = false,
 }: {
   definitionId: string;
   card?: CardView;
@@ -24,7 +27,10 @@ export function ArtCard({
   note?: string;
   /** Băng nhãn rõ "đang dùng ở đâu" (xuất chiến / trấn thủ vùng nào). */
   usage?: UsageInfo;
+  /** Tranh động liên tục (màn chiến đấu, triệu hồi, xem chi tiết). Mặc định chỉ động khi rê chuột. */
+  live?: boolean;
 }) {
+  const [hover, setHover] = useState(false);
   const def = CARD_BY_ID.get(definitionId);
   if (!def) return <div className="art-card missing">?</div>;
   const resting = card && card.restUntilTurn !== null;
@@ -38,6 +44,8 @@ export function ArtCard({
         draggable={false}
         onError={(e) => ((e.currentTarget as HTMLImageElement).src = assetUrl(PLACEHOLDER_SHIKIGAMI_IMAGE))}
       />
+      {(live || hover) && !resting && <LiveArt src={assetUrl(def.imageUrl ?? PLACEHOLDER_SHIKIGAMI_IMAGE)} element={def.elements[0]} className="ac-art" />}
+      {live && (def.rarity === 'SSR' || def.rarity === 'SP') && <span className="ac-foil" aria-hidden />}
       <span className="ac-rarity">{def.rarity}</span>
       <span className="ac-elements">
         {def.elements.map((e) => (
@@ -71,12 +79,13 @@ export function ArtCard({
   );
   const cls = `card art-card ${usage ? `has-usage u-${usage.kind}` : ''} rarity-${def.rarity} ${selected ? 'selected' : ''} ${resting ? 'resting' : ''} ${className ?? ''}`;
   const aria = `${def.displayName}, ${def.rarity}, chiến lực ${power ?? def.basePower + (card?.runtimeBonus ?? 0)}${usage ? `, ${usage.title} ${usage.detail}` : ''}`;
+  const hov = { onPointerEnter: () => setHover(true), onPointerLeave: () => setHover(false) };
   return onOpen ? (
-    <button className={cls} onClick={onOpen} aria-label={aria} title={def.effectText}>
+    <button {...hov} className={cls} onClick={onOpen} aria-label={aria} title={def.effectText}>
       {body}
     </button>
   ) : (
-    <div className={cls} role="group" aria-label={aria} title={def.effectText}>
+    <div {...hov} className={cls} role="group" aria-label={aria} title={def.effectText}>
       {body}
     </div>
   );

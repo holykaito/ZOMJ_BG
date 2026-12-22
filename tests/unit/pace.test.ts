@@ -25,10 +25,29 @@ describe('Đợt 8 — nhịp trình diễn (server chờ client chiếu xong)',
     const s0 = mk();
     const m = { ...paceMarks(s0), currentPlayerId: 'khác' };
     expect(presentationMs(m, s0)).toBe(PACE.turnBannerMs);
-    expect(battleReplayMs({ steps: [{}, {}] } as never)).toBe(PACE.battleIntroMs + PACE.battleBaseMs + 2 * PACE.battleStepMs + 2 * PACE.battleCmpMs + PACE.battleCloseMs);
+    expect(battleReplayMs({ steps: [{}, {}] } as never)).toBe(PACE.battleIntroMs + PACE.battleBaseMs + 2 * PACE.battleStepMs + 3 * PACE.battleCmpMs + PACE.battleVerdictMs + PACE.battleCloseMs);
   });
 
   it('recentEvents có trong view (mảng rỗng khi chưa có sự kiện)', () => {
     expect(toGameView(mk(), 'p0', new Set()).recentEvents).toEqual([]);
+  });
+
+  it('đợt 21: thẻ bay xếp hàng, tới ô không bằng xúc xắc và màn xâm nhập đều được cộng giờ', () => {
+    const s0 = mk();
+    const m = paceMarks(s0);
+    expect(presentationMs({ ...m, cardFxSeq: m.cardFxSeq - 2 }, s0)).toBe(2 * PACE.cardFxMs);
+    expect(presentationMs({ ...m, cardFxSeq: m.cardFxSeq - 9 }, s0)).toBe(PACE.cardFxMax * PACE.cardFxMs);
+    const moved: GameState = { ...s0, landing: { serial: 1, playerId: cur(s0), tile: 3 } };
+    expect(presentationMs(m, moved)).toBe(PACE.arriveMs);
+    const war: GameState = { ...s0, log: [...s0.log, { ...s0.log[0], seq: 9999, text: 'A tuyên chiến lãnh địa X của B.' }] };
+    expect(presentationMs(m, war)).toBe(PACE.warIntroMs);
+  });
+
+  it('đợt 21: gieo xong ghi nhận landing đúng ô để client hiện popup trước khi ô kích hoạt', () => {
+    let s = mk();
+    s = applyAction(s, cur(s), { type: 'roll' });
+    for (let i = 0; i < 3 && s.phase === 'ROLL_MODIFIER'; i++) s = applyAction(s, cur(s), { type: 'rollModify', kind: 'none' });
+    expect(s.landing?.serial).toBeGreaterThanOrEqual(1);
+    expect(toGameView(s, cur(s), new Set()).landing).toEqual(s.landing);
   });
 });

@@ -5,7 +5,9 @@ import { PawnImg } from '../../components/Pawn';
 import { assetUrl } from '../../components/ui';
 import { UiIcon, regionArt } from '../../assets/registry';
 import { fxMs } from './fxSpeed';
-import { whenFree } from './hold';
+import { setCardsFlying, whenFree } from './hold';
+import { play } from '../../audio/sound';
+import { FxCanvas, type FxHandle } from '../../components/Particles';
 
 /**
  * Lớp hiệu ứng thuần trình diễn (chỉ ở client; không chặn/trì hoãn action của engine/server):
@@ -14,7 +16,6 @@ import { whenFree } from './hold';
  *  - Xâm nhập lãnh địa: màn dạo đầu trước khi giao tranh.
  */
 const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const STEP_MS = 260;
 
 type Pt = { x: number; y: number };
 const centerOf = (el: Element | null): Pt | null => {
@@ -44,7 +45,10 @@ interface ResFx {
   color?: string;
 }
 
-export function FxLayer({ game, myId, onBusy }: { game: GameView; myId: string; onBusy?: (b: boolean) => void }) {
+/** `held`: đang chiếu popup ô / màn chiến đấu → mọi phần thưởng (thẻ, linh thạch, VP) xếp hàng chờ. */
+export function FxLayer({ game, myId, warLog, onWarDone, onShowing, onWaiting }: { game: GameView; myId: string; warLog: GameView['log'][number] | null; onWarDone: (seq: number) => void; onShowing: (b: boolean) => void; onWaiting: (b: boolean) => void }) {
+  const fxc = useRef<FxHandle>(null);
+  const cardEl = useRef<HTMLDivElement>(null);
   const [waitCards, setWaitCards] = useState(false);
   const [res, setRes] = useState<ResFx[]>([]);
   const [cardNow, setCardNow] = useState<{ entry: CardFxEntry; from: Pt; to: Pt } | null>(null);
@@ -52,24 +56,13 @@ export function FxLayer({ game, myId, onBusy }: { game: GameView; myId: string; 
   const seq = useRef(0);
   const timers = useRef<number[]>([]);
   const prev = useRef<Record<string, { coins: number; vp: number }>>(Object.fromEntries(game.players.map((p) => [p.id, { coins: p.coins, vp: p.totalVP }])));
-  const lastRoll = useRef(game.lastRoll?.rollId ?? 0);
-  const rollAt = useRef<number>(0); // thời điểm quân cờ sẽ dừng (để hiệu ứng linh thạch đợi quân cờ đi xong)
   const lastCardSeq = useRef(game.cardFx.length ? game.cardFx[game.cardFx.length - 1].seq : 0);
   const cardQueue = useRef<CardFxEntry[]>([]);
   const cardBusy = useRef(false);
-  const lastLog = useRef(game.log.length ? game.log[game.log.length - 1].seq : 0);
   const later = (fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
   };
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  // Gieo xúc xắc mới: ghi thời điểm quân cờ dừng
-  useEffect(() => {
-    const r = game.lastRoll;
-    if (!r || r.rollId === lastRoll.current) return;
-    lastRoll.current = r.rollId;
-    rollAt.current = Date.now() + (reduced() ? 0 : r.value * STEP_MS + 450);
-  }, [game.lastRoll?.rollId]);
+  useEffect(() => () => { timers.current.forEach(clearTimeout); setCardsFlying(false); }, []);
 
   // Linh thạch / VP đổi
   useEffect(() => {
@@ -81,12 +74,12 @@ export function FxLayer({ game, myId, onBusy }: { game: GameView; myId: string; 
         const now = kind === 'coins' ? p.coins : p.totalVP;
         const was = kind === 'coins' ? old.coins : old.vp;
         if (now === was) return;
-        const wait = Math.max(0, rollAt.current - Date.now());
-        const delay = reduced() ? 0 : wait + 150;
+        const delay = reduced() ? 0 : 150;
         const gain = now > was;
         const id = ++seq.current;
         later(() => whenFree(() => {
           const to = hudPoint(kind, p.id);
+          if (p.id === myId || p.id === game.currentPlayerId) play(kind === 'coins' ? (gain ? 'coin' : 'coinLoss') : gain ? 'vp' : 'vpLoss');
           if (!to) return;
           const from = gain ? tilePoint(p.position) ?? screenCenter() : to;
           setRes((a) => [...a.slice(-7), { id, res: kind, dir: gain ? 'gain' : 'loss', amount: Math.abs(now - was), from, to, color: p.color }]);
@@ -103,58 +96,67 @@ export function FxLayer({ game, myId, onBusy }: { game: GameView; myId: string; 
       cardBusy.current = false;
       setCardNow(null);
       setWaitCards(false);
+      setCardsFlying(false);
       return;
     }
     cardBusy.current = true;
     const to = hudPoint('cards', next.toId) ?? screenCenter();
     const from = next.fromId ? hudPoint('cards', next.fromId) ?? screenCenter() : screenCenter();
     setCardNow({ entry: next, from, to });
+    const rar = CARD_BY_ID.get(next.definitionId)?.rarity ?? 'R';
+    play('summon');
+    play(rar === 'R' ? 'revealR' : rar === 'SR' ? 'revealSR' : 'revealSSR', fxMs(420));
+    later(() => fxc.current?.burst(cardEl.current, rar === 'R' ? '#7fb2ff' : rar === 'SR' ? '#c18bff' : '#ffcf4a', rar === 'R' ? 30 : rar === 'SR' ? 60 : 120), fxMs(520));
+    if (rar !== 'R') later(() => fxc.current?.burst(cardEl.current, '#ffc2d6', 40, 'petal'), fxMs(700));
     later(runNextCard, reduced() ? 1200 : fxMs(3400));
   };
   useEffect(() => {
     const fresh = game.cardFx.filter((c) => c.seq > lastCardSeq.current);
     if (!fresh.length) return;
     lastCardSeq.current = fresh[fresh.length - 1].seq;
-    const wait = Math.max(0, rollAt.current - Date.now()) + 300;
     setWaitCards(true);
+    setCardsFlying(true);
     later(() => whenFree(() => {
       cardQueue.current.push(...fresh.slice(-4));
       if (!cardBusy.current) runNextCard();
-    }), reduced() ? 0 : wait);
+    }), reduced() ? 0 : 300);
   }, [game.cardFx.length ? game.cardFx[game.cardFx.length - 1].seq : 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Xâm nhập lãnh địa (tuyên chiến): dựa vào dòng nhật ký mới
+  // Xâm nhập lãnh địa (tuyên chiến): GameScreen đưa dòng nhật ký vào khi popup "đến ô" đã chiếu xong; xong thì báo để mở màn chiến đấu.
   useEffect(() => {
-    const fresh = game.log.filter((l) => l.seq > lastLog.current);
-    if (fresh.length) lastLog.current = fresh[fresh.length - 1].seq;
-    for (const l of fresh) {
-      if (!/tuyên chiến lãnh địa/.test(l.text)) continue;
-      const region = Array.from(REGION_BY_ID.values()).find((r) => l.text.includes(r.name));
-      const att = game.players.find((p) => p.id === l.playerId);
-      if (!region || !att) continue;
-      const m = l.text.match(/của (.+)\.$/);
-      const wait = Math.max(0, rollAt.current - Date.now());
-      later(() => {
-        setWar({ id: ++seq.current, region: region.name, img: regionArt(region.id), who: att.name, owner: m?.[1] ?? '', color: att.color, pawn: { characterId: att.characterId, color: att.color } });
-        later(() => setWar(null), reduced() ? 1200 : fxMs(3200));
-      }, reduced() ? 0 : wait + fxMs(2200)); // sau khi popup "đến ô" hiện một lúc
-    }
-  }, [game.log.length ? game.log[game.log.length - 1].seq : 0]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!warLog) return;
+    const region = Array.from(REGION_BY_ID.values()).find((r) => warLog.text.includes(r.name));
+    const att = game.players.find((p) => p.id === warLog.playerId);
+    if (!region || !att) return onWarDone(warLog.seq);
+    const m = warLog.text.match(/của (.+)\.$/);
+    setWar({ id: ++seq.current, region: region.name, img: regionArt(region.id), who: att.name, owner: m?.[1] ?? '', color: att.color, pawn: { characterId: att.characterId, color: att.color } });
+    play('war');
+    const t = window.setTimeout(() => {
+      setWar(null);
+      onWarDone(warLog.seq);
+    }, reduced() ? 1200 : fxMs(3200));
+    return () => clearTimeout(t);
+  }, [warLog?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    onBusy?.(!!cardNow || !!war || waitCards);
-  }, [cardNow, war, waitCards]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onShowing(!!cardNow), [cardNow]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onWaiting(waitCards), [waitCards]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nameOf = (id: string) => game.players.find((p) => p.id === id)?.name ?? '';
   const KIND_TITLE: Record<CardFxEntry['kind'], string> = { summon: 'Triệu hồi!', buy: 'Mua thức thần', reward: 'Phần thưởng', steal: 'Đoạt thẻ!', trade: 'Trao đổi thẻ' };
 
   return (
     <div className="fx-layer" aria-hidden>
+      <FxCanvas handle={fxc} className="top" />
       {res.map((f) =>
         f.dir === 'gain' ? (
           <div key={f.id} className={`fx-res fx-gain ${f.res}`} style={{ ['--sx' as string]: `${f.from.x}px`, ['--sy' as string]: `${f.from.y}px`, ['--tx' as string]: `${f.to.x}px`, ['--ty' as string]: `${f.to.y}px`, ['--seat' as string]: f.color }}>
             <UiIcon name={f.res === 'coins' ? 'currency' : 'victory-point'} />
             <b>+{f.amount}</b>
+            {[1, 2, 3, 4].map((k) => (
+              <span key={k} className="coinlet" style={{ ['--k' as string]: k, ['--jx' as string]: `${((k * 37 + f.id * 13) % 70) - 35}px`, ['--jy' as string]: `${((k * 53 + f.id * 29) % 60) - 30}px` }}>
+                <UiIcon name={f.res === 'coins' ? 'currency' : 'victory-point'} />
+              </span>
+            ))}
           </div>
         ) : (
           <div key={f.id} className={`fx-res fx-loss ${f.res}`} style={{ left: f.to.x, top: f.to.y }}>
@@ -172,8 +174,8 @@ export function FxLayer({ game, myId, onBusy }: { game: GameView; myId: string; 
       {cardNow && (
         <div key={cardNow.entry.seq} className={`fx-card-stage kind-${cardNow.entry.kind} r-${CARD_BY_ID.get(cardNow.entry.definitionId)?.rarity ?? 'R'}`}>
           <div className="fx-portal" />
-          <div className="fx-card" style={{ ['--sx' as string]: `${cardNow.from.x - window.innerWidth / 2}px`, ['--sy' as string]: `${cardNow.from.y - window.innerHeight / 2}px`, ['--tx' as string]: `${cardNow.to.x - window.innerWidth / 2}px`, ['--ty' as string]: `${cardNow.to.y - window.innerHeight / 2}px` }}>
-            <ArtCard definitionId={cardNow.entry.definitionId} />
+          <div className="fx-card" ref={cardEl} style={{ ['--sx' as string]: `${cardNow.from.x - window.innerWidth / 2}px`, ['--sy' as string]: `${cardNow.from.y - window.innerHeight / 2}px`, ['--tx' as string]: `${cardNow.to.x - window.innerWidth / 2}px`, ['--ty' as string]: `${cardNow.to.y - window.innerHeight / 2}px` }}>
+            <ArtCard live definitionId={cardNow.entry.definitionId} />
           </div>
           <div className="fx-card-title">
             <strong>{KIND_TITLE[cardNow.entry.kind]}</strong>

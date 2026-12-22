@@ -16,16 +16,20 @@ export const PACE = {
   arriveMs: 3400,
   eventMs: 5200,
   turnBannerMs: 2000,
-  /** Trình diễn trận: dạo đầu + chiến lực gốc + từng bước + 2 nhịp so sánh, rồi tự đóng sau 6 giây. */
+  /** Trình diễn trận: dạo đầu + chiến lực gốc + từng bước + 3 nhịp so sánh + phán quyết, rồi mới hiện thưởng và tự đóng sau 6 giây. */
   battleIntroMs: 2400,
   battleBaseMs: 1500,
   battleStepMs: 2100,
   battleCmpMs: 1900,
+  battleVerdictMs: 3200,
+  /** Màn "xâm nhập lãnh địa" trước khi giao tranh. */
+  warIntroMs: 3200,
   battleCloseMs: 6000,
   /** Trận không có trace (cũ): bảng kết quả hiện ngay, chỉ chờ tự đóng. */
   battleNoTraceMs: 6000,
-  /** Hoạt ảnh thẻ bay / linh thạch bay. */
-  cardFxMs: 1800,
+  /** Hoạt ảnh mỗi thẻ bay (chiếu lần lượt, tối đa 4 thẻ mỗi lần). */
+  cardFxMs: 3400,
+  cardFxMax: 4,
 } as const;
 
 /** Mốc để so sánh trạng thái trước/sau (lưu ở server, không gửi client). */
@@ -35,6 +39,8 @@ export interface PaceMarks {
   battles: string[];
   currentPlayerId: string | null;
   cardFxSeq: number;
+  landingSerial: number;
+  warSeq: number;
 }
 
 export function paceMarks(g: GameState): PaceMarks {
@@ -44,7 +50,15 @@ export function paceMarks(g: GameState): PaceMarks {
     battles: battleIds(g),
     currentPlayerId: g.currentTurnIndex >= 0 ? g.turnOrder[g.currentTurnIndex] ?? null : null,
     cardFxSeq: g.cardFxSeq ?? 0,
+    landingSerial: g.landing?.serial ?? 0,
+    warSeq: lastWarLog(g.log)?.seq ?? 0,
   };
+}
+
+/** Dòng nhật ký tuyên chiến lãnh địa gần nhất (mốc để chiếu màn "xâm nhập lãnh địa"). */
+export function lastWarLog<T extends { seq: number; text: string }>(log: readonly T[]): T | undefined {
+  for (let i = log.length - 1; i >= 0; i--) if (log[i].text.includes('tuyên chiến lãnh địa')) return log[i];
+  return undefined;
 }
 
 function battleIds(g: GameState): string[] {
@@ -53,12 +67,12 @@ function battleIds(g: GameState): string[] {
 
 export function battleReplayMs(trace: BattleTrace | undefined): number {
   if (!trace) return PACE.battleNoTraceMs;
-  return PACE.battleIntroMs + PACE.battleBaseMs + trace.steps.length * PACE.battleStepMs + 2 * PACE.battleCmpMs + PACE.battleCloseMs;
+  return PACE.battleIntroMs + PACE.battleBaseMs + trace.steps.length * PACE.battleStepMs + 3 * PACE.battleCmpMs + PACE.battleVerdictMs + PACE.battleCloseMs;
 }
 
 /**
  * Thời gian trình diễn (ms) của các thay đổi từ `prev` sang `g`, theo thứ tự client chiếu tuần tự:
- * lượt mới → xúc xắc + đi + popup ô → popup sự kiện → màn chiến đấu.
+ * lượt mới → xúc xắc + đi + popup ô → popup sự kiện → (popup ô mới nếu bị dịch chuyển) → màn chiến đấu → thẻ bay.
  */
 export function presentationMs(prev: PaceMarks | null, g: GameState): number {
   if (!prev) return 0;
@@ -68,13 +82,16 @@ export function presentationMs(prev: PaceMarks | null, g: GameState): number {
   // Đợt 10: gieo trượt ở Khe Nứt -> không di chuyển, không popup đến ô.
   if (cur.rollId !== prev.rollId && g.lastRoll) ms += g.lastRoll.stuck ? PACE.diceMs : PACE.diceMs + g.lastRoll.value * PACE.stepMs + PACE.arriveLeadMs + PACE.arriveMs;
   if (cur.eventSerial !== prev.eventSerial) ms += PACE.eventMs;
+  const rolled = cur.rollId !== prev.rollId;
+  if (cur.landingSerial !== prev.landingSerial && g.landing && !(rolled && g.lastRoll?.to === g.landing.tile)) ms += PACE.arriveMs;
+  if (cur.warSeq > prev.warSeq) ms += PACE.warIntroMs;
   const fresh = (b: { battleId: string } | null) => !!b && !prev.battles.includes(b.battleId);
   if (fresh(g.lastMonsterBattle)) ms += battleReplayMs(g.lastMonsterBattle!.trace);
   if (fresh(g.lastPvpBattle)) ms += battleReplayMs(g.lastPvpBattle!.trace);
   if (fresh(g.lastBossBattle)) {
-    ms += battleReplayMs(g.lastBossBattle!.trace);
-    for (const r of g.lastBossRaid ?? []) ms += battleReplayMs(r.trace);
+    // Mỗi người chỉ xem trận Boss của mình, cùng lúc -> chờ trận dài nhất.
+    ms += Math.max(battleReplayMs(g.lastBossBattle!.trace), ...(g.lastBossRaid ?? []).map((r) => battleReplayMs(r.trace)));
   }
-  if (ms === 0 && cur.cardFxSeq !== prev.cardFxSeq) ms += PACE.cardFxMs;
+  ms += Math.min(PACE.cardFxMax, Math.max(0, cur.cardFxSeq - prev.cardFxSeq)) * PACE.cardFxMs;
   return ms;
 }

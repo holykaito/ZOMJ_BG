@@ -186,6 +186,8 @@ export interface GameState {
   pending: PendingAction | null;
   turnCtx: TurnContext;
   lastEvent: { eventId: string; playerId: string; note: string; serial: number } | null;
+  /** Đợt 21: lần đặt chân tới ô gần nhất (gieo, dịch chuyển, sự kiện) — chỉ để client hiện popup "đến ô" trước khi chiếu kết quả ô. */
+  landing?: { serial: number; playerId: string; tile: number };
   /** Đợt 8: các lá sự kiện gần nhất (công khai, chỉ hiển thị); optional để snapshot cũ vẫn nạp được. */
   recentEvents?: RecentEvent[];
   cardFx: CardFxEntry[];
@@ -463,6 +465,7 @@ export interface GameView {
   eventDeckCounts: { draw: number; discard: number };
   pending: PendingActionView | null;
   lastEvent: GameState['lastEvent'];
+  landing: GameState['landing'] | null;
   recentEvents: RecentEvent[];
   cardFx: CardFxEntry[];
   myDebts: { creditorId: string; amount: number }[];

@@ -1,10 +1,11 @@
 import { AutoCloseButton } from './AutoClose';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BattleReplay } from './BattleReplay';
 import { CARD_BY_ID, REGION_BY_ID, RULES, type CardView, type GameView, type PvpRecap } from '@zomj/game-core';
 import { UiIcon, regionArt } from '../assets/registry';
 import { assetUrl } from './ui';
 import { ArtCard, CardBack } from './ArtCard';
+import { PlayerTag, faceOf } from './PlayerTag';
 import { SlotPicker } from './SlotPicker';
 import { cardUsage } from './usage';
 
@@ -139,7 +140,7 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
   const it = game.interrupt!;
   const me = game.myId!;
   const mineWait = it.awaiting.includes(me);
-  const waiting = (txt: string) => (
+  const waiting = (txt: ReactNode) => (
     <div className="modal-backdrop">
       <div className="modal panel" role="status" aria-label="Đang chờ">
         <p>
@@ -151,7 +152,11 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
   if (it.kind === 'bossRaid') {
     if (mineWait) return null; // màn xếp đội Boss hiện ở GameScreen
     // Đợt 9: mọi người xếp đội cùng lúc — hiện tất cả những ai còn đang xếp.
-    return waiting(`Đang chờ ${it.awaiting.map((id) => nm(game, id)).join(', ')} xếp đội đánh Boss…`);
+    return waiting(
+      <>
+        Đang chờ {it.awaiting.map((id) => <PlayerTag key={id} game={game} id={id} />)} xếp đội đánh Boss…
+      </>,
+    );
   }
   if (it.kind === 'challenge') {
     if (!mineWait) return waiting(`${nm(game, it.defenderId!)} đang trả lời lời thách đấu của ${nm(game, it.challengerId!)}…`);
@@ -368,6 +373,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
             trace={r.trace}
             sides={[cells('attackerCard'), cells('defenderCard')]}
             titles={[a, d]}
+            faces={[faceOf(game, r.attackerId), faceOf(game, r.defenderId)]}
             theme="pvp"
             intro={{ kicker: r.territorySlot !== null ? 'Chiến tranh lãnh địa' : 'Giao tranh', sub: r.territorySlot !== null ? REGION_BY_ID.get(game.territories.find((t) => t.regionSlot === r.territorySlot)?.regionId ?? '')?.name : undefined }}
             verdict={(() => {

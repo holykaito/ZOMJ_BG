@@ -104,6 +104,7 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
     eventDeckCounts: { draw: state.eventDeck.drawPile.length, discard: state.eventDeck.discardPile.length },
     pending: pendingView(state),
     lastEvent: state.lastEvent,
+    landing: state.landing ?? null,
     recentEvents: state.recentEvents ?? [],
     cardFx: state.cardFx,
     myDebts: me ? me.debts : [],

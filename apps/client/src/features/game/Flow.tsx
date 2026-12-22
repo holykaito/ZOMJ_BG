@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { BOSS_BY_ID, EVENT_BY_ID, REGION_BY_ID, TILE_META, type GameView } from '@zomj/game-core';
+import { BOSS_BY_ID, EVENT_BY_ID, REGION_BY_ID, TILE_META, type Element, type GameView } from '@zomj/game-core';
 import { assetUrl } from '../../components/ui';
 import { TILE_ART, bossArt, territoryArt } from '../../assets/registry';
 import { fxMs } from './fxSpeed';
-import { whenFree } from './hold';
+import { whenCalm } from './hold';
 import { PawnImg } from '../../components/Pawn';
+import { LiveArt } from '../../components/LiveArt';
+import { TILE_CUE, play, type Cue } from '../../audio/sound';
 
 /**
  * Lớp trình diễn luồng lượt (chỉ ở client, không chặn/trì hoãn action của engine/server):
@@ -21,6 +23,10 @@ export interface FlowItem {
   desc?: string;
   tag?: string;
   ms?: number;
+  /** Loại ô (popup đến ô): chọn hoạt ảnh + âm thanh riêng. */
+  tile?: string;
+  /** Hệ lãnh địa (tranh động của popup). */
+  element?: Element;
   /** Đợt 8: avatar token của người chơi liên quan (popup lớn + banner lượt). */
   who?: { characterId: string | null; color: string; name: string };
 }
@@ -68,11 +74,13 @@ export function useFlow(game: GameView, botIds: Set<string>) {
       stageEnd.current = start + ms + 150;
       holdStage(stageEnd.current);
     }
+    const cue: Cue | null = it.kind === 'arrive' ? TILE_CUE[it.tile ?? ''] ?? 'arrive' : it.kind === 'event' ? 'event' : null;
     const show = () => {
+      if (cue) play(cue);
       setItems((a) => [...a.filter((x) => (x.kind === 'arrive' || x.kind === 'event') === big).slice(-2), ...a.filter((x) => (x.kind === 'arrive' || x.kind === 'event') !== big), { ...it, id, ms }]);
       timers.current.push(window.setTimeout(() => setItems((a) => a.filter((x) => x.id !== id)), ms));
     };
-    const go = it.kind === 'note' ? () => whenFree(show) : show; // thông báo kết quả đợi màn chiến đấu đóng
+    const go = it.kind === 'note' ? () => whenCalm(show) : show; // thông báo kết quả đợi màn chiến đấu đóng
     const wait = start - Date.now();
     if (wait <= 0) go();
     else timers.current.push(window.setTimeout(go, wait));
@@ -83,6 +91,19 @@ export function useFlow(game: GameView, botIds: Set<string>) {
     busyUntil.current = Math.max(busyUntil.current, until);
     setBusy(true);
     timers.current.push(window.setTimeout(() => { if (Date.now() >= busyUntil.current - 5) setBusy(false); }, Math.max(0, until - Date.now()) + 20));
+  };
+  /** Popup lớn "đến ô": luôn chiếu trước khi hiện kết quả của ô (thẻ, linh thạch, hộp thoại, giao tranh). */
+  const pushArrive = (playerId: string, to: number, delay: number) => {
+    const tile = game.tiles[to];
+    const terr = game.territories.find((t) => t.tileIndex === to);
+    const region = terr ? REGION_BY_ID.get(terr.regionId) : undefined;
+    const boss = game.bosses.find((b) => b.tileIndex === to);
+    const label = region ? `Lãnh địa ${region.name}` : boss ? `Boss ${BOSS_BY_ID.get(boss.definitionId)?.name ?? ''}` : TILE_META[tile.type].label;
+    const owner = terr?.ownerId ? game.players.find((p) => p.id === terr.ownerId) : undefined;
+    const mine = !!terr && terr.ownerId === playerId;
+    const art = region ? territoryArt(region.id) : boss ? bossArt(boss.definitionId) ?? TILE_ART.boss : TILE_ART[tile.type];
+    const desc = !terr ? TILE_META[tile.type].description : mine ? 'Về lãnh địa của mình — nhận linh thạch.' : owner ? 'Lãnh địa của đối thủ: tự nộp phí qua đường rồi giao tranh!' : 'Lãnh địa chưa có chủ — có thể mua.';
+    push({ kind: 'arrive', tile: tile.type, element: region?.element, title: label, sub: owner ? `Chủ: ${owner.name}` : undefined, desc, art, tag: `${nameOf(playerId)} đến ô ${to}`, color: colorOf(playerId), who: whoOf(playerId) }, ARRIVE_MS, delay);
   };
   const lastEventSerial = useRef(game.lastEvent?.serial ?? 0);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -105,19 +126,10 @@ export function useFlow(game: GameView, botIds: Set<string>) {
     }
     const sub = r.warp ? `🌸 Hoa Điểu Quyển dịch chuyển tới ô ${r.to}` : r.mapleBy ? `🍁 Bị lá phong của ${nameOf(r.mapleBy)} chặn tại ô ${r.to}` : r.trapBy ? `🐇 Bị Khiêu Muội của ${nameOf(r.trapBy)} giữ lại tại ô ${r.to}` : r.passedStart ? 'Sẽ đi qua ô Xuất phát' : undefined;
     push({ kind: 'roll', title: `${name} gieo được ${r.value}`, sub, color: colorOf(r.playerId) }, 2100);
-    const tile = game.tiles[r.to];
-    const terr = game.territories.find((t) => t.tileIndex === r.to);
-    const region = terr ? REGION_BY_ID.get(terr.regionId) : undefined;
-    const boss = game.bosses.find((b) => b.tileIndex === r.to);
-    const label = region ? `Lãnh địa ${region.name}` : boss ? `Boss ${BOSS_BY_ID.get(boss.definitionId)?.name ?? ''}` : TILE_META[tile.type].label;
-    const owner = terr?.ownerId ? game.players.find((p) => p.id === terr.ownerId) : undefined;
-    const mine = !!terr && terr.ownerId === r.playerId;
-    const art = region ? territoryArt(region.id) : boss ? bossArt(boss.definitionId) ?? TILE_ART.boss : TILE_ART[tile.type];
-    const desc = !terr ? TILE_META[tile.type].description : mine ? 'Về lãnh địa của mình — nhận linh thạch.' : owner ? 'Lãnh địa của đối thủ: tự nộp phí qua đường rồi giao tranh!' : 'Lãnh địa chưa có chủ — có thể mua.';
     const walked = r.warp ? 0 : (r.to - r.from + game.tiles.length) % game.tiles.length;
     const arrivalAt = reduced() ? 0 : fxMs(ROLL_LEAD_MS) + walked * STEP_MS + 450;
     holdBusy(Date.now() + arrivalAt);
-    push({ kind: 'arrive', title: label, sub: owner ? `Chủ: ${owner.name}` : undefined, desc, art, tag: `${name} đến ô ${r.to}`, color: colorOf(r.playerId), who: whoOf(r.playerId) }, ARRIVE_MS, arrivalAt);
+    pushArrive(r.playerId, r.to, arrivalAt);
   }, [game.lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Popup sự kiện lớn
@@ -132,6 +144,20 @@ export function useFlow(game: GameView, botIds: Set<string>) {
     holdBusy(end - 600);
   }, [game.lastEvent?.serial]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Tới ô không bằng xúc xắc (dịch chuyển, sự kiện): cũng phải có popup "đến ô" trước khi ô kích hoạt.
+  const lastLanding = useRef(game.landing?.serial ?? 0);
+  const rollSeen = useRef(game.lastRoll?.rollId ?? 0);
+  useEffect(() => {
+    const l = game.landing;
+    const r = game.lastRoll;
+    const rolled = !!r && r.rollId !== rollSeen.current;
+    rollSeen.current = r?.rollId ?? 0;
+    if (!l || l.serial === lastLanding.current) return;
+    lastLanding.current = l.serial;
+    if (rolled && r.to === l.tile) return; // popup của lượt gieo đã lo
+    pushArrive(l.playerId, l.tile, 0);
+  }, [game.landing?.serial, game.lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Thông báo hiệu ứng/kết quả (dòng nhật ký mới) cho mọi người chơi
   useEffect(() => {
     const fresh = game.log.filter((l) => l.seq > lastLog.current);
@@ -142,7 +168,10 @@ export function useFlow(game: GameView, botIds: Set<string>) {
     }
   }, [game.log.length ? game.log[game.log.length - 1].seq : 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { items, busy: busy || stage, stage };
+  // Trạng thái mới về nhưng effect ở trên chưa chạy: đã tính là "đang chiếu" để không lộ kết quả dù chỉ 1 khung hình.
+  const unseen = (game.lastRoll?.rollId ?? 0) !== lastRoll.current || (game.lastEvent?.serial ?? 0) !== lastEventSerial.current || (game.landing?.serial ?? 0) !== lastLanding.current;
+  const staging = stage || unseen;
+  return { items, busy: busy || staging, stage: staging };
 }
 
 export function FlowBanners({ items }: { items: FlowItem[] }) {
@@ -163,10 +192,15 @@ export function FlowBanners({ items }: { items: FlowItem[] }) {
       </div>
       <div className="flow-stage" aria-live="polite">
         {big.map((it) => (
-          <div key={it.id} className={`flow-pop ${it.kind}`} style={{ ...(it.color ? { ['--seat' as string]: it.color } : {}), ['--out' as string]: `${Math.max(0, (it.ms ?? 3000) - 450)}ms` }} role="status">
+          <div key={it.id} className={`flow-pop ${it.kind} t-${it.tile ?? 'none'}`} style={{ ...(it.color ? { ['--seat' as string]: it.color } : {}), ['--out' as string]: `${Math.max(0, (it.ms ?? 3000) - 450)}ms` }} role="status">
             {it.art && <div className="fp-bg" style={{ backgroundImage: `url(${assetUrl(it.art)})` }} />}
             <div className="fp-shine" />
-            {it.art && <img className="fp-art" src={assetUrl(it.art)} alt="" draggable={false} />}
+            {it.art && (
+              <span className={`fp-art ${it.art.includes('/bosses/') ? 'is-boss' : ''}`}>
+                <img src={assetUrl(it.art)} alt="" draggable={false} />
+                {/bosses|territories/.test(it.art) && <LiveArt src={assetUrl(it.art)} element={it.element ?? 'Hỏa'} />}
+              </span>
+            )}
             {it.who && (
               <div className="fp-who" aria-label={`Lượt của ${it.who.name}`}>
                 <PawnImg characterId={it.who.characterId} color={it.who.color} className="fp-av" />
