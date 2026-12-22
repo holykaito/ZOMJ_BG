@@ -174,7 +174,7 @@ try {
   const fight = other.getByRole('button', { name: 'Đánh Boss', exact: true });
   await fight.waitFor({ timeout: 25000 });
   assert((await music(other)) === 'boss', 'Màn xếp đội Boss mất nhạc');
-  await fight.click();
+  await fight.dispatchEvent('click'); // nút phập phồng: khi vẽ bằng CPU, click thường chờ "đứng yên" tới hết giờ
   await other.locator('.bs').waitFor({ timeout: 20000 });
   await other.waitForTimeout(1500);
   assert((await music(other)) === 'boss', 'Giao tranh Boss không có nhạc');
