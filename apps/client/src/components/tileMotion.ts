@@ -78,23 +78,6 @@ export const REGION_MOTION: Record<string, Op[]> = {
   'that-giac-son': [wave(0.36, 0.07, 0.17, 0.12, 0.009, 1.7), wave(0.07, 0.14, 0.12, 0.16, 0.009, 1.6, 2), wave(0.6, 0.33, 0.1, 0.16, 0.005, 1.4, 1), wave(0.36, 0.25, 0.08, 0.2, 0.005, 1.4, 3), sway(0.1, 0.9, 0.12, 0.1, 0.014, 1.7), sway(0.31, 0.83, 0.07, 0.08, 0.014, 1.8, 2), sway(0.03, 0.72, 0.06, 0.1, 0.01, 1.6, 4), hang(0.95, 0.3, 0.06, 0.17, 0.016, 1.6), hang(0.86, 0.36, 0.06, 0.05, 0.009, 1.9), glow(0.24, 0.32, 0.16, 0.45, 0.45, 0.9, GOLD), sheen(0.27, 0.35, 0.18, 0.4, 0.4, 0.09, 0, GOLD), flow(0.45, 0.42, 0.14, 0.2, 0.04, 0.09, RIGHT), flow(0.785, 0.77, 0.05, 0.05, 0.03, 0.9, DOWN), glitter(0.78, 0.79, 0.07, 0.06, 1, 3, WHITE), glow(0.93, 0.61, 0.05, 0.08, 0.9, 6, LAMP), glow(0.47, 0.8, 0.18, 0.15, 0.3, 1.1, GOLD, 2), motes(0.5, 0.5, 0.75, 0.7, 0.13, -0.4, [0.85, 1, 0.4], 7), motes(0.5, 0.4, 0.7, 0.6, 0.13, 0.6, [0.5, 0.9, 0.25], 9)],
   'tuyet-vuc': [flow(0.42, 0.42, 0.34, 0.12, 0.05, 0.09, RIGHT), flow(0.6, 0.05, 0.4, 0.08, 0.04, 0.07, RIGHT), wave(0.15, 0.12, 0.2, 0.15, 0.005, 1.5), wave(0.05, 0.69, 0.09, 0.1, 0.008, 1.7), wave(0.95, 0.7, 0.05, 0.12, 0.008, 1.6, 2), sway(0.07, 0.91, 0.1, 0.1, 0.01, 1.7), glitter(0.5, 0.83, 0.42, 0.17, 1.1, 1.8, WHITE), sheen(0.45, 0.72, 0.45, 0.2, 0.35, 0.13, 0, ICE), glitter(0.93, 0.46, 0.07, 0.17, 1.2, 2.2, WHITE), sheen(0.92, 0.46, 0.08, 0.18, 0.7, 0.25, 0.3, ICE), glow(0.88, 0.86, 0.09, 0.16, 0.6, 1.6, CYAN), sheen(0.88, 0.86, 0.08, 0.14, 0.9, 0.3, 0.6, WHITE), glow(0.17, 0.56, 0.09, 0.06, 0.5, 5, LAMP), glow(0.89, 0.23, 0.08, 0.08, 0.5, 5, LAMP, 2), wave(0.82, 0.73, 0.08, 0.09, 0.005, 1.8), motes(0.5, 0.5, 0.75, 0.75, 0.16, 0.7, WHITE, 8), motes(0.5, 0.5, 0.75, 0.75, 0.12, 1.1, WHITE, 14)],
 };
-export const MAX_OPS = 18;
-
-/** Trải danh sách thành uniform (đệm 0 cho đủ MAX_OPS). */
-const packed = new Map<string, { a: Float32Array; b: Float32Array; c: Float32Array }>();
-export function packOps(key: string) {
-  let p = packed.get(key);
-  if (p) return p;
-  p = { a: new Float32Array(MAX_OPS * 4), b: new Float32Array(MAX_OPS * 4), c: new Float32Array(MAX_OPS * 3) };
-  (TILE_MOTION[key] ?? REGION_MOTION[key] ?? []).slice(0, MAX_OPS).forEach(([k, x, y, rx, ry, amp, speed, phase, color], i) => {
-    p!.a.set([x, y, rx, ry], i * 4);
-    p!.b.set([k, amp, speed, phase], i * 4);
-    p!.c.set(color, i * 3);
-  });
-  packed.set(key, p);
-  return p;
-}
-
 /** Tên file ảnh ô (…/tiles/summon.webp) hoặc vùng (assets/regions/md/tuyet-vuc.webp) → khoá chuyển động. */
 export const tileMotionKey = (src: string) => {
   const k = /\/tiles\/([\w-]+)\.webp/.exec(src)?.[1];
@@ -103,58 +86,71 @@ export const tileMotionKey = (src: string) => {
   return r && REGION_MOTION[r] ? r : null;
 };
 
-export const TILE_FRAG = `
+/** Thành tố bẻ toạ độ lấy ảnh (u). d: vị trí trong vùng (−1..1), L: khoảng cách tới tâm, m: mờ dần ở rìa, w: pha theo thời gian. */
+const WARP: Record<number, string> = {
+  1: `float y=clamp((d.y+1.)*.5,0.,1.);float s=sin(w)+.35*sin(w*2.3+1.);u.x+=s*b.y*y*m;u.y-=abs(s)*b.y*.25*y*m;`,
+  2: `u+=vec2(sin(w+v.y*21.)+.5*sin(w*1.7+v.y*37.+v.x*9.),cos(w*1.2+v.x*19.)*.7)*b.y*m;`,
+  3: `u+=vec2(sin(w*.6)*.35,sin(w))*b.y*m;`,
+  7: `u+=normalize(d+1e-4)*a.zw*sin(L*17.-w)*b.y/max(a.z,.01)*1.6*m;`,
+  8: `u-=(v-vec2(a.x,a.y+a.w*.8))*sin(w)*b.y*m;`,
+  10: `vec2 q=(v-a.xy)*sq;u+=(rot(q,sin(w)*b.y)-q)/sq*smoothstep(1.,.7,L)*inner;`,
+  12: `float y=clamp((1.-d.y)*.5,0.,1.);float s=sin(w-v.x*9.)+.4*sin(w*2.1-v.x*17.);u.x+=s*b.y*y*m;u.y+=abs(s)*b.y*.2*y*m;`,
+};
+/** Thành tố vẽ đè / cộng sáng (c, add). */
+const PAINT: Record<number, string> = {
+  4: `c=mix(c,px(a.xy+rot(d,-T*b.y)*a.zw*(1.+.03*sin(T*1.7))),smoothstep(1.,.8,L));`,
+  5: `vec2 g=vec2(cos(b.w),sin(b.w))*b.y;float f=fract(T*b.z),f2=fract(f+.5);
+    c=mix(c,mix(px(u-g*(f-.5)),px(u-g*(f2-.5)),abs(f*2.-1.)),m);`,
+  6: `float s=b.z>4.?.55+.25*sin(T*b.z+b.w)+.2*sin(T*b.z*2.7+b.w*3.):.5+.5*sin(T*b.z+b.w);add+=C*s*b.y*pow(1.-L,1.5)*inner;`,
+  9: `vec2 g=v*sq*b.w-vec2(.25*sin(T*.5),T*b.z);vec2 o=floor(g);float r=h(o+seed);
+    if(r>.6){vec2 z=vec2(h(o+1.7),h(o+5.1))*.6+.2;z.x+=sin(T*1.4+r*40.)*.14;add+=C*smoothstep(b.y,b.y*.25,length(fract(g)-z))*(.55+.45*sin(T*3.+r*60.))*smoothstep(1.,.7,L)*inner;}`,
+  11: `float p=fract(T*b.z+b.w)*3.-1.5;add+=C*b.y*smoothstep(.22,0.,abs(d.x+d.y*.35-p))*m;`,
+  13: `vec2 g=v*sq*vec2(46.,5.)+vec2(v.y*9.,0.);g.y-=T*(5.+2.*h(vec2(floor(g.x),2.)));vec2 o=floor(g);float r=h(o+seed);
+    if(r>.55){vec2 f=fract(g);add+=C*b.y*smoothstep(.16,0.,abs(f.x-.5))*smoothstep(0.,.5,f.y)*smoothstep(1.,.7,f.y)*(r-.35);}`,
+  14: `vec2 g=v*sq*vec2(38.,78.);g.x+=sin(floor(g.y)*7.)*3.;vec2 o=floor(g);float r=h(o+seed);
+    if(r>.6){vec2 f=fract(g)-.5;add+=C*b.y*pow(.5+.5*sin(T*b.z+r*90.),7.)*smoothstep(.5,.05,length(f*vec2(.8,1.)))*m*smoothstep(.2,.6,dot(c,vec3(.34)));}`,
+  15: `float g=T*b.z+b.w,o=floor(g),f=fract(g);float on=step(.6,h(vec2(o,b.w+1.)));add+=C*b.y*on*(pow(1.-f,5.)+.6*step(.16,f)*pow(max(1.-(f-.16)*1.6,0.),7.))*pow(1.-L,.9)*(.25+1.1*dot(c,vec3(.34)));`,
+  16: `vec2 g=v*sq*b.w-vec2(T*b.z,T*b.z*.28+.35*sin(T*.9+v.x*4.));vec2 o=floor(g);float r=h(o+seed);
+    if(r>.66){vec2 z=fract(g)-(vec2(h(o+1.7),h(o+5.1))*.6+.2);z=rot(z,T*2.+r*40.);add+=C*smoothstep(1.,.35,length(z/vec2(b.y,b.y*.5)))*.9*smoothstep(1.,.7,L)*inner;}`,
+};
+
+const f = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+const vec = (...n: number[]) => `vec${n.length}(${n.map(f).join(',')})`;
+
+/**
+ * Shader riêng cho từng ảnh (đợt 26): danh sách thành tố viết thẳng vào mã thay vì vòng lặp 18 bước rẽ nhánh cho mọi điểm ảnh.
+ * Cùng hình ảnh, nhẹ hơn và biên dịch nhanh hơn.
+ */
+export function tileFrag(key: string): string {
+  const framed = !!TILE_MOTION[key];
+  const ops = TILE_MOTION[key] ?? REGION_MOTION[key] ?? [];
+  const emit = (table: Record<number, string>, pre: string) =>
+    ops
+      .filter((o) => table[o[0]])
+      .map(([k, x, y, rx, ry, amp, speed, phase, color]) => ` {const vec4 a=${vec(x, y, rx, ry)},b=${vec(k, amp, speed, phase)};const vec3 C=${vec(...color)};vec2 q0=v-a.xy,d=q0/a.zw;float L=length(d);if(L<=1.){float m=smoothstep(1.,.55,L)*inner;${pre}
+    ${table[k]}}}`)
+      .join('\n');
+  return `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec2 v;uniform sampler2D tex;uniform float t,seed,asp,framed;
-uniform vec4 A[${MAX_OPS}];uniform vec4 B[${MAX_OPS}];uniform vec3 C[${MAX_OPS}];
+varying vec2 v;uniform sampler2D tex;uniform float t,seed,asp;
 float h(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
-bool is(float a,float b){return abs(a-b)<.5;}
 vec2 rot(vec2 p,float a){float s=sin(a),c=cos(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
 vec3 px(vec2 u){vec4 c=texture2D(tex,clamp(u,.002,.998));return c.rgb/max(c.a,.02);}
 void main(){
  vec4 raw=texture2D(tex,v);
- // khung vàng đứng yên
- vec2 e=min(v,1.-v);float inner=mix(1.,smoothstep(.045,.085,min(e.x,e.y)),framed);
+ vec2 e=min(v,1.-v);float inner=${framed ? 'smoothstep(.045,.085,min(e.x,e.y))' : '1.'}; // khung vàng đứng yên
  vec2 sq=vec2(asp,1.);
  vec2 u=v;
- for(int i=0;i<${MAX_OPS};i++){
-  vec4 a=A[i],b=B[i];float k=b.x;if(k<.5)break;
-  vec2 d=(v-a.xy)/a.zw;float L=length(d);if(L>1.)continue;
-  float m=smoothstep(1.,.55,L)*inner,w=t*b.z+b.w+seed*6.;
-  if(is(k,1.)){float y=clamp((d.y+1.)*.5,0.,1.);float s=sin(w)+.35*sin(w*2.3+1.);u.x+=s*b.y*y*m;u.y-=abs(s)*b.y*.25*y*m;}
-  else if(is(k,2.)){u+=vec2(sin(w+v.y*21.)+.5*sin(w*1.7+v.y*37.+v.x*9.),cos(w*1.2+v.x*19.)*.7)*b.y*m;}
-  else if(is(k,3.)){u+=vec2(sin(w*.6)*.35,sin(w))*b.y*m;}
-  else if(is(k,7.)){u+=normalize(d+1e-4)*a.zw*sin(L*17.-w)*b.y/max(a.z,.01)*1.6*m;}
-  else if(is(k,8.)){u-=(v-vec2(a.x,a.y+a.w*.8))*sin(w)*b.y*m;}
-  else if(is(k,10.)){vec2 q=(v-a.xy)*sq;u+=(rot(q,sin(w)*b.y)-q)/sq*smoothstep(1.,.7,L)*inner;}
-  else if(is(k,12.)){float y=clamp((1.-d.y)*.5,0.,1.);float s=sin(w-v.x*9.)+.4*sin(w*2.1-v.x*17.);u.x+=s*b.y*y*m;u.y+=abs(s)*b.y*.2*y*m;}
- }
+${emit(WARP, 'float w=t*b.z+b.w+seed*6.;')}
  u=mix(v,u,smoothstep(0.,.03,min(e.x,e.y)));
- vec3 c=px(u);vec3 add=vec3(0.);
- for(int i=0;i<${MAX_OPS};i++){
-  vec4 a=A[i],b=B[i];float k=b.x;if(k<.5)break;
-  vec2 q=v-a.xy,d=q/a.zw;float L=length(d);if(L>1.)continue;
-  float m=smoothstep(1.,.55,L)*inner,T=t+seed*9.;
-  if(is(k,4.)){c=mix(c,px(a.xy+rot(d,-T*b.y)*a.zw*(1.+.03*sin(T*1.7))),smoothstep(1.,.8,L));}
-  else if(is(k,5.)){vec2 g=vec2(cos(b.w),sin(b.w))*b.y;float f=fract(T*b.z),f2=fract(f+.5);
-   c=mix(c,mix(px(u-g*(f-.5)),px(u-g*(f2-.5)),abs(f*2.-1.)),m);}
-  else if(is(k,6.)){float s=b.z>4.?.55+.25*sin(T*b.z+b.w)+.2*sin(T*b.z*2.7+b.w*3.):.5+.5*sin(T*b.z+b.w);add+=C[i]*s*b.y*pow(1.-L,1.5)*inner;}
-  else if(is(k,9.)){vec2 g=v*sq*b.w-vec2(.25*sin(T*.5),T*b.z);vec2 o=floor(g);float r=h(o+seed);
-   if(r>.6){vec2 z=vec2(h(o+1.7),h(o+5.1))*.6+.2;z.x+=sin(T*1.4+r*40.)*.14;add+=C[i]*smoothstep(b.y,b.y*.25,length(fract(g)-z))*(.55+.45*sin(T*3.+r*60.))*smoothstep(1.,.7,L)*inner;}}
-  else if(is(k,11.)){float p=fract(T*b.z+b.w)*3.-1.5;add+=C[i]*b.y*smoothstep(.22,0.,abs(d.x+d.y*.35-p))*m;}
-  else if(is(k,13.)){vec2 g=v*sq*vec2(46.,5.)+vec2(v.y*9.,0.);g.y-=T*(5.+2.*h(vec2(floor(g.x),2.)));vec2 o=floor(g);float r=h(o+seed);
-   if(r>.55){vec2 f=fract(g);add+=C[i]*b.y*smoothstep(.16,0.,abs(f.x-.5))*smoothstep(0.,.5,f.y)*smoothstep(1.,.7,f.y)*(r-.35);}}
-  else if(is(k,14.)){vec2 g=v*sq*vec2(38.,78.);g.x+=sin(floor(g.y)*7.)*3.;vec2 o=floor(g);float r=h(o+seed);
-   if(r>.6){vec2 f=fract(g)-.5;add+=C[i]*b.y*pow(.5+.5*sin(T*b.z+r*90.),7.)*smoothstep(.5,.05,length(f*vec2(.8,1.)))*m*smoothstep(.2,.6,dot(c,vec3(.34)));}}
-  else if(is(k,15.)){float g=T*b.z+b.w,o=floor(g),f=fract(g);float on=step(.6,h(vec2(o,b.w+1.)));add+=C[i]*b.y*on*(pow(1.-f,5.)+.6*step(.16,f)*pow(max(1.-(f-.16)*1.6,0.),7.))*pow(1.-L,.9)*(.25+1.1*dot(c,vec3(.34)));}
-  else if(is(k,16.)){vec2 g=v*sq*b.w-vec2(T*b.z,T*b.z*.28+.35*sin(T*.9+v.x*4.));vec2 o=floor(g);float r=h(o+seed);
-   if(r>.66){vec2 z=fract(g)-(vec2(h(o+1.7),h(o+5.1))*.6+.2);z=rot(z,T*2.+r*40.);add+=C[i]*smoothstep(1.,.35,length(z/vec2(b.y,b.y*.5)))*.9*smoothstep(1.,.7,L)*inner;}}
- }
+ vec3 c=px(u);vec3 add=vec3(0.);float T=t+seed*9.;
+${emit(PAINT, '')}
  c=1.-(1.-clamp(c,0.,1.))*(1.-clamp(add,0.,1.));
  c=mix(raw.rgb/max(raw.a,.02),c,inner);
  gl_FragColor=vec4(c*raw.a,raw.a);
 }`;
+}

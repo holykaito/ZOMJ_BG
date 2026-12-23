@@ -82,7 +82,7 @@ export function DnDSlots({
           const name = labels?.[i] ?? `Vị trí ${i + 1}`;
           return (
             <div key={i} data-drop={`slot:${i}`} className={`dnd-slot ${drag.over === `slot:${i}` ? 'over' : ''} ${c ? 'filled' : ''} ${armed && !disabled ? 'armed' : ''}`}>
-              <div className="bg-label">{name}</div>
+              <div className="bg-label"><i aria-hidden>{i + 1}</i> {name}</div>
               {c ? (
                 <div className={`dnd-card ${drag.dragging === c.id ? 'dragging' : ''}`} {...drag.source(c.id, c.definitionId, disabled)}>
                   <ArtCard definitionId={c.definitionId} card={c} selected={armed === c.id} onOpen={disabled ? undefined : () => (armed && armed !== c.id ? put(i, armed) : setArmed(armed === c.id ? null : c.id))} />
@@ -95,6 +95,7 @@ export function DnDSlots({
               ) : (
                 <button className="art-card empty-slot" disabled={disabled || !armed} onClick={() => armed && put(i, armed)} aria-label={`${name}: trống${armed ? ', bấm để đặt thẻ đã chọn' : ''}`}>
                   <span className="slot-plus" aria-hidden>{disabled ? '–' : '+'}</span>
+                  <span className="slot-hint" aria-hidden>{armed && !disabled ? 'Đặt vào đây' : 'Trống'}</span>
                 </button>
               )}
             </div>

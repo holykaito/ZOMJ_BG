@@ -41,6 +41,7 @@ export function CollectionModal({ game, act, myTurn, initialTab, onClose, onOpen
           const d = c ? CARD_BY_ID.get(c.definitionId) : null;
           return (
             <li key={i} className={d ? '' : 'empty'}>
+              <i className="slot-no" title={`Vị trí ${i + 1}`}>{i + 1}</i>
               {d ? (
                 <>
                   <ArtCard definitionId={d.id} card={c!} className="mini" />
@@ -52,7 +53,7 @@ export function CollectionModal({ game, act, myTurn, initialTab, onClose, onOpen
                   </span>
                 </>
               ) : (
-                <span className="muted">Slot {i + 1}: trống</span>
+                <span className="muted">Vị trí {i + 1}: trống</span>
               )}
             </li>
           );

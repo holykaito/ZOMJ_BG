@@ -344,7 +344,7 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Bỉ Ngạn Hoa: đối thủ giẫm dấu ngoài mất 1 VP còn bị `NEXT_BATTLE_SKILL_LOCK`: trận kế tiếp mỗi thẻ 25% bị khóa kỹ năng.
 - Linh Khố bí mật: khoản gửi, nhật ký gửi/nhận và phiếu lãi chỉ gửi cho chính chủ (`LogEntry.secret`, lọc ở `view.ts`). Thay dòng "ai cũng thấy" của đợt 20/22 (bỏ `VaultList`). Số dư linh thạch vẫn công khai.
 - Từ chối thách đấu 50 linh thạch: đã có từ đợt 19, không đổi.
-- Giao diện: chữ "linh thạch"/"VP" thay bằng icon (`components/Rich.tsx`; bọc nội dung mới bằng `<Rich>`, trừ `<option>`/aria-label). Trong màn giao tranh, chiến lực ở giữa, ngay dưới tên thẻ (Toàn chốt lại sau khi thử góc phải): xanh khi cao hơn gốc, đỏ khi thấp hơn; tên dùng trọn chiều ngang, tối đa 2 dòng, không cắt; nhãn Thắng/Thua/Hòa nằm ở mép trên thẻ.
+- Giao diện: chữ "linh thạch"/"VP" thay bằng icon (`components/Rich.tsx`; từ đợt 26 chỉ áp dụng cho con số ngắn, xem Đợt 26). Trong màn giao tranh, chiến lực ở giữa, ngay dưới tên thẻ (Toàn chốt lại sau khi thử góc phải): xanh khi cao hơn gốc, đỏ khi thấp hơn; tên dùng trọn chiều ngang, tối đa 2 dòng, không cắt; nhãn Thắng/Thua/Hòa nằm ở mép trên thẻ.
 - Hình ô động: từng thành tố trong ảnh chuyển động riêng bằng shader (`components/tileMotion.ts`, tọa độ theo ảnh; đổi ảnh ô thì chỉnh lại), khung ảnh đứng yên.
 - Nhạc nền: 4 file của Toàn ở `assets/audio/{lobby,calm,battle,boss}.m4a` (AAC, cân độ to −18 LUFS), phát bởi `audio/music.ts` (nối vòng chồng tiếng, chuyển bài mờ dần). Thay nhạc tự tổng hợp của đợt 21; hiệu ứng âm thanh vẫn tự tổng hợp. Nút ♫ mở bảng âm lượng nhạc nền/hiệu ứng (`audio/AudioPanel.tsx`), có cả ngoài trận.
 
@@ -365,3 +365,11 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Hiệu ứng hệ trên thẻ dịu lại: độ đậm từng hệ ở `LiveArt.tsx gain()` (Hỏa 0,36; Bách Tướng 0,4; còn lại 0,62). Vẫn chỉ phủ, không biến dạng ảnh.
 - Kết quả: không có thưởng/phạt thì KHÔNG nhắc tới (màn kết quả lẫn nhật ký). Thắng xanh lục, thua đỏ, hòa xám (`--win/--lose/--tie` ở round25.css). Nhật ký PvP ghi W/L/T theo người đứng tên trước (trước là A/D/T).
 - Lưới thẻ (`.hand-grid`, `.pick-grid`) phải có `grid-auto-rows: max-content`: thẻ có overflow hidden nên hàng "auto" co lại và thẻ đè nhau khi nhiều thẻ.
+
+## Đợt 26 — giảm lag, chữ thay icon ở phần giải thích, đội hình (2026-12-23, theo yêu cầu của Toàn; không đổi luật)
+- Chữ hay icon: câu GIẢI THÍCH (Hướng dẫn chơi, mô tả ô, sự kiện, kỹ năng thẻ, hộp thoại) ghi chữ "linh thạch"/"VP" cho người mới; icon chỉ dùng cho con số ngắn (HUD, nút giá, kết quả, nhật ký). `useLogText(...)(câu, true)` = giữ chữ. Trang Hướng dẫn ghi chữ kèm icon.
+- Đội hình: mỗi vị trí có khung đậm, dải tên nền chàm và số tròn; ô trống ghi "Trống"/"Đặt vào đây" (`round26.css`).
+- Bảng tên khi triệu hồi thu nhỏ (tên tối đa 1,3rem, trước 2,3rem).
+- Tranh động (`LiveArt.tsx`): hình ảnh giữ nguyên, đổi cách vẽ. Mỗi nhịp gom mọi tranh vào MỘT canvas WebGL rồi mới chép ra (không vẽ/chép xen kẽ); ô trùng ảnh vẽ một lần; vùng lãnh địa chỉ vẽ tam giác nhìn thấy; bàn cờ tạm dừng khi có popup/cửa sổ/trận che; bàn cờ ~20 khung/giây, thẻ ~30. Shader sinh riêng cho từng ảnh (`tileFrag`) và từng tổ hợp hệ (`elementFx.ts`).
+- Tự hạ mức khi trang dưới ~43 khung/giây (`LEVELS`: vẽ thưa → tắt hình động bàn cờ → tắt hết); mức hiện tại ở `<html data-live>`. `localStorage zomj.live = 'full'` để luôn vẽ đủ (E2E dùng).
+- Đồng hồ lượt là thành phần riêng (`TurnTimer`): không để đếm giây ở `GameScreen` vì sẽ vẽ lại cả màn chơi.

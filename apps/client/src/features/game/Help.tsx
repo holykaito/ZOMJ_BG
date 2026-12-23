@@ -13,8 +13,9 @@ const T = RULES.territory;
 const S = RULES.starting;
 const G = RULES.gameEnd;
 const ST = RULES.specialTiles;
-const Coin = () => <UiIcon name="currency" label="linh thạch" />;
-const VP = () => <UiIcon name="victory-point" label="VP" />;
+/** Đợt 26: trang hướng dẫn luôn ghi chữ, kèm icon để người mới nhận ra icon ở nơi khác. */
+const Coin = () => <span className="hp-word"><UiIcon name="currency" /> linh thạch</span>;
+const VP = () => <span className="hp-word"><UiIcon name="victory-point" /> VP</span>;
 
 /** Mỗi loại ô một câu ngắn. */
 const TILE_LINE: Record<TileType, ReactNode> = {
@@ -77,7 +78,11 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                   <small>Bàn {G.smallTable.maxPlayers} người trở xuống: {G.smallTable.targetVP} <VP /></small>
                 </p>
               </div>
-              <h3>Kiếm <VP /></h3>
+              <div className="hp-facts hp-terms">
+                <Fact icon={<UiIcon name="currency" />} big="Linh thạch">Tiền: mua lãnh địa, mua thẻ, trả phí</Fact>
+                <Fact icon={<UiIcon name="victory-point" />} big="VP">Điểm thắng: ai nhiều hơn thì thắng</Fact>
+              </div>
+              <h3>Kiếm VP</h3>
               <div className="hp-facts">
                 <Fact icon={<UiIcon name="territory" />} big="+1 / 2 / 3">Giữ lãnh địa cấp 1 / 2 / 3</Fact>
                 <Fact icon={<TileImg t="boss" />} big={`+${G.bossWinVP}`}>Thắng Boss</Fact>
@@ -167,7 +172,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                 ))}
               </div>
               <div className="hp-facts">
-                <Fact icon={<VP />} big="Thắng"><Coin /> +{G.bossWinVP} <VP /> và 1 thẻ SR</Fact>
+                <Fact icon={<UiIcon name="victory-point" />} big="Thắng"><Coin /> +{G.bossWinVP} <VP /> và 1 thẻ SR</Fact>
                 <Fact icon="💥" big="Thua">Mất {BOSS_CONFIG.lossCoins} <Coin /></Fact>
                 {BOSS_CONFIG.supportSlotEnabled && <Fact icon={<UiIcon name="cards" />} big="4 thẻ">Hai thẻ giữa cộng lực đánh Boss</Fact>}
               </div>
@@ -192,7 +197,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
               <h3>Giá ở Thương hội</h3>
               <div className="hp-facts">
                 {(['R', 'SR', 'SSR'] as const).map((r) => (
-                  <Fact key={r} icon={<b className={`hp-rar r-${r}`}>{r}</b>} big={<>{RULES.merchant.prices[r]} <Coin /></>}>Bán lại {Math.floor(RULES.merchant.prices[r] * RULES.merchant.sellRatio)}</Fact>
+                  <Fact key={r} icon={<b className={`hp-rar r-${r}`}>{r}</b>} big={<>{RULES.merchant.prices[r]} linh thạch</>}>Bán lại {Math.floor(RULES.merchant.prices[r] * RULES.merchant.sellRatio)}</Fact>
                 ))}
               </div>
             </>

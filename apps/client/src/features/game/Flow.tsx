@@ -7,7 +7,6 @@ import { whenCalm } from './hold';
 import { PawnImg } from '../../components/Pawn';
 import { LiveArt } from '../../components/LiveArt';
 import { TILE_CUE, play, type Cue } from '../../audio/sound';
-import { Rich } from '../../components/Rich';
 
 /**
  * Lớp trình diễn luồng lượt (chỉ ở client, không chặn/trì hoãn action của engine/server):
@@ -179,7 +178,7 @@ export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
 }
 
 /** `text`: tô nổi tên người chơi, thức thần, độ hiếm, vùng, sự kiện (LogText.tsx). */
-export function FlowBanners({ items, text }: { items: FlowItem[]; text: (s: string) => ReactNode }) {
+export function FlowBanners({ items, text }: { items: FlowItem[]; text: (s: string, words?: boolean) => ReactNode }) {
   const small = items.filter((i) => i.kind !== 'arrive' && i.kind !== 'event');
   const big = items.filter((i) => i.kind === 'arrive' || i.kind === 'event');
   return (
@@ -216,7 +215,7 @@ export function FlowBanners({ items, text }: { items: FlowItem[]; text: (s: stri
               {it.tag && <small className="fp-tag">{it.tag}</small>}
               <h2>{it.title}</h2>
               {it.sub && <p className="fp-sub">{text(it.sub)}</p>}
-              {it.desc && <p className="fp-desc">{text(it.desc)}</p>}
+              {it.desc && <p className="fp-desc">{text(it.desc, true)}</p>}
             </div>
           </div>
         ))}

@@ -21,7 +21,7 @@ const pages = [];
 let code;
 for (const n of ['An', 'Binh']) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await ctx.addInitScript(() => localStorage.setItem('zomj.fx', 'normal'));
+  await ctx.addInitScript(() => { localStorage.setItem('zomj.fx', 'normal'); localStorage.setItem('zomj.live', 'full'); });
   const p = await ctx.newPage();
   p.audio = [];
   p.on('request', (r) => { const m = /audio\/(\w+)\.m4a/.exec(r.url()); if (m) p.audio.push(m[1]); });

@@ -63,9 +63,7 @@ export function EncounterModal({ game, act }: { game: GameView; act: Act }) {
           );
         })}
         <p className="hint">
-          <Rich>
-            Thắng: +{RULES.combat.pvpDirectReward} linh thạch, +{RULES.gameEnd.pvpWinVP} VP · thua: −{RULES.combat.pvpDirectReward} linh thạch · đối thủ {game.settings.mode === 'casual' ? 'từ chối' : 'rút lui'} trả bạn {game.settings.mode === 'casual' ? RULES.combat.declineFee : RULES.combat.retreatFee} linh thạch
-          </Rich>
+          Thắng: +{RULES.combat.pvpDirectReward} linh thạch, +{RULES.gameEnd.pvpWinVP} VP · thua: −{RULES.combat.pvpDirectReward} linh thạch · đối thủ {game.settings.mode === 'casual' ? 'từ chối' : 'rút lui'} trả bạn {game.settings.mode === 'casual' ? RULES.combat.declineFee : RULES.combat.retreatFee} linh thạch
         </p>
         <div className="modal-actions">
           <button className="btn" onClick={() => act({ type: 'encounterSkip' })}>
@@ -182,7 +180,7 @@ export function InterruptModal({ game, act }: { game: GameView; act: Act }) {
         <div className="modal panel" role="dialog" aria-modal="true" aria-label="Bị thách đấu">
           <h2><UiIcon name="battle" /> {nm(game, it.challengerId!)} thách đấu bạn</h2>
           <p>
-            <Rich>Thua: mất tối đa {RULES.combat.pvpDirectReward} linh thạch. {casual ? `Từ chối phải trả ${RULES.combat.declineFee} linh thạch cho người thách đấu (thiếu thì ghi nợ).` : `Bạn có thể rút lui bằng ${RULES.combat.retreatFee} linh thạch (trả người thách đấu).`}</Rich> <Countdown deadline={game.deadline} />
+            Thua: mất tối đa {RULES.combat.pvpDirectReward} linh thạch. {casual ? `Từ chối phải trả ${RULES.combat.declineFee} linh thạch cho người thách đấu (thiếu thì ghi nợ).` : `Bạn có thể rút lui bằng ${RULES.combat.retreatFee} linh thạch (trả người thách đấu).`} <Countdown deadline={game.deadline} />
           </p>
           <div className="modal-actions">
             <button className="btn primary" onClick={() => act({ type: 'respondChallenge', response: 'accept' })}>

@@ -1,7 +1,6 @@
 import { CARD_BY_ID, PLACEHOLDER_SHIKIGAMI_IMAGE, effectStatus, type CardView } from '@zomj/game-core';
 import { assetUrl } from './ui';
 import { ElIcon } from '../assets/registry';
-import { Rich } from './Rich';
 
 const assignmentLabel = (c: CardView) =>
   c.assignment.kind === 'active' ? `Xuất chiến ${c.assignment.slot + 1}` : c.assignment.kind === 'garrison' ? 'Trấn thủ' : 'Dự bị';
@@ -36,7 +35,7 @@ export function Card({ card, onOpen }: { card: CardView; onOpen?: () => void }) 
             </span>
           ))}
         </div>
-        <div className="card-effect"><Rich>{def.effectText}</Rich></div>
+        <div className="card-effect">{def.effectText}</div>
         <div className="card-foot">
           <span>{assignmentLabel(card)}</span>
           {card.restUntilTurn !== null && <span className="tag warn">Nghỉ</span>}
@@ -65,7 +64,7 @@ export function CardDetail({ card, onClose }: { card: CardView; onClose: () => v
               ))}
             </p>
             <p>Vai trò: {def.roles.join(', ')}</p>
-            <p className="effect-full"><Rich>{def.effectText}</Rich></p>
+            <p className="effect-full">{def.effectText}</p>
             {status !== 'implemented' && <p className="tag warn">Kỹ năng chưa kích hoạt trong bản hiện tại</p>}
           </div>
         </div>

@@ -17,7 +17,10 @@ const walk = (node: ReactNode): ReactNode =>
     return n;
   });
 
-/** Bọc nội dung (kể cả thẻ con như <strong>) để thay mọi chữ linh thạch / VP bằng icon. Không dùng bọc <option>. */
+/**
+ * Đợt 26: chỉ dùng cho con số ngắn (thưởng, giá, kết quả, nhật ký). Câu giải thích luật, mô tả ô/sự kiện/kỹ năng để nguyên chữ cho người mới.
+ * Bọc nội dung (kể cả thẻ con như <strong>) để thay mọi chữ linh thạch / VP bằng icon. Không dùng bọc <option>.
+ */
 export function Rich({ children }: { children: ReactNode }) {
   return <>{walk(children)}</>;
 }
