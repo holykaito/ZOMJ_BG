@@ -32,7 +32,7 @@ for (const n of ['An', 'Binh']) {
   await p.getByLabel('Tên người chơi').fill(n);
   if (!pages.length) {
     // Bảng âm lượng ở màn ngoài trận
-    await p.getByRole('button', { name: 'Âm lượng', exact: true }).click();
+    await p.getByRole('button', { name: /^Âm thanh:/ }).click();
     await p.getByLabel('Âm lượng nhạc nền').fill('35');
     await p.screenshot({ path: `${OUT}/r23-lobby-volume.png` });
     assert((await p.evaluate(() => localStorage.getItem('zomj.musicVol'))) === '35', 'Không lưu âm lượng nhạc');

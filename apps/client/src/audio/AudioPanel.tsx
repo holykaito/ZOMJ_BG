@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { UiIcon } from '../assets/registry';
 import { setMusic, setMusicVolume, setSound, setSoundVolume, useMusic, useMusicVolume, useSound, useSoundVolume } from './sound';
 
 function Row({ label, on, setOn, volume, setVolume }: { label: string; on: boolean; setOn: (v: boolean) => void; volume: number; setVolume: (v: number) => void }) {
@@ -28,11 +29,12 @@ function Row({ label, on, setOn, volume, setVolume }: { label: string; on: boole
   );
 }
 
-/** Nút ♫ mở bảng chỉnh âm lượng nhạc nền và hiệu ứng (đợt 23). */
+/** Nút loa duy nhất: mở bảng chỉnh nhạc nền và hiệu ứng (đợt 25, gộp nút ♫ cũ). Loa gạch chéo khi cả hai đều tắt. */
 export function AudioPanel({ className = '' }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const musicOn = useMusic(), soundOn = useSound(), musicVol = useMusicVolume(), soundVol = useSoundVolume();
+  const audible = (musicOn && musicVol > 0) || (soundOn && soundVol > 0);
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
@@ -46,8 +48,8 @@ export function AudioPanel({ className = '' }: { className?: string }) {
   }, [open]);
   return (
     <div className={`audio-panel ${className}`} ref={box}>
-      <button className={`icon-btn music-btn ${musicOn ? '' : 'off'}`} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)} aria-label="Âm lượng" title="Âm lượng">
-        <span aria-hidden>♫</span>
+      <button className="icon-btn" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)} aria-label={audible ? 'Âm thanh: bật' : 'Âm thanh: tắt'} title="Âm thanh">
+        <UiIcon name={audible ? 'sound-on' : 'sound-off'} />
       </button>
       {open && (
         <div className="ap-pop" role="dialog" aria-label="Chỉnh âm lượng">

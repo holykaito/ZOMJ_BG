@@ -287,7 +287,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
     rec.coinsMoved = transferAvailable(state, loser.id, winner.id, RULES.combat.pvpDirectReward);
     rec.vp = RULES.gameEnd.pvpWinVP;
     winner.achievementVP += rec.vp;
-    note = ` ${winner.name} thắng: +${rec.coinsMoved} linh thạch, +${rec.vp} VP.`;
+    note = ` ${winner.name}: ${[rec.coinsMoved ? `+${rec.coinsMoved} linh thạch` : '', `+${rec.vp} VP`].filter(Boolean).join(', ')}.`;
     // EVT32 Bách Quỷ Truy Nã: thắng PvP trực tiếp thật sự người bị truy nã -> +rewardCoins từ hệ thống, tiêu lệnh truy nã.
     const bounty = findStatus(state, 'PVP_BOUNTY', loser.id);
     if (bounty && !autoWin) {
@@ -304,15 +304,15 @@ function resolveBattle(state: GameState, autoWin: boolean) {
       // Nhất Mục Liên (đợt 12): lá chắn tiêu hao, lãnh địa giữ nguyên chủ/cấp/trấn thủ; người thắng không phải nộp thêm.
       t.shield = null;
       rec.shielded = true;
-      note = ` ${A.name} thắng, nhưng lá chắn Nhất Mục Liên giữ ${REGION_BY_ID.get(t.regionId)!.name} cho ${D.name} (không bị chiếm/hạ cấp).`;
+      note = ` Lá chắn Nhất Mục Liên giữ ${REGION_BY_ID.get(t.regionId)!.name} cho ${D.name} (không bị chiếm/hạ cấp).`;
     } else if (from > 0 && t.level >= from) {
       // Đợt 7: lãnh địa đã nâng cấp không bị chiếm, chỉ hạ 1 cấp; chủ và trấn thủ giữ nguyên.
       rec.downgraded = { from: t.level, to: t.level - 1 };
       t.level -= 1;
-      note = ` ${A.name} thắng: ${REGION_BY_ID.get(t.regionId)!.name} của ${D.name} bị hạ xuống cấp ${t.level}.`;
+      note = ` ${REGION_BY_ID.get(t.regionId)!.name} của ${D.name} bị hạ xuống cấp ${t.level}.`;
     } else {
       state.pending = { kind: 'capture', territorySlot: b.territorySlot! };
-      note = ` ${A.name} thắng, có thể tiếp quản (${capturePriceOf(t.level)} linh thạch).`;
+      note = ` ${A.name} có thể tiếp quản (${capturePriceOf(t.level)} linh thạch).`;
     }
   } else if (war) {
     const t = territoryOf(state, b.territorySlot!);
@@ -321,8 +321,8 @@ function resolveBattle(state: GameState, autoWin: boolean) {
     const r = chargeMandatory(state, A.id, D.id, toll);
     rec.tollPaid = r.paid;
     rec.tollDebt = r.debt;
-    note = ` ${A.name} thua, nộp thêm ${toll} linh thạch${r.debt ? ` (ghi nợ ${r.debt})` : ''}.`;
-  } else note = ' Hòa: không thưởng.';
+    note = toll ? ` ${A.name} nộp thêm ${toll} linh thạch${r.debt ? ` (ghi nợ ${r.debt})` : ''}.` : '';
+  }
 
   // Hậu chiến (POST_RESULT / POST_REWARD): chỉ thẻ có mặt, không bị phong ấn.
   const lineupSet = (s: 0 | 1) => (s === 0 ? sa : sd);
@@ -363,7 +363,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   consumePrime(state, A, b.lineups[A.id], (i) => res.sealed[0][i]);
   consumePrime(state, D, b.lineups[D.id], (i) => res.sealed[1][i]);
   state.lastPvpBattle = rec;
-  log(state, `⚔️ ${A.name} vs ${D.name}: ${slots.map((x) => x.result).join('/')} → ${outcome === 'DRAW' ? 'HÒA' : outcome === 'ATTACKER' ? `${A.name} thắng` : `${D.name} thắng`}.${note}`, A.id);
+  log(state, `⚔️ ${A.name} vs ${D.name}: ${slots.map((x) => (x.result === 'A' ? 'W' : x.result === 'D' ? 'L' : 'T')).join('/')} → ${outcome === 'DRAW' ? 'HÒA' : `${outcome === 'ATTACKER' ? A.name : D.name} THẮNG`}.${note}`, A.id);
   // Thẻ nghỉ: bên thua chọn 1 thẻ thất bại.
   if (loser && state.settings.restEnabled) {
     const ls: 0 | 1 = loser.id === A.id ? 0 : 1;

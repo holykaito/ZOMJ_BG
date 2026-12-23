@@ -13,6 +13,9 @@ const KNOWN = new Map<string, Known>([
 ]);
 /** Độ hiếm đứng riêng, và số đi liền trước linh thạch / VP / chiến lực. */
 const RARITY = 'SSR|SR|SP|R';
+/** Kết quả từng vị trí "W/L/T" và chữ kết quả trận. */
+const RESULT = '[WLT](?:/[WLT])+|THẮNG|THUA|HÒA';
+const OUTCOME: Record<string, string> = { W: 'win', THẮNG: 'win', L: 'lose', THUA: 'lose', T: 'tie', HÒA: 'tie' };
 const AMOUNT = '[+−-]?\\d[\\d.]*(?=\\s*(?:linh thạch|💎|VP|chiến lực))';
 
 /** Chữ đen hay trắng trên nền màu phe (theo độ sáng tương đối). */
@@ -32,7 +35,7 @@ export function useLogText(game: GameView) {
   return useMemo(() => {
     const color = new Map(people.map((p) => [p.name, p.color]));
     const names = [...new Set([...color.keys(), ...KNOWN.keys()])].filter(Boolean).sort((a, b) => b.length - a.length);
-    const re = new RegExp(`(?<![\\p{L}\\p{N}])(${names.map(esc).join('|')}|${RARITY}|${AMOUNT})(?![\\p{L}\\p{N}])`, 'gu');
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])(${names.map(esc).join('|')}|${RARITY}|${RESULT}|${AMOUNT})(?![\\p{L}\\p{N}])`, 'gu');
     return (text: string) =>
       text.split(re).map((part, i) => {
         if (i % 2 === 0) return <Fragment key={i}>{rich(part)}</Fragment>;
@@ -40,6 +43,8 @@ export function useLogText(game: GameView) {
         if (c) return <b key={i} className="log-name" style={{ background: c, color: inkOn(c) }}>{part}</b>;
         const k = KNOWN.get(part);
         if (k) return <b key={i} className={`hl ${k.cls}`} style={k.color ? { ['--c' as string]: k.color } : undefined}>{part}</b>;
+        if (OUTCOME[part]) return <b key={i} className={`out-text ${OUTCOME[part]}`}>{part}</b>;
+        if (/^[WLT]\//.test(part)) return <span key={i} className="wlt">{part.split('/').map((r, j) => <b key={j} className={OUTCOME[r]}>{r}</b>)}</span>;
         if (/^[A-Z]/.test(part)) return <b key={i} className={`hl-rar r-${part}`}>{part}</b>;
         return <b key={i} className={`hl-num ${/^[−-]/.test(part) ? 'minus' : ''}`}>{part}</b>;
       });

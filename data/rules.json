@@ -308,7 +308,7 @@
         700,
         1000
       ],
-      "roundsToMature": 3,
+      "roundsToMature": 2,
       "interestRate": 0.3,
       "maxActiveDeposits": 2
     },

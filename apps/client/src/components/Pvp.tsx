@@ -365,12 +365,21 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
   const done = step > r.slots.length;
   const shown = (i: number) => step > i;
   const sum = (side: 'attackerCard' | 'defenderCard') => r.slots.reduce((acc, s, i) => acc + (shown(i) ? s[side]?.final ?? 0 : 0), 0);
+  // Đợt 25: chỉ ghi phần thật sự nhận/mất; người thắng xanh lục, người thua đỏ.
+  const gains = r.territorySlot === null && r.outcome !== 'DRAW' ? [r.coinsMoved ? `+${r.coinsMoved} linh thạch` : '', r.vp ? `+${r.vp} VP` : ''].filter(Boolean).join(', ') : '';
+  const outcome =
+    r.outcome === 'DRAW' ? (
+      <span className="overall DRAW">HÒA</span>
+    ) : (
+      <>
+        <span className="overall WIN">{r.outcome === 'ATTACKER' ? a : d} THẮNG</span> · <span className="overall LOSS">{r.outcome === 'ATTACKER' ? d : a} THUA</span>
+      </>
+    );
   const summary = (
-    <p><Rich>
-      {r.territorySlot === null && r.outcome !== 'DRAW' && `Chuyển ${r.coinsMoved} linh thạch, +${r.vp} VP cho người thắng. `}
-      {r.territorySlot === null && r.outcome === 'DRAW' && 'Hòa: không thưởng. '}
+    <p className="recap-note"><Rich>
+      {gains && `${r.outcome === 'ATTACKER' ? a : d}: ${gains}. `}
       {r.territorySlot !== null && r.outcome === 'ATTACKER' && (r.shielded ? 'Người tấn công chiến thắng, nhưng lá chắn Nhất Mục Liên giữ nguyên lãnh địa (không bị chiếm/hạ cấp). ' : r.downgraded ? `Người tấn công chiến thắng: lãnh địa bị hạ từ cấp ${r.downgraded.from} xuống cấp ${r.downgraded.to}, vẫn thuộc chủ cũ. ` : 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. ')}
-      {r.territorySlot !== null && r.outcome !== 'ATTACKER' && `Người tấn công thua: nộp thêm ${r.tollPaid}${r.tollDebt ? `, ghi nợ ${r.tollDebt}` : ''} (đã nộp phí lúc tới). `}
+      {r.territorySlot !== null && r.outcome !== 'ATTACKER' && (r.tollPaid || r.tollDebt) ? `Người tấn công nộp thêm ${r.tollPaid}${r.tollDebt ? `, ghi nợ ${r.tollDebt}` : ''} (đã nộp phí lúc tới). ` : ''}
       {r.autoWin && '(Không có trấn thủ.)'}
           {r.absentDefinitionId && ` 🌫️ Hộ Vệ Ly Tán: ${CARD_BY_ID.get(r.absentDefinitionId)?.displayName ?? 'một thẻ trấn thủ'} vắng mặt (ô tính là trống).`}
           {r.bounty ? ` 🎯 Truy nã: người thắng nhận thêm ${r.bounty} linh thạch.` : ''}
@@ -397,14 +406,14 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
               const iWon = (r.outcome === 'ATTACKER' && mineId === r.attackerId) || (r.outcome === 'DEFENDER' && mineId === r.defenderId);
               const involved = mineId === r.attackerId || mineId === r.defenderId;
               if (!winner) return { text: 'HÒA', tone: 'draw' as const };
-              return { text: involved ? (iWon ? 'CHIẾN THẮNG!' : 'THẤT BẠI') : `${winner} THẮNG`, sub: `Tỉ số ${Math.max(r.attackerWins, r.defenderWins)}–${Math.min(r.attackerWins, r.defenderWins)}`, tone: involved ? (iWon ? ('win' as const) : ('lose' as const)) : ('draw' as const) };
+              return { text: involved ? (iWon ? 'CHIẾN THẮNG!' : 'THẤT BẠI') : `${winner} THẮNG`, sub: `Tỉ số ${Math.max(r.attackerWins, r.defenderWins)}–${Math.min(r.attackerWins, r.defenderWins)}`, tone: involved ? (iWon ? ('win' as const) : ('lose' as const)) : ('draw' as const), hue: involved ? undefined : ('win' as const) };
             })()}
             results={r.slots.map((sl) => (sl.result === 'A' ? '0' : sl.result === 'D' ? '1' : 'T'))}
             saved={r.slots.map((sl) => (sl.saved ? { side: sl.saved.side === 'A' ? (0 as const) : (1 as const), by: sl.saved.by } : sl.lightWin ? { side: sl.lightWin === 'A' ? (0 as const) : (1 as const), by: 'light' as const } : null))}
             footer={(done) => (
               <div className="bs-footer">
                 <h2 className="duel-title">
-                  Giao tranh — {done ? <span className={`overall ${r.outcome === 'ATTACKER' ? 'WIN' : r.outcome === 'DRAW' ? 'DRAW' : 'LOSS'}`}>{r.outcome === 'DRAW' ? 'HÒA' : `${r.outcome === 'ATTACKER' ? a : d} THẮNG`}</span> : <span className="overall DRAW">đang xử lý…</span>}
+                  Giao tranh — {done ? outcome : <span className="overall DRAW">đang xử lý…</span>}
                 </h2>
                 {done && summary}
                 {done && <div className="modal-actions">
@@ -421,7 +430,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
     <div className="modal-backdrop">
       <div className="modal duel" role="dialog" aria-modal="true" aria-label="Kết quả giao tranh" onClick={(e) => e.stopPropagation()}>
         <h2 className="duel-title">
-          Giao tranh — {done ? <span className={`overall ${r.outcome === 'ATTACKER' ? 'WIN' : r.outcome === 'DRAW' ? 'DRAW' : 'LOSS'}`}>{r.outcome === 'DRAW' ? 'HÒA' : `${r.outcome === 'ATTACKER' ? a : d} THẮNG`}</span> : <span className="overall DRAW">đang so chiến lực…</span>}
+          Giao tranh — {done ? outcome : <span className="overall DRAW">đang so chiến lực…</span>}
         </h2>
         <div className="duel-side atk">
           <span className="duel-name">{a}</span>
@@ -443,16 +452,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
             </li>
           ))}
         </ol>
-        {done && <p><Rich>
-          {r.territorySlot === null && r.outcome !== 'DRAW' && `Chuyển ${r.coinsMoved} linh thạch, +${r.vp} VP cho người thắng. `}
-          {r.territorySlot === null && r.outcome === 'DRAW' && 'Hòa: không thưởng. '}
-          {r.territorySlot !== null && r.outcome === 'ATTACKER' && (r.shielded ? 'Người tấn công chiến thắng, nhưng lá chắn Nhất Mục Liên giữ nguyên lãnh địa (không bị chiếm/hạ cấp). ' : r.downgraded ? `Người tấn công chiến thắng: lãnh địa bị hạ từ cấp ${r.downgraded.from} xuống cấp ${r.downgraded.to}, vẫn thuộc chủ cũ. ` : 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. ')}
-          {r.territorySlot !== null && r.outcome !== 'ATTACKER' && `Người tấn công thua: nộp thêm ${r.tollPaid}${r.tollDebt ? `, ghi nợ ${r.tollDebt}` : ''} (đã nộp phí lúc tới). `}
-          {r.autoWin && '(Không có trấn thủ.)'}
-          {r.absentDefinitionId && ` 🌫️ Hộ Vệ Ly Tán: ${CARD_BY_ID.get(r.absentDefinitionId)?.displayName ?? 'một thẻ trấn thủ'} vắng mặt (ô tính là trống).`}
-          {r.bounty ? ` 🎯 Truy nã: người thắng nhận thêm ${r.bounty} linh thạch.` : ''}
-      {r.swaps?.map((w, k) => <span key={k}> 🌫️ Yên Yên La đổi chỗ vị trí {w.slots[0] + 1} và {w.slots[1] + 1} của {w.side === 'A' ? 'bên tấn công' : 'bên phòng thủ'}.</span>)}
-        </Rich></p>}
+        {done && summary}
         {done && <div className="modal-actions">
           <AutoCloseButton done={done} onClose={onClose} autoFocus />
         </div>}

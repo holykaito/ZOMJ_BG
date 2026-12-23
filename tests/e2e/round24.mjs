@@ -1,4 +1,4 @@
-// E2E đợt 24: gặp mặt ở Linh Khố, nhạc trận từ lúc thông báo, chuyển tab tắt hết âm, màn Lãnh địa gọn, chữ nổi trong thông báo nhanh,
+// E2E đợt 24: gặp mặt ở Linh Khố, nhạc trận từ lúc thông báo, chuyển tab vẫn phát, màn Lãnh địa gọn, chữ nổi trong thông báo nhanh,
 // vùng lãnh địa chuyển động, thẻ thức thần không cong ảnh. Server thật chạy trong tiến trình.
 // Chạy: npm run build && npm run test:e2e:round24
 import { chromium } from 'playwright-core';
@@ -152,12 +152,12 @@ try {
   await cur.screenshot({ path: `${OUT}/r24-note.png` });
   await cur.waitForFunction(() => document.documentElement.dataset.music === 'calm', null, { timeout: 8000 });
 
-  // 5. Chuyển tab: mọi âm thanh dừng, quay lại thì tiếp tục
+  // 5. Chuyển tab: âm thanh vẫn phát (đợt 25, thay luật đợt 24)
   const hide = (v) => cur.evaluate((h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') }); document.dispatchEvent(new Event('visibilitychange')); }, v);
   const states = () => cur.evaluate(() => window.ctxs.map((c) => c.state));
   await hide(true);
   await cur.waitForTimeout(700);
-  assert((await states()).every((s) => s !== 'running'), 'Chuyển tab mà âm thanh còn chạy');
+  assert((await states()).some((s) => s === 'running') && (await cur.evaluate(() => document.documentElement.dataset.music)) === 'calm', 'Chuyển tab thì mất nhạc');
   await hide(false);
   await cur.waitForTimeout(700);
   assert((await states()).some((s) => s === 'running'), 'Quay lại tab mà không có âm thanh');

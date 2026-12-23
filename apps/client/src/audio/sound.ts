@@ -95,10 +95,14 @@ function getRig(): Rig | null {
   return rig;
 }
 
+/** Trình duyệt có thể tự ngắt bộ máy phát (điện thoại khóa màn hình, cuộc gọi…): bật lại khi cần. */
+const wake = (r: Rig) => {
+  if (r.ctx.state !== 'running') void r.ctx.resume().catch(() => undefined);
+};
+
 const lastAt: Partial<Record<Cue, number>> = {};
 export function play(cue: Cue, delayMs = 0) {
   if (!on) return;
-  if (typeof document !== 'undefined' && document.hidden) return; // đợt 24: chuyển tab thì im lặng hoàn toàn
   if (delayMs > 0) { window.setTimeout(() => play(cue), delayMs); return; }
   const r = getRig();
   if (!r) return;
@@ -107,7 +111,7 @@ export function play(cue: Cue, delayMs = 0) {
   if (now - (lastAt[cue] ?? -1e9) < 60) return;
   lastAt[cue] = now;
   try {
-    if (r.ctx.state === 'suspended') void r.ctx.resume();
+    wake(r);
     CUES[cue](r);
   } catch { /* trình duyệt chặn audio: bỏ qua */ }
 }
@@ -130,11 +134,11 @@ export function preloadBattleMusic() {
   if (musicOn) preload(['battle', 'boss']);
 }
 function syncMusic() {
-  const track = musicOn && mode !== 'off' && !document.hidden ? mode : null;
+  const track = musicOn && mode !== 'off' ? mode : null;
   if (typeof document !== 'undefined') document.documentElement.dataset.music = track ?? 'off'; // để kiểm thử
   const r = track ? getRig() : rig;
   if (!r) return; // chờ thao tác đầu tiên
-  if (track && r.ctx.state === 'suspended') void r.ctx.resume();
+  if (track) wake(r);
   setTrack(r.ctx, r.music, track);
 }
 
@@ -142,18 +146,20 @@ if (typeof window !== 'undefined') {
   const unlock = () => {
     unlocked = true;
     const r = on || musicOn ? getRig() : null;
-    if (r?.ctx.state === 'suspended') void r.ctx.resume();
+    if (r) wake(r);
     syncMusic();
   };
   window.addEventListener('pointerdown', unlock, { capture: true });
   window.addEventListener('keydown', unlock, { capture: true });
-  // Chuyển sang tab khác: dừng cả bộ máy phát (nhạc nền lẫn hiệu ứng đang ngân); quay lại thì phát tiếp.
-  document.addEventListener('visibilitychange', () => {
+  // Đợt 25: mở tab khác hoặc thu nhỏ cửa sổ thì nhạc và hiệu ứng VẪN phát. Quay lại mà trình duyệt đã tự ngắt thì phát tiếp.
+  const back = () => {
+    if (document.hidden || !rig || !(on || musicOn)) return;
+    wake(rig);
     syncMusic();
-    if (!rig) return;
-    if (document.hidden) void rig.ctx.suspend();
-    else if (on || musicOn) void rig.ctx.resume();
-  });
+  };
+  document.addEventListener('visibilitychange', back);
+  window.addEventListener('focus', back);
+  window.addEventListener('pageshow', back);
   // Tiếng bấm nhẹ cho mọi nút.
   document.addEventListener('click', (e) => {
     const el = (e.target as Element | null)?.closest?.('button');

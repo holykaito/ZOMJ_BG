@@ -71,6 +71,8 @@ export interface ReplayVerdict {
   text: string;
   sub?: string;
   tone: 'win' | 'lose' | 'draw';
+  /** Màu chữ khi người xem không tham gia trận: thắng xanh lục, thua đỏ. */
+  hue?: 'win' | 'lose';
 }
 
 // Nhịp chạy (chậm, dễ đọc): màn dạo đầu → chiến lực gốc → từng bước kỹ năng → so sánh từng vị trí → phán quyết.
@@ -339,7 +341,7 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
         </div>
       )}
       {verdictOn && verdict && (
-        <div className={`bs-verdict ${verdict.tone}`} role="status" onClick={endVerdict}>
+        <div className={`bs-verdict ${verdict.tone} ${verdict.hue ? `hue-${verdict.hue}` : ''}`} role="status" onClick={endVerdict}>
           <div className="bs-verdict-burst" />
           <strong>{verdict.text}</strong>
           {verdict.sub && <span><Rich>{verdict.sub}</Rich></span>}
