@@ -161,7 +161,7 @@
       "Giải trừ"
     ],
     "effectKey": "cleanse_self_ally",
-    "effectText": "Xóa chiến lực bị đối phương giảm trên bản thân và 1 đồng minh ngẫu nhiên. Không xóa được của Trậm, Phán Quan, Hồ Điệp Tinh, Độc Nhãn Tiểu Tăng, Lưỡng Diện Phật.",
+    "effectText": "Xóa chiến lực bị đối phương giảm trên bản thân và 1 đồng minh ngẫu nhiên.",
     "imageUrl": "assets/cards/vu-nu.webp"
   },
   {
@@ -741,7 +741,7 @@
       "Miễn khống chế"
     ],
     "effectKey": "forced_move_immune",
-    "effectText": "Khi xuất chiến: không bị ép dừng hay ép di chuyển (lá phong, Khiêu Muội, Khôi Lỗi Sư, sự kiện đổi vị trí).",
+    "effectText": "Khi xuất chiến: không bị ép dừng hay ép di chuyển.",
     "imageUrl": "assets/cards/ly-ngu-tinh.webp"
   },
   {

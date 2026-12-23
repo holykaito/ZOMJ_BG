@@ -154,7 +154,7 @@ TURN_PREP_BEFORE_ROLL [ASSIGN; lá phong Hồng Diệp, lá chắn Nhất Mục 
 - ID: `vu-nu`
 - Registry key: `cleanse_self_ally` (đợt 12; trước là `cleanse_ally` xóa 1 debuff lớn nhất trên 1 đồng minh liền kề)
 - Vai trò: Giải trừ
-- Mô tả trên thẻ: Xóa chiến lực bị đối phương giảm trên bản thân và 1 đồng minh ngẫu nhiên. Không xóa được của Trậm, Phán Quan, Hồ Điệp Tinh, Độc Nhãn Tiểu Tăng, Lưỡng Diện Phật.
+- Mô tả trên thẻ: Xóa chiến lực bị đối phương giảm trên bản thân và 1 đồng minh ngẫu nhiên.
 - Stage: `CLEANSE`
 - Điều kiện: Mọi giao tranh; Vũ Nữ không bị phong ấn (ở Boss: không bị biến ếch)
 - Logic: Mục tiêu = bản thân + 1 đồng minh có mặt khác do RNG server chọn (không cần liền kề; không có đồng minh thì chỉ bản thân). Xóa MỌI modifier âm từ kỹ năng đối phương (`ENEMY_DEBUFF`) đã có ở bước CLEANSE trên các mục tiêu. Không xóa phong ấn, hạn chế buff (Tuyết Nữ), debuff sự kiện, buff/hiệu ứng lãnh địa; không xóa các debuff xử lý SAU bước giải trừ (Trậm ở ANTI_BUFF, Phán Quan ở bước 7b). Ở Boss: xóa mọi debuff thường của Boss (`BOSS_SKILL`) trên 2 vị trí đó, không xóa ếch/event/trait.
@@ -518,7 +518,7 @@ TURN_PREP_BEFORE_ROLL [ASSIGN; lá phong Hồng Diệp, lá chắn Nhất Mục 
 
 ### 48. Lý Ngư Tinh — R | Thủy | Chiến lực 2
 - ID: `ly-ngu-tinh` · Registry key: `forced_move_immune` · Vai trò: Miễn khống chế
-- Mô tả trên thẻ: Khi xuất chiến: không bị ép dừng hay ép di chuyển (lá phong, Khiêu Muội, Khôi Lỗi Sư, sự kiện đổi vị trí).
+- Mô tả trên thẻ: Khi xuất chiến: không bị ép dừng hay ép di chuyển.
 - Toàn gửi 2 dòng Lý Ngư Tinh; Toàn chốt CHỈ giữ hiệu ứng thứ 2 (bỏ hấp thụ debuff). Không có kỹ năng trong trận.
 - Logic (chỉ khi ở đội xuất chiến): không bị lá phong Hồng Diệp chặn (lá không mất), không bị Khiêu Muội giữ lại, không thể bị chọn làm mục tiêu EVT14 Không Gian Đảo Chuyển, đứng yên khi EVT22 Âm Dương Đảo Loạn, không bị Khôi Lỗi Sư chọn (đợt 14). Không tính: Khe Nứt (giam, không phải di chuyển), sự kiện do chính mình chọn (EVT05, EVT14 khi mình rút).
 - Kiểm thử: đi xuyên lá phong; không bị Khiêu Muội giữ; không có trong danh sách mục tiêu EVT14.
