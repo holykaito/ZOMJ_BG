@@ -48,8 +48,12 @@ try {
   const snd = pages[0].getByRole('button', { name: /Âm thanh/ });
   if (!(await snd.getAttribute('aria-label')).includes('bật')) throw new Error('Âm thanh phải mặc định bật');
   await snd.click();
-  if ((await snd.getAttribute('aria-pressed')) !== 'false') throw new Error('Không tắt được âm thanh');
+  await pages[0].getByRole('button', { name: 'Tắt nhạc nền' }).click();
+  await pages[0].getByRole('button', { name: 'Tắt hiệu ứng' }).click();
+  if (!(await snd.getAttribute('aria-label')).includes('tắt')) throw new Error('Không tắt được âm thanh');
   if ((await pages[0].evaluate(() => localStorage.getItem('zomj.sound'))) !== '0') throw new Error('Không lưu lựa chọn âm thanh');
+  await pages[0].getByRole('button', { name: 'Bật hiệu ứng' }).click();
+  await pages[0].getByRole('button', { name: 'Bật nhạc nền' }).click();
   await snd.click();
   step('Bật/tắt âm thanh, lưu lựa chọn');
 

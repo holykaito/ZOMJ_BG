@@ -3,9 +3,10 @@ import { CARD_BY_ID, REGION_BY_ID, type CardFxEntry, type GameView } from '@zomj
 import { ArtCard } from '../../components/ArtCard';
 import { PawnImg } from '../../components/Pawn';
 import { assetUrl } from '../../components/ui';
-import { UiIcon, regionArt } from '../../assets/registry';
+import { ElIcon, UiIcon, regionArt } from '../../assets/registry';
 import { fxMs } from './fxSpeed';
 import { setCardsFlying, whenFree } from './hold';
+import { inkOn } from './LogText';
 import { play } from '../../audio/sound';
 import { FxCanvas, type FxHandle } from '../../components/Particles';
 
@@ -43,6 +44,35 @@ interface ResFx {
   from: Pt;
   to: Pt;
   color?: string;
+}
+
+const RARITY_STARS: Record<string, number> = { R: 1, SR: 2, SSR: 3, SP: 4 };
+
+/** Bảng tên dưới thẻ vừa nhận (đợt 25): độ hiếm dạng ấn lớn, tên thẻ trên dải màu theo độ hiếm, rồi tới người nhận. */
+function CardReveal({ entry, title, game }: { entry: CardFxEntry; title: string; game: GameView }) {
+  const def = CARD_BY_ID.get(entry.definitionId);
+  const owner = (id: string) => {
+    const p = game.players.find((x) => x.id === id);
+    return p && <b className="log-name" style={{ background: p.color, color: inkOn(p.color) }}>{p.name}</b>;
+  };
+  if (!def) return null;
+  return (
+    <div className="fx-reveal">
+      <small className="fr-kind">{title}</small>
+      <div className="fr-plate">
+        <span className="fr-rarity">
+          <b>{def.rarity}</b>
+          <i>{'★'.repeat(RARITY_STARS[def.rarity] ?? 1)}</i>
+        </span>
+        <strong className="fr-name">{def.displayName}</strong>
+        <span className="fr-els">{def.elements.map((e) => <ElIcon key={e} element={e} />)}</span>
+      </div>
+      <span className="fr-owner">
+        {entry.fromId && <>{owner(entry.fromId)} ➜ </>}
+        {owner(entry.toId)}
+      </span>
+    </div>
+  );
 }
 
 /** `held`: đang chiếu popup ô / màn chiến đấu → mọi phần thưởng (thẻ, linh thạch, VP) xếp hàng chờ. */
@@ -141,7 +171,6 @@ export function FxLayer({ game, myId, warLog, onWarDone, onShowing, onWaiting }:
   useEffect(() => onShowing(!!cardNow), [cardNow]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onWaiting(waitCards), [waitCards]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const nameOf = (id: string) => game.players.find((p) => p.id === id)?.name ?? '';
   const KIND_TITLE: Record<CardFxEntry['kind'], string> = { summon: 'Triệu hồi!', buy: 'Mua thức thần', reward: 'Phần thưởng', steal: 'Đoạt thẻ!', trade: 'Trao đổi thẻ' };
 
   return (
@@ -177,15 +206,7 @@ export function FxLayer({ game, myId, warLog, onWarDone, onShowing, onWaiting }:
           <div className="fx-card" ref={cardEl} style={{ ['--sx' as string]: `${cardNow.from.x - window.innerWidth / 2}px`, ['--sy' as string]: `${cardNow.from.y - window.innerHeight / 2}px`, ['--tx' as string]: `${cardNow.to.x - window.innerWidth / 2}px`, ['--ty' as string]: `${cardNow.to.y - window.innerHeight / 2}px` }}>
             <ArtCard live definitionId={cardNow.entry.definitionId} />
           </div>
-          <div className="fx-card-title">
-            <strong>{KIND_TITLE[cardNow.entry.kind]}</strong>
-            <span>
-              {cardNow.entry.fromId ? `${nameOf(cardNow.entry.fromId)} → ${nameOf(cardNow.entry.toId)}` : nameOf(cardNow.entry.toId)}
-              {' · '}
-              {CARD_BY_ID.get(cardNow.entry.definitionId)?.displayName} ({CARD_BY_ID.get(cardNow.entry.definitionId)?.rarity})
-              {cardNow.entry.toId === myId ? ' — về túi của bạn' : ''}
-            </span>
-          </div>
+          <CardReveal entry={cardNow.entry} title={KIND_TITLE[cardNow.entry.kind]} game={game} />
         </div>
       )}
 

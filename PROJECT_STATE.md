@@ -1,6 +1,6 @@
 # PROJECT_STATE — ZOMJ BG
 
-_Cập nhật: 2026-12-22 (đợt 24: gặp mặt mọi ô, dung hợp 3 R, nhạc trận từ thông báo, hiệu ứng theo hệ, lãnh địa động) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
+_Cập nhật: 2026-12-23 (đợt 25: nhạc phát khi ẩn tab, một nút loa, Linh Khố 2 vòng, bảng tên triệu hồi, màu thắng/thua, kho thẻ không đè) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
 
 Đọc file này trước khi làm tiếp. Chi tiết kiến trúc ở `ARCHITECTURE.md`, kế hoạch ở `ROADMAP.md`, luật gốc ở `CLAUDE.md`.
 
@@ -14,6 +14,10 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m2                         # ô tư
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
+
+## Đợt 25 (2026-12-23)
+
+Luật và giao diện: cuối `CLAUDE.md`. Code: `rules.json` vault, `pvp.ts` (nhật ký), client `audio/{sound,music}.ts`, `AudioPanel.tsx`, `Fx.tsx CardReveal`, `LiveArt.tsx gain`, `LogText.tsx`, `Pvp.tsx`, `styles/round25.css`. Test mới: `tests/unit/round25.test.ts`, E2E `npm run test:e2e:round25`. Vitest 406 PASS; E2E round22–25 PASS. Chưa nghe bằng tai, chưa thử ẩn tab thật trên điện thoại (hệ điều hành có thể tự dừng âm).
 
 ## Đợt 24 (2026-12-22)
 

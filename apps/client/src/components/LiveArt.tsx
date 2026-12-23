@@ -97,11 +97,14 @@ void element(float k,vec2 q,float T,inout vec3 a,inout float mul){
   a+=vec3(1.,.96,.72)*(dotm(q,vec2(.05,-.35),6.,.12,T)+dotm(q+3.,vec2(-.06,-.55),10.,.12,T))*1.15;
  }
 }
+// Đợt 25: độ đậm từng hệ. Hoả và Bách Tướng vốn sáng và phủ rộng nhất nên hạ nhiều hơn.
+float gain(float k){return k<.5?.4:k<1.5?.36:.62;}
+void layer(float k,vec2 q,float T,inout vec3 a,inout float mul){vec3 e=vec3(0.);float m=1.;element(k,q,T,e,m);float g=gain(k);a+=min(e,vec3(1.2))*g;mul*=mix(1.,m,g);}
 void main(){
  // Đợt 24: ảnh đứng yên hoàn toàn, chỉ có hiệu ứng hệ phủ lên (thẻ hai hệ: cả hai cùng lúc).
  vec3 c=texture2D(tex,v).rgb,a=vec3(0.);float mul=1.,T=t+seed*31.;vec2 q=vec2(v.x,v.y/asp);
- element(fx,q,T,a,mul);
- if(fx2>-.5){element(fx2,q+17.3,T+5.,a,mul);a*=.78;}
+ layer(fx,q,T,a,mul);
+ if(fx2>-.5){layer(fx2,q+17.3,T+5.,a,mul);a*=.78;}
  // chừa khuôn mặt cho dễ nhìn
  a*=mix(.38,1.,smoothstep(.12,.42,length((v-vec2(.5,.36))*vec2(1.,.8))));
  gl_FragColor=vec4(1.-(1.-c*mul)*(1.-clamp(a,0.,1.)),1.);}`;

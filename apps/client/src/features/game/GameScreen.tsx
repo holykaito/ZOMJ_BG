@@ -17,7 +17,7 @@ import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip, VaultPanel }
 import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
 import { assetUrl } from '../../components/ui';
 import { ElIcon, TILE_ART, UiIcon } from '../../assets/registry';
-import { play, preloadBattleMusic, setMusicMode, setSound, useSound } from '../../audio/sound';
+import { play, preloadBattleMusic, setMusicMode } from '../../audio/sound';
 import { AudioPanel } from '../../audio/AudioPanel';
 import { GameOverRanking } from './GameOver';
 import { setPresentHold } from './hold';
@@ -131,7 +131,6 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
     if (lastRoll) setSelected(lastRoll.to);
   }, [lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const soundOn = useSound();
   const fx = useFxMode();
   useEffect(() => {
     document.documentElement.classList.toggle('fx-fast', fx === 'fast');
@@ -258,9 +257,6 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
           </button>
           <button className="icon-btn" aria-pressed={fx === 'fast'} onClick={() => setFxMode(fx === 'fast' ? 'normal' : 'fast')} aria-label={fx === 'fast' ? 'Hoạt ảnh: nhanh' : 'Hoạt ảnh: chậm'} title={fx === 'fast' ? 'Hoạt ảnh: nhanh (bấm để chạy chậm)' : 'Hoạt ảnh: chậm (bấm để chạy nhanh)'}>
             <UiIcon name="speed" />
-          </button>
-          <button className="icon-btn" aria-pressed={soundOn} onClick={() => setSound(!soundOn)} aria-label={soundOn ? 'Âm thanh: bật' : 'Âm thanh: tắt'} title={soundOn ? 'Âm thanh: bật' : 'Âm thanh: tắt'}>
-            <UiIcon name={soundOn ? 'sound-on' : 'sound-off'} />
           </button>
           <AudioPanel />
           <button className="btn leave-btn" onClick={() => (iAmOut || game.phase === 'GAME_OVER' ? client.forget() : setLeaveOpen(true))} aria-label="Thoát trận" title="Thoát trận">
@@ -521,7 +517,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
           {shownMe && shownMe.vault.length > 0 && <VaultPanel deposits={shownMe.vault} round={shown.tableRound} />}
           <nav className="menu-grid" aria-label="Chức năng">
             <button className="menu-btn" onClick={() => setCollection('cards')}>
-              <UiIcon name="cards" /> <span>Thức thần (<Flash value={shown.myCards.length} />)</span>
+              <UiIcon name="cards" /> <span>Thức thần <span className="nowrap">(<Flash value={shown.myCards.length} />)</span></span>
             </button>
             <button className="menu-btn" onClick={() => setCollection('team')}>
               <UiIcon name="battle" /> <span>Đội hình</span>

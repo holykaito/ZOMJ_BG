@@ -83,6 +83,7 @@ export function setTrack(ctx: AudioContext, bus: AudioNode, track: Track | null)
     fadeOut(ctx, voice, SWITCH_S);
     voice = null;
   }
+  if (voice?.el.paused && !voice.el.ended) voice.el.play().catch(() => undefined); // trình duyệt đã tự dừng bài khi trang chạy nền
   if (!track || voice) return;
   void load(track).then((url) => {
     if (!url || want !== track || voice) return;

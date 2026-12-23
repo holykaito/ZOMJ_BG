@@ -64,9 +64,6 @@
 .fx-card .art-card { width: 100%; max-width: none; }
 .fx-card-stage.r-SR .fx-card { filter: drop-shadow(0 0 28px #c18bff); }
 .fx-card-stage.r-SSR .fx-card { filter: drop-shadow(0 0 40px #ffcf4a) drop-shadow(0 0 12px #fff); }
-.fx-card-title { position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%); display: grid; gap: 4px; justify-items: center; text-align: center; width: min(90vw, 560px); animation: fxtitle 3.4s ease-in-out both; }
-.fx-card-title strong { font-family: var(--font-title); font-size: clamp(1.6rem, 4vw, 2.6rem); color: #fff1c6; text-shadow: 0 0 22px #b88cff, 0 3px 10px #000; letter-spacing: 0.06em; }
-.fx-card-title span { color: #e8e1d0; font-size: 1rem; text-shadow: 0 2px 6px #000; }
 @keyframes fxstage { 0% { opacity: 0; } 10% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes fxportal { 0% { transform: scale(0.2) rotate(0); opacity: 0; } 14% { transform: scale(1) rotate(80deg); opacity: 1; } 68% { transform: scale(1.05) rotate(300deg); opacity: 1; } 100% { transform: scale(0.1) rotate(420deg); opacity: 0; } }
 @keyframes fxcard {

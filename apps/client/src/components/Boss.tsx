@@ -243,7 +243,7 @@ export function BossRecapModal({ game, onClose }: { game: GameView; onClose: () 
             theme="boss"
             onDone={() => setDone(true)}
             intro={{ kicker: `Boss ${def.traitName}`, sub: def.name, art: bossArt(def.id) ?? TILE_ART.boss }}
-            verdict={{ text: r.overall === 'WIN' ? (mine ? 'HẠ GỤC BOSS!' : `${who} HẠ BOSS`) : r.overall === 'LOSS' ? (mine ? 'BOSS QUÁ MẠNH…' : `${who} BẠI TRẬN`) : 'HÒA', tone: r.overall === 'DRAW' ? 'draw' : mine ? (r.overall === 'WIN' ? 'win' : 'lose') : 'draw' }}
+            verdict={{ text: r.overall === 'WIN' ? (mine ? 'HẠ GỤC BOSS!' : `${who} HẠ BOSS`) : r.overall === 'LOSS' ? (mine ? 'BOSS QUÁ MẠNH…' : `${who} BẠI TRẬN`) : 'HÒA', tone: r.overall === 'DRAW' ? 'draw' : mine ? (r.overall === 'WIN' ? 'win' : 'lose') : 'draw', hue: r.overall === 'WIN' ? 'win' : r.overall === 'LOSS' ? 'lose' : undefined }}
             results={r.slots.map((sl) => (sl.result === 'W' ? '0' : sl.result === 'L' ? '1' : 'T'))}
             saved={r.slots.map((sl) => (sl.saved ? { side: 0 as const, by: sl.saved } : sl.lightWin ? { side: 0 as const, by: 'light' as const } : null))}
           />

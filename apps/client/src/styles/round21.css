@@ -69,8 +69,6 @@
 @keyframes rrpop { from { opacity: 0; transform: scale(2); } to { opacity: 1; transform: none; } }
 @keyframes rrwait { from { opacity: 0.4; } to { opacity: 1; } }
 
-.music-btn { font-size: 1.2rem; line-height: 1; } .music-btn.off { opacity: 0.45; text-decoration: line-through; }
-
 /* Chế độ nhanh: tắt mọi hiệu ứng lặp; giảm chuyển động: tắt hết */
 .fx-fast .tile-art, .fx-fast .pawn.pawn-round:not(.active):not(.moving), .fx-fast .fp-art::before, .fx-fast .fp-art img, .fx-fast .ac-foil, .fx-fast .score-list .current .seat-av, .fx-fast .bs-cell > .art-card, .fx-fast .rr-fighting { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {

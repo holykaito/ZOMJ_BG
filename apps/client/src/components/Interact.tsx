@@ -168,7 +168,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     body = (
       <>
         <p>
-          Đối thủ là <strong>3 thức thần ngẫu nhiên</strong> — chiến lực được giữ kín tới lúc giao tranh. Thắng nhiều vị trí hơn thua: +{RULES.monster.winCoins} <UiIcon name="currency" label="linh thạch" />. Thua không mất phí. Slot trống tự thua. <Countdown deadline={game.deadline} />
+          Đối thủ là <strong>3 thức thần ngẫu nhiên</strong> — chiến lực được giữ kín tới lúc giao tranh. Thắng nhiều vị trí hơn thua: +{RULES.monster.winCoins} <UiIcon name="currency" label="linh thạch" />. Slot trống tự thua. <Countdown deadline={game.deadline} />
         </p>
         <SlotPicker
           order={order}
@@ -609,7 +609,7 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
           faces={[faceOf(game, r.playerId), null]}
           theme="monster"
           intro={{ kicker: 'Yêu quái xuất hiện!', sub: '3 thức thần chặn đường' }}
-          verdict={{ text: r.outcome === 'WIN' ? (mine ? 'CHIẾN THẮNG!' : `${who} THẮNG`) : r.outcome === 'LOSS' ? (mine ? 'THẤT BẠI' : `${who} THUA`) : 'HÒA', sub: r.outcome === 'WIN' ? `+${r.coins} linh thạch` : undefined, tone: r.outcome === 'DRAW' ? 'draw' : mine ? (r.outcome === 'WIN' ? 'win' : 'lose') : 'draw' }}
+          verdict={{ text: r.outcome === 'WIN' ? (mine ? 'CHIẾN THẮNG!' : `${who} THẮNG`) : r.outcome === 'LOSS' ? (mine ? 'THẤT BẠI' : `${who} THUA`) : 'HÒA', sub: r.outcome === 'WIN' ? `+${r.coins} linh thạch` : undefined, tone: r.outcome === 'DRAW' ? 'draw' : mine ? (r.outcome === 'WIN' ? 'win' : 'lose') : 'draw', hue: r.outcome === 'WIN' ? 'win' : r.outcome === 'LOSS' ? 'lose' : undefined }}
           results={r.slots.map((sl) => (sl.result === 'W' ? '0' : sl.result === 'L' ? '1' : 'T'))}
           saved={r.slots.map((sl) => (sl.saved ? { side: 0 as const, by: sl.saved } : sl.lightWin ? { side: 0 as const, by: 'light' as const } : null))}
           footer={(done) => (
@@ -617,10 +617,9 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
               <h2 className="duel-title">
                 {who} vs Yêu quái — {done ? <span className={`overall ${r.outcome === 'WIN' ? 'WIN' : r.outcome === 'DRAW' ? 'DRAW' : 'LOSS'}`}>{label}</span> : <span className="overall DRAW">đang xử lý…</span>}
               </h2>
-              {done && (
-                <p>
-                  {r.outcome === 'WIN' ? <Rich>{`+${r.coins} linh thạch`}</Rich> : r.outcome === 'LOSS' ? 'Thua: không mất phí.' : 'Hòa: không thưởng.'}
-                  {r.restCardId ? ' Một thẻ thua phải nghỉ.' : ''}
+              {done && r.coins > 0 && (
+                <p className="recap-note">
+                  <Rich>{`+${r.coins} linh thạch`}</Rich>
                 </p>
               )}
               {done && <div className="modal-actions">

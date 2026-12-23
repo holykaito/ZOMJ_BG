@@ -357,3 +357,11 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Ảnh 11 lãnh địa: từng thành tố chuyển động (`tileMotion.ts REGION_MOTION`, tọa độ theo ảnh 16:9; đổi ảnh thì chỉnh lại tọa độ).
 - Màn Lãnh địa: tab chọn, mỗi lần một lãnh địa; ô trống chỉ có dấu "+"; chạm thẻ là vào ô trống đầu tiên.
 - Thông báo nhanh, popup và nhật ký dùng chung `useLogText`: người chơi nền màu phe, thức thần màu theo độ hiếm, độ hiếm dạng nhãn, vùng/Boss/sự kiện màu riêng, số linh thạch/VP đậm. Chữ mới có tên hay độ hiếm thì đưa qua hàm này.
+
+## Đợt 25 — nhạc nền, Linh Khố, thẻ và màu kết quả (2026-12-23, theo yêu cầu của Toàn)
+- Linh Khố: đáo hạn sau 2 vòng bàn (`rules.json specialTiles.vault.roundsToMature`, trước 3). Lãi 30%, bậc gửi, tối đa 2 khoản: giữ nguyên.
+- Âm thanh: mở tab khác hoặc thu nhỏ cửa sổ thì nhạc và hiệu ứng VẪN phát (thay dòng "Chuyển tab: dừng cả nhạc lẫn hiệu ứng" của đợt 24). Trình duyệt tự ngắt thì quay lại là phát tiếp. Chỉ còn một nút loa, bấm mở bảng nhạc nền + hiệu ứng (`AudioPanel`); bỏ nút ♫.
+- Triệu hồi/nhận thẻ: bảng tên dưới thẻ (`Fx.tsx CardReveal`): ấn độ hiếm + sao, tên lớn trên dải màu độ hiếm, hệ, người nhận.
+- Hiệu ứng hệ trên thẻ dịu lại: độ đậm từng hệ ở `LiveArt.tsx gain()` (Hỏa 0,36; Bách Tướng 0,4; còn lại 0,62). Vẫn chỉ phủ, không biến dạng ảnh.
+- Kết quả: không có thưởng/phạt thì KHÔNG nhắc tới (màn kết quả lẫn nhật ký). Thắng xanh lục, thua đỏ, hòa xám (`--win/--lose/--tie` ở round25.css). Nhật ký PvP ghi W/L/T theo người đứng tên trước (trước là A/D/T).
+- Lưới thẻ (`.hand-grid`, `.pick-grid`) phải có `grid-auto-rows: max-content`: thẻ có overflow hidden nên hàng "auto" co lại và thẻ đè nhau khi nhiều thẻ.

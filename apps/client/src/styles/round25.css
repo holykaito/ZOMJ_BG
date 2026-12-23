@@ -1,0 +1,47 @@
+/* ===== Đợt 25 ===== */
+
+/* --- Màu kết quả: thắng xanh lục, thua đỏ, hòa xám --- */
+:root { --win: #3ddc84; --lose: #ff5a4d; --tie: #c3c9d6; }
+.overall.WIN, .out-text.win { color: var(--win); } .overall.LOSS, .out-text.lose { color: var(--lose); } .overall.DRAW, .out-text.tie { color: var(--tie); }
+.out-text { font-weight: 800; }
+.wlt { display: inline-flex; gap: 3px; vertical-align: middle; }
+.wlt b { min-width: 1.45em; padding: 0 3px; border-radius: 5px; text-align: center; font-size: 0.86em; line-height: 1.5; font-weight: 800; color: #fff; background: #5b6272; }
+.wlt b.win { background: #178a48; } .wlt b.lose { background: #c62f26; }
+.recap tr.res-W td:last-child { color: var(--win); font-weight: 800; } .recap tr.res-L td:last-child { color: var(--lose); font-weight: 800; }
+.bs-badge.win { background: #178a48; border-color: #9dffc6; } .bs-badge.lose { background: #c62f26; border-color: #ffb9b2; }
+.bs-cell.lose .art-card { box-shadow: 0 0 0 3px #e0483c !important; }
+.bs-verdict.win strong, .bs.theme-boss .bs-verdict.win strong { color: #5cf09c; text-shadow: 0 0 30px #12a354, 0 4px 14px #000; }
+.bs-verdict.win .bs-verdict-burst { background: radial-gradient(circle, #3ddc8488, transparent 65%); }
+.bs-verdict.lose strong { color: #ff5a4d; }
+.bs-verdict.draw.hue-win strong { color: #5cf09c; } .bs-verdict.draw.hue-lose strong { color: #ff5a4d; }
+.recap-note:empty { display: none; }
+
+/* --- Bảng tên dưới thẻ vừa triệu hồi / nhận --- */
+.fx-card-stage { --rc: #7fb2ff; --rc2: #2c5ea8; --rink: #fff; }
+.fx-card-stage.r-SR { --rc: #cf9bff; --rc2: #6d35ad; }
+.fx-card-stage.r-SSR { --rc: #ffd75e; --rc2: #c98a12; --rink: #2a1800; }
+.fx-card-stage.r-SP { --rc: #ff9184; --rc2: #b8322a; }
+.fx-card-stage .fx-card, .fx-card-stage .fx-portal { top: -46px; }
+.fx-card-stage .fx-portal { position: relative; grid-area: 1 / 1; } .fx-card-stage .fx-card { grid-area: 1 / 1; }
+.fx-reveal { position: absolute; left: 50%; top: calc(50% - 46px + min(230px, 38vw) * 0.707 + 14px); transform: translateX(-50%); display: grid; gap: 7px; justify-items: center; width: min(94vw, 640px); text-align: center; animation: fxtitle 3.4s ease-in-out both; }
+.fr-kind { font-family: var(--font-title); font-size: 1.05rem; letter-spacing: 0.12em; color: #f3e6c4; text-shadow: 0 2px 6px #000; }
+.fr-plate { position: relative; display: flex; align-items: center; gap: 14px; max-width: 100%; padding: 9px 20px 9px 10px; border: 2px solid var(--rc); border-radius: 14px; background: linear-gradient(100deg, color-mix(in srgb, var(--rc2) 75%, #0b1020), #0d1328 70%); box-shadow: 0 0 0 4px #0b1020cc, 0 0 34px color-mix(in srgb, var(--rc) 65%, transparent); overflow: hidden; }
+.fr-plate::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, #ffffff59 50%, transparent 60%); transform: translateX(-100%); animation: frshine 1.3s ease-out 0.75s both; }
+.fr-rarity { display: grid; justify-items: center; min-width: 62px; padding: 3px 12px 4px; border-radius: 9px; background: linear-gradient(160deg, var(--rc), var(--rc2)); color: var(--rink); animation: frstamp 0.45s cubic-bezier(0.2, 1.7, 0.4, 1) 0.55s both; }
+.fr-rarity b { font-family: var(--font-title); font-size: 1.7rem; line-height: 1.1; letter-spacing: 0.04em; }
+.fr-rarity i { font-style: normal; font-size: 0.74rem; line-height: 1; letter-spacing: 0.1em; }
+.fr-name { font-family: var(--font-title); font-size: clamp(1.5rem, 3.6vw, 2.3rem); line-height: 1.15; color: #fff; text-shadow: 0 0 18px var(--rc), 0 2px 5px #000; text-wrap: balance; }
+.fr-els { display: inline-flex; gap: 4px; } .fr-els .el-ico img, .fr-els .el-ico .ico-fb { width: 34px; height: 34px; }
+.fr-owner { color: #f3e6c4; font-size: 1.05rem; }
+@keyframes frstamp { from { opacity: 0; transform: scale(2.4) rotate(-10deg); } to { opacity: 1; transform: none; } }
+@keyframes frshine { to { transform: translateX(100%); } }
+.fx-fast .fr-plate::after, .fx-fast .fr-rarity { animation: none; }
+
+/* --- Kho thức thần: hàng cao đúng bằng thẻ. Thẻ có overflow hidden nên khi nhiều thẻ, hàng "auto" bị co lại và thẻ đè lên nhau. --- */
+.hand-grid, .pick-grid { grid-auto-rows: max-content; }
+/* Tab Đội hình: ba thẻ đang dùng gọn lại */
+.team-edit .dnd-slots { grid-template-columns: repeat(var(--cols), minmax(0, 132px)); justify-content: center; }
+.team-edit .dnd-tray .pick-grid { max-height: none; overflow: visible; }
+.col-main:has(.team-edit) { overflow: auto; }
+.team-edit .art-card .ac-name { width: 100%; box-sizing: border-box; font-size: 0.78rem; line-height: 1.12; text-align: center; white-space: normal; overflow: visible; text-wrap: balance; }
+.nowrap { white-space: nowrap; }

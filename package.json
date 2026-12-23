@@ -28,6 +28,7 @@
     "test:e2e:round21": "tsx tests/e2e/round21.mjs",
     "test:e2e:round22": "tsx tests/e2e/round22.mjs",
     "test:e2e:round23": "tsx tests/e2e/round23.mjs",
+    "test:e2e:round25": "tsx tests/e2e/round25.mjs",
     "test:e2e:round24": "tsx tests/e2e/round24.mjs",
     "test:e2e:m4": "node tests/e2e/m4.mjs",
     "test:e2e:round8": "tsx tests/e2e/round8.mjs",

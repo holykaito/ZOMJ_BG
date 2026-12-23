@@ -252,7 +252,7 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
       const snap = c.state.players.map((x) => [x, vp(x)] as const);
       const min = Math.min(...snap.map((s) => s[1]));
       const max = Math.max(...snap.map((s) => s[1]));
-      if (min === max) return 'Thế cân bằng: không thưởng/phạt.';
+      if (min === max) return 'Thế cân bằng.';
       const lows = snap.filter((s) => s[1] === min).map((s) => s[0]);
       const highs = snap.filter((s) => s[1] === max).map((s) => s[0]);
       const lowTxt = lows.map((x) => {
