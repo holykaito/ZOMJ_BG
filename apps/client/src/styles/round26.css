@@ -1,0 +1,31 @@
+/* ===== Đợt 26 ===== */
+
+/* --- Đội hình: khung và tên vị trí rõ trên nền giấy --- */
+.bg-label { font-size: 0.92rem; font-weight: 700; color: #ffe3a3; }
+.bg-label i { display: none; }
+.team-edit .dnd-slots { grid-template-columns: repeat(var(--cols), minmax(0, 150px)); gap: 14px; }
+.team-edit .dnd-slot { padding: 0 6px 6px; border: 3px solid #7a5520; border-radius: 12px; background: #d9bf88; box-shadow: 0 3px 8px #3a240866; overflow: hidden; }
+.team-edit .dnd-slot .bg-label { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 0 -6px 6px; padding: 5px 4px; font-size: 1rem; color: #fff; background: #1b2450; white-space: nowrap; }
+.team-edit .bg-label i, .team-mini .slot-no { display: grid; place-items: center; flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; font-style: normal; font-weight: 800; font-size: 0.92em; line-height: 1; color: #2a1800; background: #f3c65a; }
+.team-edit .dnd-slot .art-card.empty-slot { border: 2px dashed #6b4a1a; border-radius: 9px; background: #fbf2dc; color: #4a3210; opacity: 1; align-content: center; gap: 2px; }
+.team-edit .empty-slot .slot-plus { opacity: 1; font-weight: 400; }
+.slot-hint { display: none; } .team-edit .slot-hint { display: block; font-size: 0.86rem; font-weight: 700; }
+.team-edit .dnd-slot.armed { border-color: #c2410c; } .team-edit .dnd-slot.armed .bg-label { background: #a3340a; }
+.team-edit .dnd-slot.over { border-color: #178a48; background: #bfe3c4; } .team-edit .dnd-slot.over .bg-label { background: #12703a; }
+.team-edit .hint, .team-edit .dnd-tray-head { color: #3f2c0f; font-size: 0.95rem; } .team-edit .dnd-tray-head { font-weight: 700; }
+.team-mini .slot-no { font-size: 0.95rem; border: 1px solid #7a5520; }
+.team-mini li { border: 2px solid #9a7434; } .team-mini li.empty { border-style: dashed; } .team-mini li.empty .muted { color: #4a3210; font-weight: 600; }
+
+/* --- Bảng tên khi triệu hồi: nhỏ lại, nhường chỗ cho ảnh thẻ --- */
+.fr-plate { gap: 10px; padding: 6px 14px 6px 7px; border-radius: 11px; }
+.fr-name { font-size: clamp(1.05rem, 1.6vw, 1.3rem); }
+.fr-rarity { min-width: 44px; padding: 2px 8px 3px; border-radius: 7px; } .fr-rarity b { font-size: 1.1rem; } .fr-rarity i { font-size: 0.6rem; }
+.fr-els .el-ico img, .fr-els .el-ico .ico-fb { width: 25px; height: 25px; }
+.fr-kind { font-size: 0.95rem; } .fr-owner { font-size: 0.95rem; }
+
+/* --- Hướng dẫn: chữ kèm icon --- */
+.hp-word { white-space: nowrap; } .hp-word .ui-ico { width: 1.25em; height: 1.25em; min-width: 0; vertical-align: -0.3em; }
+.hp-terms { margin-top: 10px; } .hp-terms .hp-fact { background: #ffffff1c; }
+
+.hp-level dl .hp-word .ui-ico { display: none; }
+.team-edit .pick-grid > .muted { grid-column: 1 / -1; margin: 0; color: #4a3210; }

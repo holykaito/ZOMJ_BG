@@ -271,7 +271,7 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
         {isSrc && step && !step.seal && (
           <div className="bs-pop" role="status">
             <strong>{sourceOf(step).name}</strong>
-            <span><Rich>{sourceOf(step).desc}</Rich></span>
+            <span>{sourceOf(step).desc}</span>
             <em>
               {step.targetSide === step.side && step.targetSlot === step.srcSlot ? 'Tự thân' : `${titles[step.targetSide]} · ${slotLabels?.[step.targetSlot] ?? `Vị trí ${step.targetSlot + 1}`}`}: {sign(step.amount)}
               {step.blocked ? ` (${step.blocked})` : ''}
@@ -315,7 +315,7 @@ export function BattleReplay({ trace, sides, titles, results, slotLabels, footer
             <div className="bs-info" role="dialog" aria-label="Hiệu ứng thức thần" onClick={(e) => e.stopPropagation()}>
               {u?.defId && <ArtCard live definitionId={u.defId} power={totals[ps][pi]} base={trace.base[ps][pi]} />}
               <strong>{u?.defId ? CARD_BY_ID.get(u.defId)?.displayName : u?.name ?? 'Trống'}</strong>
-              <span><Rich>{u?.defId ? CARD_BY_ID.get(u.defId)?.effectText || 'Không có kỹ năng.' : u?.image ? 'Không có thông tin thêm.' : 'Vị trí trống.'}</Rich></span>
+              <span>{u?.defId ? CARD_BY_ID.get(u.defId)?.effectText || 'Không có kỹ năng.' : u?.image ? 'Không có thông tin thêm.' : 'Vị trí trống.'}</span>
               <em>Chiến lực hiện tại: {totals[ps][pi]}</em>
               <button className="btn" onClick={() => setPinned(null)}>Đóng</button>
             </div>

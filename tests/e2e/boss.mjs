@@ -5,10 +5,11 @@ import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../../apps/server/src/app.ts';
-import { Rng } from '../../packages/game-core/src/index.ts';
+import { RULES, Rng } from '../../packages/game-core/src/index.ts';
 
 const OUT = fileURLToPath(new URL('./output/', import.meta.url));
 mkdirSync(OUT, { recursive: true });
+RULES.board.bonusRollFaces = []; // ra 1/6 thì được gieo thêm, làm bước "Kết thúc lượt" lỗi ngẫu nhiên
 const app = createApp({ dbPath: ':memory:' });
 await new Promise((r) => app.http.listen(0, '127.0.0.1', r));
 const BASE = `http://127.0.0.1:${app.http.address().port}`;

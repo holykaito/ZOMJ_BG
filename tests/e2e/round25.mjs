@@ -21,7 +21,7 @@ let code;
 for (const n of ['An', 'Binh']) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(() => {
-    localStorage.setItem('zomj.fx', 'normal');
+    localStorage.setItem('zomj.fx', 'normal'); localStorage.setItem('zomj.live', 'full');
     window.ctxs = [];
     window.els = [];
     const Au = window.Audio;

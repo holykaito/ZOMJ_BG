@@ -23,16 +23,30 @@ import { GameOverRanking } from './GameOver';
 import { setPresentHold } from './hold';
 import { ClaimScene } from './Claim';
 import { useLogText } from './LogText';
-import { Rich } from '../../components/Rich';
 
 function useCountdown(deadline: number | null) {
-  const [now, setNow] = useState(Date.now());
+  const left = () => (deadline ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : null);
+  const [, setSecs] = useState(left);
   useEffect(() => {
     if (!deadline) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
+    const id = setInterval(() => setSecs(left()), 250);
     return () => clearInterval(id);
-  }, [deadline]);
-  return deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : null;
+  }, [deadline]); // eslint-disable-line react-hooks/exhaustive-deps
+  return left();
+}
+
+/** Đồng hồ lượt. Tách riêng để mỗi giây chỉ vẽ lại con số này, không vẽ lại cả màn chơi (đợt 26). 5 giây cuối kêu tích tắc. */
+function TurnTimer({ deadline, tick }: { deadline: number | null; tick: boolean }) {
+  const secs = useCountdown(deadline);
+  useEffect(() => {
+    if (tick && secs !== null && secs > 0 && secs <= 5) play('tick');
+  }, [secs]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (secs === null) return null;
+  return (
+    <div className={`timer ${secs <= 5 ? 'low' : ''}`}>
+      <UiIcon name="timer" label="Thời gian còn lại" /> {secs}s
+    </div>
+  );
 }
 
 const PHASE_LABEL: Partial<Record<GameView['phase'], string>> = {
@@ -66,7 +80,6 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
     if (document.fullscreenElement) void document.exitFullscreen();
     else void (rootRef.current ?? document.documentElement).requestFullscreen?.().catch(() => undefined);
   };
-  const secs = useCountdown(game.deadline);
   const [manageOpen, setManageOpen] = useState(false);
   const [manageSlot, setManageSlot] = useState<number | undefined>(undefined);
   const botIds = useMemo(() => new Set(room.seats.filter((x) => x.isBot).map((x) => x.playerId)), [room.seats]);
@@ -117,6 +130,18 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const rollView = useRef(game.lastRoll);
   if (!battle) rollView.current = game.lastRoll;
   const lastRoll = rollView.current;
+  const logItems = useMemo(
+    () =>
+      shown.log
+        .slice()
+        .reverse()
+        .map((l) => (
+          <li key={l.seq} style={{ ['--seat' as string]: shown.players.find((x) => x.id === l.playerId)?.color ?? 'transparent' }}>
+            {logText(l.text)}
+          </li>
+        )),
+    [shown.log, logText], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const shownMe = shown.players.find((p) => p.id === myId);
   const boardGame = useMemo<GameView>(() => {
     if (shown === game) return game;
@@ -164,10 +189,6 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   useEffect(() => {
     if (music) setMusicMode(music);
   }, [music]);
-  // 5 giây cuối của lượt mình: tiếng tích tắc.
-  useEffect(() => {
-    if (secs !== null && secs > 0 && secs <= 5 && (myTurn || game.interrupt?.awaiting.includes(myId))) play('tick');
-  }, [secs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ranking = useMemo(() => shown.players.slice().sort((a, b) => b.totalVP - a.totalVP || b.coins - a.coins), [shown.players]);
   const sortedCards = useMemo(
@@ -408,7 +429,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                     {TILE_META[selTile.type].label}
                   </h3>
                   <p className="muted">Ô {selTile.index}</p>
-                  <p><Rich>{TILE_META[selTile.type].description}</Rich></p>
+                  <p>{TILE_META[selTile.type].description}</p>
                 </>
               )}
             </div>
@@ -425,17 +446,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
               </button>
             </div>
             <ol className="log" aria-live="polite">
-              {shown.log
-                .slice()
-                .reverse()
-                .map((l) => {
-                  const p = l.playerId ? shown.players.find((x) => x.id === l.playerId) : undefined;
-                  return (
-                    <li key={l.seq} style={{ ['--seat' as string]: p?.color ?? 'transparent' }}>
-                      {logText(l.text)}
-                    </li>
-                  );
-                })}
+              {logItems}
             </ol>
           </aside>
         )}
@@ -466,11 +477,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                 {game.bonusRoll && (game.bonusRoll.waiting || game.bonusRoll.pending) && (
                   <div className="bonus-note" role="status">🎲 Ra {RULES.board.bonusRollFaces.join(' hoặc ')}: {game.bonusRoll.waiting ? 'được gieo thêm 1 lần!' : 'xử lý ô xong sẽ được gieo thêm.'}</div>
                 )}
-                {secs !== null && (
-                  <div className={`timer ${secs <= 5 ? 'low' : ''}`}>
-                    <UiIcon name="timer" label="Thời gian còn lại" /> {secs}s
-                  </div>
-                )}
+                <TurnTimer deadline={game.deadline} tick={myTurn || !!game.interrupt?.awaiting.includes(myId)} />
               </>
             )}
           </div>
@@ -537,7 +544,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
         <div className="modal-backdrop" onClick={() => setLeaveOpen(false)}>
           <div className="modal panel" role="dialog" aria-modal="true" aria-label="Xác nhận thoát trận" onClick={(e) => e.stopPropagation()}>
             <h2>Thoát trận?</h2>
-            <p>Thoát giữa trận sẽ bị <strong>xử thua</strong>: bạn rời bàn cờ, lãnh địa trở về vô chủ, thức thần và <UiIcon name="currency" label="linh thạch" /> không còn. Mất kết nối quá 30 giây cũng bị xử thua như vậy.</p>
+            <p>Thoát giữa trận sẽ bị <strong>xử thua</strong>: bạn rời bàn cờ, lãnh địa trở về vô chủ, thức thần và linh thạch không còn. Mất kết nối quá 30 giây cũng bị xử thua như vậy.</p>
             <div className="modal-actions">
               <button className="btn danger" onClick={() => { setLeaveOpen(false); void client.leaveGame(); }}>Thoát và chịu thua</button>
               <button className="btn primary" onClick={() => setLeaveOpen(false)} autoFocus>Ở lại</button>

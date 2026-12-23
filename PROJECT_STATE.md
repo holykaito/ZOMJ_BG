@@ -1,6 +1,6 @@
 # PROJECT_STATE — ZOMJ BG
 
-_Cập nhật: 2026-12-23 (đợt 25: nhạc phát khi ẩn tab, một nút loa, Linh Khố 2 vòng, bảng tên triệu hồi, màu thắng/thua, kho thẻ không đè) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
+_Cập nhật: 2026-12-23 (đợt 26: giảm lag hình động, chữ "linh thạch"/"VP" ở phần giải thích, vị trí đội hình rõ, tên triệu hồi nhỏ) · Milestone hiện tại: **M6 + bot/demo offline hoàn thành** (M1–M5 trước đó) · Tiếp theo: chơi thử với người thật / chỉnh cân bằng (cần chủ dự án)_
 
 Đọc file này trước khi làm tiếp. Chi tiết kiến trúc ở `ARCHITECTURE.md`, kế hoạch ở `ROADMAP.md`, luật gốc ở `CLAUDE.md`.
 
@@ -14,6 +14,10 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m2                         # ô tư
 E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
+
+## Đợt 26 (2026-12-23)
+
+Luật và giao diện: cuối `CLAUDE.md`. Code (chỉ client): `LiveArt.tsx` (viết lại bộ vẽ), `elementFx.ts` (mới), `tileMotion.ts tileFrag`, `GameScreen.tsx TurnTimer`, `Help.tsx`, `DnDSlots.tsx`, `Collection.tsx`, `LogText.tsx`, `styles/round26.css`. E2E `npm run test:e2e:round26`. Chưa đo trên máy có GPU thật; máy ảo không GPU: bàn cờ 2,7 → 22 khung/giây ở mức đầy đủ, ~60 sau khi tự hạ mức.
 
 ## Đợt 25 (2026-12-23)
 

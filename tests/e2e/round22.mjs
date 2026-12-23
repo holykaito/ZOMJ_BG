@@ -38,7 +38,7 @@ async function room(names) {
   const pages = [];
   for (const n of names) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await ctx.addInitScript((fx) => localStorage.setItem('zomj.fx', fx), FX);
+    await ctx.addInitScript((fx) => { localStorage.setItem('zomj.fx', fx); localStorage.setItem('zomj.live', 'full'); }, FX);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(`console: ${m.text()}`));

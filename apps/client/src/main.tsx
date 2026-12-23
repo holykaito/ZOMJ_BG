@@ -12,6 +12,7 @@ import './styles/round22.css';
 import './styles/round23.css';
 import './styles/round24.css';
 import './styles/round25.css';
+import './styles/round26.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

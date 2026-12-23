@@ -84,11 +84,11 @@ function StatusCard({ game, s }: { game: GameView; s: EventStatus }) {
         {STATUS_ICON[s.statusKey] ?? '📜'}
       </span>
       <div className="ev-body">
-        <strong><Rich>{STATUS_LABEL[s.statusKey] ?? s.statusKey}</Rich></strong>
+        <strong>{STATUS_LABEL[s.statusKey] ?? s.statusKey}</strong>
         <span className="ev-src">
           Từ {ev ? 'lá ' : ''}<em>{source ?? s.sourceEventId}</em> · <span className={`ev-cat ${cat.cls}`}>{cat.label}</span>
         </span>
-        {ev?.description && <small className="ev-desc"><Rich>{ev.description}</Rich></small>}
+        {ev?.description && <small className="ev-desc">{ev.description}</small>}
       </div>
       <div className="ev-target">
         {owner ? <PawnImg characterId={owner.characterId} color={owner.color} className="ev-av" /> : <span className="ev-globe" aria-hidden>🌐</span>}
@@ -150,7 +150,7 @@ export function EventsModal({ game, onClose }: { game: GameView; onClose: () => 
                       <span className={`ev-cat ${cat.cls}`}>{cat.label}</span>
                     </div>
                     <h4>{ev?.name ?? r.eventId}</h4>
-                    {ev?.description && <p className="ev-desc"><Rich>{ev.description}</Rich></p>}
+                    {ev?.description && <p className="ev-desc">{ev.description}</p>}
                     {r.note && <p className="ev-note"><Rich>{r.note}</Rich></p>}
                   </li>
                 );

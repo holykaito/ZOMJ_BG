@@ -1,7 +1,6 @@
 import { REGIONS, RULES, targetVPFor, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
 import { SEAT_COLORS } from '@zomj/game-core';
-import { Rich } from '../../components/Rich';
 
 export function Lobby({ client, room, myId }: { client: GameClient; room: RoomView; myId: string }) {
   const me = room.seats.find((s) => s.playerId === myId);
@@ -107,7 +106,7 @@ export function Lobby({ client, room, myId }: { client: GameClient; room: RoomVi
             </select>
           </label>
           <p className="hint">
-            <Rich>{s.mode === 'casual' ? `Từ chối thách đấu: trả ${RULES.combat.declineFee} linh thạch cho người thách.` : `Không được từ chối thách đấu; rút lui: trả ${RULES.combat.retreatFee} linh thạch.`}</Rich>
+            {s.mode === 'casual' ? `Từ chối thách đấu: trả ${RULES.combat.declineFee} linh thạch cho người thách.` : `Không được từ chối thách đấu; rút lui: trả ${RULES.combat.retreatFee} linh thạch.`}
           </p>
           <label className="check">
             <input type="checkbox" checked={false} disabled onChange={(e) => client.updateSettings({ restEnabled: e.target.checked })} />
@@ -133,7 +132,7 @@ export function Lobby({ client, room, myId }: { client: GameClient; room: RoomVi
         </fieldset>
         {!isHost && <p className="hint">Chỉ chủ phòng chỉnh được luật.</p>}
         <p className="hint">
-          <Rich>{RULES.board.tileCount} ô · {RULES.gameEnd.maxTableRounds} vòng · thắng sớm khi đạt {targetVPFor(s.maxPlayers)} VP cuối vòng ({RULES.gameEnd.smallTable.targetVP} VP nếu ≤{RULES.gameEnd.smallTable.maxPlayers} người)</Rich>
+          {RULES.board.tileCount} ô · {RULES.gameEnd.maxTableRounds} vòng · thắng sớm khi đạt {targetVPFor(s.maxPlayers)} VP cuối vòng ({RULES.gameEnd.smallTable.targetVP} VP nếu ≤{RULES.gameEnd.smallTable.maxPlayers} người)
         </p>
       </section>
     </main>

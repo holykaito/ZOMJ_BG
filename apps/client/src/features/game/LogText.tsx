@@ -28,6 +28,7 @@ export function inkOn(hex: string): string {
 /**
  * Hàm đổi một dòng (nhật ký, thông báo nhanh) thành chữ có điểm nhấn: người chơi nền màu phe, thức thần màu theo độ hiếm,
  * độ hiếm dạng nhãn, vùng/Boss/sự kiện màu riêng, số linh thạch/VP đậm.
+ * `words`: câu giải thích (mô tả ô, sự kiện) giữ chữ "linh thạch"/"VP" thay vì icon (đợt 26).
  */
 export function useLogText(game: GameView) {
   const people = [...game.players, ...(game.outPlayers ?? [])];
@@ -36,9 +37,9 @@ export function useLogText(game: GameView) {
     const color = new Map(people.map((p) => [p.name, p.color]));
     const names = [...new Set([...color.keys(), ...KNOWN.keys()])].filter(Boolean).sort((a, b) => b.length - a.length);
     const re = new RegExp(`(?<![\\p{L}\\p{N}])(${names.map(esc).join('|')}|${RARITY}|${RESULT}|${AMOUNT})(?![\\p{L}\\p{N}])`, 'gu');
-    return (text: string) =>
+    return (text: string, words = false) =>
       text.split(re).map((part, i) => {
-        if (i % 2 === 0) return <Fragment key={i}>{rich(part)}</Fragment>;
+        if (i % 2 === 0) return <Fragment key={i}>{words ? part : rich(part)}</Fragment>;
         const c = color.get(part);
         if (c) return <b key={i} className="log-name" style={{ background: c, color: inkOn(c) }}>{part}</b>;
         const k = KNOWN.get(part);

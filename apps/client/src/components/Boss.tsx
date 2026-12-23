@@ -11,7 +11,6 @@ import { assetUrl } from './ui';
 import { AutoCloseButton } from './AutoClose';
 import { LiveArt } from './LiveArt';
 import { PlayerTag, faceOf } from './PlayerTag';
-import { Rich } from './Rich';
 
 /** Đợt 7g: nền riêng từng Boss qua biến CSS --boss-bg (lớp phủ tối trong round7.css giữ chữ/thẻ dễ đọc). */
 const bgStyle = (bg: string | undefined) => (bg ? ({ ['--boss-bg' as string]: `url(${assetUrl(bg)})` } as CSSProperties) : undefined);
@@ -59,7 +58,7 @@ export function BossInfo({ boss }: { boss: BossView }) {
         Chiến lực: {boss.basePowers[0]} {boss.guardCounts[0] === 2 ? '(2 hộ vệ)' : ''} · <strong>{boss.basePowers[1]}</strong> (Boss) · {boss.basePowers[2]} {boss.guardCounts[1] === 2 ? '(2 hộ vệ)' : ''}
       </p>
       <p>
-        <Rich>Thắng: {boss.coins} linh thạch + {RULES.gameEnd.bossWinVP} VP + 1 thẻ SR. Thua: mất {BOSS_CONFIG.lossCoins} linh thạch.</Rich>
+        Thắng: {boss.coins} linh thạch + {RULES.gameEnd.bossWinVP} VP + 1 thẻ SR. Thua: mất {BOSS_CONFIG.lossCoins} linh thạch.
       </p>
       {boss.state === 'DEFEATED_WAIT' && <p className="tag warn">Đã bị đánh bại — hồi sinh vòng {boss.respawnAtRound}</p>}
     </div>

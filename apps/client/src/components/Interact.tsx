@@ -168,7 +168,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     body = (
       <>
         <p>
-          Đối thủ là <strong>3 thức thần ngẫu nhiên</strong> — chiến lực được giữ kín tới lúc giao tranh. Thắng nhiều vị trí hơn thua: +{RULES.monster.winCoins} <UiIcon name="currency" label="linh thạch" />. Slot trống tự thua. <Countdown deadline={game.deadline} />
+          Đối thủ là <strong>3 thức thần ngẫu nhiên</strong> — chiến lực được giữ kín tới lúc giao tranh. Thắng nhiều vị trí hơn thua: +{RULES.monster.winCoins} linh thạch. Slot trống tự thua. <Countdown deadline={game.deadline} />
         </p>
         <SlotPicker
           order={order}
@@ -206,7 +206,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
               <div className="offer-info">
                 <strong>{CARD_BY_ID.get(o.definitionId)?.displayName}</strong>
                 <span className="offer-meta">{CARD_BY_ID.get(o.definitionId)?.rarity} · {CARD_BY_ID.get(o.definitionId)?.elements.join(', ')} · ⚔ {CARD_BY_ID.get(o.definitionId)?.basePower}</span>
-                <p className="offer-effect"><Rich>{CARD_BY_ID.get(o.definitionId)?.effectText}</Rich></p>
+                <p className="offer-effect">{CARD_BY_ID.get(o.definitionId)?.effectText}</p>
               </div>
               <button className="btn primary" disabled={me.coins < o.price} onClick={() => act({ type: 'merchantBuy', offerIndex: i })}>
                 Mua {o.price} <UiIcon name="currency" label="linh thạch" />
@@ -255,7 +255,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     body = (
       <>
         <p>
-          Bạn về lãnh địa của mình (cấp {q.level}). Nâng lên <strong>cấp {q.level + 1}</strong>: phí qua đường {RULES.territory.tollByLevel[String(q.level + 1)]} <UiIcon name="currency" label="linh thạch" />, +1 <UiIcon name="victory-point" label="VP" />. Mỗi lượt nâng cấp tối đa 1 lần.
+          Bạn về lãnh địa của mình (cấp {q.level}). Nâng lên <strong>cấp {q.level + 1}</strong>: phí qua đường {RULES.territory.tollByLevel[String(q.level + 1)]} linh thạch, +1 VP. Mỗi lượt nâng cấp tối đa 1 lần.
         </p>
         {t && <LevelCrest level={t.level} />}
         {opts.length > 0 && (
@@ -277,7 +277,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
             Để sau
           </button>
         </div>
-        {me.coins < price && <p className="hint">Không đủ <UiIcon name="currency" label="linh thạch" />.</p>}
+        {me.coins < price && <p className="hint">Không đủ linh thạch.</p>}
       </>
     );
   } else if (pd.kind === 'buy') {
@@ -288,7 +288,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     title = `🏯 ${regionName(game, pd.territorySlot!)}`;
     body = (
       <>
-        <p>Lãnh địa chưa có chủ. Mua để sở hữu cấp 1 (+1 <UiIcon name="victory-point" label="VP" />, phí qua đường {RULES.territory.tollByLevel['1']} <UiIcon name="currency" label="linh thạch" />). Sau khi mua có thể phân công trấn thủ ở bước quản lý.</p>
+        <p>Lãnh địa chưa có chủ. Mua để sở hữu cấp 1 (+1 VP, phí qua đường {RULES.territory.tollByLevel['1']} linh thạch). Sau khi mua có thể phân công trấn thủ ở bước quản lý.</p>
         {opts.length > 0 && (
           <label className="check">
             Giảm giá (chỉ 1 nguồn):{' '}
@@ -308,7 +308,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
             Không mua
           </button>
         </div>
-        {me.coins < price && <p className="hint">Không đủ <UiIcon name="currency" label="linh thạch" />.</p>}
+        {me.coins < price && <p className="hint">Không đủ linh thạch.</p>}
       </>
     );
   } else if (pd.kind === 'capture') {
@@ -316,7 +316,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     title = `🏯 Chiến thắng ${regionName(game, pd.territorySlot!)}`;
     body = (
       <>
-        <p>Bạn thắng, được qua miễn phí. Tiếp quản với {price} <UiIcon name="currency" label="linh thạch" /> (trả chủ cũ; cấp càng cao càng đắt): lãnh địa về cấp 1, trấn thủ cũ về dự bị của chủ cũ. Nếu không đủ tiền, lãnh địa trở thành vô chủ.</p>
+        <p>Bạn thắng, được qua miễn phí. Tiếp quản với {price} linh thạch (trả chủ cũ; cấp càng cao càng đắt): lãnh địa về cấp 1, trấn thủ cũ về dự bị của chủ cũ. Nếu không đủ tiền, lãnh địa trở thành vô chủ.</p>
         <div className="modal-actions">
           <button className={`btn ${me.coins < price ? 'danger' : 'primary'}`} onClick={() => act({ type: 'captureTerritory', take: true })}>
             {me.coins < price ? `Thiếu tiền (${price}): lãnh địa thành vô chủ` : `Tiếp quản ${price}`} <UiIcon name="currency" label="linh thạch" />
@@ -354,7 +354,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
             <button key={id} className="btn" onClick={() => act({ type: 'eventChoose', choice: id })}>
               <strong>{EVENT_BY_ID.get(id)?.name ?? id}</strong>
               <br />
-              <small><Rich>{EVENT_BY_ID.get(id)?.description}</Rich></small>
+              <small>{EVENT_BY_ID.get(id)?.description}</small>
             </button>
           ))}
         </div>
@@ -416,7 +416,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     };
     body = (
       <>
-        <p><Rich>{def.description}</Rich></p>
+        <p>{def.description}</p>
         <p className="hint">{HINT[pd.choose ?? 'STEPS']} Quá giờ = lựa chọn đầu tiên.</p>
         <div className="modal-actions">
           {pd.options!.map((o) => (
