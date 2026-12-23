@@ -379,3 +379,7 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Vai trò: Phán Quan = Suy yếu; Bỉ Ngạn Hoa = Bẫy, Khống chế; Anh Hoa Yêu = Suy yếu, Hỗ trợ; Hoa Điểu Quyển = Di chuyển, Cường hóa; Truy Nguyệt Thần = Kinh tế.
 - Tiền trong game chỉ gọi là "linh thạch" (không dùng "Linh Ngọc").
 - Hướng dẫn chơi: thêm thưởng Xuất phát theo vòng (`START_CARD_ROUNDS` ở engine.ts), điều kiện kết thúc trận, phí không nhận đấu, hệ hợp Boss, lãnh địa vô chủ khi thiếu tiền tiếp quản.
+
+## Đồ giám (2026-12-23, theo yêu cầu của Toàn; không đổi luật)
+- Nút "Đồ giám" ở trang chủ, phòng chờ và trong trận mở `features/codex/Codex.tsx`: mọi thức thần, lá sự kiện, Boss, lãnh địa; có tìm (không cần gõ dấu) và lọc. Nội dung đọc thẳng từ data/*.json nên thêm/sửa thẻ là tự cập nhật, không viết riêng ở đây.
+- Mô tả nội tại Boss dùng chữ "chiến lực gốc" thay "basePower".

@@ -13,6 +13,7 @@ import { Dice } from '../../components/Dice';
 import { EncounterModal, InterruptModal, PvpRecapModal } from '../../components/Pvp';
 import { HelpModal } from './Help';
 import { EventsModal } from './Events';
+import { CodexIcon, CodexModal } from '../codex/Codex';
 import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip, VaultPanel } from '../../components/Interact';
 import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
 import { assetUrl } from '../../components/ui';
@@ -71,6 +72,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const [collection, setCollection] = useState<null | 'cards' | 'team'>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [eventsOpen, setEventsOpen] = useState(false);
+  const [codexOpen, setCodexOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const iAmOut = !!game.outPlayers?.some((p) => p.id === myId);
   const [logOpen, setLogOpen] = useState(false);
@@ -535,6 +537,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
             <button className="menu-btn" aria-pressed={logOpen} onClick={() => setLogOpen((o) => !o)}>
               <UiIcon name="history" /> <span>Nhật ký</span>
             </button>
+            <button className="menu-btn codex-open" onClick={() => setCodexOpen(true)}>
+              <CodexIcon /> <span>Đồ giám</span>
+            </button>
           </nav>
         </div>
       </aside>
@@ -553,6 +558,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
         </div>
       )}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+      {codexOpen && <CodexModal onClose={() => setCodexOpen(false)} />}
       {eventsOpen && <EventsModal game={game} onClose={() => setEventsOpen(false)} />}
 
       {game.bossEncounter && (myTurn || game.bossEncounter.forced) && (!busy || bossShown === game.bossEncounter.encounterId) && (
