@@ -266,10 +266,25 @@ describe('M3-C. Tuyên chiến lãnh địa', () => {
     expect(by(s, 'p1').coins).toBe(c1 + 50);
     expect(s.territories[0].ownerId).toBe('p1');
     void c0;
-    // hòa chiến lực: defender thắng
+    // hòa chiến lực là hòa (đợt 28); 2 vị trí kia defender thắng nhờ Khuyển Thần +2 khi phòng thủ
     let d = war(1, [5, 5, 5], [5, 5, 5]);
     d = lock(lock(d, 'p0'), 'p1');
-    expect(d.lastPvpBattle).toMatchObject({ outcome: 'DEFENDER', attackerWins: 0, defenderWins: 3 });
+    expect(d.lastPvpBattle).toMatchObject({ outcome: 'DEFENDER', attackerWins: 0, defenderWins: 2 });
+    expect(d.lastPvpBattle!.slots.map((x) => x.result)).toEqual(['D', 'D', 'T']);
+  });
+  it('đợt 28: vị trí bằng chiến lực ở lãnh địa là hòa; tổng bằng nhau thì chủ giữ đất, công hơn 1 vị trí là công thắng', () => {
+    // Chỉ dùng thẻ có kỹ năng bàn cờ (không đổi chiến lực trong trận): 5, 4 và 2.
+    const [hi, eq, lo] = ['tieu-loc-nam', 'yeu-cam-su', 'thiet-thu'];
+    const run = (g: string[], a: string[]) => {
+      const s = war(1, [1, 1, 1], [5, 5, 5], g, (x) => {
+        by(x, 'p0').cards.filter((c) => c.assignment.kind === 'active').sort((m, n) => (m.assignment as { slot: number }).slot - (n.assignment as { slot: number }).slot).forEach((c, i) => (c.definitionId = a[i]));
+      });
+      const r = lock(lock(s, 'p0'), 'p1').lastPvpBattle!;
+      return [r.outcome, ...r.slots.map((x) => x.result)];
+    };
+    expect(run([eq, eq, eq], [eq, eq, eq])).toEqual(['DEFENDER', 'T', 'T', 'T']);
+    expect(run([lo, eq, eq], [hi, eq, eq])).toEqual(['ATTACKER', 'A', 'T', 'T']);
+    expect(run([hi, eq, lo], [lo, eq, hi])).toEqual(['DEFENDER', 'D', 'T', 'A']);
   });
   it('đợt 7: lãnh địa cấp 2/3 thua bị hạ 1 cấp, giữ chủ + trấn thủ, không có quyền tiếp quản', () => {
     for (const lv of [3, 2]) {

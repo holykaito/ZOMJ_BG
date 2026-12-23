@@ -188,6 +188,13 @@ export function flute(k: Kit, at: number, f: number, d: number, v = 0.13, fall =
   puff(k, at, d * 0.9, { v: v * 0.5, f: f * 2, q: 2.5, a: 0.05, wet: 0.5 });
 }
 
+/** Khèn shō (nhã nhạc): chùm nốt dâng lên rồi tan, sáng và êm, không có tiếng hơi. */
+export function sho(k: Kit, at: number, fs: number[], d: number, v = 0.05, swell = 0.4) {
+  for (const f of fs)
+    for (const [m, a] of [[1, 1], [2, 0.34], [3, 0.14], [4, 0.05]])
+      for (const det of [-5, 5]) sine(k, at, f * m, d, { v: (v * a) / 2, a: d * swell, wet: 0.6, det });
+}
+
 /* ---------- Gõ ---------- */
 /** Trống taiko lớn: da trống chùng dần + tiếng dùi. */
 export function taiko(k: Kit, at: number, v = 0.6, f = 72) {

@@ -6,7 +6,7 @@ import { assetUrl } from '../../components/ui';
 import { Rich } from '../../components/Rich';
 
 /** Đợt 8: bảng "Sự kiện" — hiệu ứng sự kiện đang hoạt động (của mọi người) + các lá vừa rút. Chỉ hiển thị. */
-const CAT: Record<string, { label: string; cls: string }> = {
+export const EVENT_CATEGORY: Record<string, { label: string; cls: string }> = {
   BENEFICIAL: { label: 'Có lợi', cls: 'good' },
   NEGATIVE: { label: 'Bất lợi', cls: 'bad' },
   INTERACTION: { label: 'Tương tác', cls: 'mix' },
@@ -75,7 +75,7 @@ function useTarget(game: GameView, s: EventStatus) {
 function StatusCard({ game, s }: { game: GameView; s: EventStatus }) {
   const ev = EVENT_BY_ID.get(s.sourceEventId);
   const source = ev?.name ?? OTHER_SOURCE[s.sourceEventId]?.name;
-  const cat = CAT[ev?.category ?? OTHER_SOURCE[s.sourceEventId]?.cat ?? 'GLOBAL'] ?? CAT.GLOBAL;
+  const cat = EVENT_CATEGORY[ev?.category ?? OTHER_SOURCE[s.sourceEventId]?.cat ?? 'GLOBAL'] ?? EVENT_CATEGORY.GLOBAL;
   const { label, owner } = useTarget(game, s);
   const mine = owner?.id === game.myId;
   return (
@@ -138,7 +138,7 @@ export function EventsModal({ game, onClose }: { game: GameView; onClose: () => 
               {recent.map((r) => {
                 const ev = EVENT_BY_ID.get(r.eventId);
                 const p = nameOf(r.playerId);
-                const cat = CAT[ev?.category ?? 'GLOBAL'] ?? CAT.GLOBAL;
+                const cat = EVENT_CATEGORY[ev?.category ?? 'GLOBAL'] ?? EVENT_CATEGORY.GLOBAL;
                 return (
                   <li key={r.serial} className={`ev-card cat-${cat.cls}`} style={p ? { ['--seat' as string]: p.color } : undefined}>
                     <div className="ev-card-top">

@@ -986,7 +986,7 @@
       "Di chuyển"
     ],
     "effectKey": "puppet_move_1",
-    "effectText": "Khi xuất chiến: đẩy 1 người chơi khác trong phạm vi 3 ô tiến hoặc lùi 1 ô, không kích hoạt ô đó; hồi chiêu 3 lượt.",
+    "effectText": "Khi xuất chiến: đẩy 1 người chơi khác trong phạm vi 3 ô tiến hoặc lùi 1 ô, không kích hoạt ô đó; hồi chiêu 2 lượt.",
     "imageUrl": "assets/cards/khoi-loi-su.webp"
   },
   {

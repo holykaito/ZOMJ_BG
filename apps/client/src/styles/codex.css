@@ -1,0 +1,82 @@
+/* ===== Đồ giám ===== */
+.codex-ico { flex: none; }
+.codex-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.codex-btn .codex-ico { width: 26px; height: 26px; }
+.menu-grid .menu-btn.codex-open { grid-column: 1 / -1; flex-direction: row; gap: 8px; min-height: 48px; }
+.home-actions .codex-btn { margin-top: 4px; }
+
+.codex .col-body { grid-template-columns: minmax(0, 1fr) 340px; }
+.codex .col-body.wide { grid-template-columns: minmax(0, 1fr); }
+.codex .col-filters input { flex: 1 1 180px; }
+.codex .art-card.selected { outline: 4px solid var(--vermilion); outline-offset: 1px; }
+.cx-grid { padding: 6px 6px 12px; }
+.cx-grid.cx-bosses { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.cx-grid.cx-regions { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.cx-grid.cx-events { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-rows: auto; }
+
+.cx-tile { position: relative; padding: 0; border: 3px solid #8a6424; border-radius: 10px; overflow: hidden; background: #111a33; cursor: pointer; box-shadow: 0 4px 10px #0005; aspect-ratio: 5 / 7; }
+.cx-tile.scene { aspect-ratio: 16 / 9; }
+.cx-tile img { display: block; }
+.cx-tile > img { width: 100%; height: 100%; object-fit: cover; }
+.cx-tile > span { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 22px 6px 7px; color: #fff; font-family: var(--font-title); font-weight: 700; font-size: 1rem; line-height: 1.2; background: linear-gradient(transparent, #080c1ce6 55%); }
+.cx-tile .el-ico img { width: 22px; height: 22px; }
+.cx-tile.on { outline: 4px solid var(--vermilion); outline-offset: 1px; }
+.cx-tile:focus-visible { outline: 4px solid #1b2450; outline-offset: 1px; }
+
+.cx-event { --cat: #4a6fb0; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; border: 1px solid #b99a5e; border-top: 6px solid var(--cat); border-radius: 10px; background: #fffaf0; color: var(--paper-ink); box-shadow: 0 2px 6px #3a240833; }
+.cx-event.cat-good { --cat: #1f7a45; } .cx-event.cat-bad { --cat: #b5322b; } .cx-event.cat-mix { --cat: #a35a08; } .cx-event.cat-global { --cat: #2f5fa8; }
+.cx-event h4 { margin: 0; font-family: var(--font-title); font-size: 1.1rem; line-height: 1.25; }
+.cx-event p { margin: 0; font-size: 0.93rem; line-height: 1.45; }
+.cx-cat { align-self: flex-start; padding: 1px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; color: #fff; background: var(--cat); }
+
+.cx-side { color: var(--paper-ink); }
+.cx-side > * { flex: none; }
+.cx-side h3 { margin: 0; font-size: 1.35rem; line-height: 1.2; text-align: center; }
+.cx-side h4 { margin: 4px 0 0; font-size: 0.95rem; }
+.cx-side p { margin: 0; line-height: 1.5; }
+.cx-side .cx-card { width: 210px; margin: 0 auto; }
+.cx-back { display: none; }
+.cx-meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; font-weight: 600; }
+.cx-els { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; font-weight: 700; vertical-align: bottom; }
+.cx-els > span { display: inline-flex; align-items: center; gap: 4px; }
+.cx-els .el-ico img { display: block; width: 22px; height: 22px; }
+.cx-rar { padding: 0 9px; border-radius: 6px; color: #fff; background: #2b4a78; }
+.cx-rar.r-SR { background: #6a3fa0; } .cx-rar.r-SSR { background: #a3262a; } .cx-rar.r-SP { background: #b8322a; }
+.cx-effect { padding: 10px 12px; border-radius: 8px; background: #fffaf0; border: 1px solid #b99a5e; font-size: 0.98rem; }
+.cx-line { font-size: 0.92rem; }
+.cx-roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.cx-roles span { padding: 1px 10px; border-radius: 999px; border: 1px solid #8a6424; font-size: 0.82rem; }
+.cx-art { position: relative; width: 210px; aspect-ratio: 5 / 7; margin: 0 auto; border: 3px solid #8a6424; border-radius: 10px; overflow: hidden; background: #111a33; }
+.cx-art.scene { width: 100%; box-sizing: border-box; aspect-ratio: 16 / 9; }
+.cx-art img, .cx-art canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cx-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.cx-table th, .cx-table td { padding: 6px 4px; text-align: left; border-bottom: 1px solid #b99a5e; white-space: nowrap; }
+.cx-table small { display: block; font-size: 0.78rem; }
+.cx-table .ui-ico { width: 18px; height: 18px; vertical-align: -4px; }
+.cx-fit { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+
+@media (max-width: 1000px) and (min-width: 801px) { .codex .col-body { grid-template-columns: minmax(0, 1fr) 290px; } }
+@media (max-width: 800px) {
+  .codex .col-head { padding: 8px 8px 0; align-items: center; gap: 6px; }
+  .codex .col-tabs { flex: 1; min-width: 0; gap: 3px; }
+  .codex .col-tabs button { flex: 1 1 auto; justify-content: center; min-height: 44px; padding: 4px 5px; font-size: 0.84rem; white-space: nowrap; }
+  .codex .col-tabs small { display: none; }
+  .codex .col-head .close { flex: none; margin-bottom: 6px; }
+  .codex .col-body, .codex .col-body.wide { position: relative; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+  .codex .col-main { min-height: 0; overflow: auto; }
+  .codex .cx-grid.cx-events { grid-template-columns: minmax(0, 1fr); }
+  .codex .cx-grid.cx-bosses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .codex .cx-grid.cx-regions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cx-tile > span { font-size: 0.88rem; }
+  /* Điện thoại: chi tiết phủ lên danh sách, có nút quay lại */
+  .codex .cx-side { display: none; position: absolute; inset: 0; z-index: 2; border: 0; }
+  .codex .cx-side.open { display: flex; }
+  .cx-back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 44px; }
+  .menu-grid .menu-btn.codex-open { min-height: 44px; }
+}
+.cx-fit .art-card.mini { width: 100%; }
+/* Ngoài trận: che cả nút loa và khung chat nổi. Trong trận giữ tầng chung để màn giao tranh vẫn hiện lên trên. */
+.home .codex-bg, .lobby .codex-bg { z-index: 130; }
+/* Tên thẻ hiện đủ (tối đa 2 dòng); khung chi tiết đã có tên và chiến lực ở dưới nên thẻ lớn bỏ dải tên. */
+.codex .cx-cards .ac-name { width: 100%; box-sizing: border-box; padding: 0 3px; line-height: 1.15; text-align: center; white-space: normal; overflow: visible; text-wrap: balance; }
+.cx-card .ac-plate { display: none; }

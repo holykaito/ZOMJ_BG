@@ -157,7 +157,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                 <Fact icon={<UiIcon name="battle" />} big="Người chơi">Dừng cùng ô thì được thách đấu. Thắng: lấy tối đa {RULES.combat.pvpDirectReward} <Coin /> của đối thủ, +{G.pvpWinVP} <VP /></Fact>
                 <Fact icon="🏳️" big="Không nhận đấu">Trả người thách {RULES.combat.declineFee} <Coin /></Fact>
                 <Fact icon={<TileImg t="monster" />} big="Yêu quái">Thắng: {RULES.monster.winCoins} <Coin />. Thua không mất gì</Fact>
-                <Fact icon={<UiIcon name="territory" />} big="Lãnh địa">Trấn thủ được giữ kín tới lúc đánh</Fact>
+                <Fact icon={<UiIcon name="territory" />} big="Lãnh địa">Trấn thủ được giữ kín tới lúc đánh. Số cặp thắng ngang nhau thì chủ giữ đất</Fact>
               </div>
             </>
           )}

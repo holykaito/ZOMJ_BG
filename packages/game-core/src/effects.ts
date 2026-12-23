@@ -21,7 +21,7 @@ const NOTES: Record<string, string> = {
   poor_pvp_3: 'Đợt 14. PvP (gặp mặt, EVT18, tranh lãnh địa công/thủ): linh thạch của chủ ít hơn đối thủ lúc giao tranh -> +3.',
   vp_restore_1: 'Đợt 14. Xuất chiến: sau hành động làm tổng VP giảm (dấu Bỉ Ngạn, mất/hạ cấp lãnh địa) -> +1 VP thành tích; hồi chiêu 3 lượt.',
   pve_loss_song_3: 'Đợt 14. Xuất chiến: mỗi người chơi thua Yêu quái/Boss -> +1 điểm (tối đa 3). Đủ 3: trận kế tiếp có mặt +3, dùng hết điểm.',
-  puppet_move_1: 'Đợt 14. Trước gieo / bước quản lý: đẩy 1 người chơi khác trong 3 ô tiến/lùi 1 ô, không kích hoạt ô, không thưởng Xuất phát; hồi chiêu 3. Lý Ngư Tinh miễn.',
+  puppet_move_1: 'Đợt 14. Trước gieo / bước quản lý: đẩy 1 người chơi khác trong 3 ô tiến/lùi 1 ô, không kích hoạt ô, không thưởng Xuất phát; hồi chiêu 2. Lý Ngư Tinh miễn.',
   dream_nullify_40: 'Đợt 14. Cùng bước phong ấn: 40% vô hiệu hóa từng thẻ đối thủ (trái->phải), mỗi lần thành công tỉ lệ /2. Yêu quái/Boss miễn.',
   summon_step_1: 'Đợt 13. Sau gieo: ô ngay sau điểm đến dự kiến là Triệu hồi -> lựa chọn +1 bước (tính là lần chỉnh xúc xắc duy nhất của lượt, không hồi chiêu).',
   weaken_sr_1: 'Đợt 13 (Toàn). -1 mỗi đối thủ hạng SR có mặt (tối đa 3). Gồm hộ vệ SR của Boss trung bình; Boss chính/quái R không bị.',

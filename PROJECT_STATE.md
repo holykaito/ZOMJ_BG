@@ -15,6 +15,10 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
 
+## Đợt 28 (2026-12-23)
+
+Luật và giao diện: cuối `CLAUDE.md`. Code: `pvp.ts` (hòa vị trí), `mapskills.ts` (hồi chiêu Khôi Lỗi Sư), client `audio/{cues,kit,sound,eventTone}.ts`, `Flow.tsx`, `Board.tsx LevelBanner`, `styles/territory-banner.css`. Test mới: `tests/unit/event-tone.test.ts`, thêm ca hòa ở `m3.test.ts`. Âm thanh mới chỉ đo bằng máy, chưa nghe bằng tai.
+
 ## Đợt 26 (2026-12-23)
 
 Luật và giao diện: cuối `CLAUDE.md`. Code (chỉ client): `LiveArt.tsx` (viết lại bộ vẽ), `elementFx.ts` (mới), `tileMotion.ts tileFrag`, `GameScreen.tsx TurnTimer`, `Help.tsx`, `DnDSlots.tsx`, `Collection.tsx`, `LogText.tsx`, `styles/round26.css`. E2E `npm run test:e2e:round26`. Chưa đo trên máy có GPU thật; máy ảo không GPU: bàn cờ 2,7 → 22 khung/giây ở mức đầy đủ, ~60 sau khi tự hạ mức.
@@ -321,3 +325,4 @@ Xem "Đổi luật đợt 7b" cuối CLAUDE.md. Code: engine.ts (`doResolveTile`
 - Đợt 27 (Toàn, 2026-12-23; nhánh xếp trên PR 26): text thức thần ngắn và đúng luật, vai trò 5 thẻ, Hướng dẫn chơi, "Linh Ngọc" → "linh thạch"; không đổi luật (xem cuối CLAUDE.md). Vitest 406 PASS, build PASS, E2E round26 PASS.
 
 - Dải ánh kim thẻ SSR (`.ac-foil`): dải nghiêng mờ dần hai bên, hòa màu `overlay` thay cho `color-dodge` (hết cháy trắng, hết mép cắt thẳng); vệt sáng trên bảng tên thẻ vừa nhận cũng mờ dần. Chỉ CSS, không đổi luật.
+- Đồ giám (Toàn, 2026-12-23): `features/codex/Codex.tsx`, `styles/codex.css`; E2E `npm run test:e2e:codex`. Không đổi luật.
