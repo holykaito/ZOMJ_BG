@@ -13,9 +13,10 @@
 .board-inner > .fx-canvas { z-index: 2; }
 .bs-board { position: relative; }
 
-/* Ánh kim chạy trên thẻ SSR */
-.ac-foil { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: 0.55; background: linear-gradient(115deg, transparent 30%, #ff9ad5 42%, #ffe58a 48%, #8affd6 54%, #8ab4ff 60%, transparent 72%); background-size: 300% 300%; animation: foil 4.5s ease-in-out infinite; }
-@keyframes foil { 0% { background-position: 120% 0; } 60%, 100% { background-position: -60% 100%; } }
+/* Ánh kim chạy trên thẻ SSR: dải nghiêng mờ dần hai bên. Dải cao hơn thẻ và nằm hẳn ngoài thẻ ở hai đầu nên không lộ mép cắt. */
+.ac-foil { position: absolute; inset: 0; overflow: hidden; pointer-events: none; mix-blend-mode: overlay; opacity: 0.6; }
+.ac-foil::after { content: ''; position: absolute; left: -10%; top: -70%; width: 120%; height: 240%; background: linear-gradient(90deg, rgb(255 222 170 / 0) 0%, rgb(252 223 178 / 0.0859) 10%, rgb(248 224 187 / 0.311) 20%, rgb(245 225 196 / 0.589) 30%, rgb(242 226 204 / 0.814) 40%, rgb(238 227 212 / 0.9) 50%, rgb(235 228 221 / 0.814) 60%, rgb(232 229 230 / 0.589) 70%, rgb(229 230 238 / 0.311) 80%, rgb(225 231 246 / 0.0859) 90%, rgb(222 232 255 / 0) 100%); transform: translateX(-125%) rotate(25deg); animation: foil 5.5s ease-in-out infinite; }
+@keyframes foil { 60%, 100% { transform: translateX(125%) rotate(25deg); } }
 
 /* --- Popup "đến ô": hoạt ảnh riêng từng loại ô --- */
 .flow-pop .fp-art::before { content: ''; position: absolute; inset: -18%; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 8%, #ffe9a855 12%, transparent 18% 33%, #ffe9a855 38%, transparent 44% 60%, #ffe9a855 65%, transparent 71%); animation: raysspin 9s linear infinite; }
@@ -70,9 +71,9 @@
 @keyframes rrwait { from { opacity: 0.4; } to { opacity: 1; } }
 
 /* Chế độ nhanh: tắt mọi hiệu ứng lặp; giảm chuyển động: tắt hết */
-.fx-fast .tile-art, .fx-fast .pawn.pawn-round:not(.active):not(.moving), .fx-fast .fp-art::before, .fx-fast .fp-art img, .fx-fast .ac-foil, .fx-fast .score-list .current .seat-av, .fx-fast .bs-cell > .art-card, .fx-fast .rr-fighting { animation: none !important; }
+.fx-fast .tile-art, .fx-fast .pawn.pawn-round:not(.active):not(.moving), .fx-fast .fp-art::before, .fx-fast .fp-art img, .fx-fast .ac-foil::after, .fx-fast .score-list .current .seat-av, .fx-fast .bs-cell > .art-card, .fx-fast .rr-fighting { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .tile-art, .pawn, .fp-art::before, .fp-art img, .ac-foil, .seat-av, .bs-cell > .art-card, .coinlet, .die-wrap, .rr-res, .rr-fighting { animation: none !important; }
+  .tile-art, .pawn, .fp-art::before, .fp-art img, .ac-foil::after, .seat-av, .bs-cell > .art-card, .coinlet, .die-wrap, .rr-res, .rr-fighting { animation: none !important; }
 }
 
 .duel-name.with-face { width: fit-content; justify-self: start; padding-right: 18px; }

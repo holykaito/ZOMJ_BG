@@ -319,3 +319,5 @@ Xem "Đổi luật đợt 7b" cuối CLAUDE.md. Code: engine.ts (`doResolveTile`
 - Đợt 21 (Toàn, 2026-12-22): nhịp giao tranh + popup đến ô + âm thanh/nhạc + hình động + danh sách người đánh Boss; xem cuối CLAUDE.md. Code: `GameScreen` (`held`), `Flow`, `Fx`, `hold.ts` (`whenCalm`), `BattleReplay` (`settled`), `audio/sound.ts`, `LiveArt`, `Particles`, `PlayerTag`, `styles/round21.css`, `pace.ts`, `GameState.landing`. E2E mới `npm run test:e2e:round21` (R21_ONLY chọn ca, R21_FX=normal chạy tốc độ thật).
   Kết quả: Vitest 360 PASS; build PASS; E2E smoke/m2/m3/m4/m6/m7/boss/chat/round8/round10/round21 PASS; m5, m8 và Cloudflare chưa chạy lại; chưa đo trên GPU thật.
 - Đợt 27 (Toàn, 2026-12-23; nhánh xếp trên PR 26): text thức thần ngắn và đúng luật, vai trò 5 thẻ, Hướng dẫn chơi, "Linh Ngọc" → "linh thạch"; không đổi luật (xem cuối CLAUDE.md). Vitest 406 PASS, build PASS, E2E round26 PASS.
+
+- Dải ánh kim thẻ SSR (`.ac-foil`): dải nghiêng mờ dần hai bên, hòa màu `overlay` thay cho `color-dodge` (hết cháy trắng, hết mép cắt thẳng); vệt sáng trên bảng tên thẻ vừa nhận cũng mờ dần. Chỉ CSS, không đổi luật.
