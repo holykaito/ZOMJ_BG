@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { BOSS_CONFIG, CARD_BY_ID, RULES, TILE_META, type TileType } from '@zomj/game-core';
+import { BOSS_CONFIG, CARD_BY_ID, RULES, START_CARD_ROUNDS, TILE_META, type TileType } from '@zomj/game-core';
 import { LevelCrest } from '../../board/Board';
 import { ArtCard } from '../../components/ArtCard';
 import { assetUrl } from '../../components/ui';
@@ -19,20 +19,20 @@ const VP = () => <span className="hp-word"><UiIcon name="victory-point" /> VP</s
 
 /** Mỗi loại ô một câu ngắn. */
 const TILE_LINE: Record<TileType, ReactNode> = {
-  start: <>Đi qua: +{S.passStartReward} <Coin /> và 1 thẻ</>,
+  start: <>Đi qua: +{S.passStartReward} <Coin /> và 1 thẻ, thưởng tăng theo vòng</>,
   summon: 'Nhận miễn phí 1 thức thần',
   event: 'Rút 1 lá sự kiện',
   territory: 'Mua, thu phí, tranh giành',
-  monster: <>Thắng 3 thẻ ẩn: +{RULES.monster.winCoins} <Coin /></>,
+  monster: <>Đấu 3 thẻ ẩn, thắng: +{RULES.monster.winCoins} <Coin /></>,
   merchant: <>Mua tối đa {RULES.merchant.maxPurchasesPerVisit} thẻ, bán lại nửa giá</>,
-  boss: 'Cả bàn cùng đánh Boss',
+  boss: 'Bắt buộc, cả bàn cùng đánh Boss',
   teleport: 'Bay tới 1 lãnh địa',
   fusion: <>{ST.fusion.inputCount.R} R → 1 SR · {ST.fusion.inputCount.SR} SR → 1 SSR</>,
   vault: <>Gửi {ST.vault.roundsToMature} vòng, lãi {Math.round(ST.vault.interestRate * 100)}%</>,
   shrine: <>Phúc ngẫu nhiên: <Coin />, thẻ hoặc +1 lực</>,
   spring: 'Hồi kỹ năng, xóa hiệu ứng xấu',
   exchange: 'Đổi 1 thẻ cùng độ hiếm',
-  rift: <>Kẹt lại: gieo {ST.rift.escapeFaces.join('/')} hoặc trả {ST.rift.escapeCost} <Coin /></>,
+  rift: <>Kẹt lại: gieo {ST.rift.escapeFaces.join('/')} hoặc trả {ST.rift.escapeCost} <Coin />. Lần gieo thứ {ST.rift.maxStuckTurns} luôn thoát</>,
 };
 
 function Fact({ icon, big, children }: { icon: ReactNode; big: ReactNode; children: ReactNode }) {
@@ -74,7 +74,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
               <div className="hp-goal">
                 <UiIcon name="victory-point" />
                 <p>
-                  Đạt <b>{G.targetVP} <VP /></b> trước, hoặc nhiều <VP /> nhất sau <b>{G.maxTableRounds} vòng</b>.
+                  Trận kết thúc khi hết một vòng mà có người đạt <b>{G.targetVP} <VP /></b>, hoặc sau <b>{G.maxTableRounds} vòng</b>. Ai nhiều <VP /> nhất thì thắng.
                   <small>Bàn {G.smallTable.maxPlayers} người trở xuống: {G.smallTable.targetVP} <VP /></small>
                 </p>
               </div>
@@ -90,11 +90,16 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
               </div>
               <h3>Một lượt</h3>
               <ol className="hp-steps">
-                <li><span aria-hidden>🎲</span><b>Gieo</b><small>Ra {RULES.board.bonusRollFaces.join(' / ')}: gieo thêm</small></li>
+                <li><span aria-hidden>🎲</span><b>Gieo</b><small>Ra {RULES.board.bonusRollFaces.join(' / ')}: gieo thêm, tối đa {RULES.board.maxBonusRollsPerTurn} lần</small></li>
                 <li><span aria-hidden><TileImg t="start" /></span><b>Đi</b><small>Qua Xuất phát nhận thưởng</small></li>
-                <li><span aria-hidden><TileImg t="event" /></span><b>Xử lý ô</b><small>Tối đa {RULES.combat.maxBattlesPerTurn} trận mỗi lượt</small></li>
+                <li><span aria-hidden><TileImg t="event" /></span><b>Xử lý ô</b><small>Tối đa {RULES.combat.maxBattlesPerTurn} trận mỗi lượt, không tính Boss</small></li>
                 <li><span aria-hidden><UiIcon name="cards" /></span><b>Sắp xếp</b><small>Đội hình, trấn thủ, nâng cấp</small></li>
               </ol>
+              <h3>Thưởng qua Xuất phát</h3>
+              <div className="hp-facts">
+                <Fact icon={<UiIcon name="currency" />} big={<>+{S.passStartReward} linh thạch</>}>Mỗi vòng thêm {S.passStartRoundBonus}, tối đa thêm {S.passStartMaxBonus}</Fact>
+                <Fact icon={<UiIcon name="cards" />} big="1 thức thần">Thẻ R; từ vòng {START_CARD_ROUNDS.SR} là SR, từ vòng {START_CARD_ROUNDS.SSR} là SSR</Fact>
+              </div>
             </>
           )}
           {tab === 'Các ô' && (
@@ -129,7 +134,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                 <li className="good"><span aria-hidden>🏯</span><b>Thắng</b><small>Cấp 1: được tiếp quản, trả {T.capturePriceByLevel['1']} <Coin />. Cấp {T.warLossDowngradeFromLevel}+: hạ 1 cấp</small></li>
                 <li className="bad"><span aria-hidden>💸</span><b>Thua</b><small>Nộp thêm 1 lần phí</small></li>
               </ol>
-              <p className="hp-tip">Thẻ cùng hệ với vùng: <b>+{RULES.combat.regionPowerBonus} chiến lực</b>, cả công lẫn thủ.</p>
+              <p className="hp-tip">Thẻ cùng hệ với vùng: <b>+{RULES.combat.regionPowerBonus} chiến lực</b>, cả công lẫn thủ. Không đủ tiền tiếp quản: lãnh địa thành <b>vô chủ</b>.</p>
             </>
           )}
           {tab === 'Giao tranh' && (
@@ -148,8 +153,9 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                 </div>
               )}
               <p className="hp-tip">Lật cùng lúc, so từng cặp. <b>Thắng nhiều cặp hơn là thắng trận.</b> Ô trống tự thua.</p>
-              <div className="hp-facts">
-                <Fact icon={<UiIcon name="battle" />} big="Người chơi">Dừng cùng ô thì được thách đấu. Thắng: {RULES.combat.pvpDirectReward} <Coin /> +{G.pvpWinVP} <VP /></Fact>
+              <div className="hp-facts hp-pairs">
+                <Fact icon={<UiIcon name="battle" />} big="Người chơi">Dừng cùng ô thì được thách đấu. Thắng: lấy tối đa {RULES.combat.pvpDirectReward} <Coin /> của đối thủ, +{G.pvpWinVP} <VP /></Fact>
+                <Fact icon="🏳️" big="Không nhận đấu">Trả người thách {RULES.combat.declineFee} <Coin /></Fact>
                 <Fact icon={<TileImg t="monster" />} big="Yêu quái">Thắng: {RULES.monster.winCoins} <Coin />. Thua không mất gì</Fact>
                 <Fact icon={<UiIcon name="territory" />} big="Lãnh địa">Trấn thủ được giữ kín tới lúc đánh</Fact>
               </div>
@@ -171,10 +177,11 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                   </div>
                 ))}
               </div>
-              <div className="hp-facts">
+              <div className="hp-facts hp-pairs">
                 <Fact icon={<UiIcon name="victory-point" />} big="Thắng"><Coin /> +{G.bossWinVP} <VP /> và 1 thẻ SR</Fact>
                 <Fact icon="💥" big="Thua">Mất {BOSS_CONFIG.lossCoins} <Coin /></Fact>
                 {BOSS_CONFIG.supportSlotEnabled && <Fact icon={<UiIcon name="cards" />} big="4 thẻ">Hai thẻ giữa cộng lực đánh Boss</Fact>}
+                <Fact icon="✨" big={`+${BOSS_CONFIG.favoredBonus} chiến lực`}>Cho mỗi thẻ có hệ hợp với Boss</Fact>
               </div>
             </>
           )}

@@ -19,31 +19,31 @@ Mỗi ID có đúng một bản trong deck. Nhóm để phân loại UI, **khôn
 
 | ID | Nhóm | Tên | effectKey | Hiệu ứng hiển thị |
 |---|---|---|---|---|
-| EVT01 | BENEFICIAL | Thần Tài Ban Phúc | grant_coins | Nhận 100 Linh Ngọc. |
+| EVT01 | BENEFICIAL | Thần Tài Ban Phúc | grant_coins | Nhận 100 linh thạch. |
 | EVT02 | BENEFICIAL | Linh Khế Kỳ Duyên | grant_sr | Nhận 1 thức thần SR hợp lệ ngẫu nhiên. |
 | EVT03 | BENEFICIAL | Thần Linh Bảo Hộ | waive_next_toll | Miễn một lần phí qua đường thông thường ở lãnh địa đối thủ. |
 | EVT04 | BENEFICIAL | Thiên Thời Địa Lợi | territory_discount_half | Giảm 50% giá mua lãnh địa vô chủ hoặc nâng cấp lần tới khi sử dụng ưu đãi. |
 | EVT05 | BENEFICIAL | Thần Hành Chi Thuật | advance_activate | Chọn tiến 1–6 ô, xử lý ô đích trong giới hạn chống chuỗi. |
 | EVT06 | BENEFICIAL | Bách Quỷ Tụ Linh | next_battle_boost | Mỗi lá tham chiến của mình +1 chiến lực trong trận thực sự tiếp theo. |
 | EVT07 | BENEFICIAL | Thần Điện Ban Ân | next_battle_loss_draw | Lượt giao tranh kế tiếp, mọi vị trí thua của bạn tính là hòa. |
-| EVT08 | NEGATIVE | Bách Quỷ Dạ Hành | lose_coins | Mất tối đa 100 Linh Ngọc. |
+| EVT08 | NEGATIVE | Bách Quỷ Dạ Hành | lose_coins | Mất tối đa 100 linh thạch. |
 | EVT09 | NEGATIVE | Âm Giới Triệu Hồi | skip_next_movement | Bỏ giai đoạn gieo và di chuyển ở lượt cá nhân kế tiếp. |
 | EVT10 | NEGATIVE | Linh Lực Suy Kiệt | next_battle_weaken | Mỗi lá tham chiến của mình -1 chiến lực trong trận thực sự tiếp theo. |
 | EVT11 | NEGATIVE | Phong Ấn Linh Khế | lock_random_card | Khóa 1 thức thần ngẫu nhiên đến hết 2 lượt cá nhân tiếp theo. |
-| EVT12 | NEGATIVE | Lãnh Địa Suy Vong | downgrade_territory | Giảm 1 cấp lãnh địa cấp cao nhất; nếu không có cấp ≥2, mất tối đa 50 Linh Ngọc. |
-| EVT13 | INTERACTION | Yêu Hồ Đạo Bảo | steal_coins | Lấy tối đa 100 Linh Ngọc từ một đối thủ được chọn. |
+| EVT12 | NEGATIVE | Lãnh Địa Suy Vong | downgrade_territory | Giảm 1 cấp lãnh địa cấp cao nhất; nếu không có cấp ≥2, mất tối đa 50 linh thạch. |
+| EVT13 | INTERACTION | Yêu Hồ Đạo Bảo | steal_coins | Lấy tối đa 100 linh thạch từ một đối thủ được chọn. |
 | EVT14 | INTERACTION | Không Gian Đảo Chuyển | swap_positions | Hoán đổi vị trí với một đối thủ được chọn. |
 | EVT15 | INTERACTION | Oán Linh Nguyền Rủa | curse_next_battle | Đối thủ được chọn bị -2 chiến lực mỗi lá trong trận thực sự tiếp theo. |
 | EVT16 | INTERACTION | Kết Giới Phong Tỏa | block_territory_toll | Chọn 1 lãnh địa đối thủ; vô hiệu thu phí trong 1 vòng. |
 | EVT17 | INTERACTION | Linh Khế Đoạt Hồn | steal_reserve_r | Lấy ngẫu nhiên 1 thức thần R dự bị hợp lệ của đối thủ được chọn. |
 | EVT18 | INTERACTION | Bách Quỷ Khiêu Chiến | force_direct_pvp | Chọn 1 đối thủ đủ điều kiện ở bất kỳ ô nào để giao tranh 3v3 ngay. |
-| EVT19 | GLOBAL | Bách Quỷ Đại Náo | tax_owned_territories | Mỗi người mất 50 Linh Ngọc cho mỗi lãnh địa mình sở hữu. |
+| EVT19 | GLOBAL | Bách Quỷ Đại Náo | tax_owned_territories | Mỗi người mất 50 linh thạch cho mỗi lãnh địa mình sở hữu. |
 | EVT20 | GLOBAL | Thiên Địa Dị Biến | disable_region_bonus | Tắt buff +2 theo hệ của mọi lãnh địa trong 1 vòng. |
-| EVT21 | GLOBAL | Bình An Đại Hội | grant_all_coins_r | Mỗi người nhận 100 Linh Ngọc và 1 thức thần R hợp lệ ngẫu nhiên. |
+| EVT21 | GLOBAL | Bình An Đại Hội | grant_all_coins_r | Mỗi người nhận 100 linh thạch và 1 thức thần R hợp lệ ngẫu nhiên. |
 | EVT22 | GLOBAL | Âm Dương Đảo Loạn | teleport_all_random | Mỗi người đến một ô ngẫu nhiên khác ô hiện tại; không kích hoạt ô. |
 | EVT23 | GLOBAL | Bách Thương Hội Tụ | merchant_discount_half | Giảm 50% giá mua thức thần tại thương hội cho mọi người trong 1 vòng. |
 | EVT24 | GLOBAL | Loạn Thế Tranh Hùng | disable_guard_bonuses | Tắt buff chiến lực do kỹ năng có điều kiện phòng thủ lãnh địa trong 1 vòng. |
-| EVT25 | GLOBAL | Thiên Thần Phán Quyết | balance_by_vp | Nhóm VP thấp nhất nhận 150 Linh Ngọc và 1 SR; nhóm VP cao nhất mất tối đa 100. Nếu mọi người bằng VP, không xử lý thưởng/phạt. |
+| EVT25 | GLOBAL | Thiên Thần Phán Quyết | balance_by_vp | Nhóm VP thấp nhất nhận 150 linh thạch và 1 SR; nhóm VP cao nhất mất tối đa 100. Nếu mọi người bằng VP, không xử lý thưởng/phạt. |
 
 ## 2. Hợp đồng dữ liệu và kiến trúc
 

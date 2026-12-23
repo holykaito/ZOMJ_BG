@@ -373,3 +373,9 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Tranh động (`LiveArt.tsx`): hình ảnh giữ nguyên, đổi cách vẽ. Mỗi nhịp gom mọi tranh vào MỘT canvas WebGL rồi mới chép ra (không vẽ/chép xen kẽ); ô trùng ảnh vẽ một lần; vùng lãnh địa chỉ vẽ tam giác nhìn thấy; bàn cờ tạm dừng khi có popup/cửa sổ/trận che; bàn cờ ~20 khung/giây, thẻ ~30. Shader sinh riêng cho từng ảnh (`tileFrag`) và từng tổ hợp hệ (`elementFx.ts`).
 - Tự hạ mức khi trang dưới ~43 khung/giây (`LEVELS`: vẽ thưa → tắt hình động bàn cờ → tắt hết); mức hiện tại ở `<html data-live>`. `localStorage zomj.live = 'full'` để luôn vẽ đủ (E2E dùng).
 - Đồng hồ lượt là thành phần riêng (`TurnTimer`): không để đếm giây ở `GameScreen` vì sẽ vẽ lại cả màn chơi.
+
+## Đợt 27 — text đúng luật (2026-12-23, theo yêu cầu của Toàn; không đổi luật)
+- `effectText` viết ngắn, đúng luật đang chạy: kỹ năng bàn cờ mở đầu bằng "Khi xuất chiến:", hồi chiêu ghi "hồi chiêu N lượt", tránh từ kỹ thuật (runtime, PvP trực tiếp, sơ bộ). Đổi kỹ năng thì sửa cả seed lẫn SHIKIGAMI_SKILLS.md.
+- Vai trò: Phán Quan = Suy yếu; Bỉ Ngạn Hoa = Bẫy, Khống chế; Anh Hoa Yêu = Suy yếu, Hỗ trợ; Hoa Điểu Quyển = Di chuyển, Cường hóa; Truy Nguyệt Thần = Kinh tế.
+- Tiền trong game chỉ gọi là "linh thạch" (không dùng "Linh Ngọc").
+- Hướng dẫn chơi: thêm thưởng Xuất phát theo vòng (`START_CARD_ROUNDS` ở engine.ts), điều kiện kết thúc trận, phí không nhận đấu, hệ hợp Boss, lãnh địa vô chủ khi thiếu tiền tiếp quản.

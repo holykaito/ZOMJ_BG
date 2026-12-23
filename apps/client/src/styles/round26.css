@@ -29,3 +29,11 @@
 
 .hp-level dl .hp-word .ui-ico { display: none; }
 .team-edit .pick-grid > .muted { grid-column: 1 / -1; margin: 0; color: #4a3210; }
+
+/* --- Đợt 27: hướng dẫn --- */
+.hp-pairs { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 640px) {
+  .hp-pairs, .hp-levels:has(.lv-1) { grid-template-columns: 1fr; }
+  .hp-level { min-width: 0; } .hp-level dd, .hp-level dd .hp-word { white-space: normal; text-align: center; }
+  .hp-level[class*='lv-'] dl div { flex-direction: row; }
+}

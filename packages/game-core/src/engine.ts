@@ -315,6 +315,9 @@ function movePlayer(state: GameState, rules: Rules, rng: Rng, rolled: number, fa
   enterTile(state, p, rng);
 }
 
+/** Thẻ thưởng khi qua Xuất phát: từ vòng bàn này là SR / SSR, trước đó là R (trang Hướng dẫn cũng đọc). */
+export const START_CARD_ROUNDS = { SR: 7, SSR: 14 } as const;
+
 /**
  * Thưởng qua Xuất phát (di chuyển thường và bước tiến của Tu Tá Chi Nam): linh thạch tăng theo vòng bàn (có trần),
  * Tọa Phu +RULES.skills.startIncomeCoins mỗi lần (không cộng dồn nhiều bản), và 1 thức thần ngẫu nhiên mỗi lần.
@@ -325,8 +328,8 @@ function grantStartPasses(state: GameState, rules: Rules, rng: Rng, p: PlayerSta
   let reward = passes * (rules.starting.passStartReward + passBonus);
   if (activeSkillCards(state, p, 'start_income').length) reward += passes * rules.skills.startIncomeCoins;
   if (reward > 0) credit(state, p.id, reward);
-  // Mỗi lần về Xuất phát: 1 thức thần ngẫu nhiên (vòng >=14 SSR, >=7 SR, còn lại R).
-  const startRar = state.tableRound >= 14 ? 'SSR' : state.tableRound >= 7 ? 'SR' : 'R';
+  // Mỗi lần về Xuất phát: 1 thức thần ngẫu nhiên, độ hiếm theo START_CARD_ROUNDS.
+  const startRar = state.tableRound >= START_CARD_ROUNDS.SSR ? 'SSR' : state.tableRound >= START_CARD_ROUNDS.SR ? 'SR' : 'R';
   const startFallback = startRar === 'SSR' ? 'SR' : startRar === 'SR' ? 'R' : null;
   const startCards: string[] = [];
   for (let i = 0; i < passes; i++) {
