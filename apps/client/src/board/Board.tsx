@@ -88,6 +88,29 @@ export function LevelCrest({ level, className, showName = true }: { level: numbe
   );
 }
 
+/** Đợt 28: cờ treo trên ô lãnh địa — nền màu phe chủ, thành 3 tầng (tầng sáng = cấp đã đạt), viền đồng → bạc → vàng. */
+function LevelBanner({ level, color, owner }: { level: number; color: string; owner: string }) {
+  return (
+    <span className={`tile-lv lv-${level}`} style={{ ['--seat' as string]: color }} role="img" aria-label={`Cấp ${level}, chủ ${owner}`} title={`Cấp ${level}/3 · Chủ: ${owner}`}>
+      <svg viewBox="0 0 30 44" aria-hidden focusable="false">
+        <path className="lb-cloth" d="M3.5 3H26.5V41L15 35.5L3.5 41Z" />
+        <path className="lb-shade" d="M3.5 3H26.5V8H3.5Z" />
+        {[1, 2, 3].map((n) => {
+          const y = 33 - (n - 1) * 8.2; // chân tầng
+          const w = 9.2 - (n - 1) * 1.7; // nửa bề ngang mái
+          return (
+            <g key={n} className={n <= level ? 'lb-on' : 'lb-off'}>
+              <path d={`M${15 - w * 0.58} ${y}V${y - 3.6}H${15 + w * 0.58}V${y}Z`} />
+              <path d={`M${15 - w} ${y - 2.9}Q${15 - w * 0.55} ${y - 4} ${15 - w * 0.4} ${y - 7}H${15 + w * 0.4}Q${15 + w * 0.55} ${y - 4} ${15 + w} ${y - 2.9}Z`} />
+            </g>
+          );
+        })}
+        <rect className="lb-rod" x="0.8" y="0.8" width="28.4" height="3.6" rx="1.8" />
+      </svg>
+    </span>
+  );
+}
+
 export function Board({ game, selected, onSelect, focusTile = null, overlay, botIds }: { game: GameView; selected: number | null; onSelect: (i: number) => void; focusTile?: number | null; overlay?: React.ReactNode; botIds?: Set<string> }) {
   const { pos, moving } = useAnimatedPositions(game);
   const byTile = new Map<number, PlayerPublicView[]>();
@@ -191,7 +214,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
             title={`${label}${region ? ` (${region.element})` : ''}${owner ? ` · Chủ: ${owner.name}` : ''}`}
           >
             <span className="tile-idx">{tile.index}</span>
-            {owner && terr && terr.level > 0 && <span className={`tile-lv lv-${terr.level}`} aria-label={`Cấp ${terr.level}`} title={`Cấp ${terr.level}`}>{terr.level}</span>}
+            {owner && terr && terr.level > 0 && <LevelBanner level={terr.level} color={owner.color} owner={owner.name} />}
             <span className="tile-media">
               <TileArt type={tile.type} regionId={region?.id} bossId={boss?.definitionId} fallback={region ? region.icon : meta.icon} />
               {live && <LiveArt src={assetUrl(live)} element={region?.element ?? bossDef?.element} kind={region ? 'scene' : bossDef ? 'figure' : 'tile'} className="tile-art" />}
@@ -232,11 +255,6 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
             {shield && (
               <span className="tile-shield" title="Lá chắn Nhất Mục Liên: lần phòng thủ thất bại kế tiếp không bị chiếm/hạ cấp" aria-label="Lãnh địa có lá chắn">
                 🛡️
-              </span>
-            )}
-            {owner && (
-              <span className="tile-owner" style={{ background: owner.color }} title={`Chủ: ${owner.name}`}>
-                <UiIcon name="territory" />
               </span>
             )}
             {here.length > 0 && (

@@ -121,7 +121,7 @@ LOBBY -> STARTING -> TURN_PREP -> WAIT_ROLL -> ROLL_MODIFIER
 - Đến lãnh địa đối thủ: lựa chọn nộp phí hoặc tuyên chiến không cần chủ đồng ý. Garrison phòng thủ đã khóa; nếu người sở hữu online có thể sắp xếp vị trí các thẻ garrison trước deadline, không được thêm thẻ sau khi đã thách đấu.
 - Thắng: miễn phí qua đường, có quyền chọn tiếp quản ngay, trả chủ cũ 100/150/250 linh thạch theo cấp 1/2/3 (đợt 3); nếu chọn tiếp quản mà không đủ tiền, lãnh địa thành VÔ CHỦ (cấp 0, trấn thủ về dự bị chủ cũ); từ chối thì giữ nguyên chủ. Nếu tiếp quản thành công, trả garrison cũ vào reserve chủ cũ, reset về cấp 1, assign garrison của chủ mới; cập nhật điểm sở hữu atomically. Không lấy thẻ, không mất vĩnh viễn.
 - Thua: trả 2× phí qua đường hiệu lực; nếu thiếu ghi nợ. Không được tiếp quản.
-- Nếu garrison rỗng: thách đấu coi như thắng nếu attacker có ít nhất một thẻ; không cần animation 3vs0. Hòa vị trí thuộc defender, nhưng slot rỗng vs rỗng là hòa trung lập; nếu tổng số vị trí thắng bằng nhau, defender thắng trận.
+- Nếu garrison rỗng: thách đấu coi như thắng nếu attacker có ít nhất một thẻ; không cần animation 3vs0. Vị trí bằng chiến lực là hòa (đợt 28, Toàn; trước đó thuộc defender), slot rỗng vs rỗng cũng hòa; nếu tổng số vị trí thắng bằng nhau, defender thắng trận.
 - Choice mặc định khi timeout: nộp phí. Cap tổng phạt theo số dư + nợ.
 
 ## 8. Gặp mặt người chơi
@@ -379,3 +379,10 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Vai trò: Phán Quan = Suy yếu; Bỉ Ngạn Hoa = Bẫy, Khống chế; Anh Hoa Yêu = Suy yếu, Hỗ trợ; Hoa Điểu Quyển = Di chuyển, Cường hóa; Truy Nguyệt Thần = Kinh tế.
 - Tiền trong game chỉ gọi là "linh thạch" (không dùng "Linh Ngọc").
 - Hướng dẫn chơi: thêm thưởng Xuất phát theo vòng (`START_CARD_ROUNDS` ở engine.ts), điều kiện kết thúc trận, phí không nhận đấu, hệ hợp Boss, lãnh địa vô chủ khi thiếu tiền tiếp quản.
+
+## Đợt 28 — hòa ở lãnh địa, âm thanh, cờ cấp lãnh địa (2026-12-23, theo yêu cầu của Toàn)
+- Trận lãnh địa: vị trí bằng chiến lực tính HÒA (trước đây phe thủ thắng vị trí đó). Tổng số vị trí thắng bằng nhau thì chủ vẫn giữ đất, bên công nộp thêm phí như thua. Thiên Chiếu vẫn biến hòa thành thắng.
+- Khôi Lỗi Sư: hồi chiêu 2 lượt (trước 3).
+- Âm thanh lá sự kiện có 3 kiểu: có lợi, bất lợi, bình thường, xét theo NGƯỜI ĐANG XEM (`audio/eventTone.ts`). Người khác rút lá riêng thì nghe kiểu bình thường; lá toàn bàn xét theo tình trạng của mình. Thêm sự kiện mới thì kiểm tra hàm này.
+- Triệu hồi: âm mới theo thang Yo và khèn shō (`kit.ts sho`), nối liền vào âm lộ thẻ R/SR/SSR; tới ô Triệu hồi có âm riêng ngắn hơn (`summonTile`). Khe Nứt: âm rơi xuống, chuông chỏi, trống trầm.
+- Cấp lãnh địa trên ô: cờ treo màu phe chủ, thành 3 tầng (số tầng sáng = cấp), viền đồng/bạc/vàng (`Board.tsx LevelBanner`, `styles/territory-banner.css`). Thay số tròn và lá cờ nhỏ bị đè.

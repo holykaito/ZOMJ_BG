@@ -7,6 +7,7 @@ import { whenCalm } from './hold';
 import { PawnImg } from '../../components/Pawn';
 import { LiveArt } from '../../components/LiveArt';
 import { TILE_CUE, play, type Cue } from '../../audio/sound';
+import { eventTone } from '../../audio/eventTone';
 
 /**
  * Lớp trình diễn luồng lượt (chỉ ở client, không chặn/trì hoãn action của engine/server):
@@ -25,6 +26,8 @@ export interface FlowItem {
   ms?: number;
   /** Loại ô (popup đến ô): chọn hoạt ảnh + âm thanh riêng. */
   tile?: string;
+  /** Âm riêng khi hiện (sự kiện: có lợi / có hại / bình thường). */
+  cue?: Cue;
   /** Hệ lãnh địa (tranh động của popup). */
   element?: Element;
   /** Đợt 8: avatar token của người chơi liên quan (popup lớn + banner lượt). */
@@ -39,6 +42,7 @@ const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').
 // Mua / tiếp quản lãnh địa đã có màn riêng (Claim.tsx).
 const SKIP_LOG = /gieo|xúc xắc|đến lượt|bắt đầu lượt|di chuyển|mua lãnh địa|tiếp quản .+ \(trả/i;
 const EVENT_MS = 5200;
+const EVENT_CUE = { good: 'eventGood', bad: 'eventBad', plain: 'eventPlain' } as const;
 
 /** `paused`: đang xem một trận → lượt gieo / popup ô / sự kiện mới đợi, chiếu tiếp khi trận đóng (đợt 22). */
 export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
@@ -76,7 +80,7 @@ export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
       stageEnd.current = start + ms + 150;
       holdStage(stageEnd.current);
     }
-    const cue: Cue | null = it.kind === 'arrive' ? TILE_CUE[it.tile ?? ''] ?? 'arrive' : it.kind === 'event' ? 'event' : null;
+    const cue: Cue | null = it.kind === 'arrive' ? TILE_CUE[it.tile ?? ''] ?? 'arrive' : it.cue ?? null;
     const show = () => {
       if (cue) play(cue);
       setItems((a) => [...a.filter((x) => (x.kind === 'arrive' || x.kind === 'event') === big).slice(-2), ...a.filter((x) => (x.kind === 'arrive' || x.kind === 'event') !== big), { ...it, id, ms }]);
@@ -141,7 +145,7 @@ export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
     lastEventSerial.current = e.serial;
     const def = EVENT_BY_ID.get(e.eventId);
     const rollWait = reduced() || !game.lastRoll ? 0 : fxMs(ROLL_LEAD_MS) + game.lastRoll.value * STEP_MS + 450;
-    const end = push({ kind: 'event', title: def?.name ?? e.eventId, desc: def?.description, sub: e.note, tag: `Sự kiện · ${nameOf(e.playerId)}`, art: TILE_ART.event, color: colorOf(e.playerId), who: whoOf(e.playerId) }, EVENT_MS, rollWait + fxMs(ARRIVE_MS) * 0.8);
+    const end = push({ kind: 'event', cue: EVENT_CUE[eventTone(e.eventId, e.playerId, game)], title: def?.name ?? e.eventId, desc: def?.description, sub: e.note, tag: `Sự kiện · ${nameOf(e.playerId)}`, art: TILE_ART.event, color: colorOf(e.playerId), who: whoOf(e.playerId) }, EVENT_MS, rollWait + fxMs(ARRIVE_MS) * 0.8);
     // Hộp thoại chọn của sự kiện chỉ hiện sau khi popup đọc xong
     holdBusy(end - 600);
   }, [game.lastEvent?.serial, paused]); // eslint-disable-line react-hooks/exhaustive-deps

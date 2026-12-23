@@ -262,7 +262,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
     else if (drawWin[0] !== drawWin[1]) {
       result = drawWin[0] ? 'A' : 'D';
       return { attackerCard: x, defenderCard: y, result, lightWin: result } as PvpSlotRecap;
-    } else result = war ? 'D' : 'T';
+    } else result = 'T'; // Đợt 28 (Toàn): bằng chiến lực là Hòa ở mọi loại trận; tổng số vị trí thắng bằng nhau thì phe thủ vẫn giữ lãnh địa (bên dưới).
     return { attackerCard: x, defenderCard: y, result } as PvpSlotRecap;
   });
   // Cứu vị trí thua → hòa: EVT07 (mọi vị trí thua) rồi Đào Hoa Yêu (1 lần/trận, vị trí thua đầu tiên).

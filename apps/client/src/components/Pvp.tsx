@@ -404,7 +404,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
               const iWon = (r.outcome === 'ATTACKER' && mineId === r.attackerId) || (r.outcome === 'DEFENDER' && mineId === r.defenderId);
               const involved = mineId === r.attackerId || mineId === r.defenderId;
               if (!winner) return { text: 'HÒA', tone: 'draw' as const };
-              return { text: involved ? (iWon ? 'CHIẾN THẮNG!' : 'THẤT BẠI') : `${winner} THẮNG`, sub: `Tỉ số ${Math.max(r.attackerWins, r.defenderWins)}–${Math.min(r.attackerWins, r.defenderWins)}`, tone: involved ? (iWon ? ('win' as const) : ('lose' as const)) : ('draw' as const), hue: involved ? undefined : ('win' as const) };
+              return { text: involved ? (iWon ? 'CHIẾN THẮNG!' : 'THẤT BẠI') : `${winner} THẮNG`, sub: `Tỉ số ${Math.max(r.attackerWins, r.defenderWins)}–${Math.min(r.attackerWins, r.defenderWins)}${r.territorySlot !== null && !r.autoWin && r.attackerWins === r.defenderWins ? ' · Ngang nhau, chủ giữ lãnh địa' : ''}`, tone: involved ? (iWon ? ('win' as const) : ('lose' as const)) : ('draw' as const), hue: involved ? undefined : ('win' as const) };
             })()}
             results={r.slots.map((sl) => (sl.result === 'A' ? '0' : sl.result === 'D' ? '1' : 'T'))}
             saved={r.slots.map((sl) => (sl.saved ? { side: sl.saved.side === 'A' ? (0 as const) : (1 as const), by: sl.saved.by } : sl.lightWin ? { side: sl.lightWin === 'A' ? (0 as const) : (1 as const), by: 'light' as const } : null))}

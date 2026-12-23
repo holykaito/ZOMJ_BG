@@ -118,7 +118,7 @@ export function play(cue: Cue, delayMs = 0) {
 
 /** Âm khi quân tới ô, theo loại ô. */
 export const TILE_CUE: Record<string, Cue> = {
-  start: 'turn', summon: 'summon', event: 'event', boss: 'boss', monster: 'monster', merchant: 'shop', teleport: 'portal', territory: 'arrive',
+  start: 'turn', summon: 'summonTile', event: 'event', boss: 'boss', monster: 'monster', merchant: 'shop', teleport: 'portal', territory: 'arrive',
   fusion: 'forge', vault: 'vaultDoor', shrine: 'shrine', spring: 'water', exchange: 'flip', rift: 'rift',
 };
 

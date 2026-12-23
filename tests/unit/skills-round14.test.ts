@@ -60,7 +60,7 @@ describe('Đợt 14 — dữ liệu 10 thẻ SR mới', () => {
     }
     expect(CARD_BY_ID.get('khoi-loi-su')!.elements).toEqual(['Kim', 'Mộc']);
     expect(CARD_BY_ID.get('linh-loc-ngu-tien')!.elements).toEqual(['Thủy', 'Lôi']); // đợt 19
-    expect([COOLDOWNS.vp_restore_1, COOLDOWNS.puppet_move_1, COOLDOWNS.dice_24_step_1]).toEqual([3, 3, 0]);
+    expect([COOLDOWNS.vp_restore_1, COOLDOWNS.puppet_move_1, COOLDOWNS.dice_24_step_1]).toEqual([3, 2, 0]);
   });
 });
 
@@ -229,7 +229,7 @@ describe('Đợt 14 — kỹ năng bản đồ', () => {
     expect(s.lastMonsterBattle!.trace!.steps.some((st) => st.defId === 'khieu-ca' && st.amount === RULES.skills.songBoost)).toBe(true);
   });
 
-  it('Khôi Lỗi Sư: đẩy người trong 3 ô tiến/lùi 1, không kích hoạt ô; ngoài tầm/Lý Ngư Tinh không chọn được; hồi chiêu 3', () => {
+  it('Khôi Lỗi Sư: đẩy người trong 3 ô tiến/lùi 1, không kích hoạt ô; ngoài tầm/Lý Ngư Tinh không chọn được; hồi chiêu 2', () => {
     let s = mk(3);
     const a = cur(s).id;
     const [b, c] = s.players.filter((x) => x.id !== a).map((x) => x.id);
@@ -255,7 +255,7 @@ describe('Đợt 14 — kỹ năng bản đồ', () => {
     expect(s.pending).toBeNull();
     expect(s.phase).toBe('WAIT_ROLL');
     const card = by(s, a).cards.find((x) => x.definitionId === 'khoi-loi-su')!;
-    expect(card.cooldowns.puppet_move_1).toBe(by(s, a).turnCount + 3);
+    expect(card.cooldowns.puppet_move_1).toBe(by(s, a).turnCount + 2);
     expect(() => act(s, { type: 'puppetMove', targetId: c, dir: 1 })).toThrow();
   });
 
