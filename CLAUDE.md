@@ -386,3 +386,7 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Âm thanh lá sự kiện có 3 kiểu: có lợi, bất lợi, bình thường, xét theo NGƯỜI ĐANG XEM (`audio/eventTone.ts`). Người khác rút lá riêng thì nghe kiểu bình thường; lá toàn bàn xét theo tình trạng của mình. Thêm sự kiện mới thì kiểm tra hàm này.
 - Triệu hồi: âm mới theo thang Yo và khèn shō (`kit.ts sho`), nối liền vào âm lộ thẻ R/SR/SSR; tới ô Triệu hồi có âm riêng ngắn hơn (`summonTile`). Khe Nứt: âm rơi xuống, chuông chỏi, trống trầm.
 - Cấp lãnh địa trên ô: cờ treo màu phe chủ, thành 3 tầng (số tầng sáng = cấp), viền đồng/bạc/vàng (`Board.tsx LevelBanner`, `styles/territory-banner.css`). Thay số tròn và lá cờ nhỏ bị đè.
+
+## Đồ giám (2026-12-23, theo yêu cầu của Toàn; không đổi luật)
+- Nút "Đồ giám" ở trang chủ, phòng chờ và trong trận mở `features/codex/Codex.tsx`: mọi thức thần, lá sự kiện, Boss, lãnh địa; có tìm (không cần gõ dấu) và lọc. Nội dung đọc thẳng từ data/*.json nên thêm/sửa thẻ là tự cập nhật, không viết riêng ở đây.
+- Mô tả nội tại Boss dùng chữ "chiến lực gốc" thay "basePower".

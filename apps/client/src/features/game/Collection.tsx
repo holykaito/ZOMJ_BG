@@ -7,7 +7,8 @@ import { ELEMENT_ART, ElIcon, UiIcon } from '../../assets/registry';
 
 type Act = (a: Record<string, unknown>) => void;
 const RARITIES: Rarity[] = ['R', 'SR', 'SSR', 'SP'];
-const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
+/** Bỏ dấu để tìm kiếm (dùng chung với Đồ giám). */
+export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
 
 /** Cửa sổ Thức thần + Đội hình (bộ lọc theo độ hiếm/hệ, tìm kiếm, đội xuất chiến). Dữ liệu từ game.myCards. */
 export function CollectionModal({ game, act, myTurn, initialTab, onClose, onOpenCard }: { game: GameView; act: Act; myTurn: boolean; initialTab: 'cards' | 'team'; onClose: () => void; onOpenCard: (c: CardView) => void }) {

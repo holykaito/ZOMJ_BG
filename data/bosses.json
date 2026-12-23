@@ -58,7 +58,7 @@
       "guardName": "Cốt binh",
       "effectKey": "smoke_suppress",
       "traitName": "Tử Vụ Bao Phủ",
-      "description": "Cả đội -1; lá có basePower cao nhất chỉ nhận tối đa +1 từ hỗ trợ đồng minh.",
+      "description": "Cả đội -1; lá có chiến lực gốc cao nhất chỉ nhận tối đa +1 từ hỗ trợ đồng minh.",
       "favoredElements": [
         "Quang",
         "Thổ"
@@ -75,7 +75,7 @@
       "guardName": "Độc chu",
       "effectKey": "venom_spawn",
       "traitName": "Độc Sào Sinh Sôi",
-      "description": "Lá basePower thấp nhất -2; mỗi vị trí hộ vệ đang thua sơ bộ được +1 nhờ một nhện bổ sung.",
+      "description": "Lá chiến lực gốc thấp nhất -2; mỗi vị trí hộ vệ đang thua sơ bộ được +1 nhờ một nhện bổ sung.",
       "favoredElements": [
         "Hỏa",
         "Thủy"
@@ -127,7 +127,7 @@
       "guardName": "Nham linh",
       "effectKey": "quake_crush",
       "traitName": "Địa Mạch Chấn Động",
-      "description": "Boss chính +2; lá basePower cao nhất phía người chơi -2.",
+      "description": "Boss chính +2; lá chiến lực gốc cao nhất phía người chơi -2.",
       "favoredElements": [
         "Mộc",
         "Kim"
