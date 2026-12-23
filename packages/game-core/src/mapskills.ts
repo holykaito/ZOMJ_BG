@@ -25,7 +25,7 @@ export const COOLDOWNS: Record<string, number> = {
   summon_step_1: 0, // Cổ Lung Hỏa (đợt 13): không hồi chiêu, chỉ giới hạn 1 lần chỉnh xúc xắc mỗi lượt
   dice_24_step_1: 0, // Yêu Cầm Sư (đợt 14): như Cổ Lung Hỏa
   vp_restore_1: 3, // Nhật Hòa Phường (đợt 14)
-  puppet_move_1: 3, // Khôi Lỗi Sư (đợt 14)
+  puppet_move_1: 2, // Khôi Lỗi Sư (đợt 14; đợt 28, Toàn: 3 -> 2)
   foe_swap_2: 3, // Yên Yên La (đợt 14b)
 };
 export const cdReady = (c: CardInstance, p: PlayerState) => (c.cooldowns[keyOf(c)] ?? 0) <= p.turnCount;

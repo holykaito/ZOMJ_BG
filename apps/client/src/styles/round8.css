@@ -14,11 +14,6 @@
 .zone.owned.lv-2 { box-shadow: inset 0 0 0 6px var(--seat), inset 0 0 0 8px #d9e2eecc, inset 0 0 34px 4px var(--seat); }
 .zone.owned.lv-3 { box-shadow: inset 0 0 0 7px var(--seat), inset 0 0 0 10px #ffd65add, inset 0 0 46px 8px #ffd65a99; }
 
-/* Huy hiệu số cấp trên ô lãnh địa vòng ngoài (luôn hiện, kể cả ô nhỏ) */
-.tile-lv { position: absolute; z-index: 4; top: 3px; right: 3px; display: grid; place-items: center; width: clamp(16px, 22cqw, 26px); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: clamp(9px, 13cqw, 14px); color: #1b1305; background: radial-gradient(circle at 35% 30%, #fff7, transparent 55%), #c98a4b; border: 2px solid #1b1305; box-shadow: 0 0 0 1px #ffe9b0, 0 2px 6px #000a; }
-.tile-lv.lv-2 { background: radial-gradient(circle at 35% 30%, #fff9, transparent 55%), #c9d3e0; }
-.tile-lv.lv-3 { background: radial-gradient(circle at 35% 30%, #fffb, transparent 55%), #ffd65a; box-shadow: 0 0 0 1px #fff2c0, 0 0 10px #ffd65a; }
-
 /* Bậc thang cấp trong bảng thông tin ô */
 .lv-ladder { display: grid; gap: 6px; margin: 6px 0 8px; }
 .lv-ladder ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
