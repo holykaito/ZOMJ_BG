@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { GameClient } from '../../net/useGameClient';
+import { CodexButton } from '../codex/Codex';
 
 export function Home({ client }: { client: GameClient }) {
   const params = new URLSearchParams(location.search);
@@ -47,6 +48,7 @@ export function Home({ client }: { client: GameClient }) {
               Vào phòng
             </button>
           </form>
+          <CodexButton className="btn ghost" />
         </div>
       </div>
     </main>
