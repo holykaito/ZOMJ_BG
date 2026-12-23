@@ -11,7 +11,7 @@
       "Hồi sinh"
     ],
     "effectKey": "revive_ally",
-    "effectText": "Mỗi trận 1 lần: vị trí đồng minh đầu tiên bị thua được hồi sinh, tính là hòa thay vì thua.",
+    "effectText": "Mỗi trận 1 lần: đồng minh đầu tiên thua cặp đấu được hồi sinh, cặp đó tính hòa.",
     "imageUrl": "assets/cards/dao-hoa-yeu.webp"
   },
   {
@@ -56,7 +56,7 @@
       "Kinh tế"
     ],
     "effectKey": "start_income",
-    "effectText": "+100 linh thạch khi nhận thưởng qua ô xuất phát.",
+    "effectText": "Khi xuất chiến: +100 linh thạch mỗi lần qua ô Xuất phát.",
     "imageUrl": "assets/cards/toa-phu.webp"
   },
   {
@@ -116,7 +116,7 @@
       "Chiến đấu"
     ],
     "effectKey": "victory_growth",
-    "effectText": "Nếu thắng PvP và thắng vị trí của mình, +1 chiến lực runtime, tối đa +3 trong trận.",
+    "effectText": "Thắng trận với người chơi (gồm tranh lãnh địa) và thắng cặp của mình: +1 chiến lực đến hết ván, tối đa +3.",
     "imageUrl": "assets/cards/tuu-thon-dong-tu.webp"
   },
   {
@@ -131,7 +131,7 @@
       "Chiến đấu"
     ],
     "effectKey": "overflow_support",
-    "effectText": "Nếu thắng vị trí sơ bộ chênh ít nhất 3, +1 chiến lực cho mỗi đồng minh liền kề trước so sánh cuối.",
+    "effectText": "Nếu đang hơn đối diện từ 3 chiến lực: mỗi đồng minh liền kề +1 chiến lực.",
     "imageUrl": "assets/cards/ty-moc-dong-tu.webp"
   },
   {
@@ -161,7 +161,7 @@
       "Giải trừ"
     ],
     "effectKey": "cleanse_self_ally",
-    "effectText": "Xóa mọi hiệu ứng giảm chiến lực từ kỹ năng đối phương trên bản thân và 1 đồng minh ngẫu nhiên.",
+    "effectText": "Xóa chiến lực bị đối phương giảm trên bản thân và 1 đồng minh ngẫu nhiên.",
     "imageUrl": "assets/cards/vu-nu.webp"
   },
   {
@@ -176,7 +176,7 @@
       "Chiến đấu"
     ],
     "effectKey": "river_domain",
-    "effectText": "+3 chiến lực tại Sông Hoang Xuyên ngoài buff hệ.",
+    "effectText": "Giao tranh tại Sông Hoang Xuyên: +3 chiến lực, ngoài +2 cùng hệ.",
     "imageUrl": "assets/cards/hoang-xuyen-chu.webp"
   },
   {
@@ -207,7 +207,7 @@
       "Liên kết"
     ],
     "effectKey": "middle_link_1",
-    "effectText": "Nếu đứng giữa, +1 mỗi đồng minh liền kề.",
+    "effectText": "Khi đứng giữa: mỗi đồng minh liền kề +1 chiến lực.",
     "imageUrl": "assets/cards/tieu-do.webp"
   },
   {
@@ -222,7 +222,7 @@
       "Di chuyển"
     ],
     "effectKey": "dice_adjust_1",
-    "effectText": "Sau gieo, điều chỉnh -1 hoặc +1 bước, tối thiểu 1; hồi chiêu 2 lượt cá nhân.",
+    "effectText": "Khi xuất chiến: sau khi gieo, được đi thêm hoặc bớt 1 ô (ít nhất đi 1 ô); hồi chiêu 2 lượt.",
     "imageUrl": "assets/cards/son-tho.webp"
   },
   {
@@ -237,7 +237,7 @@
       "Cường hóa"
     ],
     "effectKey": "boost_ally_2",
-    "effectText": "+2 chiến lực cho 1 đồng minh liền kề chọn trước khi lật.",
+    "effectText": "Chọn 1 đồng minh liền kề: +2 chiến lực.",
     "imageUrl": "assets/cards/huynh-thao.webp"
   },
   {
@@ -252,7 +252,7 @@
       "Chiến đấu"
     ],
     "effectKey": "ally_skill_growth",
-    "effectText": "+1 chiến lực cho bản thân với mỗi đồng minh khác kích hoạt kỹ năng thành công trong giao tranh (trận Boss tính cả thẻ vị trí 4), tối đa +3.",
+    "effectText": "+1 chiến lực với mỗi đồng minh kích hoạt được kỹ năng trong trận (ở Boss tính cả thẻ thứ hai đấu Boss), tối đa +3.",
     "imageUrl": "assets/cards/co-hoach-dieu.webp"
   },
   {
@@ -269,7 +269,7 @@
       "Bẫy"
     ],
     "effectKey": "maple_stop_mark",
-    "effectText": "Đặt lá phong lên 1 ô phía trước trong phạm vi 3 ô; đối thủ đầu tiên đi qua phải dừng lại tại ô đó. Hồi chiêu 3 lượt cá nhân.",
+    "effectText": "Khi xuất chiến: đặt lá phong lên 1 trong 3 ô phía trước; đối thủ đầu tiên đi tới đó phải dừng lại; hồi chiêu 3 lượt.",
     "imageUrl": "assets/cards/quy-nu-hong-diep.webp"
   },
   {
@@ -284,7 +284,7 @@
       "Xây dựng"
     ],
     "effectKey": "upgrade_discount_50",
-    "effectText": "Giảm 50 linh thạch nâng cấp lãnh địa, tối đa 1 lần mỗi lượt.",
+    "effectText": "Khi xuất chiến: giảm 50 linh thạch khi nâng cấp lãnh địa.",
     "imageUrl": "assets/cards/son-dong.webp"
   },
   {
@@ -299,7 +299,7 @@
       "Thương mại"
     ],
     "effectKey": "merchant_refresh",
-    "effectText": "Làm mới danh sách thương hội miễn phí 1 lần mỗi ghé.",
+    "effectText": "Khi xuất chiến: mỗi lần ghé Thương hội được làm mới hàng miễn phí 1 lần, trước khi mua thẻ đầu tiên.",
     "imageUrl": "assets/cards/thanh-oa-tu-khi.webp"
   },
   {
@@ -314,7 +314,7 @@
       "Di chuyển"
     ],
     "effectKey": "dice_flip",
-    "effectText": "Sau gieo, có thể đổi kết quả sang mặt đối diện (1↔6, 2↔5, 3↔4); hồi chiêu 2 lượt cá nhân.",
+    "effectText": "Khi xuất chiến: sau khi gieo, được đổi sang mặt đối diện (1↔6, 2↔5, 3↔4); hồi chiêu 2 lượt.",
     "imageUrl": "assets/cards/giac.webp"
   },
   {
@@ -330,7 +330,7 @@
       "Khống chế"
     ],
     "effectKey": "seal_weaken_adjacent_2",
-    "effectText": "Phán Quyết: phong ấn kỹ năng thức thần đối diện; giảm 2 chiến lực một thức thần đối phương liền kề mục tiêu bị phong ấn (chọn trước khi lật).",
+    "effectText": "Phong ấn kỹ năng thẻ đối diện; giảm 2 chiến lực 1 đối thủ liền kề thẻ đó.",
     "imageUrl": "assets/cards/diem-ma.webp"
   },
   {
@@ -342,10 +342,10 @@
     ],
     "basePower": 4,
     "roles": [
-      "Tiên Tri"
+      "Suy yếu"
     ],
     "effectKey": "judge_skill_user_3",
-    "effectText": "Trước khi lật, chọn 1 vị trí đối phương: nếu thức thần ở đó kích hoạt kỹ năng trong giao tranh, nó bị -3 chiến lực.",
+    "effectText": "Chọn trước 1 vị trí đối phương: nếu thẻ ở đó kích hoạt kỹ năng trong trận thì bị -3 chiến lực.",
     "imageUrl": "assets/cards/phan-quan.webp"
   },
   {
@@ -361,7 +361,7 @@
       "Suy yếu"
     ],
     "effectKey": "weaken_two_1",
-    "effectText": "Giảm 1 chiến lực đối diện và 1 đối thủ liền kề đã chọn.",
+    "effectText": "Giảm 1 chiến lực đối diện và 1 đối thủ liền kề thẻ đó.",
     "imageUrl": "assets/cards/thanh-co.webp"
   },
   {
@@ -377,7 +377,7 @@
       "Xây dựng"
     ],
     "effectKey": "purchase_discount_50",
-    "effectText": "Giảm 50 linh thạch mua lãnh địa chưa có chủ.",
+    "effectText": "Khi xuất chiến: giảm 50 linh thạch khi mua lãnh địa chưa có chủ.",
     "imageUrl": "assets/cards/thiet-thu.webp"
   },
   {
@@ -392,7 +392,7 @@
       "Di chuyển"
     ],
     "effectKey": "dice_adjust_2",
-    "effectText": "Sau gieo, điều chỉnh -2 đến +2 bước, tối thiểu 1; hồi chiêu 2 lượt cá nhân.",
+    "effectText": "Khi xuất chiến: sau khi gieo, được đi thêm hoặc bớt tối đa 2 ô (ít nhất đi 1 ô); hồi chiêu 2 lượt.",
     "imageUrl": "assets/cards/tieu-loc-nam.webp"
   },
   {
@@ -407,7 +407,7 @@
       "Trấn thủ"
     ],
     "effectKey": "guard_self_3",
-    "effectText": "+3 chiến lực khi trấn thủ lãnh địa của mình.",
+    "effectText": "+3 chiến lực khi trấn thủ.",
     "imageUrl": "assets/cards/bach-lang.webp"
   },
   {
@@ -420,10 +420,10 @@
     "basePower": 4,
     "roles": [
       "Suy yếu",
-      "hồi máu"
+      "Hỗ trợ"
     ],
     "effectKey": "weaken_revive_reserve",
-    "effectText": "Giảm 1 chiến lực thẻ đối diện và truyền 1 chiến lực đó sang đồng minh yếu nhất của mình.",
+    "effectText": "Giảm 1 chiến lực đối diện và +1 cho đồng minh có chiến lực gốc thấp nhất.",
     "imageUrl": "assets/cards/anh-hoa-yeu.webp"
   },
   {
@@ -439,7 +439,7 @@
       "kinh tế"
     ],
     "effectKey": "weaken_income",
-    "effectText": "Giảm 2 chiến lực đối diện; thắng PvP trực tiếp nhận thêm 50 linh thạch từ hệ thống.",
+    "effectText": "Giảm 2 chiến lực đối diện. Thắng người chơi khác (không tính tranh lãnh địa): +50 linh thạch.",
     "imageUrl": "assets/cards/thanh-hanh-dang.webp"
   },
   {
@@ -469,7 +469,7 @@
       "Phong Ấn"
     ],
     "effectKey": "seal_opposite",
-    "effectText": "Vô hiệu kỹ năng chiến đấu của đối diện trong cuộc giao tranh.",
+    "effectText": "Phong ấn kỹ năng chiến đấu của thẻ đối diện.",
     "imageUrl": "assets/cards/bat-nha.webp"
   },
   {
@@ -485,7 +485,7 @@
       "Lãnh địa"
     ],
     "effectKey": "territory_shield",
-    "effectText": "Bảo vệ 1 lãnh địa đang sở hữu: lần phòng thủ thất bại kế tiếp không bị chiếm hay hạ cấp. Hồi chiêu 3 lượt cá nhân.",
+    "effectText": "Khi xuất chiến: đặt lá chắn lên 1 lãnh địa của mình; lần thủ thua kế tiếp không bị chiếm hay hạ cấp; hồi chiêu 3 lượt.",
     "imageUrl": "assets/cards/nhat-muc-lien.webp"
   },
   {
@@ -501,7 +501,7 @@
       "trấn thủ"
     ],
     "effectKey": "step_coin_chance",
-    "effectText": "Khi xuất chiến: mỗi ô đi qua khi gieo xúc xắc di chuyển có 25% nhận 10 linh thạch. Khi trấn thủ: +2 chiến lực khi bảo vệ lãnh địa đó.",
+    "effectText": "Khi xuất chiến: mỗi ô đi qua có 25% nhận 10 linh thạch. Khi trấn thủ: +2 chiến lực.",
     "imageUrl": "assets/cards/huy-da-co.webp"
   },
   {
@@ -514,11 +514,11 @@
     ],
     "basePower": 5,
     "roles": [
-      "Hỗ trợ",
-      "Tăng sức mạnh"
+      "Di chuyển",
+      "Cường hóa"
     ],
     "effectKey": "spring_pass_boost_2",
-    "effectText": "Khi đi qua Suối Linh Tuyền, hưởng hiệu ứng của ô mà không cần dừng lại; bản thân +2 chiến lực ở trận kế tiếp.",
+    "effectText": "Khi xuất chiến: đi qua Suối Linh Tuyền cũng nhận hiệu ứng ô, và bản thân +2 chiến lực ở trận kế tiếp.",
     "imageUrl": "assets/cards/hoa-dieu-quyen.webp"
   },
   {
@@ -533,7 +533,7 @@
       "Di chuyển"
     ],
     "effectKey": "reroll",
-    "effectText": "Gieo lại 1 lần, bắt buộc lấy kết quả mới; hồi chiêu 3 lượt cá nhân.",
+    "effectText": "Khi xuất chiến: được gieo lại 1 lần, phải lấy kết quả mới; hồi chiêu 3 lượt.",
     "imageUrl": "assets/cards/di-tan-chan-thien.webp"
   },
   {
@@ -548,7 +548,7 @@
       "Khắc chế cường hóa"
     ],
     "effectKey": "anti_buff_3",
-    "effectText": "Giảm tối đa 3 điểm cộng chiến lực từ kỹ năng cường hóa trên đối diện, không xóa buff lãnh địa.",
+    "effectText": "Xóa tối đa 3 chiến lực mà đối diện được đồng đội của nó cộng bằng kỹ năng.",
     "imageUrl": "assets/cards/tram.webp"
   },
   {
@@ -564,7 +564,7 @@
       "Di chuyển"
     ],
     "effectKey": "dice_plus_2",
-    "effectText": "Sau gieo, có thể tăng 2 bước; hồi chiêu 2 lượt cá nhân.",
+    "effectText": "Khi xuất chiến: sau khi gieo, được đi thêm 2 ô; hồi chiêu 2 lượt.",
     "imageUrl": "assets/cards/liem-diu.webp"
   },
   {
@@ -577,11 +577,11 @@
     ],
     "basePower": 5,
     "roles": [
-      "Tiên tri",
-      "trộm cắp"
+      "Bẫy",
+      "Khống chế"
     ],
     "effectKey": "mark_tile_vp",
-    "effectText": "Khi rời ô đang đứng, ô vừa rời nở hoa bỉ ngạn (mỗi người tối đa 1 dấu). Đối thủ tiến vào ô có hoa mất 1 VP và ở trận kế tiếp mỗi thức thần của họ có 25% bị khóa kỹ năng. Hoa không tàn (mất khi thẻ rời đội xuất chiến).",
+    "effectText": "Khi xuất chiến: ô bạn vừa rời nở hoa (chỉ 1 ô, dời theo bạn). Đối thủ dừng ở đó mất 1 VP, và trận kế tiếp mỗi thẻ của họ có 25% bị khóa kỹ năng.",
     "imageUrl": "assets/cards/bi-ngan-hoa.webp"
   },
   {
@@ -593,11 +593,10 @@
     ],
     "basePower": 4,
     "roles": [
-      "Kinh tế",
-      "Trộm cắp"
+      "Kinh tế"
     ],
     "effectKey": "dice_face_coins",
-    "effectText": "Nguyệt Dẫn: mỗi lần lắc xúc xắc ra 1 hoặc 6 trong lượt của mình, nhận 50 linh thạch.",
+    "effectText": "Khi xuất chiến: mỗi lần gieo ra 1 hoặc 6, nhận 50 linh thạch.",
     "imageUrl": "assets/cards/truy-nguyet-than.webp"
   },
   {
@@ -612,7 +611,7 @@
       "Cường hóa"
     ],
     "effectKey": "middle_boost_2",
-    "effectText": "Đứng giữa: +2 mỗi đồng minh liền kề.",
+    "effectText": "Khi đứng giữa: mỗi đồng minh liền kề +2 chiến lực.",
     "imageUrl": "assets/cards/bat-tri-hoa.webp"
   },
   {
@@ -630,7 +629,7 @@
       "Miễn khống chế"
     ],
     "effectKey": "guard_seal",
-    "effectText": "Khi trấn thủ, +2 cho bản thân và phong ấn kỹ năng đối diện. Khi xuất chiến, không bị Khe Nứt Thời Không giam cầm.",
+    "effectText": "Khi trấn thủ: +2 chiến lực và phong ấn kỹ năng đối diện. Khi xuất chiến: không bị kẹt ở Khe Nứt Thời Không.",
     "imageUrl": "assets/cards/lang-da-xoa-co.webp"
   },
   {
@@ -647,7 +646,7 @@
       "Xây Dựng"
     ],
     "effectKey": "attack_upgrade",
-    "effectText": "+2 khi tấn công lãnh địa; giảm 60 linh thạch nâng cấp lãnh địa.",
+    "effectText": "+2 chiến lực khi tấn công lãnh địa. Khi xuất chiến: giảm 60 linh thạch khi nâng cấp lãnh địa.",
     "imageUrl": "assets/cards/linh-loc-ngu-tien.webp"
   },
   {
@@ -664,7 +663,7 @@
       "Phá hòa"
     ],
     "effectKey": "light_link",
-    "effectText": "Mỗi đồng minh hệ Quang hiện diện được +1 và bản thân +1 (tối đa +2). Mọi vị trí hòa của phe ta tính là thắng.",
+    "effectText": "Với mỗi đồng minh hệ Quang có mặt: đồng minh đó +1 và bản thân +1 chiến lực. Mọi cặp hòa của phe ta tính là thắng.",
     "imageUrl": "assets/cards/thien-chieu.webp"
   },
   {
@@ -680,7 +679,7 @@
       "Di chuyển"
     ],
     "effectKey": "pvp_move_2",
-    "effectText": "Sau thắng PvP trực tiếp, có thể tiến tối đa 2 ô (không kích hoạt ô mới nhưng vẫn nhận thưởng Xuất phát nếu đi qua), 1 lần/lượt.",
+    "effectText": "Khi bạn thách đấu và thắng: được tiến tối đa 2 ô, không kích hoạt ô đến (vẫn nhận thưởng Xuất phát); 1 lần mỗi lượt.",
     "imageUrl": "assets/cards/tu-ta-chi-nam.webp"
   },
   {
@@ -696,7 +695,7 @@
       "Suy yếu"
     ],
     "effectKey": "weaken_dice_minus",
-    "effectText": "Giảm 2 chiến lực đối diện; sau gieo có thể giảm tối đa 2 bước, tối thiểu 1, hồi chiêu 2 lượt cá nhân.",
+    "effectText": "Giảm 2 chiến lực đối diện. Khi xuất chiến: sau khi gieo, được đi bớt tối đa 2 ô (ít nhất đi 1 ô); hồi chiêu 2 lượt.",
     "imageUrl": "assets/cards/lam-phong-quan.webp"
   },
   {
@@ -712,7 +711,7 @@
       "Triệu hồi"
     ],
     "effectKey": "summon_step_1",
-    "effectText": "Sau gieo, nếu ô ngay sau điểm đến dự kiến là ô Triệu hồi, có thể tiến thêm 1 ô (tính là lần chỉnh xúc xắc của lượt).",
+    "effectText": "Khi xuất chiến: sau khi gieo, nếu ô ngay sau điểm đến là ô Triệu hồi thì được đi thêm 1 ô.",
     "imageUrl": "assets/cards/co-lung-hoa.webp"
   },
   {
@@ -727,7 +726,7 @@
       "Suy yếu"
     ],
     "effectKey": "weaken_sr_1",
-    "effectText": "Giảm 1 chiến lực mỗi thức thần SR bên đối phương có mặt trong trận, tối đa 3.",
+    "effectText": "Mỗi đối thủ SR trong trận bị -1 chiến lực.",
     "imageUrl": "assets/cards/co-doc-su.webp"
   },
   {
@@ -742,7 +741,7 @@
       "Miễn khống chế"
     ],
     "effectKey": "forced_move_immune",
-    "effectText": "Khi xuất chiến: miễn hiệu ứng cưỡng chế di chuyển (lá phong, Khiêu Muội, bị hoán đổi/đảo vị trí bởi sự kiện).",
+    "effectText": "Khi xuất chiến: không bị ép dừng hay ép di chuyển.",
     "imageUrl": "assets/cards/ly-ngu-tinh.webp"
   },
   {
@@ -757,7 +756,7 @@
       "Chiến đấu"
     ],
     "effectKey": "water_foe_growth",
-    "effectText": "+1 chiến lực cho mỗi thức thần hệ Thủy bên đối phương có mặt trong trận, tối đa +3.",
+    "effectText": "+1 chiến lực với mỗi đối thủ hệ Thủy trong trận.",
     "imageUrl": "assets/cards/ha-dong.webp"
   },
   {
@@ -772,7 +771,7 @@
       "Tích lũy"
     ],
     "effectKey": "loss_growth",
-    "effectText": "Mỗi lần thua giao tranh khi có mặt trong đội, Khiêu Đệ +1 chiến lực tích lũy (giữ suốt ván), tối đa +3.",
+    "effectText": "Mỗi trận tham gia mà thua: +1 chiến lực đến hết ván, tối đa +3.",
     "imageUrl": "assets/cards/khieu-de.webp"
   },
   {
@@ -787,7 +786,7 @@
       "May mắn"
     ],
     "effectKey": "bad_event_dodge_50",
-    "effectText": "Khi xuất chiến: 50% hóa giải sự kiện bất lợi bạn rút phải, hoặc sự kiện đối thủ nhắm vào bạn (cướp linh thạch, nguyền, phong tỏa lãnh địa, đoạt thẻ).",
+    "effectText": "Khi xuất chiến: 50% hóa giải sự kiện bất lợi do bạn rút hoặc do đối thủ nhắm vào bạn.",
     "imageUrl": "assets/cards/tho-hoan.webp"
   },
   {
@@ -802,7 +801,7 @@
       "Trộm cắp"
     ],
     "effectKey": "pass_steal_25",
-    "effectText": "Khi xuất chiến: gieo xúc xắc đi lướt qua ô có người chơi khác, lấy 25 linh thạch của mỗi người đó (tối đa số họ có).",
+    "effectText": "Khi xuất chiến: đi lướt qua người chơi khác thì lấy 25 linh thạch của mỗi người.",
     "imageUrl": "assets/cards/cuu-menh-mieu.webp"
   },
   {
@@ -818,7 +817,7 @@
       "Bẫy"
     ],
     "effectKey": "pass_stop_30",
-    "effectText": "Khi xuất chiến: đối thủ đi lướt qua ô bạn đang đứng có 30% phải dừng di chuyển tại ô đó.",
+    "effectText": "Khi xuất chiến: đối thủ đi lướt qua ô của bạn có 30% phải dừng lại đó.",
     "imageUrl": "assets/cards/khieu-muoi.webp"
   },
   {
@@ -834,7 +833,7 @@
       "Phản đòn"
     ],
     "effectKey": "mirror_debuff",
-    "effectText": "Nếu bản thân bị kỹ năng đối phương/Boss giảm chiến lực, mọi thức thần đối phương cũng bị giảm lượng tương đương (tối đa 3).",
+    "effectText": "Khi bị kỹ năng đối phương hoặc Boss giảm chiến lực: mọi đối thủ cũng bị giảm bấy nhiêu, tối đa 3.",
     "imageUrl": "assets/cards/doc-nhan-tieu-tang.webp"
   },
   {
@@ -849,7 +848,7 @@
       "Hỗ trợ"
     ],
     "effectKey": "ally_retrigger_25",
-    "effectText": "Mỗi đồng minh khác đã kích hoạt kỹ năng cộng/trừ chiến lực trong trận có 25% kích hoạt hiệu ứng đó thêm 1 lần.",
+    "effectText": "Kỹ năng cộng/trừ chiến lực của mỗi đồng minh có 25% phát thêm 1 lần.",
     "imageUrl": "assets/cards/ho-diep-tinh.webp"
   },
   {
@@ -865,7 +864,7 @@
       "May rủi"
     ],
     "effectKey": "fox_chain_7",
-    "effectText": "Có 50% cộng 1 chiến lực; nếu thành công tiếp tục tung cho tới khi thất bại hoặc chiến lực đạt 7.",
+    "effectText": "50% được +1 chiến lực; thành công thì thử tiếp, tới khi trượt hoặc đạt 7 chiến lực.",
     "imageUrl": "assets/cards/yeu-ho.webp"
   },
   {
@@ -880,7 +879,7 @@
       "Trấn thủ"
     ],
     "effectKey": "guard_wood_chance_3",
-    "effectText": "Khi trấn thủ lãnh địa: 30% tự +3 chiến lực; +10% tỉ lệ cho mỗi thức thần hệ Mộc khác trong trận.",
+    "effectText": "Khi trấn thủ: 30% được +3 chiến lực, thêm 10% với mỗi thẻ hệ Mộc khác trong trận.",
     "imageUrl": "assets/cards/van-nien-truc.webp"
   },
   {
@@ -895,7 +894,7 @@
       "Khống chế"
     ],
     "effectKey": "foe_swap_2",
-    "effectText": "Sau khi công khai đội hình (PvP): hoán đổi ngẫu nhiên vị trí 2 thức thần bên đối phương. Hồi chiêu 3 lượt.",
+    "effectText": "Đánh với người chơi: sau khi công khai đội hình, đổi chỗ ngẫu nhiên 2 thẻ đối phương; hồi chiêu 3 lượt.",
     "imageUrl": "assets/cards/yen-yen-la.webp"
   },
   {
@@ -910,7 +909,7 @@
       "Di chuyển"
     ],
     "effectKey": "dice_24_step_1",
-    "effectText": "Gieo ra 2 hoặc 4: có thể đi thêm 1 ô (tính là lần chỉnh xúc xắc của lượt).",
+    "effectText": "Khi xuất chiến: gieo ra 2 hoặc 4 thì được đi thêm 1 ô.",
     "imageUrl": "assets/cards/yeu-cam-su.webp"
   },
   {
@@ -925,7 +924,7 @@
       "Săn quái"
     ],
     "effectKey": "pve_boost_2",
-    "effectText": "Khi giao tranh với Yêu quái hoặc Boss: bản thân +2 chiến lực.",
+    "effectText": "+2 chiến lực khi đánh Yêu quái hoặc Boss.",
     "imageUrl": "assets/cards/hai-phuong-chu.webp"
   },
   {
@@ -940,7 +939,7 @@
       "Chiến đấu"
     ],
     "effectKey": "poor_pvp_3",
-    "effectText": "Trong PvP: nếu bạn ít linh thạch hơn đối thủ, bản thân +3 chiến lực.",
+    "effectText": "Đánh với người chơi: +3 chiến lực nếu bạn ít linh thạch hơn đối thủ.",
     "imageUrl": "assets/cards/hap-huyet-co.webp"
   },
   {
@@ -955,7 +954,7 @@
       "Hồi phục"
     ],
     "effectKey": "vp_restore_1",
-    "effectText": "Khi xuất chiến: mỗi khi bạn bị mất VP, hồi lại 1 VP. Hồi chiêu 3 lượt.",
+    "effectText": "Khi xuất chiến: bị mất VP thì hồi lại 1 VP; hồi chiêu 3 lượt.",
     "imageUrl": "assets/cards/nhat-hoa-phuong.webp"
   },
   {
@@ -970,7 +969,7 @@
       "Tích lũy"
     ],
     "effectKey": "pve_loss_song_3",
-    "effectText": "Mỗi khi có người chơi thua Yêu quái/Boss: tích 1 điểm. Đủ 3 điểm: trận kế tiếp bản thân +3 chiến lực (dùng hết điểm).",
+    "effectText": "Khi xuất chiến: mỗi lần có người thua Yêu quái hoặc Boss, tích 1 điểm. Đủ 3 điểm: +3 chiến lực ở trận kế tiếp.",
     "imageUrl": "assets/cards/khieu-ca.webp"
   },
   {
@@ -987,7 +986,7 @@
       "Di chuyển"
     ],
     "effectKey": "puppet_move_1",
-    "effectText": "Chỉ định 1 người chơi khác trong phạm vi 3 ô: người đó tiến hoặc lùi 1 ô, không kích hoạt ô đích. Hồi chiêu 3 lượt.",
+    "effectText": "Khi xuất chiến: đẩy 1 người chơi khác trong phạm vi 3 ô tiến hoặc lùi 1 ô, không kích hoạt ô đó; hồi chiêu 3 lượt.",
     "imageUrl": "assets/cards/khoi-loi-su.webp"
   },
   {
@@ -1002,7 +1001,7 @@
       "Phong Ấn"
     ],
     "effectKey": "dream_nullify_40",
-    "effectText": "Khi giao tranh: 40% vô hiệu hóa kỹ năng từng thức thần đối thủ; mỗi lần thành công tỉ lệ giảm còn một nửa.",
+    "effectText": "40% khóa kỹ năng từng đối thủ; mỗi lần thành công, tỉ lệ còn một nửa.",
     "imageUrl": "assets/cards/thuc-mong-mo.webp"
   },
   {
@@ -1018,7 +1017,7 @@
       "Hỗ trợ"
     ],
     "effectKey": "surplus_transfer",
-    "effectText": "Nếu thắng thức thần đối diện: đồng minh khác nhận thêm chiến lực bằng phần chênh lệch.",
+    "effectText": "Thắng cặp của mình: 1 đồng minh khác được cộng phần chiến lực chênh lệch.",
     "imageUrl": "assets/cards/ngoc-tao-tien.webp"
   },
   {
@@ -1034,7 +1033,7 @@
       "Chiến đấu"
     ],
     "effectKey": "duality_2",
-    "effectText": "Thắng cặp đấu của mình: hai đối thủ còn lại -2 chiến lực. Thua: hai đồng minh còn lại +2 chiến lực.",
+    "effectText": "Thắng cặp của mình: 2 đối thủ còn lại -2 chiến lực. Thua: 2 đồng minh còn lại +2 chiến lực.",
     "imageUrl": "assets/cards/luong-dien-phat.webp"
   },
   {
@@ -1049,7 +1048,7 @@
       "Kinh tế"
     ],
     "effectKey": "coin_seal_vp",
-    "effectText": "Khi xuất chiến: mỗi 200 linh thạch nhận được tích 1 ấn ký; đủ 3 ấn ký thì nhận 1 VP.",
+    "effectText": "Khi xuất chiến: cứ nhận 200 linh thạch được 1 ấn ký; đủ 3 ấn ký nhận 1 VP.",
     "imageUrl": "assets/cards/bi-sa-thien-mon.webp"
   },
   {
@@ -1064,7 +1063,7 @@
       "Tích lũy"
     ],
     "effectKey": "dice_face_power_3",
-    "effectText": "Khi xuất chiến: lắc xúc xắc ra 1 hoặc 6 thì trận giao tranh kế tiếp bản thân +3 chiến lực.",
+    "effectText": "Khi xuất chiến: gieo ra 1 hoặc 6 thì bản thân +3 chiến lực ở trận kế tiếp.",
     "imageUrl": "assets/cards/bat-tuong-ho-thien.webp"
   }
 ]

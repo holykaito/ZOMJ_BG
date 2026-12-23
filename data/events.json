@@ -11,7 +11,7 @@
       "params": {
         "amount": 100
       },
-      "description": "Nhận 100 Linh Ngọc.",
+      "description": "Nhận 100 linh thạch.",
       "status": "implemented"
     },
     {
@@ -109,7 +109,7 @@
       "params": {
         "amount": 100
       },
-      "description": "Mất tối đa 100 Linh Ngọc.",
+      "description": "Mất tối đa 100 linh thạch.",
       "status": "implemented"
     },
     {
@@ -166,7 +166,7 @@
         "minLevel": 1,
         "fallbackLoss": 50
       },
-      "description": "Giảm 1 cấp lãnh địa cấp cao nhất; nếu không có cấp ≥2, mất tối đa 50 Linh Ngọc.",
+      "description": "Giảm 1 cấp lãnh địa cấp cao nhất; nếu không có cấp ≥2, mất tối đa 50 linh thạch.",
       "status": "implemented"
     },
     {
@@ -179,7 +179,7 @@
       "params": {
         "amount": 100
       },
-      "description": "Lấy tối đa 100 Linh Ngọc từ một đối thủ được chọn.",
+      "description": "Lấy tối đa 100 linh thạch từ một đối thủ được chọn.",
       "status": "implemented"
     },
     {
@@ -261,7 +261,7 @@
       "params": {
         "amountPerOwnedTerritory": 50
       },
-      "description": "Mỗi người mất 50 Linh Ngọc cho mỗi lãnh địa mình sở hữu.",
+      "description": "Mỗi người mất 50 linh thạch cho mỗi lãnh địa mình sở hữu.",
       "status": "implemented"
     },
     {
@@ -290,7 +290,7 @@
         "count": 1,
         "fallbackCoins": 50
       },
-      "description": "Mỗi người nhận 100 Linh Ngọc và 1 thức thần R hợp lệ ngẫu nhiên.",
+      "description": "Mỗi người nhận 100 linh thạch và 1 thức thần R hợp lệ ngẫu nhiên.",
       "status": "implemented"
     },
     {
@@ -347,7 +347,7 @@
         "lowCount": 1,
         "highLoss": 100
       },
-      "description": "Nhóm VP thấp nhất nhận 150 Linh Ngọc và 1 SR; nhóm VP cao nhất mất tối đa 100. Nếu mọi người bằng VP, không xử lý thưởng/phạt.",
+      "description": "Nhóm VP thấp nhất nhận 150 linh thạch và 1 SR; nhóm VP cao nhất mất tối đa 100. Nếu mọi người bằng VP, không xử lý thưởng/phạt.",
       "status": "implemented"
     },
     {

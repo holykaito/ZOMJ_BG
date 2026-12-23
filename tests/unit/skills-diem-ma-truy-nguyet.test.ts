@@ -9,10 +9,10 @@ describe('Diêm Ma & Truy Nguyệt Thần (điều chỉnh 2026-12-19)', () => {
     expect(c.effectKey).toBe('seal_weaken_adjacent_2');
     expect(c.effectText).not.toMatch(/sự kiện|xem 3/i);
   });
-  it('Truy Nguyệt Thần: SR, Quang, 4 chiến lực, vai trò Kinh tế + Trộm cắp, key mới', () => {
+  it('Truy Nguyệt Thần: SR, Quang, 4 chiến lực, vai trò Kinh tế (đợt 27 bỏ Trộm cắp), key mới', () => {
     const c = CARD_BY_ID.get('truy-nguyet-than')!;
     expect([c.rarity, c.elements, c.basePower]).toEqual(['SR', ['Quang'], 4]);
-    expect(c.roles).toEqual(['Kinh tế', 'Trộm cắp']);
+    expect(c.roles).toEqual(['Kinh tế']);
     expect(c.effectKey).toBe('dice_face_coins'); // đợt 9 (2026-12-20)
     expect(c.effectText).not.toMatch(/PvP|40/);
   });
