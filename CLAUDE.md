@@ -404,3 +404,7 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Độ hiếm theo vòng (`srFromRound`/`ssrFromRound`): Linh Khế Kỳ Duyên SR, từ vòng 10 SSR (Toàn); Thiên Thần Phán Quyết cũng vậy; Bình An Đại Hội R → SR vòng 7 → SSR vòng 14; Linh Khế Đoạt Hồn lấy được thêm SR từ vòng 7, SSR từ vòng 14. Hết thẻ thì hạ bậc, cuối cùng 50 linh thạch.
 - Thần Vực Triệu Linh: 30% SSR (`ssrChance`). Linh Hồn Hoán Đổi: dùng được với SSR.
 - Bách Quỷ Tụ Linh +2, Linh Lực Suy Kiệt -2. Thần Xã vẫn +1; có cả hai thì giữ mức cao hơn, không cộng dồn. Mức nằm ở `EventStatus.amount`, nhãn client đọc từ đó (`statusLabel`).
+
+## Tranh lá sự kiện (2026-12-24, theo yêu cầu của Toàn; không đổi luật)
+- Cả 35 lá có tranh dọc 5:7 của Toàn ở `assets/ui/events/<EVTxx>.webp` (+ `thumb/`), tra bằng `eventArt()` trong `registry.tsx`. Hiện ở popup rút lá, hộp chọn mục tiêu, bảng "Lá vừa rút", Đồ giám (tab Sự kiện có khung chi tiết với tranh lớn).
+- Thay hoặc thêm tranh: `python -I scripts/event_art.py <thư mục ảnh>`, tên file = tên lá. Lá mới chưa có tranh thì dùng hình chung của ô Sự kiện.

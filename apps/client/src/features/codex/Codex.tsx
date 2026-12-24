@@ -3,7 +3,7 @@ import { BOSS_CONFIG, CARD_BY_ID, CARD_DEFINITIONS, ELEMENTS, EVENT_CONFIG, REGI
 import { ArtCard } from '../../components/ArtCard';
 import { LiveArt } from '../../components/LiveArt';
 import { assetUrl } from '../../components/ui';
-import { ElIcon, TILE_ART, UiIcon, bossArt, regionArt } from '../../assets/registry';
+import { ElIcon, TILE_ART, UiIcon, bossArt, eventArt, regionArt } from '../../assets/registry';
 import { norm } from '../game/Collection';
 import { EVENT_CATEGORY } from '../game/Events';
 
@@ -89,6 +89,24 @@ function CardInfo({ id }: { id: string }) {
           <span key={r}>{r}</span>
         ))}
       </p>
+    </>
+  );
+}
+
+function EventDetail({ id }: { id: string }) {
+  const e = EVENT_CONFIG.events.find((x) => x.id === id)!;
+  const c = EVENT_CATEGORY[e.category] ?? EVENT_CATEGORY.GLOBAL;
+  const art = eventArt(id);
+  return (
+    <>
+      <div className={`cx-art cx-event-art ${art ? '' : 'generic'}`}>
+        <img src={assetUrl(art ?? TILE_ART.event!)} alt="" />
+      </div>
+      <h3>{e.name}</h3>
+      <p className="cx-meta">
+        <span className={`cx-cat cat-${c.cls}`}>{c.label}</span>
+      </p>
+      <p className="cx-effect">{e.description}</p>
     </>
   );
 }
@@ -204,25 +222,17 @@ export function CodexModal({ onClose }: { onClose: () => void }) {
     setPicked(id);
   };
 
-  const { ids, events } = useMemo(() => {
+  const ids = useMemo(() => {
     const k = norm(q.trim());
     const hit = (...s: string[]) => !k || s.some((x) => norm(x).includes(k));
-    return {
-      ids:
-        tab === 'cards'
-          ? SORTED.filter((d) => (rarity === 'all' || d.rarity === rarity) && (element === 'all' || d.elements.includes(element)) && hit(d.displayName, d.effectText, ...d.roles)).map((d) => d.id)
-          : tab === 'bosses'
-            ? BOSS_CONFIG.bosses.filter((b) => hit(b.name, b.traitName, b.description)).map((b) => b.id)
-            : tab === 'regions'
-              ? REGIONS.filter((r) => hit(r.name, r.element)).map((r) => r.id)
-              : [],
-      events: tab === 'events' ? EVENT_CONFIG.events.filter((e) => (category === 'all' || e.category === category) && hit(e.name, e.description)) : [],
-    };
+    if (tab === 'cards') return SORTED.filter((d) => (rarity === 'all' || d.rarity === rarity) && (element === 'all' || d.elements.includes(element)) && hit(d.displayName, d.effectText, ...d.roles)).map((d) => d.id);
+    if (tab === 'events') return EVENT_CONFIG.events.filter((e) => (category === 'all' || e.category === category) && hit(e.name, e.description)).map((e) => e.id);
+    if (tab === 'bosses') return BOSS_CONFIG.bosses.filter((b) => hit(b.name, b.traitName, b.description)).map((b) => b.id);
+    return REGIONS.filter((r) => hit(r.name, r.element)).map((r) => r.id);
   }, [tab, q, rarity, element, category]);
 
   const cur = picked && ids.includes(picked) ? picked : ids[0];
   const open = !!picked && picked === cur;
-  const empty = tab === 'events' ? events.length === 0 : ids.length === 0;
 
   return (
     <div className="modal-backdrop codex-bg" onClick={onClose}>
@@ -239,7 +249,7 @@ export function CodexModal({ onClose }: { onClose: () => void }) {
             <UiIcon name="close" />
           </button>
         </header>
-        <div className={`col-body ${tab === 'events' ? 'wide' : ''}`}>
+        <div className="col-body">
           <div className="col-main">
             <div className="col-filters">
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={TABS.find((t) => t.id === tab)!.search} aria-label="Tìm trong Đồ giám" />
@@ -263,25 +273,32 @@ export function CodexModal({ onClose }: { onClose: () => void }) {
                   const r = REGIONS.find((x) => x.id === id)!;
                   return <Tile key={id} scene on={id === cur} onClick={() => setPicked(id)} src={regionArt(id, 'thumb')} name={r.name} element={r.element} />;
                 })}
-              {events.map((e) => {
-                const c = EVENT_CATEGORY[e.category] ?? EVENT_CATEGORY.GLOBAL;
-                return (
-                  <article key={e.id} className={`cx-event cat-${c.cls}`}>
-                    <span className="cx-cat">{c.label}</span>
-                    <h4>{e.name}</h4>
-                    <p>{e.description}</p>
-                  </article>
-                );
-              })}
-              {empty && <p className="muted">Không tìm thấy mục nào.</p>}
+              {tab === 'events' &&
+                ids.map((id) => {
+                  const e = EVENT_CONFIG.events.find((x) => x.id === id)!;
+                  const c = EVENT_CATEGORY[e.category] ?? EVENT_CATEGORY.GLOBAL;
+                  const art = eventArt(id, 'thumb');
+                  return (
+                    <button key={id} className={`cx-event cat-${c.cls} ${id === cur ? 'on' : ''}`} aria-pressed={id === cur} onClick={() => setPicked(id)}>
+                      <img className={art ? '' : 'generic'} src={assetUrl(art ?? TILE_ART.event!)} alt="" loading="lazy" draggable={false} />
+                      <span className="cx-event-text">
+                        <span className={`cx-cat cat-${c.cls}`}>{c.label}</span>
+                        <strong>{e.name}</strong>
+                        <span>{e.description}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              {ids.length === 0 && <p className="muted">Không tìm thấy mục nào.</p>}
             </div>
           </div>
-          {tab !== 'events' && cur && (
+          {cur && (
             <aside className={`col-side cx-side ${open ? 'open' : ''}`} aria-label="Chi tiết" key={cur}>
               <button className="btn cx-back" onClick={() => setPicked(null)}>
                 <UiIcon name="back" /> Danh sách
               </button>
               {tab === 'cards' && <CardInfo id={cur} />}
+              {tab === 'events' && <EventDetail id={cur} />}
               {tab === 'bosses' && <BossDetail id={cur} />}
               {tab === 'regions' && <RegionDetail id={cur} onCard={(id) => go('cards', id)} />}
             </aside>

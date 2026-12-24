@@ -15,6 +15,7 @@ import './styles/round25.css';
 import './styles/round26.css';
 import './styles/territory-banner.css';
 import './styles/codex.css';
+import './styles/event-art.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

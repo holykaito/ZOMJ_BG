@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ELEMENTS, TILE_TYPES } from '../../packages/game-core/src/index';
-import { ELEMENT_ART, SPARE_ELEMENT_ART, SPARE_TILE_ART, SPARE_UI_ICONS, TILE_ART, UI_ICONS, territoryArt } from '../../apps/client/src/assets/registry';
+import { ELEMENT_ART, EVENT_ART_IDS, SPARE_ELEMENT_ART, SPARE_TILE_ART, SPARE_UI_ICONS, TILE_ART, UI_ICONS, eventArt, territoryArt } from '../../apps/client/src/assets/registry';
 
 const root = new URL('../../', import.meta.url).pathname;
 const has = (p: string) => existsSync(root + p);
@@ -16,6 +16,16 @@ describe('Asset Registry', () => {
     expect(TILE_ART.monster).toBe('assets/ui/tiles/monster.webp');
     expect(has('assets/ui/tiles/spirit-stone.webp')).toBe(false);
     for (const p of SPARE_TILE_ART) expect(has(p), p).toBe(true);
+  });
+  it('tranh lá sự kiện: mã khớp data/events.json và khớp đúng các file trong assets/ui/events', () => {
+    const { events } = JSON.parse(readFileSync(root + 'data/events.json', 'utf8')) as { events: { id: string }[] };
+    const files = readdirSync(root + 'assets/ui/events').filter((f) => f.endsWith('.webp')).map((f) => f.replace('.webp', ''));
+    expect([...EVENT_ART_IDS].sort()).toEqual(files.sort());
+    for (const id of EVENT_ART_IDS) {
+      expect(events.some((e) => e.id === id), id).toBe(true);
+      expect(has(eventArt(id)!) && has(eventArt(id, 'thumb')!), id).toBe(true);
+    }
+    expect(eventArt('EVT99')).toBeUndefined();
   });
   it('icon hệ: 11 hệ có ảnh (Bách Tướng = ô 11 của sheet hệ)', () => {
     for (const e of ELEMENTS) {

@@ -6,13 +6,12 @@
 .home-actions .codex-btn { margin-top: 4px; }
 
 .codex .col-body { grid-template-columns: minmax(0, 1fr) 340px; }
-.codex .col-body.wide { grid-template-columns: minmax(0, 1fr); }
 .codex .col-filters input { flex: 1 1 180px; }
 .codex .art-card.selected { outline: 4px solid var(--vermilion); outline-offset: 1px; }
 .cx-grid { padding: 6px 6px 12px; }
 .cx-grid.cx-bosses { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .cx-grid.cx-regions { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-.cx-grid.cx-events { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-rows: auto; }
+.cx-grid.cx-events { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); grid-auto-rows: auto; }
 
 .cx-tile { position: relative; padding: 0; border: 3px solid #8a6424; border-radius: 10px; overflow: hidden; background: #111a33; cursor: pointer; box-shadow: 0 4px 10px #0005; aspect-ratio: 5 / 7; }
 .cx-tile.scene { aspect-ratio: 16 / 9; }
@@ -23,11 +22,17 @@
 .cx-tile.on { outline: 4px solid var(--vermilion); outline-offset: 1px; }
 .cx-tile:focus-visible { outline: 4px solid #1b2450; outline-offset: 1px; }
 
-.cx-event { --cat: #4a6fb0; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; border: 1px solid #b99a5e; border-top: 6px solid var(--cat); border-radius: 10px; background: #fffaf0; color: var(--paper-ink); box-shadow: 0 2px 6px #3a240833; }
-.cx-event.cat-good { --cat: #1f7a45; } .cx-event.cat-bad { --cat: #b5322b; } .cx-event.cat-mix { --cat: #a35a08; } .cx-event.cat-global { --cat: #2f5fa8; }
-.cx-event h4 { margin: 0; font-family: var(--font-title); font-size: 1.1rem; line-height: 1.25; }
-.cx-event p { margin: 0; font-size: 0.93rem; line-height: 1.45; }
-.cx-cat { align-self: flex-start; padding: 1px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; color: #fff; background: var(--cat); }
+/* Lá sự kiện: tranh bên trái, chữ bên phải; lá chưa có tranh dùng hình chung của ô Sự kiện. */
+.codex .cat-good { --cat: #1f7a45; } .codex .cat-bad { --cat: #b5322b; } .codex .cat-mix { --cat: #a35a08; } .codex .cat-global { --cat: #2f5fa8; }
+.cx-event { display: flex; align-items: stretch; gap: 12px; padding: 8px; text-align: left; font: inherit; border: 1px solid #b99a5e; border-left: 6px solid var(--cat, #4a6fb0); border-radius: 10px; background: #fffaf0; color: var(--paper-ink); box-shadow: 0 3px 8px #0002; cursor: pointer; }
+.cx-event > img { flex: none; align-self: flex-start; box-sizing: border-box; width: 96px; aspect-ratio: 5 / 7; object-fit: cover; border: 2px solid #8a6424; border-radius: 7px; background: #111a33; }
+.cx-event > img.generic, .cx-event-art.generic img { object-fit: contain; padding: 8px; }
+.cx-event-text { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 0.93rem; line-height: 1.45; }
+.cx-event-text strong { font-family: var(--font-title); font-size: 1.1rem; line-height: 1.25; }
+.cx-event.on { outline: 4px solid var(--vermilion); outline-offset: 1px; }
+.cx-event:focus-visible { outline: 4px solid #1b2450; outline-offset: 1px; }
+.cx-art.cx-event-art { width: 270px; }
+.cx-cat { align-self: flex-start; padding: 1px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; color: #fff; background: var(--cat, #4a6fb0); }
 
 .cx-side { color: var(--paper-ink); }
 .cx-side > * { flex: none; }
@@ -62,7 +67,7 @@
   .codex .col-tabs button { flex: 1 1 auto; justify-content: center; min-height: 44px; padding: 4px 5px; font-size: 0.84rem; white-space: nowrap; }
   .codex .col-tabs small { display: none; }
   .codex .col-head .close { flex: none; margin-bottom: 6px; }
-  .codex .col-body, .codex .col-body.wide { position: relative; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+  .codex .col-body { position: relative; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
   .codex .col-main { min-height: 0; overflow: auto; }
   .codex .cx-grid.cx-events { grid-template-columns: minmax(0, 1fr); }
   .codex .cx-grid.cx-bosses { grid-template-columns: repeat(2, minmax(0, 1fr)); }

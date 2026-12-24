@@ -8,7 +8,7 @@ import { BattleReplay } from './BattleReplay';
 import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, sellPrice, type CardView, type EventStatus, type GameView } from '@zomj/game-core';
 import { Card } from './Card';
 import { ArtCard, CardBack } from './ArtCard';
-import { ElIcon, TILE_ART, UiIcon, regionArt } from '../assets/registry';
+import { ElIcon, TILE_ART, UiIcon, eventArt, regionArt } from '../assets/registry';
 import { assetUrl } from './ui';
 import { SlotPicker } from './SlotPicker';
 import { Countdown } from './Pvp';
@@ -416,6 +416,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     };
     body = (
       <>
+        {eventArt(def.id) && <img className="event-choice-art" src={assetUrl(eventArt(def.id)!)} alt="" />}
         <p>{def.description}</p>
         <p className="hint">{HINT[pd.choose ?? 'STEPS']} Quá giờ = lựa chọn đầu tiên.</p>
         <div className="modal-actions">

@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BOSS_BY_ID, EVENT_BY_ID, REGION_BY_ID, TILE_META, type Element, type GameView } from '@zomj/game-core';
 import { assetUrl } from '../../components/ui';
-import { TILE_ART, bossArt, regionArt } from '../../assets/registry';
+import { TILE_ART, bossArt, eventArt, regionArt } from '../../assets/registry';
 import { fxMs } from './fxSpeed';
 import { whenCalm } from './hold';
 import { PawnImg } from '../../components/Pawn';
@@ -144,8 +144,10 @@ export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
     if (paused || !e || e.serial === lastEventSerial.current) return;
     lastEventSerial.current = e.serial;
     const def = EVENT_BY_ID.get(e.eventId);
+    const art = eventArt(e.eventId) ?? TILE_ART.event!;
+    new Image().src = assetUrl(art); // tải trước trong lúc quân còn đang đi
     const rollWait = reduced() || !game.lastRoll ? 0 : fxMs(ROLL_LEAD_MS) + game.lastRoll.value * STEP_MS + 450;
-    const end = push({ kind: 'event', cue: EVENT_CUE[eventTone(e.eventId, e.playerId, game)], title: def?.name ?? e.eventId, desc: def?.description, sub: e.note, tag: `Sự kiện · ${nameOf(e.playerId)}`, art: TILE_ART.event, color: colorOf(e.playerId), who: whoOf(e.playerId) }, EVENT_MS, rollWait + fxMs(ARRIVE_MS) * 0.8);
+    const end = push({ kind: 'event', cue: EVENT_CUE[eventTone(e.eventId, e.playerId, game)], title: def?.name ?? e.eventId, desc: def?.description, sub: e.note, tag: `Sự kiện · ${nameOf(e.playerId)}`, art, color: colorOf(e.playerId), who: whoOf(e.playerId) }, EVENT_MS, rollWait + fxMs(ARRIVE_MS) * 0.8);
     // Hộp thoại chọn của sự kiện chỉ hiện sau khi popup đọc xong
     holdBusy(end - 600);
   }, [game.lastEvent?.serial, paused]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -204,9 +206,9 @@ export function FlowBanners({ items, text }: { items: FlowItem[]; text: (s: stri
             {it.art && <div className="fp-bg" style={{ backgroundImage: `url(${assetUrl(it.art)})` }} />}
             <div className="fp-shine" />
             {it.art && (
-              <span className={`fp-art ${it.art.includes('/bosses/') ? 'is-boss' : it.art.includes('/regions/') ? 'is-scene' : ''}`}>
+              <span className={`fp-art ${it.art.includes('/bosses/') ? 'is-boss' : it.art.includes('/regions/') ? 'is-scene' : it.art.includes('/events/') ? 'is-event' : ''}`}>
                 <img src={assetUrl(it.art)} alt="" draggable={false} />
-                <LiveArt src={assetUrl(it.art)} element={it.element ?? 'Hỏa'} kind={/\/tiles\//.test(it.art) ? 'tile' : it.art.includes('/regions/') ? 'scene' : 'figure'} />
+                {!it.art.includes('/events/') && <LiveArt src={assetUrl(it.art)} element={it.element ?? 'Hỏa'} kind={/\/tiles\//.test(it.art) ? 'tile' : it.art.includes('/regions/') ? 'scene' : 'figure'} />}
               </span>
             )}
             {it.who && (
