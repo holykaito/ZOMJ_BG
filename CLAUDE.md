@@ -398,3 +398,9 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Thanh Oa Từ Khí: vẫn làm mới hàng; thêm trọng số SR +15, SSR +10 ở Thương hội (`merchantRarityBonus`, số do Claude đặt).
 - Nhật Hòa Phường: đội có thẻ thua người chơi khác đúng 1-2: giao tranh trực tiếp thì người thắng không được +1 VP (linh thạch vẫn chuyển); phòng thủ thì lãnh địa không bị hạ cấp/chiếm (bỏ hồi 1 VP).
 - Hoa Điểu Quyển: đầu lượt của chủ, 2 ô ngẫu nhiên tạm thành Suối Linh Tuyền, hết lượt đó thì trở lại (`Tile.bloom`), trừ Xuất phát, lãnh địa, Boss. Vì vậy loại ô có thể đổi giữa trận: luôn đọc `game.tiles`, không đọc `rules.board.tiles`.
+
+## Đợt 30 — chỉnh 13 lá sự kiện (2026-12-24, theo yêu cầu của Toàn; giá trị mặc định chơi thử, chỉnh trong data/events.json)
+- Linh thạch theo vòng bàn = gốc + `<tên>PerRound` × (vòng - 1), tối đa `<tên>Max` (`events.ts amountAtRound`). Trần 500/500/300/200 là của Toàn, mức tăng do Claude đặt: Thần Tài Ban Phúc và Bách Quỷ Dạ Hành 100 +25 → 500; Yêu Hồ Đạo Bảo 100 +15 → 300; Bách Quỷ Đại Náo 50 +10 → 200 cho MỖI lãnh địa; Bách Quỷ Truy Nã 150 +25 → 500, chốt lúc ra lệnh; Thiên Thần Phán Quyết nhận 200 +20 → 500, mất 150 +15 → 400.
+- Độ hiếm theo vòng (`srFromRound`/`ssrFromRound`): Linh Khế Kỳ Duyên SR, từ vòng 10 SSR (Toàn); Thiên Thần Phán Quyết cũng vậy; Bình An Đại Hội R → SR vòng 7 → SSR vòng 14; Linh Khế Đoạt Hồn lấy được thêm SR từ vòng 7, SSR từ vòng 14. Hết thẻ thì hạ bậc, cuối cùng 50 linh thạch.
+- Thần Vực Triệu Linh: 30% SSR (`ssrChance`). Linh Hồn Hoán Đổi: dùng được với SSR.
+- Bách Quỷ Tụ Linh +2, Linh Lực Suy Kiệt -2. Thần Xã vẫn +1; có cả hai thì giữ mức cao hơn, không cộng dồn. Mức nằm ở `EventStatus.amount`, nhãn client đọc từ đó (`statusLabel`).

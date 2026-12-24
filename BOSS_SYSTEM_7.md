@@ -173,7 +173,7 @@ Quy ước chung: đối tượng highest/lowest chọn trong card player đã k
 - PROTECT_AND_RESTRICT: gắn BLOCK_ALLY_SUPPORT lên một card có basePower cao nhất. Card này không được nhận buff chiến lực SKILL dương từ đồng minh khác, gồm cả buff muộn của Tỳ Mộc; tự buff, EVENT, runtime vẫn giữ. Không tắt skill của card mục tiêu và không cấm card ấy hỗ trợ người khác.
 - BASE_MODIFIERS: thêm -1 ordinary BOSS_SKILL lên từng card player có mặt, kể cả target supportBlock. Bảo hộ/giải trừ có thể ngăn/xóa -1, không xóa restriction.
 - Ví dụ base [7,5,4], không skill bảo hộ: thành [6,4,3]; nếu Bất Tri Hỏa ở giữa buff +2 hai bên, lá đầu bị block, lá phải vẫn +2.
-- Test: base cao nhất hòa 7/7 -> slot 0 block; Nhất Mục Liên bảo hộ card slot 0 ngăn -1 nhưng không ngăn block; EVT06 +1 vẫn có dù bị block. Không khóa luôn kỹ năng player.
+- Test: base cao nhất hòa 7/7 -> slot 0 block; Nhất Mục Liên bảo hộ card slot 0 ngăn -1 nhưng không ngăn block; EVT06 +2 vẫn có dù bị block. Không khóa luôn kỹ năng player.
 - UI: khói mờ ngắn toàn đội; badge “-1”, “Không nhận hỗ trợ” trên đúng mục tiêu, không cần animation kéo dài.
 
 ### 5.2. BOSS02 — Địa Thổ Chu / Độc Sào Sinh Sôi
@@ -333,10 +333,10 @@ Tái sử dụng EVENT_SYSTEM_25.md. Không đổi deck, giá trị, duration, �
 | EVT02, EVT21, EVT25 | Grant card độc lập ở reserve đúng cap; không thêm lượt đánh Boss hoặc card thưởng; EVT25 nhìn VP snapshot gồm VP Boss đã commit. |
 | EVT03, EVT04, EVT12, EVT16, EVT23 | Chỉ liên quan lãnh địa/toll/merchant; không tạo discount/phạt, fee hoặc buff Boss. |
 | EVT05 | Có thể dừng đúng ô Boss và activate encounter, dùng cùng battle budget và trạng thái spin/respawn, không START/encounter bổ sung; nếu đánh thì sau result resume event cha. |
-| EVT06 | +1 EVENT cho mỗi card player trong battle thật tiếp theo kể cả Boss. Không bị BOSS01 block và không tạo echo BOSS07. |
+| EVT06 | +2 EVENT (đợt 30) cho mỗi card player trong battle thật tiếp theo kể cả Boss. Không bị BOSS01 block và không tạo echo BOSS07. |
 | EVT07 | Chỉ xóa rest, có thể làm card đủ điều kiện trong battle sau, không xóa event-lock hay control BOSS03 trong trận; không được gọi giữa battle. |
 | EVT09 | Skip movement => không kích hoạt lại ô Boss đang đứng, không auto-battle. |
-| EVT10, EVT15 | Penalty EVENT -1/-2, cùng nhóm lấy mạnh hơn, consume cả hai tại battle thật nếu cùng active; Vũ Nữ/protect không xóa. Không cộng penalty lên Boss/guard. |
+| EVT10, EVT15 | Penalty EVENT -2/-2 (đợt 30), cùng nhóm lấy mạnh hơn, consume cả hai tại battle thật nếu cùng active; Vũ Nữ/protect không xóa. Không cộng penalty lên Boss/guard. |
 | EVT11 | Card lock loại khỏi squad/adjacency/target RNG; không bị Boss chọn biến hình/độc/target highest nếu đang lock. Khóa còn sau Boss, không phải rest hoặc frog. |
 | EVT14, EVT22 | Dịch chuyển không activate tile (kể cả tới ô Boss), không mở encounter Boss hoặc tự nhận reward. |
 | EVT17 | Chỉ chuyển R reserve hợp lệ giữa player, không lấy Boss/guard, không lấy card đang battle. |
@@ -344,7 +344,7 @@ Tái sử dụng EVENT_SYSTEM_25.md. Không đổi deck, giá trị, duration, �
 | EVT20 | Tắt region +2 trong battle lãnh địa, Boss regionId=null nên không tác động. |
 | EVT24 | Tắt bonus phòng thủ lãnh địa do garrison, không liên quan GuardGroup hộ vệ Boss. Không xóa chorus buff/protect, spider hoặc echo. |
 
-Ví dụ EVT06 + EVT10 + EVT15 cùng active: card player +1-2=-1 trước skill. Cả ba charge tiêu nếu battle thực sự khóa. Không cộng -1-2=-3. Nếu Boss đã chết hoặc bỏ qua, giữ charge. Không dùng bất kỳ event nào để trực tiếp trừ VP Boss, bỏ qua cooldown hoặc thay bossInstance từ client.
+Ví dụ EVT06 + EVT10 + EVT15 cùng active: card player +2-2=0 trước skill. Cả ba charge tiêu nếu battle thực sự khóa. Không cộng -2-2=-4. Nếu Boss đã chết hoặc bỏ qua, giữ charge. Không dùng bất kỳ event nào để trực tiếp trừ VP Boss, bỏ qua cooldown hoặc thay bossInstance từ client.
 
 ## 9. Multiplayer, schema và UI
 
@@ -388,7 +388,7 @@ Viết unit test và integration thật trong framework hiện có. Mỗi Boss: 
 - C02: early/mid/late reward 100/150/200 + đúng bonus 0/50/100; cùng +2VP/1SR; fallback R hoặc 50 đúng cap; Hoa Điểu Quyển không chọn 2. Debt được xử lý qua credit, VP achievement không bị ảnh hưởng bởi debt.
 - C03: loss no coins/card/VP, rest đúng một card thua nếu có/room bật; draw no rest; Đào Hoa Yêu revive đúng source; Anh Hoa Yêu thắng hồi reserve; frog khóa hậu chiến, không xóa event-lock.
 - C04: Tửu Thôn không growth; Bỉ Ngạn/Thanh Hành Đăng không bonus PvP; Truy Nguyệt không trộm trong boss; Tu Tá không post-move; card domain/garrison không nhận buff. Vũ Nữ chỉ xóa ordinary boss debuff, không event penalty.
-- C05: EVT06+EVT10+EVT15 net -1 trên card player, cùng consume một lần tại lock, kể cả loss/draw; skip/dead Boss không consume. EVT20/24 không thay đổi Boss trait. Không event mới khi đánh Boss, không PvP cùng lượt sau battle.
+- C05: EVT06+EVT10+EVT15 net 0 trên card player, cùng consume một lần tại lock, kể cả loss/draw; skip/dead Boss không consume. EVT20/24 không thay đổi Boss trait. Không event mới khi đánh Boss, không PvP cùng lượt sau battle.
 - C06: Bát Nhã/Diêm Ma immune seal, nhánh debuff Diêm Ma còn khi hợp lệ, không âm thầm tắt Boss; Tam Vỹ/Hắc Vô Thường/Yêu Đao so đúng group base. Nhện thêm không thay basePower.
 - C07: Mọi battle modifier clamp cuối, không trừ âm power; slot trống thất bại, không bị buff/poison/frog; guard group at most 3 targets.
 

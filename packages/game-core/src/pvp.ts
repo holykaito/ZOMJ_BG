@@ -297,7 +297,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
     // EVT32 Bách Quỷ Truy Nã: thắng PvP trực tiếp thật sự người bị truy nã -> +rewardCoins từ hệ thống, tiêu lệnh truy nã.
     const bounty = findStatus(state, 'PVP_BOUNTY', loser.id);
     if (bounty && !autoWin) {
-      const amount = Number(EVENT_BY_ID.get(bounty.sourceEventId)?.params.rewardCoins ?? 0);
+      const amount = bounty.amount ?? Number(EVENT_BY_ID.get(bounty.sourceEventId)?.params.rewardCoins ?? 0);
       consumeCharge(state, 'PVP_BOUNTY', loser.id);
       credit(state, winner.id, amount);
       rec.bounty = amount;

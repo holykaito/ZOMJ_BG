@@ -1,7 +1,7 @@
 import { CARD_BY_ID, EVENT_BY_ID, MARK_SOURCE, REGION_BY_ID, type EventStatus, type GameView } from '@zomj/game-core';
 import { TILE_ART, UiIcon } from '../../assets/registry';
 import { PawnImg } from '../../components/Pawn';
-import { STATUS_LABEL } from '../../components/Interact';
+import { statusLabel } from '../../components/Interact';
 import { assetUrl } from '../../components/ui';
 import { Rich } from '../../components/Rich';
 
@@ -84,7 +84,7 @@ function StatusCard({ game, s }: { game: GameView; s: EventStatus }) {
         {STATUS_ICON[s.statusKey] ?? '📜'}
       </span>
       <div className="ev-body">
-        <strong>{STATUS_LABEL[s.statusKey] ?? s.statusKey}</strong>
+        <strong>{statusLabel(s)}</strong>
         <span className="ev-src">
           Từ {ev ? 'lá ' : ''}<em>{source ?? s.sourceEventId}</em> · <span className={`ev-cat ${cat.cls}`}>{cat.label}</span>
         </span>

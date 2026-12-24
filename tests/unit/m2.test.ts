@@ -472,10 +472,10 @@ describe('M2-E. 25 sự kiện', () => {
     own(b, 0, 'p1', 3);
     const [lowBefore, highBefore] = [by(b, 'p0').coins, by(b, 'p1').coins];
     b = trigger(b, 'EVT25');
-    expect(by(b, 'p1').coins).toBe(highBefore - 100);
-    expect(by(b, 'p0').coins).toBe(lowBefore + 150);
+    expect(by(b, 'p1').coins).toBe(highBefore - 150); // đợt 30
+    expect(by(b, 'p0').coins).toBe(lowBefore + 200);
     expect(by(b, 'p0').cards.length).toBe(4);
-    expect(EVENT_BY_ID.get('EVT25')!.params.highLoss).toBe(100);
+    expect(EVENT_BY_ID.get('EVT25')!.params.highLoss).toBe(150);
   });
 
   it('không có lá nào cộng/trừ VP thành tích trực tiếp', () => {
@@ -501,7 +501,7 @@ describe('M2-E. 25 sự kiện', () => {
 });
 
 describe('M2-F. Tích hợp Boss + sự kiện', () => {
-  it('EVT06 +1 chiến lực mỗi thẻ trong Boss battle, tiêu 1 charge sau trận thực sự', () => {
+  it('EVT06 +2 chiến lực mỗi thẻ trong Boss battle, tiêu 1 charge sau trận thực sự', () => {
     let s = mk(3, 111);
     s.statuses.push({ statusKey: 'NEXT_BATTLE_EVENT_BUFF', sourceEventId: 'EVT06', scope: 'PLAYER', targetId: cur(s).id, charges: 1, appliedTurnSerial: 0 });
     const ids = cur(s).cards.map((c) => c.id);

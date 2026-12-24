@@ -9,9 +9,11 @@
       "targetType": "SELF",
       "duration": "INSTANT",
       "params": {
-        "amount": 100
+        "amount": 100,
+        "amountPerRound": 25,
+        "amountMax": 500
       },
-      "description": "Nhận 100 linh thạch.",
+      "description": "Nhận 100 linh thạch, mỗi vòng tăng 25, tối đa 500.",
       "status": "implemented"
     },
     {
@@ -23,11 +25,11 @@
       "duration": "INSTANT",
       "params": {
         "rarity": "SR",
+        "ssrFromRound": 10,
         "count": 1,
-        "fallbackRarity": "R",
         "fallbackCoins": 50
       },
-      "description": "Nhận 1 thức thần SR hợp lệ ngẫu nhiên.",
+      "description": "Nhận 1 thức thần SR ngẫu nhiên; từ vòng 10 nhận SSR.",
       "status": "implemented"
     },
     {
@@ -81,11 +83,11 @@
       "targetType": "SELF",
       "duration": "NEXT_BATTLE",
       "params": {
-        "amount": 1,
+        "amount": 2,
         "charges": 1,
         "statusKey": "NEXT_BATTLE_EVENT_BUFF"
       },
-      "description": "Mỗi lá tham chiến của mình +1 chiến lực trong trận thực sự tiếp theo.",
+      "description": "Mỗi thức thần tham chiến của mình +2 chiến lực trong trận giao tranh tiếp theo.",
       "status": "partial"
     },
     {
@@ -107,9 +109,11 @@
       "targetType": "SELF",
       "duration": "INSTANT",
       "params": {
-        "amount": 100
+        "amount": 100,
+        "amountPerRound": 25,
+        "amountMax": 500
       },
-      "description": "Mất tối đa 100 linh thạch.",
+      "description": "Mất 100 linh thạch, mỗi vòng tăng 25, tối đa 500.",
       "status": "implemented"
     },
     {
@@ -133,11 +137,11 @@
       "targetType": "SELF",
       "duration": "NEXT_BATTLE",
       "params": {
-        "amount": -1,
+        "amount": -2,
         "charges": 1,
         "statusKey": "NEXT_BATTLE_EVENT_WEAKEN"
       },
-      "description": "Mỗi lá tham chiến của mình -1 chiến lực trong trận thực sự tiếp theo.",
+      "description": "Mỗi thức thần tham chiến của mình -2 chiến lực trong trận giao tranh tiếp theo.",
       "status": "partial"
     },
     {
@@ -177,9 +181,11 @@
       "targetType": "OPPONENT",
       "duration": "INSTANT",
       "params": {
-        "amount": 100
+        "amount": 100,
+        "amountPerRound": 15,
+        "amountMax": 300
       },
-      "description": "Lấy tối đa 100 linh thạch từ một đối thủ được chọn.",
+      "description": "Lấy 100 linh thạch từ một đối thủ được chọn, mỗi vòng tăng 15, tối đa 300.",
       "status": "implemented"
     },
     {
@@ -230,10 +236,12 @@
       "duration": "INSTANT",
       "params": {
         "rarity": "R",
+        "srFromRound": 7,
+        "ssrFromRound": 14,
         "count": 1,
         "reserveOnly": true
       },
-      "description": "Lấy ngẫu nhiên 1 thức thần R dự bị hợp lệ của đối thủ được chọn.",
+      "description": "Lấy ngẫu nhiên 1 thức thần R dự bị của đối thủ được chọn; từ vòng 7 có thể lấy cả SR, từ vòng 14 cả SSR.",
       "status": "implemented"
     },
     {
@@ -259,9 +267,11 @@
       "targetType": "ALL",
       "duration": "INSTANT",
       "params": {
-        "amountPerOwnedTerritory": 50
+        "amountPerOwnedTerritory": 50,
+        "amountPerOwnedTerritoryPerRound": 10,
+        "amountPerOwnedTerritoryMax": 200
       },
-      "description": "Mỗi người mất 50 linh thạch cho mỗi lãnh địa mình sở hữu.",
+      "description": "Mỗi người mất 50 linh thạch cho mỗi lãnh địa mình sở hữu, mỗi vòng tăng 10, tối đa 200 mỗi lãnh địa.",
       "status": "implemented"
     },
     {
@@ -287,10 +297,12 @@
       "params": {
         "coins": 100,
         "rarity": "R",
+        "srFromRound": 7,
+        "ssrFromRound": 14,
         "count": 1,
         "fallbackCoins": 50
       },
-      "description": "Mỗi người nhận 100 linh thạch và 1 thức thần R hợp lệ ngẫu nhiên.",
+      "description": "Mỗi người nhận 100 linh thạch và 1 thức thần R ngẫu nhiên; từ vòng 7 là SR, từ vòng 14 là SSR.",
       "status": "implemented"
     },
     {
@@ -342,12 +354,18 @@
       "targetType": "VP_GROUP",
       "duration": "INSTANT",
       "params": {
-        "lowCoins": 150,
-        "lowRarity": "SR",
+        "lowCoins": 200,
+        "lowCoinsPerRound": 20,
+        "lowCoinsMax": 500,
+        "rarity": "SR",
+        "ssrFromRound": 10,
         "lowCount": 1,
-        "highLoss": 100
+        "fallbackCoins": 50,
+        "highLoss": 150,
+        "highLossPerRound": 15,
+        "highLossMax": 400
       },
-      "description": "Nhóm VP thấp nhất nhận 150 linh thạch và 1 SR; nhóm VP cao nhất mất tối đa 100. Nếu mọi người bằng VP, không xử lý thưởng/phạt.",
+      "description": "Nhóm VP thấp nhất nhận 200 linh thạch (mỗi vòng tăng 20, tối đa 500) và 1 SR, từ vòng 10 là SSR. Nhóm VP cao nhất mất 150 (mỗi vòng tăng 15, tối đa 400). Mọi người bằng VP thì không có gì xảy ra.",
       "status": "implemented"
     },
     {
@@ -373,12 +391,12 @@
       "duration": "INSTANT",
       "params": {
         "rarity": "SR",
+        "ssrChance": 0.3,
         "count": 1,
         "elementsFrom": "ACTIVE_REGIONS",
-        "fallbackRarity": "R",
         "fallbackCoins": 50
       },
-      "description": "Chọn một hệ của 4 lãnh địa trên bàn, nhận 1 thức thần SR ngẫu nhiên thuộc hệ đó (hết SR thì R cùng hệ, hết nữa thì 50 linh thạch).",
+      "description": "Chọn một hệ của 4 lãnh địa trên bàn, nhận 1 thức thần SR ngẫu nhiên thuộc hệ đó, 30% là SSR.",
       "status": "implemented"
     },
     {
@@ -430,13 +448,13 @@
       "targetType": "OPPONENT",
       "duration": "INSTANT",
       "params": {
-        "rarities": "R,SR",
+        "rarities": "R,SR,SSR",
         "reserveOnly": true,
         "count": 1,
         "forced": true,
         "differentDefinition": true
       },
-      "description": "Đổi 1 thức thần R/SR dự bị của mình lấy 1 thẻ dự bị ngẫu nhiên cùng độ hiếm (khác tên) của đối thủ.",
+      "description": "Đổi 1 thức thần dự bị của mình (R, SR hoặc SSR) lấy 1 thẻ dự bị ngẫu nhiên cùng độ hiếm, khác tên của đối thủ.",
       "status": "implemented"
     },
     {
@@ -448,10 +466,12 @@
       "duration": "TWO_TABLE_CYCLES",
       "params": {
         "rewardCoins": 150,
+        "rewardCoinsPerRound": 25,
+        "rewardCoinsMax": 500,
         "charges": 1,
         "requiredBattleType": "DIRECT_PVP"
       },
-      "description": "Truy nã một đối thủ trong 2 vòng; người đầu tiên thắng PvP trực tiếp với người đó nhận thêm 150 linh thạch.",
+      "description": "Truy nã một đối thủ trong 2 vòng; người đầu tiên thắng PvP trực tiếp với người đó nhận thêm 150 linh thạch, mỗi vòng tăng 25, tối đa 500 (tính theo vòng ra lệnh truy nã).",
       "status": "implemented"
     },
     {

@@ -100,7 +100,7 @@ function landShrine(state: GameState, p: PlayerState, rng: Rng) {
     return;
   }
   if (pick === 'buff') {
-    applyStatus(state, { statusKey: 'NEXT_BATTLE_EVENT_BUFF', sourceEventId: 'SHRINE', scope: 'PLAYER', targetId: p.id, charges: 1, appliedTurnSerial: state.turnSerial });
+    applyStatus(state, { statusKey: 'NEXT_BATTLE_EVENT_BUFF', sourceEventId: 'SHRINE', scope: 'PLAYER', targetId: p.id, charges: 1, amount: 1, appliedTurnSerial: state.turnSerial });
     log(state, `⛩️ Thần Xã ban phúc: ${p.name} được cường hóa — trận giao tranh kế tiếp mỗi thẻ +1 chiến lực.`, p.id);
     return;
   }

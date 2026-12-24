@@ -67,26 +67,46 @@ const others = (c: Ctx) => c.state.players.filter((x) => x.id !== c.p.id).sort((
 const N = (c: Ctx) => c.state.players.length;
 const cycle = (c: Ctx) => c.state.turnSerial + N(c);
 const num = (c: Ctx, k: string) => c.params[k] as number;
+/** Đợt 30: mức linh thạch theo vòng bàn = gốc + `<k>PerRound` × (vòng - 1), tối đa `<k>Max`. */
+export function amountAtRound(params: Record<string, number | string | boolean>, k: string, round: number): number {
+  return Math.min(Number(params[`${k}Max`] ?? Infinity), Number(params[k]) + Number(params[`${k}PerRound`] ?? 0) * (round - 1));
+}
+const scaled = (c: Ctx, k: string) => amountAtRound(c.params, k, c.state.tableRound);
+/** Đợt 30: độ hiếm cao nhất theo vòng bàn (`srFromRound` / `ssrFromRound`), chưa tới mốc thì là `rarity`. */
+function rarityAtRound(c: Ctx): Rarity {
+  const from = (k: string) => c.state.tableRound >= Number(c.params[k] ?? Infinity);
+  return from('ssrFromRound') ? 'SSR' : from('srFromRound') ? 'SR' : (c.params.rarity as Rarity);
+}
+/** Độ hiếm `r` và các bậc thấp hơn, từ cao xuống thấp. */
+const downFrom = (r: Rarity) => (['SSR', 'SR', 'R'] as Rarity[]).slice((['SSR', 'SR', 'R'] as Rarity[]).indexOf(r));
+/** Cấp thẻ theo mốc vòng; hết thẻ thì hạ bậc, hết nữa thì nhận linh thạch. */
+const grantByRound = (c: Ctx, playerId: string) => {
+  const [top, ...rest] = downFrom(rarityAtRound(c));
+  return grantCard(c.state, playerId, c.rng, top, rest, num(c, 'fallbackCoins'));
+};
 const nameOf = (c: Ctx, id: string) => getPlayer(c.state, id).name;
 
 const self = (key: Parameters<typeof applyStatus>[1]['statusKey'], charges: number) => (c: Ctx) =>
-  applyStatus(c.state, { statusKey: key, sourceEventId: c.eventId, scope: 'PLAYER', targetId: c.p.id, charges, appliedTurnSerial: c.state.turnSerial });
+  applyStatus(c.state, { statusKey: key, sourceEventId: c.eventId, scope: 'PLAYER', targetId: c.p.id, charges, amount: c.params.amount as number | undefined, appliedTurnSerial: c.state.turnSerial });
 const globalCycle = (key: Parameters<typeof applyStatus>[1]['statusKey']) => (c: Ctx) =>
   applyStatus(c.state, { statusKey: key, sourceEventId: c.eventId, scope: 'GLOBAL', targetId: 'GLOBAL', appliedTurnSerial: c.state.turnSerial, expiresBeforeTurnSerial: cycle(c) });
 
 const cardTxt = (r: ReturnType<typeof grantCard>) => (r.card ? `thẻ ${CARD_BY_ID.get(r.card.definitionId)!.displayName} (${r.rarity})` : `+${r.fallbackCoins} linh thạch (hết thẻ hợp lệ)`);
 
-/** Thẻ R dự bị hợp lệ để bị đoạt (EVT17). */
-const stealable = (state: GameState, owner: PlayerState) =>
-  owner.cards.filter((c) => CARD_BY_ID.get(c.definitionId)!.rarity === 'R' && c.assignment.kind === 'reserve' && isUsable(state, c));
+/** Thẻ dự bị hợp lệ để bị đoạt (EVT17): từ R tới độ hiếm cao nhất của vòng hiện tại. */
+const stealable = (c: Ctx, owner: PlayerState) => {
+  const ok = downFrom(rarityAtRound(c));
+  return owner.cards.filter((x) => ok.includes(CARD_BY_ID.get(x.definitionId)!.rarity) && x.assignment.kind === 'reserve' && isUsable(c.state, x));
+};
 
 export const EVENT_HANDLERS: Record<string, Handler> = {
   grant_coins: { apply: (c) => {
-      credit(c.state, c.p.id, num(c, 'amount'));
-      return `${c.p.name} nhận ${num(c, 'amount')} linh thạch.`;
+      const amount = scaled(c, 'amount');
+      credit(c.state, c.p.id, amount);
+      return `${c.p.name} nhận ${amount} linh thạch.`;
     },
   },
-  grant_sr: { apply: (c) => `${c.p.name} nhận ${cardTxt(grantCard(c.state, c.p.id, c.rng, 'SR', 'R', 50))}.` },
+  grant_sr: { apply: (c) => `${c.p.name} nhận ${cardTxt(grantByRound(c, c.p.id))}.` },
   waive_next_toll: { apply: (c) => (self('WAIVE_TOLL', 1)(c), `${c.p.name} được miễn 1 lần phí qua đường thông thường.`) },
   territory_discount_half: { apply: (c) => (self('TERRITORY_DISCOUNT', 1)(c), `${c.p.name} có ưu đãi -50% cho lần mua/nâng cấp lãnh địa kế tiếp.`) },
   advance_activate: {
@@ -102,11 +122,11 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
       return `${c.p.name} tiến ${steps} ô tới ô ${to}.`;
     },
   },
-  next_battle_boost: { apply: (c) => (self('NEXT_BATTLE_EVENT_BUFF', 1)(c), `${c.p.name}: mỗi thẻ +1 chiến lực ở trận thực sự kế tiếp.`) },
+  next_battle_boost: { apply: (c) => (self('NEXT_BATTLE_EVENT_BUFF', 1)(c), `${c.p.name}: mỗi thẻ +${num(c, 'amount')} chiến lực ở trận thực sự kế tiếp.`) },
   next_battle_loss_draw: {
     apply: (c) => (self('NEXT_BATTLE_LOSS_DRAW', 1)(c), `${c.p.name}: ở trận giao tranh kế tiếp, mọi vị trí thua tính là hòa.`),
   },
-  lose_coins: { apply: (c) => `${c.p.name} mất ${debitAvailable(c.state, c.p.id, num(c, 'amount'))} linh thạch.` },
+  lose_coins: { apply: (c) => `${c.p.name} mất ${debitAvailable(c.state, c.p.id, scaled(c, 'amount'))} linh thạch.` },
   skip_next_movement: {
     apply: (c) => {
       const t = c.p.turnCount + 1;
@@ -114,7 +134,7 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
       return `${c.p.name} sẽ bỏ gieo và di chuyển ở lượt cá nhân kế tiếp.`;
     },
   },
-  next_battle_weaken: { apply: (c) => (self('NEXT_BATTLE_EVENT_WEAKEN', 1)(c), `${c.p.name}: mỗi thẻ -1 chiến lực ở trận thực sự kế tiếp.`) },
+  next_battle_weaken: { apply: (c) => (self('NEXT_BATTLE_EVENT_WEAKEN', 1)(c), `${c.p.name}: mỗi thẻ ${num(c, 'amount')} chiến lực ở trận thực sự kế tiếp.`) },
   lock_random_card: {
     apply: (c) => {
       const until = c.p.turnCount + 2;
@@ -144,7 +164,7 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
       const o = others(c).filter((x) => x.coins > 0);
       return o.length ? { choose: 'PLAYER', options: o.map((x) => x.id) } : null;
     },
-    apply: (c, choice) => `${c.p.name} lấy ${transferAvailable(c.state, String(choice), c.p.id, num(c, 'amount'))} linh thạch từ ${nameOf(c, String(choice))}.`,
+    apply: (c, choice) => `${c.p.name} lấy ${transferAvailable(c.state, String(choice), c.p.id, scaled(c, 'amount'))} linh thạch từ ${nameOf(c, String(choice))}.`,
   },
   swap_positions: {
     prepare: (c) => {
@@ -162,8 +182,8 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
   curse_next_battle: {
     prepare: (c) => ({ choose: 'PLAYER', options: others(c).map((x) => x.id) }),
     apply: (c, choice) => {
-      applyStatus(c.state, { statusKey: 'NEXT_BATTLE_EVENT_CURSE', sourceEventId: c.eventId, scope: 'PLAYER', targetId: String(choice), charges: 1, appliedTurnSerial: c.state.turnSerial });
-      return `${nameOf(c, String(choice))} bị nguyền: mỗi thẻ -2 chiến lực ở trận thực sự kế tiếp.`;
+      applyStatus(c.state, { statusKey: 'NEXT_BATTLE_EVENT_CURSE', sourceEventId: c.eventId, scope: 'PLAYER', targetId: String(choice), charges: 1, amount: num(c, 'amount'), appliedTurnSerial: c.state.turnSerial });
+      return `${nameOf(c, String(choice))} bị nguyền: mỗi thẻ ${num(c, 'amount')} chiến lực ở trận thực sự kế tiếp.`;
     },
   },
   block_territory_toll: {
@@ -178,12 +198,12 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
   },
   steal_reserve_r: {
     prepare: (c) => {
-      const o = others(c).filter((x) => stealable(c.state, x).length > 0);
+      const o = others(c).filter((x) => stealable(c, x).length > 0);
       return o.length ? { choose: 'PLAYER', options: o.map((x) => x.id) } : null;
     },
     apply: (c, choice) => {
       const victim = getPlayer(c.state, String(choice));
-      const pool = stealable(c.state, victim);
+      const pool = stealable(c, victim);
       const card = pool[c.rng.int(pool.length)];
       victim.cards = victim.cards.filter((x) => x !== card);
       card.ownerId = c.p.id;
@@ -191,13 +211,13 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
       card.cooldowns = {};
       c.p.cards.push(card);
       fxCard(c.state, 'steal', card.definitionId, c.p.id, victim.id);
-      return `${c.p.name} đoạt 1 thẻ R dự bị (${CARD_BY_ID.get(card.definitionId)!.displayName}) của ${victim.name}.`;
+      return `${c.p.name} đoạt 1 thẻ ${CARD_BY_ID.get(card.definitionId)!.rarity} dự bị (${CARD_BY_ID.get(card.definitionId)!.displayName}) của ${victim.name}.`;
     },
   },
   tax_owned_territories: {
     apply: (c) => {
       const counts = c.state.players.map((x) => [x, c.state.territories.filter((t) => t.ownerId === x.id).length] as const);
-      const parts = counts.filter(([, n]) => n > 0).map(([x, n]) => `${x.name} -${debitAvailable(c.state, x.id, n * num(c, 'amountPerOwnedTerritory'))}`);
+      const parts = counts.filter(([, n]) => n > 0).map(([x, n]) => `${x.name} -${debitAvailable(c.state, x.id, n * scaled(c, 'amountPerOwnedTerritory'))}`);
       return parts.length ? `Bách Quỷ Đại Náo: ${parts.join(', ')}.` : 'Không ai có lãnh địa: không phạt.';
     },
   },
@@ -209,7 +229,7 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
         .sort((a, b) => a.seat - b.seat)
         .map((x) => {
           credit(c.state, x.id, num(c, 'coins'));
-          const r = grantCard(c.state, x.id, c.rng, 'R', null, num(c, 'fallbackCoins'));
+          const r = grantByRound(c, x.id);
           return `${x.name}: +${num(c, 'coins')}, ${cardTxt(r)}`;
         });
       return `Bình An Đại Hội — ${parts.join('; ')}.`;
@@ -255,11 +275,12 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
       if (min === max) return 'Thế cân bằng.';
       const lows = snap.filter((s) => s[1] === min).map((s) => s[0]);
       const highs = snap.filter((s) => s[1] === max).map((s) => s[0]);
+      const [gain, loss] = [scaled(c, 'lowCoins'), scaled(c, 'highLoss')];
       const lowTxt = lows.map((x) => {
-        credit(c.state, x.id, num(c, 'lowCoins'));
-        return `${x.name} +${num(c, 'lowCoins')} & ${cardTxt(grantCard(c.state, x.id, c.rng, 'SR', 'R', 50))}`;
+        credit(c.state, x.id, gain);
+        return `${x.name} +${gain} & ${cardTxt(grantByRound(c, x.id))}`;
       });
-      const highTxt = highs.map((x) => `${x.name} -${debitAvailable(c.state, x.id, num(c, 'highLoss'))}`);
+      const highTxt = highs.map((x) => `${x.name} -${debitAvailable(c.state, x.id, loss)}`);
       return `Phán Quyết — thấp nhất: ${lowTxt.join('; ')}. Cao nhất: ${highTxt.join(', ')}.`;
     },
   },
@@ -277,7 +298,8 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
     },
     apply: (c, choice) => {
       const el = String(choice);
-      for (const r of [c.params.rarity, c.params.fallbackRarity] as Rarity[]) {
+      const top: Rarity = c.rng.next() < num(c, 'ssrChance') ? 'SSR' : (c.params.rarity as Rarity);
+      for (const r of downFrom(top)) {
         const pool = CARD_DEFS_BY_RARITY(c.state, r).filter((d) => (d.elements as string[]).includes(el));
         if (!pool.length) continue;
         const def = pool[c.rng.int(pool.length)];
@@ -341,8 +363,9 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
       return o.length ? { choose: 'PLAYER', options: o.map((x) => x.id) } : null;
     },
     apply: (c, choice) => {
-      applyStatus(c.state, { statusKey: 'PVP_BOUNTY', sourceEventId: c.eventId, scope: 'PLAYER', targetId: String(choice), charges: 1, appliedTurnSerial: c.state.turnSerial, expiresBeforeTurnSerial: c.state.turnSerial + 2 * N(c) });
-      return `${nameOf(c, String(choice))} bị truy nã trong 2 vòng: ai thắng PvP trực tiếp người này đầu tiên nhận thêm ${num(c, 'rewardCoins')} linh thạch.`;
+      const amount = scaled(c, 'rewardCoins');
+      applyStatus(c.state, { statusKey: 'PVP_BOUNTY', sourceEventId: c.eventId, scope: 'PLAYER', targetId: String(choice), charges: 1, amount, appliedTurnSerial: c.state.turnSerial, expiresBeforeTurnSerial: c.state.turnSerial + 2 * N(c) });
+      return `${nameOf(c, String(choice))} bị truy nã trong 2 vòng: ai thắng PvP trực tiếp người này đầu tiên nhận thêm ${amount} linh thạch.`;
     },
   },
   suppress_next_garrison_card: {
@@ -518,16 +541,22 @@ export function expireStatuses(state: GameState, current: PlayerState) {
 // ---------------------------------------------------------------------------
 
 /**
- * Modifier EVENT cho người chơi trong 1 trận thực sự: EVT06 +1; EVT10 -1 / EVT15 -2 (lấy mạnh hơn, tiêu cả hai).
+ * Modifier EVENT cho người chơi trong 1 trận thực sự: EVT06 +2 / Thần Xã +1 (lấy mạnh hơn); EVT10 -2 / EVT15 -2 (lấy mạnh hơn, tiêu cả hai).
  * Không tiêu khi chưa có trận; gọi `consumeBattleStatuses` ngay sau khi khóa đội.
  */
 export function battleEventEntries(state: GameState, playerId: string, present: boolean[]): LedgerEntry[] {
-  const buff = findStatus(state, 'NEXT_BATTLE_EVENT_BUFF', playerId) ? 1 : 0;
-  const pen = findStatus(state, 'NEXT_BATTLE_EVENT_CURSE', playerId) ? -2 : findStatus(state, 'NEXT_BATTLE_EVENT_WEAKEN', playerId) ? -1 : 0;
+  const amountOf = (key: 'NEXT_BATTLE_EVENT_BUFF' | 'NEXT_BATTLE_EVENT_CURSE' | 'NEXT_BATTLE_EVENT_WEAKEN') => {
+    const s = findStatus(state, key, playerId);
+    return s ? s.amount ?? Number(EVENT_BY_ID.get(s.sourceEventId)?.params.amount ?? (key === 'NEXT_BATTLE_EVENT_BUFF' ? 1 : -1)) : 0;
+  };
+  const buff = amountOf('NEXT_BATTLE_EVENT_BUFF');
+  const curse = amountOf('NEXT_BATTLE_EVENT_CURSE');
+  const weaken = amountOf('NEXT_BATTLE_EVENT_WEAKEN');
+  const pen = Math.min(curse, weaken);
   const out: LedgerEntry[] = [];
   present.forEach((here, i) => {
     if (!here) return;
-    for (const [amount, effectKey] of [[buff, 'EVT06'], [pen, pen === -2 ? 'EVT15' : 'EVT10']] as const)
+    for (const [amount, effectKey] of [[buff, 'EVT06'], [pen, curse && curse <= weaken ? 'EVT15' : 'EVT10']] as const)
       if (amount !== 0) out.push({ id: `ev${i}${effectKey}`, sourceSide: 'PLAYER', sourceKind: 'EVENT', sourceId: effectKey, sourceSlot: i, effectKey, targetSide: 'PLAYER', targetSlot: i, amount, stage: 'BASE_MODIFIERS' });
   });
   return out;
