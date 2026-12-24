@@ -37,7 +37,7 @@ const run = (a: (string | null)[], b: (string | null)[], rand?: () => number) =>
 /** Đợt 13b (Toàn): cả 10 thẻ là R. */
 const NEW = {
   'co-lung-hoa': ['R', 2, 'summon_step_1'],
-  'co-doc-su': ['R', 2, 'weaken_sr_1'],
+  'co-doc-su': ['R', 2, 'weaken_wood_2'],
   'ly-ngu-tinh': ['R', 2, 'forced_move_immune'],
   'ha-dong': ['R', 2, 'water_foe_growth'],
   'khieu-de': ['R', 2, 'loss_growth'],
@@ -45,7 +45,7 @@ const NEW = {
   'cuu-menh-mieu': ['R', 2, 'pass_steal_25'],
   'khieu-muoi': ['R', 2, 'pass_stop_30'],
   'doc-nhan-tieu-tang': ['R', 3, 'mirror_debuff'],
-  'ho-diep-tinh': ['R', 2, 'ally_retrigger_25'],
+  'ho-diep-tinh': ['R', 2, 'ally_retrigger_40'],
 } as const;
 
 describe('Đợt 13 — dữ liệu 10 thẻ mới', () => {
@@ -66,11 +66,11 @@ describe('Đợt 13 — dữ liệu 10 thẻ mới', () => {
 });
 
 describe('Đợt 13 — kỹ năng giao tranh', () => {
-  it('Cổ Độc Sư: -1 mỗi đối thủ SR có mặt (không trừ R/SSR)', () => {
-    const r = run(['co-doc-su', null, null], ['khuyen-than', 'yeu-dao-co', 'bach-lang']);
+  it('Cổ Độc Sư (đợt 29): -2 mọi đối thủ hệ Mộc, kể cả thẻ hai hệ; hệ khác không bị', () => {
+    const r = run(['co-doc-su', null, null], ['tieu-loc-nam', 'yeu-dao-co', 'khoi-loi-su']);
     const m = r.mods.filter((x) => x.defId === 'co-doc-su' && !x.blocked);
-    expect(m.map((x) => [x.targetSlot, x.amount])).toEqual([[0, -1], [2, -1]]);
-    expect(r.finals[1]).toEqual([4, 7, 4]);
+    expect(m.map((x) => [x.targetSlot, x.amount])).toEqual([[0, -2], [2, -2]]);
+    expect(r.finals[1]).toEqual([3, 7, 3]);
     expect(run(['co-doc-su', null, null], [FILL, 'yeu-dao-co', null]).mods).toHaveLength(0);
   });
   it('Hà Đồng: +1 mỗi đối thủ hệ Thủy, tối đa +3', () => {
@@ -225,14 +225,14 @@ describe('Đợt 13 — kỹ năng bản đồ', () => {
     expect(hit).toBeGreaterThan(0);
   });
 
-  it('Khiêu Đệ: thua trận +1 tích lũy (tối đa 3), hiển thị trong view; thua Yêu quái cũng tính', () => {
+  it('Khiêu Đệ: thua trận +1 tích lũy (tối đa 7), hiển thị trong view; thua Yêu quái cũng tính', () => {
     let s = mk();
     const me = cur(s).id;
     const ids = team(s, me, ['khieu-de', FILL, FILL]);
     const p = by(s, me);
-    for (let k = 0; k < 5; k++) lossGrowth(s, p, ids, () => false);
-    expect(p.cards.find((c) => c.id === ids[0])!.runtimePowerBonus).toBe(3);
-    expect(toGameView(s, me, new Set()).myCards.find((c) => c.id === ids[0])!.runtimeBonus).toBe(3);
+    for (let k = 0; k < 9; k++) lossGrowth(s, p, ids, () => false);
+    expect(p.cards.find((c) => c.id === ids[0])!.runtimePowerBonus).toBe(7);
+    expect(toGameView(s, me, new Set()).myCards.find((c) => c.id === ids[0])!.runtimeBonus).toBe(7);
     lossGrowth(s, p, ids, (i) => i === 0); // bị phong ấn -> không tăng (đã max vẫn giữ)
     // Thua Yêu quái.
     s = mk();

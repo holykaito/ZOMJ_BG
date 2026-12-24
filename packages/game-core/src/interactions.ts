@@ -18,13 +18,13 @@ import type { CardInstance, GameState, PendingActionView, PlayerState } from './
 const TIERS: Rarity[] = ['R', 'SR', 'SSR'];
 
 /** Chọn 1 definition hợp lệ: tier theo trọng số rồi tới thẻ (x2 hệ có mặt trong 4 vùng). Tier hết thì thử tier khác. */
-export function pickDefinition(state: GameState, rng: Rng, exclude: ReadonlySet<string> = new Set()): { id: string; rarity: Rarity } | null {
+export function pickDefinition(state: GameState, rng: Rng, exclude: ReadonlySet<string> = new Set(), bonus: { SR: number; SSR: number } = { SR: 0, SSR: 0 }): { id: string; rarity: Rarity } | null {
   const elements = new Set(state.regionIds.map((id) => REGION_BY_ID.get(id)!.element));
   const pools = TIERS.map((r) => ({ r, pool: validDefinitions(state, r).filter((d) => !exclude.has(d.id)) })).filter((x) => x.pool.length > 0);
   if (!pools.length) return null;
   const rb = RULES.rarityRoundBonus;
   const extra = Math.max(0, Math.min(state.tableRound, rb.maxRound) - rb.startRound + 1);
-  const tierW = pools.map((x) => RULES.rarityWeights[x.r] + (x.r === 'SR' || x.r === 'SSR' ? Math.round(rb.perRound[x.r] * extra) : 0));
+  const tierW = pools.map((x) => RULES.rarityWeights[x.r] + (x.r === 'SR' || x.r === 'SSR' ? Math.round(rb.perRound[x.r] * extra) + bonus[x.r] : 0));
   let t = rng.int(tierW.reduce((a, b) => a + b, 0));
   let chosen = pools[pools.length - 1];
   for (let i = 0; i < pools.length; i++) {
@@ -91,7 +91,7 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
       break;
     }
     case 'merchant': {
-      const offers = merchantOffers(state, rng);
+      const offers = merchantOffers(state, rng, p);
       if (!offers.length) log(state, 'Thương hội hết hàng hợp lệ.', p.id);
       else state.pending = { kind: 'merchant', offers, refreshed: false, bought: false };
       break;
@@ -145,11 +145,13 @@ function summonCandidates(state: GameState, rng: Rng): string[] {
   return out;
 }
 
-export function merchantOffers(state: GameState, rng: Rng): string[] {
+/** Thanh Oa Từ Khí xuất chiến (đợt 29): cộng trọng số SR/SSR cho hàng chào bán (nhiều bản không cộng dồn). */
+export function merchantOffers(state: GameState, rng: Rng, p?: PlayerState): string[] {
+  const bonus = p && hasMerchantRefresh(state, p) ? RULES.skills.merchantRarityBonus : undefined;
   const offers: string[] = [];
   const ex = new Set<string>();
   for (let i = 0; i < RULES.merchant.offerCount; i++) {
-    const pick = pickDefinition(state, rng, ex);
+    const pick = pickDefinition(state, rng, ex, bonus);
     if (!pick) break;
     ex.add(pick.id);
     offers.push(pick.id);
@@ -162,7 +164,7 @@ export function doMerchantRefresh(state: GameState, p: PlayerState, rng: Rng) {
   if (!hasMerchantRefresh(state, p)) throw new GameError('NO_SKILL', 'Cần Thanh Oa Từ Khí xuất chiến');
   if (pend.refreshed) throw new GameError('REFRESHED', 'Chỉ làm mới 1 lần mỗi lần ghé');
   if (pend.bought) throw new GameError('ALREADY_BOUGHT', 'Đã mua, không làm mới được');
-  const offers = merchantOffers(state, rng);
+  const offers = merchantOffers(state, rng, p);
   pend.offers = offers;
   pend.refreshed = true;
   log(state, `${p.name} làm mới danh sách thương hội.`, p.id);

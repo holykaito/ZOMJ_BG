@@ -31,7 +31,7 @@ const upgradeDiscounts = (game: GameView, slot: number, cost: number) => {
     if (c.restUntilTurn !== null) continue;
     const k = CARD_BY_ID.get(c.definitionId)!.effectKey;
     const active = c.assignment.kind === 'active';
-    if (active && k === 'upgrade_discount_50') out.push({ source: c.id, price: Math.max(0, cost - RULES.skills.upgradeDiscount) });
+    if (active && k === 'upgrade_discount_100') out.push({ source: c.id, price: Math.max(0, cost - RULES.skills.upgradeDiscount) });
     if (active && k === 'attack_upgrade') out.push({ source: c.id, price: Math.max(0, cost - 60) });
   }
   return out;

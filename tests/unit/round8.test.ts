@@ -11,7 +11,7 @@ const settings: RoomSettings = { maxPlayers: 4, mode: 'casual', restEnabled: fal
 const mk = (n = 2, seed = 21) => createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed });
 const cur = (s: GameState) => s.players.find((p) => p.id === s.turnOrder[s.currentTurnIndex])!;
 // Thẻ không có kỹ năng trong trận và không thuộc hệ được BOSS04 cộng +1 (đợt 23).
-const defOfPower = (n: number) => ({ 2: 'toa-phu', 3: 'thanh-oa-tu-khi', 4: 'di-tan-chan-thien' })[n]!;
+const defOfPower = (n: number) => ({ 2: 'toa-phu', 3: 'thanh-oa-tu-khi', 4: 'yeu-cam-su' })[n]!;
 function landOn(s: GameState, tile: number): GameState {
   const pid = s.turnOrder[s.currentTurnIndex];
   const p = s.players.find((x) => x.id === pid)!;

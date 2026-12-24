@@ -334,6 +334,9 @@
 .tile .maple-leaf { width: 20px; height: 20px; animation: maple-sway 3s ease-in-out infinite; }
 @keyframes maple-sway { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg) scale(1.05); } }
 .tile .tile-shield { position: absolute; bottom: 2px; right: 2px; z-index: 3; font-size: 18px; line-height: 1; filter: drop-shadow(0 0 4px rgba(120, 200, 255, 0.9)); pointer-events: none; }
+.tile .tile-bloom { position: absolute; top: 3px; right: 2px; z-index: 3; font-size: 18px; line-height: 1; filter: drop-shadow(0 0 5px rgba(255, 170, 210, 0.95)); pointer-events: none; animation: tile-bloom-in 0.9s ease-out; }
+@keyframes tile-bloom-in { 0% { transform: scale(0) rotate(-120deg); opacity: 0; } 60% { transform: scale(1.7) rotate(12deg); opacity: 1; } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tile .tile-bloom { animation: none; } }
 .map-skills { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
 .map-skills .ms-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .map-skills .ms-title { font-weight: 600; color: #f3d9a4; }

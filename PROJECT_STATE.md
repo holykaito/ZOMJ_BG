@@ -326,3 +326,4 @@ Xem "Đổi luật đợt 7b" cuối CLAUDE.md. Code: engine.ts (`doResolveTile`
 
 - Dải ánh kim thẻ SSR (`.ac-foil`): dải nghiêng mờ dần hai bên, hòa màu `overlay` thay cho `color-dodge` (hết cháy trắng, hết mép cắt thẳng); vệt sáng trên bảng tên thẻ vừa nhận cũng mờ dần. Chỉ CSS, không đổi luật.
 - Đồ giám (Toàn, 2026-12-23): `features/codex/Codex.tsx`, `styles/codex.css`; E2E `npm run test:e2e:codex`. Không đổi luật.
+- Đợt 29 (Toàn, 2026-12-24): chỉnh 16 thức thần, xem cuối CLAUDE.md. Hiệu ứng mới: Bạch Vô Thường chặn tăng chiến lực, Nhật Hòa Phường giữ lãnh địa khi thua 1-2, Hoa Điểu Quyển hóa 2 ô thành Suối (`Tile.bloom`), Thanh Oa Từ Khí tăng tỉ lệ SR/SSR. Vitest 418 PASS; build PASS; E2E mới `npm run test:e2e:round29` PASS; các E2E khác chưa chạy lại.

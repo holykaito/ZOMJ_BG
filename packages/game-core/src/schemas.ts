@@ -84,20 +84,20 @@ export const RulesSchema = z.object({
       allySkillGrowthMax: z.number().int().nonnegative(),
       markTileVpLoss: z.number().int().nonnegative(),
       /** Đợt 12: Thiết Thử giảm giá mua, Sơn Đồng giảm giá nâng cấp, phạm vi lá phong Quỷ Nữ Hồng Diệp. */
-      purchaseDiscount: z.number().int().nonnegative().default(50),
-      upgradeDiscount: z.number().int().nonnegative().default(50),
+      purchaseDiscount: z.number().int().nonnegative().default(100),
+      upgradeDiscount: z.number().int().nonnegative().default(100),
       mapleRange: z.number().int().min(1).default(3),
       /** Đợt 13: 10 thức thần mới (Cổ Lung Hỏa, Cổ Độc Sư, Lý Ngư Tinh, Hà Đồng, Khiêu Đệ, Thố Hoàn, Cửu Mệnh Miêu, Khiêu Muội, Độc Nhãn Tiểu Tăng, Hồ Điệp Tinh). */
       summonStepPlus: z.number().int().min(1).default(1),
       waterFoeGrowthMax: z.number().int().nonnegative().default(3),
-      lossGrowthMax: z.number().int().nonnegative().default(3),
+      lossGrowthMax: z.number().int().nonnegative().default(7),
       badEventDodgeChance: z.number().min(0).max(1).default(0.5),
       passStealCoins: z.number().int().nonnegative().default(25),
       passStopChance: z.number().min(0).max(1).default(0.3),
       mirrorDebuffMax: z.number().int().nonnegative().default(3),
-      allyRetriggerChance: z.number().min(0).max(1).default(0.25),
-      srWeakenAmount: z.number().int().nonnegative().default(1),
-      srWeakenMax: z.number().int().nonnegative().default(3),
+      allyRetriggerChance: z.number().min(0).max(1).default(0.4),
+      /** Đợt 29: Cổ Độc Sư giảm chiến lực mỗi đối thủ hệ Mộc. */
+      woodWeakenAmount: z.number().int().nonnegative().default(2),
       /** Đợt 14 (Toàn): 10 thức thần SR mới (Yêu Hồ, Vạn Niên Trúc, Yên Yên La, Yêu Cầm Sư, Hải Phường Chủ, Hấp Huyết Cơ, Nhật Hòa Phường, Khiêu Ca, Khôi Lỗi Sư, Thực Mộng Mô). */
       foxChainChance: z.number().min(0).max(0.95).default(0.5),
       foxChainMaxPower: z.number().int().nonnegative().default(7),
@@ -108,11 +108,10 @@ export const RulesSchema = z.object({
       diceStepPlus: z.number().int().min(1).default(1),
       pveBoost: z.number().int().nonnegative().default(2),
       poorPvpBoost: z.number().int().nonnegative().default(3),
-      vpRestore: z.number().int().nonnegative().default(1),
       songChargeNeed: z.number().int().min(1).default(3),
       songBoost: z.number().int().nonnegative().default(3),
       puppetRange: z.number().int().min(1).default(3),
-      dreamNullifyChance: z.number().min(0).max(1).default(0.4),
+      dreamNullifyChance: z.number().min(0).max(1).default(0.5),
       /** Đợt 14b: 4 thức thần SSR (Ngọc Tảo Tiền, Lưỡng Diện Phật, Bì Sa Thiên Môn, Bất Tương Hồ Thiền). */
       dualityAmount: z.number().int().nonnegative().default(2),
       coinSealStep: z.number().int().min(1).default(200),
@@ -123,11 +122,14 @@ export const RulesSchema = z.object({
       /** Đợt 23: Bỉ Ngạn Hoa khóa kỹ năng từng thẻ ở trận kế; Hoa Điểu Quyển qua Suối Linh Tuyền. */
       markSkillLockChance: z.number().min(0).max(1).default(0.25),
       springPassBoost: z.number().int().nonnegative().default(2),
+      /** Đợt 29: số ô Hoa Điểu Quyển hóa thành Suối Linh Tuyền mỗi lượt; Thanh Oa Từ Khí cộng trọng số độ hiếm ở Thương hội. */
+      springBloomTiles: z.number().int().nonnegative().default(2),
+      merchantRarityBonus: z.object({ SR: z.number().int().nonnegative(), SSR: z.number().int().nonnegative() }).default({ SR: 15, SSR: 10 }),
     })
-    .default({ startIncomeCoins: 100, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoinFaces: [1, 6], diceFaceCoins: 50, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1, purchaseDiscount: 50, upgradeDiscount: 50, mapleRange: 3,
-      summonStepPlus: 1, waterFoeGrowthMax: 3, lossGrowthMax: 3, badEventDodgeChance: 0.5, passStealCoins: 25, passStopChance: 0.3, mirrorDebuffMax: 3, allyRetriggerChance: 0.25, srWeakenAmount: 1, srWeakenMax: 3,
-      foxChainChance: 0.5, foxChainMaxPower: 7, bambooGuardChance: 0.3, bambooWoodBonusChance: 0.1, bambooBoost: 3, diceStepFaces: [2, 4], diceStepPlus: 1, pveBoost: 2, poorPvpBoost: 3, vpRestore: 1, songChargeNeed: 3, songBoost: 3, puppetRange: 3, dreamNullifyChance: 0.4,
-      dualityAmount: 2, coinSealStep: 200, coinSealNeed: 3, coinSealVp: 1, diceFacePowerFaces: [1, 6], diceFacePower: 3, markSkillLockChance: 0.25, springPassBoost: 2 }),
+    .default({ startIncomeCoins: 200, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoinFaces: [1, 6], diceFaceCoins: 80, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1, purchaseDiscount: 100, upgradeDiscount: 100, mapleRange: 3,
+      summonStepPlus: 1, waterFoeGrowthMax: 3, lossGrowthMax: 7, badEventDodgeChance: 0.5, passStealCoins: 25, passStopChance: 0.3, mirrorDebuffMax: 3, allyRetriggerChance: 0.4, woodWeakenAmount: 2,
+      foxChainChance: 0.5, foxChainMaxPower: 7, bambooGuardChance: 0.3, bambooWoodBonusChance: 0.1, bambooBoost: 3, diceStepFaces: [2, 4], diceStepPlus: 1, pveBoost: 2, poorPvpBoost: 3, songChargeNeed: 3, songBoost: 3, puppetRange: 3, dreamNullifyChance: 0.5,
+      dualityAmount: 2, coinSealStep: 200, coinSealNeed: 3, coinSealVp: 1, diceFacePowerFaces: [1, 6], diceFacePower: 3, markSkillLockChance: 0.25, springPassBoost: 2, springBloomTiles: 2, merchantRarityBonus: { SR: 15, SSR: 10 } }),
   /** Đợt 10 (Toàn): 6 ô mới — Điện Dung Hợp, Linh Khố, Thần Xã, Suối Linh Tuyền, Điện Hoán Linh, Khe Nứt Thời Không. */
   specialTiles: z
     .object({
