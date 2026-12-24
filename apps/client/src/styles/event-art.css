@@ -1,0 +1,15 @@
+/* Tranh lá sự kiện: popup khi rút, hộp chọn mục tiêu, bảng "Lá vừa rút". (Đồ giám: codex.css) */
+.flow-pop.event .fp-art.is-event { width: 200px; height: 280px; box-sizing: border-box; overflow: hidden; border: 3px solid #ffdb7a; border-radius: 12px; margin-right: 10px; }
+.flow-pop .fp-art.is-event::before { display: none; }
+.fp-art.is-event img { object-fit: cover; animation: none; }
+.event-choice-art { float: left; width: 150px; aspect-ratio: 5 / 7; object-fit: cover; margin: 0 16px 10px 0; border: 2px solid #e0b25a; border-radius: 10px; }
+.event-choice-art ~ .modal-actions { clear: both; }
+.ev-recent { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.ev-card.has-art { grid-template-columns: 84px minmax(0, 1fr); column-gap: 10px; align-content: start; }
+.ev-card.has-art .ev-cat { white-space: nowrap; }
+.ev-card.has-art > * { grid-column: 2; }
+.ev-card.has-art > .ev-card-art { grid-column: 1; grid-row: 1 / span 5; width: 100%; aspect-ratio: 5 / 7; object-fit: cover; border: 1px solid #ffdb7a88; border-radius: 8px; }
+@media (max-width: 800px) {
+  .flow-pop.event .fp-art.is-event { width: 100px; height: 140px; border-width: 2px; margin-right: 4px; }
+  .event-choice-art { width: 100px; }
+}

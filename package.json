@@ -36,6 +36,7 @@
     "test:e2e:round8": "tsx tests/e2e/round8.mjs",
     "test:e2e:round10": "tsx tests/e2e/round10.mjs",
     "test:e2e:codex": "tsx tests/e2e/codex.mjs",
+    "test:e2e:event-art": "tsx tests/e2e/event-art.mjs",
     "test:e2e:chat": "node tests/e2e/chat.mjs",
     "cf:dev": "npm --prefix cloudflare run dev",
     "cf:deploy": "npm --prefix cloudflare run deploy"

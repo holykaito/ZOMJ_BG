@@ -37,7 +37,6 @@ try {
       const over = await dlg.evaluate((d) => [d, ...d.querySelectorAll('.col-head, .col-tabs, .col-main, .cx-grid, .cx-side, .cx-event, .cx-table')].filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1).map((e) => `${e.className} ${e.scrollWidth}>${e.clientWidth}`));
       assert(!over.length, `${name} ${w}px tràn ngang: ${over}`);
       await shot(`${w}-${key}`);
-      if (key === 'events') continue;
       await dlg.locator('.cx-grid > button').nth(1).click();
       const side = dlg.locator('.cx-side');
       await side.waitFor();
@@ -55,7 +54,7 @@ try {
 
   // Từng thẻ, Boss, lãnh địa đều mở được chi tiết, đúng tên và mô tả
   await opener.click();
-  for (const [list, name, text] of [[CARD_DEFINITIONS, 'Thức thần', (d) => [d.displayName, d.effectText]], [BOSS_CONFIG.bosses, 'Boss', (b) => [b.name, b.description]], [REGIONS, 'Lãnh địa', (r) => [r.name, r.element]]]) {
+  for (const [list, name, text] of [[CARD_DEFINITIONS, 'Thức thần', (d) => [d.displayName, d.effectText]], [BOSS_CONFIG.bosses, 'Boss', (b) => [b.name, b.description]], [EVENT_CONFIG.events, 'Sự kiện', (e) => [e.name, e.description]], [REGIONS, 'Lãnh địa', (r) => [r.name, r.element]]]) {
     await tab(name);
     const seen = await dlg.evaluate(async (d) => {
       const out = [];
@@ -75,7 +74,7 @@ try {
   await dlg.getByLabel('Tìm trong Đồ giám').fill('zzzz');
   await dlg.getByText('Không tìm thấy mục nào.').waitFor();
   await tab('Sự kiện');
-  await dlg.getByRole('button', { name: 'Bất lợi' }).click();
+  await dlg.getByRole('button', { name: 'Bất lợi', exact: true }).click();
   assert((await items()) === EVENT_CONFIG.events.filter((e) => e.category === 'NEGATIVE').length, 'Lọc sự kiện sai');
   await tab('Lãnh địa');
   await dlg.locator('.cx-fit button').first().click();

@@ -35,6 +35,12 @@ export const bossArt = (bossId: string, size: 'full' | 'thumb' = 'full'): string
 /** Đợt 7g: nền giao tranh riêng từng Boss (ảnh ngang của Toàn, 1600×900). */
 export const bossBg = (bossId: string): string | undefined => (BOSS_IDS.has(bossId) ? `assets/ui/bosses/bg/${bossId}.webp` : undefined);
 
+/** Tranh lá sự kiện (Toàn, dọc 5:7): full = 720×1008, thumb = 300×420. Thêm ảnh: scripts/event_art.py rồi thêm mã vào đây. */
+export const EVENT_ART_IDS: ReadonlySet<string> = new Set(Array.from({ length: 35 }, (_, i) => `EVT${String(i + 1).padStart(2, '0')}`));
+/** Lá chưa có tranh -> undefined, nơi hiển thị dùng hình chung của ô Sự kiện. */
+export const eventArt = (eventId: string, size: 'full' | 'thumb' = 'full'): string | undefined =>
+  EVENT_ART_IDS.has(eventId) ? `${UI}/events/${size === 'full' ? '' : 'thumb/'}${eventId}.webp` : undefined;
+
 /** Ảnh ô dự phòng — game chưa có loại ô tương ứng (không tự thêm cơ chế). */
 export const SPARE_TILE_ART = ['protection', 'healing', 'pvp', 'underworld', 'treasure'].map((n) => `${UI}/tiles/${n}.webp`);
 

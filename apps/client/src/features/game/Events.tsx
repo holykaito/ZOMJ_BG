@@ -1,5 +1,5 @@
 import { CARD_BY_ID, EVENT_BY_ID, MARK_SOURCE, REGION_BY_ID, type EventStatus, type GameView } from '@zomj/game-core';
-import { TILE_ART, UiIcon } from '../../assets/registry';
+import { TILE_ART, UiIcon, eventArt } from '../../assets/registry';
 import { PawnImg } from '../../components/Pawn';
 import { statusLabel } from '../../components/Interact';
 import { assetUrl } from '../../components/ui';
@@ -139,8 +139,10 @@ export function EventsModal({ game, onClose }: { game: GameView; onClose: () => 
                 const ev = EVENT_BY_ID.get(r.eventId);
                 const p = nameOf(r.playerId);
                 const cat = EVENT_CATEGORY[ev?.category ?? 'GLOBAL'] ?? EVENT_CATEGORY.GLOBAL;
+                const art = eventArt(r.eventId, 'thumb');
                 return (
-                  <li key={r.serial} className={`ev-card cat-${cat.cls}`} style={p ? { ['--seat' as string]: p.color } : undefined}>
+                  <li key={r.serial} className={`ev-card cat-${cat.cls} ${art ? 'has-art' : ''}`} style={p ? { ['--seat' as string]: p.color } : undefined}>
+                    {art && <img className="ev-card-art" src={assetUrl(art)} alt="" loading="lazy" />}
                     <div className="ev-card-top">
                       {p && <PawnImg characterId={p.characterId} color={p.color} className="ev-av" />}
                       <span className="ev-who">
