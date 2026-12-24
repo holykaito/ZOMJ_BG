@@ -75,7 +75,7 @@ export interface SResult {
 const SEALERS = new Set(['seal_opposite', 'seal_weaken_adjacent_2', 'guard_seal']);
 const GUARD_BUFF_KEYS = new Set(['guard_ally_2', 'guard_self_2', 'guard_self_3', 'step_coin_chance', 'guard_seal', 'guard_wood_chance_3']);
 /** Đợt 14: Thực Mộng Mô. */
-export const DREAM_KEY = 'dream_nullify_40';
+export const DREAM_KEY = 'dream_nullify_50';
 
 const adj = (i: number) => [i - 1, i + 1].filter((x) => x >= 0 && x <= 2);
 
@@ -129,6 +129,8 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
 
   const protectedSlots: [Set<number>, Set<number>] = [new Set(), new Set()];
   const restricted: [Set<number>, Set<number>] = [new Set(), new Set()];
+  // Đợt 29 — Bạch Vô Thường: thẻ đối diện không nhận chiến lực cộng từ mọi kỹ năng thức thần (của chính nó lẫn đồng minh).
+  const noGain: [Set<number>, Set<number>] = [new Set(), new Set()];
   const protections: SResult['protections'] = [];
   const cleanses: SResult['cleanses'] = [];
   const cleansed = new Set<string>();
@@ -143,6 +145,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
       const u = live(s, i);
       if (!u) continue;
       if (u.key === 'freeze_support' && U(opp(s), i)) restricted[opp(s)].add(i);
+      if (u.key === 'weaken_lock_2' && U(opp(s), i)) noGain[opp(s)].add(i);
       // Đợt 12: Nhất Mục Liên / Hoa Điểu Quyển đổi sang kỹ năng bản đồ -> hiện không còn thẻ bảo hộ trong trận
       // (giữ cơ chế protectedSlots cho bảo hộ sau này).
     }
@@ -161,7 +164,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
         case 'ambush_stronger': if (o && o.base > u.base) self(2); break;
         case 'dominate_weaker': if (o && o.base < u.base) self(2); break;
         case 'ambush_stronger_3': if (o && o.base > u.base) self(3); break;
-        case 'weaken_opposite_2': if (o) hit(i, -2); break;
+        case 'weaken_lock_2': if (o) hit(i, -2); break;
         case 'weaken_all_1': for (let j = 0; j < 3; j++) if (U(opp(s), j)) hit(j, -1); break;
         case 'weaken_two_1': {
           if (o) hit(i, -1);
@@ -211,18 +214,8 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
         case 'step_coin_chance': if (role === 'DEFEND' && !guardOff(u.key)) self(2); break;
         case 'guard_seal': if (role === 'DEFEND' && !guardOff(u.key)) self(2); break;
         case 'attack_upgrade': if (role === 'ATTACK') self(2); break;
-        // Đợt 13 (Toàn): Cổ Độc Sư — -1 mỗi thức thần SR bên đối phương có mặt, tổng tối đa srWeakenMax.
-        case 'weaken_sr_1': {
-          let left = RULES.skills.srWeakenMax;
-          for (let j = 0; j < 3 && left > 0; j++) {
-            const e = U(opp(s), j);
-            if (!e || CARD_BY_ID.get(e.defId)?.rarity !== 'SR') continue;
-            const n = Math.min(RULES.skills.srWeakenAmount, left);
-            hit(j, -n);
-            left -= n;
-          }
-          break;
-        }
+        // Cổ Độc Sư (đợt 29, Toàn): mọi thức thần hệ Mộc bên đối phương -woodWeakenAmount.
+        case 'weaken_wood_2': for (let j = 0; j < 3; j++) if (U(opp(s), j)?.elements.includes('Mộc')) hit(j, -RULES.skills.woodWeakenAmount); break;
         // Đợt 13: Hà Đồng — +1 mỗi thức thần hệ Thủy bên đối phương có mặt, tối đa waterFoeGrowthMax.
         case 'water_foe_growth': {
           const n = [0, 1, 2].filter((j) => U(opp(s), j)?.elements.includes('Thủy')).length;
@@ -284,6 +277,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
       if (m.blocked) continue;
       if (m.kind === 'ENEMY_DEBUFF' && m.amount < 0 && protectedSlots[m.targetSide].has(m.targetSlot)) m.blocked = 'Được bảo hộ';
       if ((m.kind === 'ALLY_BUFF' || m.kind === 'TRIGGER') && m.amount > 0 && m.srcSlot !== m.targetSlot && restricted[m.targetSide].has(m.targetSlot)) m.blocked = 'Tuyết Nữ chặn hỗ trợ';
+      if (!m.blocked && m.kind !== 'EXTRA' && m.amount > 0 && noGain[m.targetSide].has(m.targetSlot)) m.blocked = 'Bạch Vô Thường chặn tăng chiến lực';
     }
   };
   restrict();
@@ -391,7 +385,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
   // hồi sinh, Thiên Chiếu hòa->thắng (không phải số). Nhiều bản cùng phe chỉ tính 1. Không có RNG -> không kích hoạt.
   const ECHO_KINDS = new Set<ModKind>(['SELF', 'ALLY_BUFF', 'TRIGGER', 'ENEMY_DEBUFF', 'ANTI']);
   for (const s of [0, 1] as const) {
-    const bi = [0, 1, 2].find((i) => live(s, i)?.key === 'ally_retrigger_25');
+    const bi = [0, 1, 2].find((i) => live(s, i)?.key === 'ally_retrigger_40');
     if (bi === undefined) continue;
     const bu = U(s, bi)!;
     for (let j = 0; j < 3; j++) {
@@ -469,6 +463,9 @@ export function saltedRand(rngState: number, salt: string): () => number {
   const r = new Rng(h);
   return () => r.next();
 }
+
+/** Nhật Hòa Phường (đợt 29): thua trận với tỉ số 1-2 thì không mất VP / cấp lãnh địa. */
+export const CLOSE_LOSS_KEY = 'close_loss_keep';
 
 /** Slot nào của `side` có đơn vị chưa bị phong ấn với effectKey đó. */
 export const liveSlots = (side: SSide, sealed: boolean[], key: string) => [0, 1, 2].filter((i) => side.units[i]?.key === key && !sealed[i]);

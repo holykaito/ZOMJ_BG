@@ -56,7 +56,7 @@
       "Kinh tế"
     ],
     "effectKey": "start_income",
-    "effectText": "Khi xuất chiến: +100 linh thạch mỗi lần qua ô Xuất phát.",
+    "effectText": "Khi xuất chiến: +200 linh thạch mỗi lần qua ô Xuất phát.",
     "imageUrl": "assets/cards/toa-phu.webp"
   },
   {
@@ -70,8 +70,8 @@
     "roles": [
       "Suy yếu"
     ],
-    "effectKey": "weaken_opposite_2",
-    "effectText": "Giảm 2 chiến lực đối thủ đối diện.",
+    "effectKey": "weaken_lock_2",
+    "effectText": "Giảm 2 chiến lực đối thủ đối diện và chặn mọi kỹ năng tăng chiến lực cho thẻ đó.",
     "imageUrl": "assets/cards/bach-vo-thuong.webp"
   },
   {
@@ -283,8 +283,8 @@
     "roles": [
       "Xây dựng"
     ],
-    "effectKey": "upgrade_discount_50",
-    "effectText": "Khi xuất chiến: giảm 50 linh thạch khi nâng cấp lãnh địa.",
+    "effectKey": "upgrade_discount_100",
+    "effectText": "Khi xuất chiến: giảm 100 linh thạch khi nâng cấp lãnh địa.",
     "imageUrl": "assets/cards/son-dong.webp"
   },
   {
@@ -299,7 +299,7 @@
       "Thương mại"
     ],
     "effectKey": "merchant_refresh",
-    "effectText": "Khi xuất chiến: mỗi lần ghé Thương hội được làm mới hàng miễn phí 1 lần, trước khi mua thẻ đầu tiên.",
+    "effectText": "Khi xuất chiến: Thương hội dễ bán thẻ SR và SSR hơn; mỗi lần ghé được làm mới hàng miễn phí 1 lần, trước khi mua thẻ đầu tiên.",
     "imageUrl": "assets/cards/thanh-oa-tu-khi.webp"
   },
   {
@@ -376,8 +376,8 @@
       "Thương mại",
       "Xây dựng"
     ],
-    "effectKey": "purchase_discount_50",
-    "effectText": "Khi xuất chiến: giảm 50 linh thạch khi mua lãnh địa chưa có chủ.",
+    "effectKey": "purchase_discount_100",
+    "effectText": "Khi xuất chiến: giảm 100 linh thạch khi mua lãnh địa chưa có chủ.",
     "imageUrl": "assets/cards/thiet-thu.webp"
   },
   {
@@ -464,7 +464,7 @@
     "elements": [
       "Ám"
     ],
-    "basePower": 3,
+    "basePower": 4,
     "roles": [
       "Phong Ấn"
     ],
@@ -518,7 +518,7 @@
       "Cường hóa"
     ],
     "effectKey": "spring_pass_boost_2",
-    "effectText": "Khi xuất chiến: đi qua Suối Linh Tuyền cũng nhận hiệu ứng ô, và bản thân +2 chiến lực ở trận kế tiếp.",
+    "effectText": "Khi xuất chiến: đầu lượt của bạn, 2 ô ngẫu nhiên thành Suối Linh Tuyền tới hết lượt. Đi qua Suối cũng nhận hiệu ứng ô, và bản thân +2 chiến lực ở trận kế tiếp.",
     "imageUrl": "assets/cards/hoa-dieu-quyen.webp"
   },
   {
@@ -528,12 +528,12 @@
     "elements": [
       "Phong"
     ],
-    "basePower": 4,
+    "basePower": 5,
     "roles": [
       "Di chuyển"
     ],
     "effectKey": "reroll",
-    "effectText": "Khi xuất chiến: được gieo lại 1 lần, phải lấy kết quả mới; hồi chiêu 3 lượt.",
+    "effectText": "Khi xuất chiến: được gieo lại 1 lần, phải lấy kết quả mới; hồi chiêu 2 lượt.",
     "imageUrl": "assets/cards/di-tan-chan-thien.webp"
   },
   {
@@ -596,7 +596,7 @@
       "Kinh tế"
     ],
     "effectKey": "dice_face_coins",
-    "effectText": "Khi xuất chiến: mỗi lần gieo ra 1 hoặc 6, nhận 50 linh thạch.",
+    "effectText": "Khi xuất chiến: mỗi lần gieo ra 1 hoặc 6, nhận 80 linh thạch.",
     "imageUrl": "assets/cards/truy-nguyet-than.webp"
   },
   {
@@ -725,8 +725,8 @@
     "roles": [
       "Suy yếu"
     ],
-    "effectKey": "weaken_sr_1",
-    "effectText": "Mỗi đối thủ SR trong trận bị -1 chiến lực.",
+    "effectKey": "weaken_wood_2",
+    "effectText": "Mọi đối thủ hệ Mộc trong trận bị -2 chiến lực.",
     "imageUrl": "assets/cards/co-doc-su.webp"
   },
   {
@@ -771,7 +771,7 @@
       "Tích lũy"
     ],
     "effectKey": "loss_growth",
-    "effectText": "Mỗi trận tham gia mà thua: +1 chiến lực đến hết ván, tối đa +3.",
+    "effectText": "Mỗi trận tham gia mà thua: +1 chiến lực đến hết ván, mạnh nhất 7.",
     "imageUrl": "assets/cards/khieu-de.webp"
   },
   {
@@ -847,8 +847,8 @@
     "roles": [
       "Hỗ trợ"
     ],
-    "effectKey": "ally_retrigger_25",
-    "effectText": "Kỹ năng cộng/trừ chiến lực của mỗi đồng minh có 25% phát thêm 1 lần.",
+    "effectKey": "ally_retrigger_40",
+    "effectText": "Kỹ năng cộng/trừ chiến lực của mỗi đồng minh có 40% phát thêm 1 lần.",
     "imageUrl": "assets/cards/ho-diep-tinh.webp"
   },
   {
@@ -953,8 +953,8 @@
     "roles": [
       "Hồi phục"
     ],
-    "effectKey": "vp_restore_1",
-    "effectText": "Khi xuất chiến: bị mất VP thì hồi lại 1 VP; hồi chiêu 3 lượt.",
+    "effectKey": "close_loss_keep",
+    "effectText": "Đội có thẻ này thua người chơi khác 1-2: đối thủ không được cộng VP, lãnh địa không bị hạ cấp hay chiếm.",
     "imageUrl": "assets/cards/nhat-hoa-phuong.webp"
   },
   {
@@ -964,7 +964,7 @@
     "elements": [
       "Bách Tướng"
     ],
-    "basePower": 3,
+    "basePower": 4,
     "roles": [
       "Tích lũy"
     ],
@@ -980,7 +980,7 @@
       "Kim",
       "Mộc"
     ],
-    "basePower": 4,
+    "basePower": 5,
     "roles": [
       "Khống chế",
       "Di chuyển"
@@ -1000,8 +1000,8 @@
     "roles": [
       "Phong Ấn"
     ],
-    "effectKey": "dream_nullify_40",
-    "effectText": "40% khóa kỹ năng từng đối thủ; mỗi lần thành công, tỉ lệ còn một nửa.",
+    "effectKey": "dream_nullify_50",
+    "effectText": "50% khóa kỹ năng từng đối thủ; mỗi lần thành công, tỉ lệ còn một nửa.",
     "imageUrl": "assets/cards/thuc-mong-mo.webp"
   },
   {

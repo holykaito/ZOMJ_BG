@@ -1,11 +1,11 @@
 import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES } from './config';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { traceFromSkills } from './trace';
-import { hasDrawWin, resolveSkills, reviveFirstLoss, saltedRand, type SSide, type SUnit } from './skills';
+import { CLOSE_LOSS_KEY, hasDrawWin, liveSlots, resolveSkills, reviveFirstLoss, saltedRand, type SSide, type SUnit } from './skills';
 import { chargeMandatory, consumeCharge, credit, debitAvailable, directPvpBlocked, findStatus, garrisonCards, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, transferAvailable } from './economy';
 
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw } from './events';
-import { shieldOf, lossGrowth, consumeSong, consumePrime, foeSwap, skillLocked } from './mapskills';
+import { shieldOf, lossGrowth, consumeSong, consumePrime, foeSwap, runtimeOf, skillLocked } from './mapskills';
 import type { BattleSetup, BattleSource, CardInstance, EncounterBlock, GameState, Interrupt, InterruptView, PlayerState, PvpRecap, PvpSlotRecap, TradeOffer } from './types';
 
 /**
@@ -200,7 +200,7 @@ const regionBonusFor = (state: GameState, slot: number | null) => {
 export function unitOf(pl: PlayerState, cardId: string): SUnit {
   const c = pl.cards.find((x) => x.id === cardId)!;
   const def = CARD_BY_ID.get(c.definitionId)!;
-  return { cardId: c.id, defId: c.definitionId, key: def.effectKey, base: def.basePower, runtime: Math.min(3, c.runtimePowerBonus ?? 0), elements: def.elements as string[], ...(c.songCharge ? { charge: c.songCharge } : {}), ...(c.primed ? { primed: true } : {}) };
+  return { cardId: c.id, defId: c.definitionId, key: def.effectKey, base: def.basePower, runtime: runtimeOf(c), elements: def.elements as string[], ...(c.songCharge ? { charge: c.songCharge } : {}), ...(c.primed ? { primed: true } : {}) };
 }
 
 export const sideSetup = (state: GameState, pl: PlayerState, ids: (string | null)[], role: SSide['role'], targets: Record<string, number>): SSide => ({
@@ -283,11 +283,17 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   const loser = outcome === 'ATTACKER' ? D : outcome === 'DEFENDER' ? A : null;
   const ws: 0 | 1 = outcome === 'ATTACKER' ? 0 : 1;
   let note = '';
+  // Nhật Hòa Phường (đợt 29b): bên thua sát nút đúng 1-2 mà thẻ có mặt, không bị phong ấn. Trực tiếp: người thắng không được cộng VP.
+  // Lãnh địa: chỉ khi phe thủ thua, giữ nguyên chủ/cấp (không tốn lá chắn).
+  const ls: 0 | 1 = ws === 0 ? 1 : 0;
+  const closeLoss = !!loser && Math.max(aW, dW) === 2 && Math.min(aW, dW) === 1 && liveSlots(ls === 0 ? sa : sd, res.sealed[ls], CLOSE_LOSS_KEY).length > 0;
   if (!war && winner && loser) {
     rec.coinsMoved = transferAvailable(state, loser.id, winner.id, RULES.combat.pvpDirectReward);
-    rec.vp = RULES.gameEnd.pvpWinVP;
+    rec.vp = closeLoss ? 0 : RULES.gameEnd.pvpWinVP;
+    if (closeLoss) rec.closeKept = true;
     winner.achievementVP += rec.vp;
-    note = ` ${winner.name}: ${[rec.coinsMoved ? `+${rec.coinsMoved} linh thạch` : '', `+${rec.vp} VP`].filter(Boolean).join(', ')}.`;
+    const gains = [rec.coinsMoved ? `+${rec.coinsMoved} linh thạch` : '', rec.vp ? `+${rec.vp} VP` : ''].filter(Boolean).join(', ');
+    note = `${gains ? ` ${winner.name}: ${gains}.` : ''}${closeLoss ? ` Nhật Hòa Phường của ${loser.name}: thua 1-2 nên ${winner.name} không được cộng VP.` : ''}`;
     // EVT32 Bách Quỷ Truy Nã: thắng PvP trực tiếp thật sự người bị truy nã -> +rewardCoins từ hệ thống, tiêu lệnh truy nã.
     const bounty = findStatus(state, 'PVP_BOUNTY', loser.id);
     if (bounty && !autoWin) {
@@ -300,7 +306,10 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   } else if (war && outcome === 'ATTACKER') {
     const t = territoryOf(state, b.territorySlot!);
     const from = RULES.territory.warLossDowngradeFromLevel;
-    if (shieldOf(state, t.regionSlot)) {
+    if (closeLoss) {
+      rec.closeKept = true;
+      note = ` Nhật Hòa Phường giữ ${REGION_BY_ID.get(t.regionId)!.name} cho ${D.name} (thua 1-2, không mất VP hay cấp lãnh địa).`;
+    } else if (shieldOf(state, t.regionSlot)) {
       // Nhất Mục Liên (đợt 12): lá chắn tiêu hao, lãnh địa giữ nguyên chủ/cấp/trấn thủ; người thắng không phải nộp thêm.
       t.shield = null;
       rec.shielded = true;

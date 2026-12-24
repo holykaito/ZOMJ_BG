@@ -18,13 +18,12 @@ export const COOLDOWNS: Record<string, number> = {
   dice_adjust_2: 2,
   dice_plus_2: 2, // Liêm Dứu (đợt 12: 3 -> 2)
   weaken_dice_minus: 2,
-  reroll: 3,
+  reroll: 2, // Dĩ Tân Chân Thiên (đợt 29: 3 -> 2)
   dice_flip: 2, // Giác (đợt 12)
   maple_stop_mark: 3, // Quỷ Nữ Hồng Diệp (đợt 12)
   territory_shield: 3, // Nhất Mục Liên (đợt 12)
   summon_step_1: 0, // Cổ Lung Hỏa (đợt 13): không hồi chiêu, chỉ giới hạn 1 lần chỉnh xúc xắc mỗi lượt
   dice_24_step_1: 0, // Yêu Cầm Sư (đợt 14): như Cổ Lung Hỏa
-  vp_restore_1: 3, // Nhật Hòa Phường (đợt 14)
   puppet_move_1: 2, // Khôi Lỗi Sư (đợt 14; đợt 28, Toàn: 3 -> 2)
   foe_swap_2: 3, // Yên Yên La (đợt 14b)
 };
@@ -67,10 +66,10 @@ export function discountOptions(state: GameState, p: PlayerState, kind: 'buy' | 
   const out: Discount[] = [];
   if (findStatus(state, 'TERRITORY_DISCOUNT', p.id)) out.push({ source: 'EVT04', price: Math.floor(base / 2) });
   const cut = (id: string, n: number) => out.push({ source: id, price: Math.max(0, base - n) });
-  // Đợt 12: Thiết Thử / Sơn Đồng giảm 50 (trước 40); Giác không còn giảm giá nâng cấp.
-  if (kind === 'buy') for (const c of activeSkillCards(state, p, 'purchase_discount_50')) cut(c.id, RULES.skills.purchaseDiscount);
+  // Đợt 29: Thiết Thử / Sơn Đồng giảm 100 (trước 50); Giác không còn giảm giá nâng cấp.
+  if (kind === 'buy') for (const c of activeSkillCards(state, p, 'purchase_discount_100')) cut(c.id, RULES.skills.purchaseDiscount);
   if (kind === 'upgrade') {
-    for (const c of activeSkillCards(state, p, 'upgrade_discount_50')) cut(c.id, RULES.skills.upgradeDiscount);
+    for (const c of activeSkillCards(state, p, 'upgrade_discount_100')) cut(c.id, RULES.skills.upgradeDiscount);
     for (const c of activeSkillCards(state, p, 'attack_upgrade')) cut(c.id, 60);
   }
   void territorySlot;
@@ -98,7 +97,7 @@ export const SPRING_PASS_KEY = 'spring_pass_boost_2';
 /** Kỹ năng có trạng thái "nạp" cho trận kế tiếp -> số chiến lực cộng thêm (client cũng đọc để hiện nhãn). */
 export const primeBoostOf = (key: string): number => (key === PRIME_KEY ? RULES.skills.diceFacePower : key === SPRING_PASS_KEY ? RULES.skills.springPassBoost : 0);
 
-/** Truy Nguyệt Thần (đợt 9): mỗi lần lắc d6 trong lượt mình ra mặt 1/6 -> +50 (nhiều bản không cộng dồn). */
+/** Truy Nguyệt Thần (đợt 9): mỗi lần lắc d6 trong lượt mình ra mặt 1/6 -> +diceFaceCoins (nhiều bản không cộng dồn). */
 export function diceFaceCoins(state: GameState, p: PlayerState, face: number) {
   if (!RULES.skills.diceFaceCoinFaces.includes(face) || !activeSkillCards(state, p, 'dice_face_coins').length) return;
   const n = credit(state, p.id, RULES.skills.diceFaceCoins);
@@ -293,6 +292,10 @@ export const PASS_STEAL_KEY = 'pass_steal_25';
 export const PASS_STOP_KEY = 'pass_stop_30';
 export const DODGE_KEY = 'bad_event_dodge_50';
 export const LOSS_GROWTH_KEY = 'loss_growth';
+/** Trần tích lũy của 1 thẻ: Khiêu Đệ tới khi gốc + tích lũy = lossGrowthTotal (đợt 29b), còn lại (Tửu Thôn) +3. */
+const growthCap = (c: CardInstance) => (keyOf(c) === LOSS_GROWTH_KEY ? Math.max(0, RULES.skills.lossGrowthTotal - CARD_BY_ID.get(c.definitionId)!.basePower) : 3);
+/** Chiến lực tích lũy đang có của 1 thẻ, đã áp trần riêng. */
+export const runtimeOf = (c: CardInstance) => Math.min(growthCap(c), c.runtimePowerBonus ?? 0);
 
 /** Các người chơi khác đứng ở ô bị ĐI LƯỚT QUA (không tính ô xuất phát và ô dừng) khi đi bộ `steps` ô từ `from`. */
 function passedPlayers(state: GameState, p: PlayerState, from: number, steps: number): { k: number; q: PlayerState }[] {
@@ -338,15 +341,14 @@ export function dodgeBadEvent(state: GameState, p: PlayerState, rng: Rng): boole
   return rng.next() < RULES.skills.badEventDodgeChance;
 }
 
-/** Khiêu Đệ: đội có Khiêu Đệ (có mặt, không bị phong ấn/ếch) thua trận -> mỗi bản +1 tích lũy, tối đa lossGrowthMax (chung trần +3 runtime). */
+/** Khiêu Đệ: đội có Khiêu Đệ (có mặt, không bị phong ấn/ếch) thua trận -> mỗi bản +1 tích lũy, tới khi thẻ đạt lossGrowthTotal chiến lực. */
 export function lossGrowth(state: GameState, p: PlayerState, order: (string | null)[], skip: (slot: number) => boolean) {
-  const cap = Math.min(3, RULES.skills.lossGrowthMax);
   order.forEach((id, i) => {
     if (!id || skip(i)) return;
     const c = p.cards.find((x) => x.id === id);
-    if (!c || keyOf(c) !== LOSS_GROWTH_KEY || (c.runtimePowerBonus ?? 0) >= cap) return;
+    if (!c || keyOf(c) !== LOSS_GROWTH_KEY || (c.runtimePowerBonus ?? 0) >= growthCap(c)) return;
     c.runtimePowerBonus = (c.runtimePowerBonus ?? 0) + 1;
-    log(state, `${p.name}: Khiêu Đệ thua trận, +1 chiến lực tích lũy (${c.runtimePowerBonus}/${cap}).`, p.id);
+    log(state, `${p.name}: Khiêu Đệ thua trận, +1 chiến lực tích lũy (+${c.runtimePowerBonus}, tối đa +${growthCap(c)}).`, p.id);
   });
 }
 
@@ -355,29 +357,8 @@ export function lossGrowth(state: GameState, p: PlayerState, order: (string | nu
 // ---------------------------------------------------------------------------
 
 export const DICE_STEP_KEY = 'dice_24_step_1';
-export const VP_RESTORE_KEY = 'vp_restore_1';
 export const SONG_KEY = 'pve_loss_song_3';
 export const PUPPET_KEY = 'puppet_move_1';
-
-const totalVpOf = (state: GameState, p: PlayerState) => p.achievementVP + state.territories.filter((t) => t.ownerId === p.id).reduce((a, t) => a + t.level, 0);
-export const vpSnapshot = (state: GameState) => new Map(state.players.map((p) => [p.id, totalVpOf(state, p)]));
-
-/**
- * Nhật Hòa Phường: sau mỗi hành động, người chơi có tổng VP (thành tích + sở hữu) giảm so với trước hành động và có
- * Nhật Hòa Phường sẵn sàng ở đội xuất chiến -> +vpRestore VP thành tích, hồi chiêu 3 lượt cá nhân. Mất nhiều lần trong
- * cùng 1 hành động chỉ hồi 1 lần. Áp cho mọi nguồn mất VP: dấu Bỉ Ngạn Hoa, mất/hạ cấp lãnh địa, lãnh địa thành vô chủ.
- */
-export function vpRestore(state: GameState, before: Map<string, number>) {
-  for (const p of state.players) {
-    const b = before.get(p.id);
-    if (b === undefined || totalVpOf(state, p) >= b) continue;
-    const c = readyCard(state, p, VP_RESTORE_KEY);
-    if (!c) continue;
-    startCooldown(c, p);
-    p.achievementVP += RULES.skills.vpRestore;
-    log(state, `☀️ ${p.name}: Nhật Hòa Phường hồi ${RULES.skills.vpRestore} VP vừa mất.`, p.id);
-  }
-}
 
 /**
  * Khiêu Ca: mỗi lần một người chơi (bất kỳ, kể cả chủ thẻ) thua Yêu quái/Boss, mọi Khiêu Ca đang ở đội xuất chiến
@@ -400,7 +381,7 @@ export function consumeSong(state: GameState, p: PlayerState, order: (string | n
     const c = p.cards.find((x) => x.id === id);
     if (!c || keyOf(c) !== SONG_KEY || (c.songCharge ?? 0) < RULES.skills.songChargeNeed) return;
     c.songCharge = 0;
-    log(state, `🎶 ${p.name}: Khiêu Ca dùng ${RULES.skills.songChargeNeed} điểm tích, +${RULES.skills.songBoost} chiến lực trận này.`, p.id);
+    log(state, `🎶 ${p.name}: Khiêu Ca dùng ${RULES.skills.songChargeNeed} điểm tích trong trận này.`, p.id);
   });
 }
 

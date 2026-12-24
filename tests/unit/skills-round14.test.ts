@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CARD_BY_ID, CARD_DEFINITIONS, COOLDOWNS, EFFECT_REGISTRY, RULES, Rng, applyAction, botAction, createGame, diceOptions, puppetTargets, resolveSkills, songOnPveLoss, credit, dicePrime, consumePrime, foeSwap, toGameView, traceFromSkills, vpRestore, vpSnapshot,
+  CARD_BY_ID, CARD_DEFINITIONS, COOLDOWNS, EFFECT_REGISTRY, RULES, Rng, applyAction, botAction, createGame, diceOptions, puppetTargets, resolveSkills, songOnPveLoss, credit, dicePrime, consumePrime, foeSwap, toGameView, traceFromSkills,
   type GameAction, type GameState, type Role, type RoomSettings, type SSide, type SUnit,
 } from '@zomj/game-core';
 
@@ -42,10 +42,10 @@ const NEW = {
   'yeu-cam-su': ['Bách Tướng', 4, 'dice_24_step_1'],
   'hai-phuong-chu': ['Thủy', 4, 'pve_boost_2'],
   'hap-huyet-co': ['Ám', 4, 'poor_pvp_3'],
-  'nhat-hoa-phuong': ['Quang', 4, 'vp_restore_1'],
-  'khieu-ca': ['Bách Tướng', 3, 'pve_loss_song_3'],
-  'khoi-loi-su': ['Kim', 4, 'puppet_move_1'], // đợt 19: 3 -> 4
-  'thuc-mong-mo': ['Bách Tướng', 3, 'dream_nullify_40'],
+  'nhat-hoa-phuong': ['Quang', 4, 'close_loss_keep'],
+  'khieu-ca': ['Bách Tướng', 4, 'pve_loss_song_3'], // đợt 29: 3 -> 4
+  'khoi-loi-su': ['Kim', 5, 'puppet_move_1'], // đợt 19: 3 -> 4, đợt 29: 5
+  'thuc-mong-mo': ['Bách Tướng', 3, 'dream_nullify_50'],
 } as const;
 
 describe('Đợt 14 — dữ liệu 10 thẻ SR mới', () => {
@@ -60,7 +60,7 @@ describe('Đợt 14 — dữ liệu 10 thẻ SR mới', () => {
     }
     expect(CARD_BY_ID.get('khoi-loi-su')!.elements).toEqual(['Kim', 'Mộc']);
     expect(CARD_BY_ID.get('linh-loc-ngu-tien')!.elements).toEqual(['Thủy', 'Lôi']); // đợt 19
-    expect([COOLDOWNS.vp_restore_1, COOLDOWNS.puppet_move_1, COOLDOWNS.dice_24_step_1]).toEqual([3, 2, 0]);
+    expect([COOLDOWNS.close_loss_keep, COOLDOWNS.puppet_move_1, COOLDOWNS.dice_24_step_1]).toEqual([undefined, 2, 0]);
   });
 });
 
@@ -109,24 +109,24 @@ describe('Đợt 14 — kỹ năng giao tranh', () => {
   it('Khiêu Ca: đủ 3 điểm tích -> +3 trận này; chưa đủ -> không', () => {
     const s3 = side([null, null, null]);
     s3.units[0] = unit('khieu-ca', 0, { charge: 3 });
-    expect(run(s3, side([FILL, null, null])).finals[0][0]).toBe(6);
+    expect(run(s3, side([FILL, null, null])).finals[0][0]).toBe(7);
     const s2 = side([null, null, null]);
     s2.units[0] = unit('khieu-ca', 0, { charge: 2 });
-    expect(run(s2, side([FILL, null, null])).finals[0][0]).toBe(3);
+    expect(run(s2, side([FILL, null, null])).finals[0][0]).toBe(4);
   });
 
-  it('Thực Mộng Mô: 40% vô hiệu từng thẻ đối thủ, thành công thì tỉ lệ còn một nửa; Yêu quái/Boss miễn', () => {
-    // RNG 0.3: slot 0 (0.3 < 0.4) bị vô hiệu; slot 1 (0.3 < 0.2? không); slot 2 (0.3 < 0.2? không).
+  it('Thực Mộng Mô: 50% vô hiệu từng thẻ đối thủ, thành công thì tỉ lệ còn một nửa; Yêu quái/Boss miễn', () => {
+    // RNG 0.3: slot 0 (0.3 < 0.5) bị vô hiệu; slot 1 (0.3 < 0.25? không); slot 2 (0.3 < 0.25? không).
     const r = run(side(['thuc-mong-mo', null, null]), side(['bach-vo-thuong', 'huynh-thao', FILL]), () => 0.3);
     expect(r.sealed[1]).toEqual([true, false, false]);
     expect(r.mods.filter((m) => m.defId === 'bach-vo-thuong')).toHaveLength(0); // -2 của Bạch Vô Thường không phát
     expect(r.finals[0][0]).toBe(3);
-    // RNG 0.15: slot 0 trúng (40%), slot 1 trúng (20%), slot 2 trượt (10%).
+    // RNG 0.15: slot 0 trúng (50%), slot 1 trúng (25%), slot 2 trượt (12,5%).
     expect(run(side(['thuc-mong-mo', null, null]), side(['bach-vo-thuong', 'huynh-thao', FILL]), () => 0.15).sealed[1]).toEqual([true, true, false]);
     // Không RNG / phe đối phương miễn phong ấn -> không vô hiệu.
     expect(run(side(['thuc-mong-mo', null, null]), side(['bach-vo-thuong', null, null])).sealed[1]).toEqual([false, false, false]);
     expect(run(side(['thuc-mong-mo', null, null], 'PVE'), side([FILL, null, null], 'PVE', { sealImmune: true }), () => 0).sealed[1]).toEqual([false, false, false]);
-    // Đã bị phong ấn bởi Bát Nhã thì không tốn lượt tung: slot 1 dùng tỉ lệ 40%.
+    // Đã bị phong ấn bởi Bát Nhã thì không tốn lượt tung: slot 1 dùng tỉ lệ 50%.
     const both = run(side(['bat-nha', 'thuc-mong-mo', null]), side(['bach-vo-thuong', 'huynh-thao', null]), () => 0.3);
     expect(both.sealed[1]).toEqual([true, true, false]);
     expect(both.nullified.map((x) => x.targetSlot)).toEqual([1]);
@@ -155,48 +155,6 @@ describe('Đợt 14 — kỹ năng bản đồ', () => {
     s = act(s, { type: 'rollModify', kind: 'delta', cardId: s.rollCtx!.options[0].cardId, delta: 1 });
     expect(by(s, me).position).toBe(5);
     expect(s.turnCtx.diceModUsed).toBe(true);
-  });
-
-  it('Nhật Hòa Phường: mất VP do dấu Bỉ Ngạn -> hồi 1; hồi chiêu 3 lượt', () => {
-    let s = mk();
-    const a = cur(s).id;
-    const b = s.players.find((x) => x.id !== a)!.id;
-    team(s, a, ['nhat-hoa-phuong', FILL, FILL]);
-    const bc = team(s, b, ['bi-ngan-hoa', FILL, FILL]);
-    by(s, a).achievementVP = 3;
-    by(s, a).position = 3;
-    s.tileMarks = [{ tile: 8, ownerId: b, cardId: bc[0], definitionId: 'bi-ngan-hoa' }];
-    s.rngState = seedFor(5);
-    s = act(s, { type: 'roll' });
-    expect(by(s, a).position).toBe(8);
-    expect(by(s, a).achievementVP).toBe(3); // -1 rồi +1
-    const card = by(s, a).cards.find((c) => c.definitionId === 'nhat-hoa-phuong')!;
-    expect(card.cooldowns.vp_restore_1).toBe(by(s, a).turnCount + 3);
-    // Đang hồi chiêu: mất lãnh địa không được hồi.
-    const t = s.territories[0];
-    t.ownerId = a;
-    t.level = 1;
-    const before = vpSnapshot(s);
-    t.ownerId = null;
-    t.level = 0;
-    vpRestore(s, before);
-    expect(by(s, a).achievementVP).toBe(3);
-    // Hết hồi chiêu: mất lãnh địa (VP sở hữu) cũng được hồi 1.
-    card.cooldowns = {};
-    t.ownerId = a;
-    t.level = 2;
-    const b2 = vpSnapshot(s);
-    t.ownerId = null;
-    vpRestore(s, b2);
-    expect(by(s, a).achievementVP).toBe(4);
-    // Thẻ ở dự bị: không có tác dụng.
-    card.cooldowns = {};
-    card.assignment = { kind: 'reserve' };
-    t.ownerId = a;
-    const b3 = vpSnapshot(s);
-    t.ownerId = null;
-    vpRestore(s, b3);
-    expect(by(s, a).achievementVP).toBe(4);
   });
 
   it('Khiêu Ca: người chơi bất kỳ thua Yêu quái -> mọi Khiêu Ca xuất chiến +1 (tối đa 3); trận kế +3 rồi dùng hết điểm', () => {
@@ -302,7 +260,7 @@ describe('Đợt 14b — 4 thức thần SSR, Yên Yên La mới', () => {
     const draw = run(side(['luong-dien-phat', FILL, FILL]), side(['hac-vo-thuong', FILL, FILL]));
     expect([draw.finals[0], draw.finals[1]]).toEqual([[6, 2, 2], [6, 2, 2]]);
     // Bị Bát Nhã phong ấn -> không phát.
-    expect(run(side(['luong-dien-phat', FILL, FILL]), side(['bat-nha', FILL, FILL])).finals[1]).toEqual([3, 2, 2]);
+    expect(run(side(['luong-dien-phat', FILL, FILL]), side(['bat-nha', FILL, FILL])).finals[1]).toEqual([4, 2, 2]);
   });
 
   it('Bì Sa Thiên Môn: xuất chiến, mỗi 200 linh thạch nhận được -> 1 ấn ký; 3 ấn ký -> +1 VP; dự bị không tính', () => {

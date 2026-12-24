@@ -44,8 +44,8 @@ const until = (s: GameState, id: string) => {
 
 describe('Đợt 12 — dữ liệu thẻ', () => {
   const want: Record<string, { key: string; roles: string[] }> = {
-    'son-dong': { key: 'upgrade_discount_50', roles: ['Xây dựng'] },
-    'thiet-thu': { key: 'purchase_discount_50', roles: ['Thương mại', 'Xây dựng'] },
+    'son-dong': { key: 'upgrade_discount_100', roles: ['Xây dựng'] },
+    'thiet-thu': { key: 'purchase_discount_100', roles: ['Thương mại', 'Xây dựng'] },
     'vu-nu': { key: 'cleanse_self_ally', roles: ['Giải trừ'] },
     'liem-diu': { key: 'dice_plus_2', roles: ['Di chuyển'] },
     'lang-da-xoa-co': { key: 'guard_seal', roles: ['Trấn thủ', 'Phong ấn', 'Miễn khống chế'] },
@@ -65,12 +65,12 @@ describe('Đợt 12 — dữ liệu thẻ', () => {
     for (const old of ['upgrade_discount_40', 'purchase_discount_40', 'cleanse_ally', 'guard_upgrade_discount_30', 'event_choose_2', 'summon_choose_2_protect', 'protect_adjacent', 'warp_shrine_spring']) expect(keys.has(old), old).toBe(false);
   });
   it('mô tả thẻ khớp số liệu mới; Tiểu Lộc Nam hồi chiêu 2', () => {
-    expect(CARD_BY_ID.get('son-dong')!.effectText).toContain('50');
-    expect(CARD_BY_ID.get('thiet-thu')!.effectText).toContain('50');
+    expect(CARD_BY_ID.get('son-dong')!.effectText).toContain('100');
+    expect(CARD_BY_ID.get('thiet-thu')!.effectText).toContain('100');
     expect(CARD_BY_ID.get('liem-diu')!.effectText).toContain('hồi chiêu 2');
     expect(CARD_BY_ID.get('tieu-loc-nam')!.effectKey).toBe('dice_adjust_2');
-    expect(RULES.skills.purchaseDiscount).toBe(50);
-    expect(RULES.skills.upgradeDiscount).toBe(50);
+    expect(RULES.skills.purchaseDiscount).toBe(100);
+    expect(RULES.skills.upgradeDiscount).toBe(100);
     expect(CARD_BY_ID.get('tieu-loc-nam')!.effectText).toContain('hồi chiêu 2');
     expect(COOLDOWNS).toMatchObject({ dice_adjust_2: 2, dice_plus_2: 2, dice_flip: 2, maple_stop_mark: 3, territory_shield: 3 });
   });

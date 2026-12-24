@@ -35,7 +35,7 @@ describe('Đợt 9 — dữ liệu', () => {
       expect(effectStatus(k)).toBe('implemented');
     }
     for (const k of ['guard_toll_boost', 'encounter_steal_30', 'event_preview_1', 'preview_swap_steal', 'adjacency_self_boost']) expect(effectStatus(k)).toBe('missing');
-    expect(RULES.skills).toMatchObject({ startIncomeCoins: 100, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoins: 50, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1 });
+    expect(RULES.skills).toMatchObject({ startIncomeCoins: 200, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoins: 80, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1 });
   });
 });
 
@@ -86,8 +86,8 @@ describe('Huy Dạ Cơ — linh thạch theo bước đi', () => {
   });
 });
 
-describe('Tọa Phu — +100 khi qua Xuất phát', () => {
-  it('chênh đúng 100 so với thẻ không kỹ năng (cùng RNG)', () => {
+describe('Tọa Phu — +200 khi qua Xuất phát', () => {
+  it('chênh đúng 200 so với thẻ không kỹ năng (cùng RNG)', () => {
     const base = mk(3, 9);
     const pid = cur(base).id;
     cur(base).position = 27;
@@ -98,25 +98,25 @@ describe('Tọa Phu — +100 khi qua Xuất phát', () => {
     const ra = act(a, { type: 'roll' });
     const rb = act(b, { type: 'roll' });
     expect(ra.lastRoll!.passedStart).toBe(true);
-    expect(by(ra, pid).coins - by(rb, pid).coins).toBe(100);
+    expect(by(ra, pid).coins - by(rb, pid).coins).toBe(200);
   });
 });
 
-describe('Truy Nguyệt Thần — lắc ra 1 hoặc 6 nhận 50', () => {
-  it('mặt 1/6 +50, mặt khác 0, 2 bản không cộng dồn, dự bị không kích hoạt', () => {
+describe('Truy Nguyệt Thần — lắc ra 1 hoặc 6 nhận 80', () => {
+  it('mặt 1/6 +80, mặt khác 0, 2 bản không cộng dồn, dự bị không kích hoạt', () => {
     const s = mk();
     const p = by(s, 'p0');
     keys(s, 'p0', ['dice_face_coins', 'dice_face_coins', PLAIN]);
     const c0 = p.coins;
     diceFaceCoins(s, p, 1);
-    expect(p.coins).toBe(c0 + 50);
+    expect(p.coins).toBe(c0 + 80);
     diceFaceCoins(s, p, 6);
-    expect(p.coins).toBe(c0 + 100);
+    expect(p.coins).toBe(c0 + 160);
     for (const f of [2, 3, 4, 5]) diceFaceCoins(s, p, f);
-    expect(p.coins).toBe(c0 + 100);
+    expect(p.coins).toBe(c0 + 160);
     for (const c of p.cards) c.assignment = { kind: 'reserve' };
     diceFaceCoins(s, p, 6);
-    expect(p.coins).toBe(c0 + 100);
+    expect(p.coins).toBe(c0 + 160);
   });
   it('gieo thật: thưởng xuất hiện đúng khi mặt xúc xắc là 1 hoặc 6', () => {
     for (let seed = 1; seed <= 12; seed++) {
@@ -126,7 +126,7 @@ describe('Truy Nguyệt Thần — lắc ra 1 hoặc 6 nhận 50', () => {
       cur(s).position = 6;
       const r = act(s, { type: 'roll' });
       const v = r.lastRoll!.value;
-      expect(r.log.some((l) => l.text.includes('Truy Nguyệt Thần +50'))).toBe(v === 1 || v === 6);
+      expect(r.log.some((l) => l.text.includes('Truy Nguyệt Thần +80'))).toBe(v === 1 || v === 6);
     }
   });
 });
@@ -182,7 +182,7 @@ describe('Phán Quan — chọn vị trí đối phương, kích hoạt kỹ nă
     expect(run(side([pq, null, null]), side([u('ambush_stronger', 6), null, null])).finals[1][0]).toBe(6);
   });
   it('chọn vị trí khác đối diện', () => {
-    const r = run(side([pq, null, null], { pq: 2 }), side([u('weaken_opposite_2', 5), null, u('weaken_all_1', 6)]));
+    const r = run(side([pq, null, null], { pq: 2 }), side([u('weaken_lock_2', 5), null, u('weaken_all_1', 6)]));
     expect(r.finals[1]).toEqual([5, 0, 3]);
   });
   it('Phán Quan bị phong ấn thì không phán xét; thẻ phong ấn tính là đã kích hoạt', () => {
@@ -207,16 +207,16 @@ describe('Cô Hoạch Điểu — +1 mỗi đồng minh khác kích hoạt kỹ 
   const ch = u('ally_skill_growth', 5, 'ch');
   it('0/1/2 đồng minh kích hoạt', () => {
     expect(run(side([ch, plain(4), plain(4)]), side([plain(1), plain(1), plain(1)])).finals[0][0]).toBe(5);
-    expect(run(side([ch, u('weaken_opposite_2', 4), plain(4)]), side([plain(1), plain(1), plain(1)])).finals[0][0]).toBe(6);
-    expect(run(side([ch, u('weaken_opposite_2', 4), u('weaken_all_1', 4)]), side([plain(1), plain(1), plain(1)])).finals[0][0]).toBe(7);
+    expect(run(side([ch, u('weaken_lock_2', 4), plain(4)]), side([plain(1), plain(1), plain(1)])).finals[0][0]).toBe(6);
+    expect(run(side([ch, u('weaken_lock_2', 4), u('weaken_all_1', 4)]), side([plain(1), plain(1), plain(1)])).finals[0][0]).toBe(7);
   });
   it('đồng minh bị phong ấn / bị Vũ Nữ giải trừ hết thì không tính', () => {
-    expect(run(side([ch, u('weaken_opposite_2', 4), null]), side([plain(1), u('seal_opposite', 1), null])).finals[0][0]).toBe(5);
-    expect(run(side([ch, u('weaken_opposite_2', 4), null]), side([u('cleanse_self_ally', 1), plain(5), null])).finals[0][0]).toBe(5);
+    expect(run(side([ch, u('weaken_lock_2', 4), null]), side([plain(1), u('seal_opposite', 1), null])).finals[0][0]).toBe(5);
+    expect(run(side([ch, u('weaken_lock_2', 4), null]), side([u('cleanse_self_ally', 1), plain(5), null])).finals[0][0]).toBe(5);
   });
   it('trận Boss: thẻ hỗ trợ vị trí 4 tính là 1 đồng minh -> đạt được +3', () => {
     const sides = (extra: number): [SSide, SSide] => [
-      { units: [ch, u('weaken_opposite_2', 4), u('weaken_all_1', 4)], role: 'PVE', targets: {}, extraAllyActivations: extra },
+      { units: [ch, u('weaken_lock_2', 4), u('weaken_all_1', 4)], role: 'PVE', targets: {}, extraAllyActivations: extra },
       { units: [plain(1), plain(5), plain(5)], role: 'PVE', targets: {}, sealImmune: true },
     ];
     const info = { regionId: null, regionElement: null, disableGuardBonus: false };
@@ -225,7 +225,7 @@ describe('Cô Hoạch Điểu — +1 mỗi đồng minh khác kích hoạt kỹ 
   });
   it('trần +3 đọc từ cấu hình và Phán Quan đối phương phạt Cô Hoạch Điểu đã tăng', () => {
     expect(RULES.skills.allySkillGrowthMax).toBe(3);
-    const r = run(side([ch, u('weaken_opposite_2', 4), u('weaken_all_1', 4)]), side([u('judge_skill_user_3', 4, 'pq'), plain(1), plain(1)]));
+    const r = run(side([ch, u('weaken_lock_2', 4), u('weaken_all_1', 4)]), side([u('judge_skill_user_3', 4, 'pq'), plain(1), plain(1)]));
     expect(r.finals[0][0]).toBe(5 + 2 - 3);
   });
 });

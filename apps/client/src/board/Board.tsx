@@ -252,6 +252,11 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
                 })}
               </span>
             )}
+            {tile.bloom && (
+              <span className="tile-bloom" title={`Hoa Điểu Quyển của ${playerById.get(tile.bloom.ownerId)?.name ?? '?'}: ô ${TILE_META[tile.bloom.was].label} tạm thành Suối Linh Tuyền`} aria-label="Ô tạm thành Suối Linh Tuyền">
+                🌸
+              </span>
+            )}
             {shield && (
               <span className="tile-shield" title="Lá chắn Nhất Mục Liên: lần phòng thủ thất bại kế tiếp không bị chiếm/hạ cấp" aria-label="Lãnh địa có lá chắn">
                 🛡️

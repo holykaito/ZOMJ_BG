@@ -376,7 +376,8 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
   const summary = (
     <p className="recap-note"><Rich>
       {gains && `${r.outcome === 'ATTACKER' ? a : d}: ${gains}. `}
-      {r.territorySlot !== null && r.outcome === 'ATTACKER' && (r.shielded ? 'Người tấn công chiến thắng, nhưng lá chắn Nhất Mục Liên giữ nguyên lãnh địa (không bị chiếm/hạ cấp). ' : r.downgraded ? `Người tấn công chiến thắng: lãnh địa bị hạ từ cấp ${r.downgraded.from} xuống cấp ${r.downgraded.to}, vẫn thuộc chủ cũ. ` : 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. ')}
+      {r.territorySlot === null && r.closeKept && 'Nhật Hòa Phường: thua 1-2 nên người thắng không được cộng VP. '}
+      {r.territorySlot !== null && r.outcome === 'ATTACKER' && (r.closeKept ? 'Người tấn công chiến thắng, nhưng chỉ 2-1: Nhật Hòa Phường giữ nguyên lãnh địa (không bị chiếm/hạ cấp). ' : r.shielded ? 'Người tấn công chiến thắng, nhưng lá chắn Nhất Mục Liên giữ nguyên lãnh địa (không bị chiếm/hạ cấp). ' : r.downgraded ? `Người tấn công chiến thắng: lãnh địa bị hạ từ cấp ${r.downgraded.from} xuống cấp ${r.downgraded.to}, vẫn thuộc chủ cũ. ` : 'Người tấn công chiến thắng và có quyền tiếp quản lãnh địa. ')}
       {r.territorySlot !== null && r.outcome !== 'ATTACKER' && (r.tollPaid || r.tollDebt) ? `Người tấn công nộp thêm ${r.tollPaid}${r.tollDebt ? `, ghi nợ ${r.tollDebt}` : ''} (đã nộp phí lúc tới). ` : ''}
       {r.autoWin && '(Không có trấn thủ.)'}
           {r.absentDefinitionId && ` 🌫️ Hộ Vệ Ly Tán: ${CARD_BY_ID.get(r.absentDefinitionId)?.displayName ?? 'một thẻ trấn thủ'} vắng mặt (ô tính là trống).`}

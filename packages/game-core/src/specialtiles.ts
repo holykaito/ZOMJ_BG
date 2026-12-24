@@ -1,12 +1,14 @@
 import { CARD_BY_ID, EVENT_BY_ID, RULES } from './config';
 import { GameError, fxCard, log } from './ctx';
+import { TILE_META } from './board';
 import { newCardInstance } from './cards';
 import { applyStatus, consumeCharge, credit, debitAvailable, findStatus, isUsable, settleVault, validDefinitions } from './economy';
 import { assignmentsOf, markOnDeploy, riftImmune, SPRING_PASS_KEY, activeSkillCards } from './mapskills';
 import { pickDefinition } from './interactions';
+import { saltedRand } from './skills';
 import type { Rng } from './rng';
 import type { Rarity } from './schemas';
-import type { CardAssignment, CardInstance, EventStatusKey, GameState, PlayerState } from './types';
+import type { CardAssignment, CardInstance, EventStatusKey, GameState, PlayerState, Tile, TileType } from './types';
 
 /**
  * Đợt 10 (Toàn): 6 ô mới thay các ô bị lặp nhiều.
@@ -144,6 +146,36 @@ export function springPass(state: GameState, p: PlayerState, from: number, steps
     for (const c of cards) c.primed = true;
     log(state, `🌸 ${p.name}: Hoa Điểu Quyển hấp thụ Suối Linh Tuyền, +${RULES.skills.springPassBoost} chiến lực ở trận kế tiếp.`, p.id);
   }
+}
+
+/** Ô không bao giờ bị Hoa Điểu Quyển biến đổi: Xuất phát, lãnh địa, Boss và ô đang là suối. */
+const BLOOM_EXCLUDED = new Set<TileType>(['start', 'territory', 'boss', 'spring']);
+
+/**
+ * Hoa Điểu Quyển (đợt 29): đầu lượt của chủ thẻ (thẻ ở đội xuất chiến), RULES.skills.springBloomTiles ô ngẫu nhiên tạm thành
+ * Suối Linh Tuyền trong lượt đó. Hết lượt (gọi ở đầu lượt kế của bất kỳ ai, kể cả khi chủ bỏ cuộc) thì trở lại ô cũ (đợt 29b).
+ * Khe Nứt đang giam người thì không chọn. RNG server có muối, không lệch luồng chính.
+ */
+export function springBloom(state: GameState, p: PlayerState) {
+  for (const t of state.tiles) {
+    if (!t.bloom) continue;
+    t.type = t.bloom.was;
+    delete t.bloom;
+  }
+  if (!activeSkillCards(state, p, SPRING_PASS_KEY).length) return;
+  const held = new Set(state.players.filter((x) => x.rift).map((x) => x.position));
+  const pool = state.tiles.filter((t) => !BLOOM_EXCLUDED.has(t.type) && !(t.type === 'rift' && held.has(t.index)));
+  const rand = saltedRand(state.rngState, `bloom:${state.turnSerial}:${p.id}`);
+  const picked: Tile[] = [];
+  while (picked.length < RULES.skills.springBloomTiles && pool.length) picked.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+  if (!picked.length) return;
+  picked.sort((a, b) => a.index - b.index);
+  const names = picked.map((t) => `ô ${t.index} (${TILE_META[t.type].label})`).join(' và ');
+  for (const t of picked) {
+    t.bloom = { ownerId: p.id, was: t.type };
+    t.type = 'spring';
+  }
+  log(state, `🌸 ${p.name}: Hoa Điểu Quyển biến ${names} thành Suối Linh Tuyền trong lượt này.`, p.id);
 }
 
 // ---------------------------------------------------------------------------

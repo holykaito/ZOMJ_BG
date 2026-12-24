@@ -9,13 +9,13 @@ import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { credit, debitAvailable, grantCard, isUsable, rollSkillsBlocked } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
-import { activeSkillCards, consumePrime, dicePrime, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, vpRestore, vpSnapshot } from './mapskills';
+import { activeSkillCards, consumePrime, dicePrime, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, runtimeOf } from './mapskills';
 import { lockSteps } from './trace';
 import { DRAW_WIN_KEY, resolveSkills, saltedRand, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
 import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
 import type { GameState, Phase, PlayerState, RoomSettings } from './types';
-import { doExchange, doFuse, doRiftPay, doVaultDeposit, isStuck, payMaturedVault, refundVaultAtEnd, riftRollEscapes, springPass } from './specialtiles';
+import { doExchange, doFuse, doRiftPay, doVaultDeposit, isStuck, payMaturedVault, refundVaultAtEnd, riftRollEscapes, springBloom, springPass } from './specialtiles';
 
 export { GameError };
 
@@ -210,6 +210,7 @@ function beginTurn(state: GameState, rng?: Rng) {
   expireStatuses(state, p);
   log(state, `Lượt của ${p.name} (vòng ${state.tableRound}).`, p.id);
   payMaturedVault(state, p);
+  springBloom(state, p);
   if (skip) {
     state.statuses = state.statuses.filter((x) => x !== skip);
     state.turnCtx.skipMove = true;
@@ -643,8 +644,6 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
   }
   state.rngState = rng.state;
   settle(state);
-  // Đợt 14: Nhật Hòa Phường — ai bị mất VP trong hành động này thì hồi 1 (hồi chiêu 3).
-  vpRestore(state, vpSnapshot(prev));
   state.version = prev.version + 1;
   return state;
 }
@@ -831,10 +830,10 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
   const slots = order.map((id) => {
     if (!id) return null;
     const c = elig.get(id)!;
-    return { cardId: c.id, definitionId: c.definitionId, basePower: CARD_BY_ID.get(c.definitionId)!.basePower, runtimePowerBonus: Math.min(3, c.runtimePowerBonus ?? 0) };
+    return { cardId: c.id, definitionId: c.definitionId, basePower: CARD_BY_ID.get(c.definitionId)!.basePower, runtimePowerBonus: runtimeOf(c) };
   }) as Parameters<typeof resolveBossBattle>[0]['slots'];
   const sc = supportId ? p.cards.find((c) => c.id === supportId) : undefined;
-  const support = sc ? { cardId: sc.id, definitionId: sc.definitionId, basePower: CARD_BY_ID.get(sc.definitionId)!.basePower, runtimePowerBonus: Math.min(3, sc.runtimePowerBonus ?? 0) } : null;
+  const support = sc ? { cardId: sc.id, definitionId: sc.definitionId, basePower: CARD_BY_ID.get(sc.definitionId)!.basePower, runtimePowerBonus: runtimeOf(sc) } : null;
   // Kỹ năng thức thần phía người chơi: chạy resolver với đội Boss giả (không kỹ năng), chuyển thành ledger entry.
   const bu = bossUnits(tier, guardSeed);
   // Đợt 13: hộ vệ là thức thần -> lộ độ hiếm/hệ cho Cổ Độc Sư, Hà Đồng (không có kỹ năng). Boss chính không có hệ.

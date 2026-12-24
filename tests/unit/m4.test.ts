@@ -14,7 +14,7 @@ describe('M4-A. Kỹ năng chiến đấu cơ bản (kích hoạt + không kích
     { key: 'ambush_stronger', hit: () => run([u('ambush_stronger', 5), null, null], [plain(7), null, null]).finals[0][0], miss: () => run([u('ambush_stronger', 5), null, null], [plain(4), null, null]).finals[0][0], hitExp: 7, missExp: 5 },
     { key: 'dominate_weaker', hit: () => run([u('dominate_weaker', 5), null, null], [plain(4), null, null]).finals[0][0], miss: () => run([u('dominate_weaker', 5), null, null], [plain(6), null, null]).finals[0][0], hitExp: 7, missExp: 5 },
     { key: 'ambush_stronger_3', hit: () => run([u('ambush_stronger_3', 5), null, null], [plain(8), null, null]).finals[0][0], miss: () => run([u('ambush_stronger_3', 5), null, null], [plain(5), null, null]).finals[0][0], hitExp: 8, missExp: 5 },
-    { key: 'weaken_opposite_2', hit: () => run([u('weaken_opposite_2', 5), null, null], [plain(7), null, null]).finals[1][0], miss: () => run([u('weaken_opposite_2', 5), null, null], [null, plain(7), null]).finals[1][1], hitExp: 5, missExp: 7 },
+    { key: 'weaken_lock_2', hit: () => run([u('weaken_lock_2', 5), null, null], [plain(7), null, null]).finals[1][0], miss: () => run([u('weaken_lock_2', 5), null, null], [null, plain(7), null]).finals[1][1], hitExp: 5, missExp: 7 },
     { key: 'weaken_income', hit: () => run([u('weaken_income', 5), null, null], [plain(7), null, null]).finals[1][0], miss: () => run([u('weaken_income', 5), null, null], [null, null, plain(7)]).finals[1][2], hitExp: 5, missExp: 7 },
     { key: 'weaken_dice_minus', hit: () => run([u('weaken_dice_minus', 5), null, null], [plain(7), null, null]).finals[1][0], miss: () => run([null, null, null], [plain(7), null, null]).finals[1][0], hitExp: 5, missExp: 7 },
     { key: 'weaken_revive_reserve', hit: () => run([u('weaken_revive_reserve', 5), null, null], [plain(7), null, null]).finals[1][0], miss: () => run([null, u('weaken_revive_reserve', 5), null], [plain(7), null, null]).finals[1][0], hitExp: 6, missExp: 7 },
@@ -23,8 +23,8 @@ describe('M4-A. Kỹ năng chiến đấu cơ bản (kích hoạt + không kích
     { key: 'step_coin_chance', hit: () => run([u('step_coin_chance', 5), null, null], [plain(4), null, null], 'DEFEND', 'ATTACK').finals[0][0], miss: () => run([u('step_coin_chance', 5), null, null], [plain(4), null, null]).finals[0][0], hitExp: 7, missExp: 5 },
     { key: 'attack_upgrade', hit: () => run([u('attack_upgrade', 5), null, null], [plain(4), null, null], 'ATTACK', 'DEFEND').finals[0][0], miss: () => run([u('attack_upgrade', 5), null, null], [plain(4), null, null]).finals[0][0], hitExp: 7, missExp: 5 },
     { key: 'river_domain', hit: () => run([u('river_domain', 7), null, null], [plain(4), null, null], 'ATTACK', 'DEFEND', { regionId: 'song-hoang-xuyen' }).finals[0][0], miss: () => run([u('river_domain', 7), null, null], [plain(4), null, null], 'ATTACK', 'DEFEND', { regionId: 'dai-giang-son' }).finals[0][0], hitExp: 10, missExp: 7 },
-    { key: 'ally_skill_growth', hit: () => run([u('ally_skill_growth', 5), u('weaken_opposite_2', 4), null], [plain(1), plain(5), null]).finals[0][0], miss: () => run([u('ally_skill_growth', 5), u('weaken_opposite_2', 4), null], [plain(1), null, null]).finals[0][0], hitExp: 6, missExp: 5 },
-    { key: 'ally_skill_growth (tối đa +3)', hit: () => run([u('weaken_opposite_2', 4), u('ally_skill_growth', 5), u('weaken_all_1', 4)], [plain(1), plain(1), plain(1)], 'DIRECT', 'DIRECT').finals[0][1], miss: () => run([plain(4), u('ally_skill_growth', 5), plain(4)], [plain(1), plain(1), plain(1)]).finals[0][1], hitExp: 7, missExp: 5 },
+    { key: 'ally_skill_growth', hit: () => run([u('ally_skill_growth', 5), u('weaken_lock_2', 4), null], [plain(1), plain(5), null]).finals[0][0], miss: () => run([u('ally_skill_growth', 5), u('weaken_lock_2', 4), null], [plain(1), null, null]).finals[0][0], hitExp: 6, missExp: 5 },
+    { key: 'ally_skill_growth (tối đa +3)', hit: () => run([u('weaken_lock_2', 4), u('ally_skill_growth', 5), u('weaken_all_1', 4)], [plain(1), plain(1), plain(1)], 'DIRECT', 'DIRECT').finals[0][1], miss: () => run([plain(4), u('ally_skill_growth', 5), plain(4)], [plain(1), plain(1), plain(1)]).finals[0][1], hitExp: 7, missExp: 5 },
   ];
   for (const c of cases) it(`${c.key}`, () => { expect(c.hit()).toBe(c.hitExp); expect(c.miss()).toBe(c.missExp); });
 
@@ -53,7 +53,7 @@ describe('M4-A. Kỹ năng chiến đấu cơ bản (kích hoạt + không kích
 
 describe('M4-B. Phong ấn, bảo hộ, hạn chế, giải trừ, phản buff', () => {
   it('seal_opposite vô hiệu kỹ năng đối diện', () => {
-    const r = run([u('seal_opposite', 5), null, null], [u('weaken_opposite_2', 6), null, null]);
+    const r = run([u('seal_opposite', 5), null, null], [u('weaken_lock_2', 6), null, null]);
     expect(r.sealed[1][0]).toBe(true);
     expect(r.finals[0][0]).toBe(5);
   });
@@ -89,7 +89,7 @@ describe('M4-B. Phong ấn, bảo hộ, hạn chế, giải trừ, phản buff',
   });
   it('cleanse_self_ally (Vũ Nữ, đợt 12): xóa MỌI debuff trên bản thân + 1 đồng minh', () => {
     const a = [u('cleanse_self_ally', 5), plain(6), null];
-    const b = [u('weaken_two_1', 5), u('weaken_opposite_2', 5), null];
+    const b = [u('weaken_two_1', 5), u('weaken_lock_2', 5), null];
     const r = run(a, b, 'DIRECT', 'DIRECT', {}, {}, { [b[0]!.cardId]: 1 });
     // bản thân -1 (Thanh Cơ đối diện), slot1 -1 (Thanh Cơ liền kề) và -2 (đối diện): xóa cả 3
     expect(r.finals[0]).toEqual([5, 6, 0]);
@@ -105,7 +105,7 @@ describe('M4-B. Phong ấn, bảo hộ, hạn chế, giải trừ, phản buff',
     expect(lo.cleanses.map((c) => c.targetSlot)).toEqual([1, 0]);
   });
   it('Vũ Nữ bị phong ấn thì không giải trừ', () => {
-    const r = run([u('cleanse_self_ally', 5), plain(6), null], [u('seal_opposite', 5), u('weaken_opposite_2', 5), null]);
+    const r = run([u('cleanse_self_ally', 5), plain(6), null], [u('seal_opposite', 5), u('weaken_lock_2', 5), null]);
     expect(r.finals[0]).toEqual([5, 4, 0]);
   });
   it('anti_buff_3 (Trậm) trừ tối đa 3 buff đồng minh trên đối diện, không trừ +2 lãnh địa', () => {

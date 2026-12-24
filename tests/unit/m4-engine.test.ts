@@ -49,32 +49,32 @@ function duel(k0: string[], k1: string[], prep?: (s: GameState) => void) {
   return lk(lk(s, 'p0'), 'p1');
 }
 
-describe('M4-F. Giảm giá (Thiết Thử, Sơn Đồng, Linh Lộc; đợt 12: 50, Giác bỏ giảm giá) — 1 nguồn/giao dịch', () => {
-  it('Thiết Thử: mua đất chưa chủ 200 -> 150; không dùng cho nâng cấp', () => {
+describe('M4-F. Giảm giá (Thiết Thử, Sơn Đồng, Linh Lộc; đợt 29: 100, Giác bỏ giảm giá) — 1 nguồn/giao dịch', () => {
+  it('Thiết Thử: mua đất chưa chủ 200 -> 100; không dùng cho nâng cấp', () => {
     let s = mk(3, 4);
-    const [tt] = keys(s, cur(s).id, ['purchase_discount_50', FILL, FILL]);
+    const [tt] = keys(s, cur(s).id, ['purchase_discount_100', FILL, FILL]);
     s = landOn(s, 3);
     expect(s.pending?.kind).toBe('buy');
     const view = toGameView(s, cur(s).id, new Set());
     expect(JSON.stringify(view)).toContain(tt);
     const c = cur(s).coins;
     s = act(s, { type: 'buyTerritory', discount: tt });
-    expect(cur(s).coins).toBe(c - 150);
+    expect(cur(s).coins).toBe(c - 100);
     expect(() => act(s, { type: 'upgrade', territorySlot: 0, discount: tt })).toThrow(/giảm giá/);
   });
-  it('Sơn Đồng 180 -> 130 (thiếu 130 bị từ chối); Linh Lộc 180 -> 120; không cộng 2 nguồn', () => {
+  it('Sơn Đồng 180 -> 80 (thiếu 80 bị từ chối); Linh Lộc 180 -> 120; không cộng 2 nguồn', () => {
     let s = mk(3, 4);
     const pid = cur(s).id;
-    const [sd, ll] = keys(s, pid, ['upgrade_discount_50', 'attack_upgrade', FILL]);
+    const [sd, ll] = keys(s, pid, ['upgrade_discount_100', 'attack_upgrade', FILL]);
     own(s, 1, pid, 1);
     s = act(landOn(s, 10), { type: 'resolveTile' });
     expect(s.phase).toBe('TURN_MANAGE');
     const poor = structuredClone(s);
-    cur(poor).coins = 129;
+    cur(poor).coins = 79;
     expect(() => act(poor, { type: 'upgrade', territorySlot: 1, discount: sd })).toThrow(/Không đủ/);
     const c = cur(s).coins;
     const a = act(structuredClone(s), { type: 'upgrade', territorySlot: 1, discount: sd });
-    expect(cur(a).coins).toBe(c - 130);
+    expect(cur(a).coins).toBe(c - 80);
     const b = act(structuredClone(s), { type: 'upgrade', territorySlot: 1, discount: ll });
     expect(cur(b).coins).toBe(c - 120);
     expect(() => act(b, { type: 'upgrade', territorySlot: 1, discount: sd })).toThrow(/1 lần/);

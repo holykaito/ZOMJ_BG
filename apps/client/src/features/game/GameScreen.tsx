@@ -432,6 +432,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                   </h3>
                   <p className="muted">Ô {selTile.index}</p>
                   <p>{TILE_META[selTile.type].description}</p>
+                  {selTile.bloom && <p className="hint">🌸 Hoa Điểu Quyển của {game.players.find((p) => p.id === selTile.bloom!.ownerId)?.name ?? '?'} biến ô {TILE_META[selTile.bloom.was].label} thành suối, tới hết lượt này.</p>}
                 </>
               )}
             </div>
