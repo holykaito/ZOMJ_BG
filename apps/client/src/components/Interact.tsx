@@ -5,7 +5,7 @@ import { DnDSlots } from './DnDSlots';
 import { cardUsage, cardUsageInfo } from './usage';
 import { useEffect, useMemo, useState } from 'react';
 import { BattleReplay } from './BattleReplay';
-import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, sellPrice, type CardView, type GameView } from '@zomj/game-core';
+import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, sellPrice, type CardView, type EventStatus, type GameView } from '@zomj/game-core';
 import { Card } from './Card';
 import { ArtCard, CardBack } from './ArtCard';
 import { ElIcon, TILE_ART, UiIcon, regionArt } from '../assets/registry';
@@ -539,13 +539,10 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
   );
 }
 
-export const STATUS_LABEL: Record<string, string> = {
+const STATUS_LABEL: Record<string, string> = {
   WAIVE_TOLL: 'Miễn 1 phí qua đường',
   TERRITORY_DISCOUNT: '-50% mua/nâng cấp lãnh địa',
-  NEXT_BATTLE_EVENT_BUFF: 'Trận kế: +1 chiến lực/thẻ',
-  NEXT_BATTLE_EVENT_WEAKEN: 'Trận kế: -1 chiến lực/thẻ',
   NEXT_BATTLE_LOSS_DRAW: 'Trận kế: vị trí thua tính hòa',
-  NEXT_BATTLE_EVENT_CURSE: 'Trận kế: -2 chiến lực/thẻ',
   NEXT_BATTLE_SKILL_LOCK: `Trận kế: mỗi thẻ ${Math.round(RULES.skills.markSkillLockChance * 100)}% bị khóa kỹ năng`,
   SKIP_MOVE: 'Bỏ di chuyển lượt kế',
   EVENT_CARD_LOCK: 'Thẻ bị khóa',
@@ -562,6 +559,16 @@ export const STATUS_LABEL: Record<string, string> = {
   BLOCK_DIRECT_PVP: 'Đình chiến: cấm PvP trực tiếp',
   SUMMON_EXTRA_CHOICE: 'Triệu hồi: chọn 1 trong 2',
 };
+
+/** Nhãn trạng thái; mức chiến lực và tiền truy nã lấy từ chính trạng thái. */
+export function statusLabel(s: EventStatus): string {
+  if (s.statusKey === 'NEXT_BATTLE_EVENT_BUFF' || s.statusKey === 'NEXT_BATTLE_EVENT_WEAKEN' || s.statusKey === 'NEXT_BATTLE_EVENT_CURSE') {
+    const n = s.amount ?? (s.statusKey === 'NEXT_BATTLE_EVENT_BUFF' ? 1 : -1);
+    return `Trận kế: ${n > 0 ? '+' : ''}${n} chiến lực/thẻ`;
+  }
+  if (s.statusKey === 'PVP_BOUNTY' && s.amount) return `Bị truy nã: ${s.amount} linh thạch`;
+  return STATUS_LABEL[s.statusKey] ?? s.statusKey;
+}
 
 /** Dải trạng thái sự kiện + nợ + lá sự kiện gần nhất. */
 export function StatusStrip({ game, onOpenEvents }: { game: GameView; onOpenEvents?: () => void }) {
@@ -581,7 +588,7 @@ export function StatusStrip({ game, onOpenEvents }: { game: GameView; onOpenEven
       )}
       {mineOrGlobal.map((s, i) => (
         <span key={i} className={`chip ${s.scope === 'GLOBAL' ? 'global' : ''}`} title={EVENT_BY_ID.get(s.sourceEventId)?.description}>
-          <Rich>{STATUS_LABEL[s.statusKey] ?? s.statusKey}</Rich>
+          <Rich>{statusLabel(s)}</Rich>
           {s.scope === 'TERRITORY' ? ` (${regionName(game, Number(s.targetId))})` : ''}
         </span>
       ))}

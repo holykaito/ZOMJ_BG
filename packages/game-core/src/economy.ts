@@ -104,11 +104,11 @@ export interface GrantResult {
 }
 
 /**
- * Cấp 1 instance vào dự bị: rarity -> fallbackRarity (nếu có) -> fallbackCoins.
+ * Cấp 1 instance vào dự bị: rarity -> fallbackRarity (nếu có; nhiều bậc thì thử lần lượt) -> fallbackCoins.
  * Chọn đều giữa definition hợp lệ (không trọng số vùng).
  */
-export function grantCard(state: GameState, playerId: string, rng: Rng, rarity: Rarity, fallbackRarity: Rarity | null, fallbackCoins: number): GrantResult {
-  for (const r of fallbackRarity ? [rarity, fallbackRarity] : [rarity]) {
+export function grantCard(state: GameState, playerId: string, rng: Rng, rarity: Rarity, fallbackRarity: Rarity | readonly Rarity[] | null, fallbackCoins: number): GrantResult {
+  for (const r of [rarity, ...(fallbackRarity ? [fallbackRarity].flat() : [])] as Rarity[]) {
     const pool = validDefinitions(state, r);
     if (pool.length) {
       const def = pool[rng.int(pool.length)];
@@ -141,7 +141,11 @@ export function applyStatus(state: GameState, st: EventStatus) {
     state.statuses.push(st);
     return;
   }
-  ex.sourceEventId = st.sourceEventId;
+  // Cùng loại nhưng khác mức (EVT06 +2 / Thần Xã +1; truy nã ở vòng khác nhau): giữ mức mạnh hơn cùng nguồn của nó.
+  if (Math.abs(st.amount ?? 0) >= Math.abs(ex.amount ?? 0)) {
+    ex.sourceEventId = st.sourceEventId;
+    if (st.amount !== undefined) ex.amount = st.amount;
+  }
   ex.appliedTurnSerial = st.appliedTurnSerial;
   ex.charges = Math.max(ex.charges ?? 0, st.charges ?? 0) || undefined;
   if (st.expiresBeforeTurnSerial !== undefined) ex.expiresBeforeTurnSerial = Math.max(ex.expiresBeforeTurnSerial ?? 0, st.expiresBeforeTurnSerial);

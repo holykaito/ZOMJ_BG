@@ -316,14 +316,14 @@ describe('E35-6. EVT31 Linh Hồn Hoán Đổi', () => {
     const moved = by(s, p0.id).cards.find((c) => c.id === theirs.id)!;
     expect(moved.cooldowns.k - by(s, p0.id).turnCount).toBe(2); // hồi chiêu còn 2 lượt cá nhân của chủ mới
   });
-  it('chỉ có thẻ cùng tên / SSR / không có đối ứng -> no-op, không mất tài sản', () => {
+  it('chỉ có thẻ cùng tên / không có đối ứng -> no-op, không mất tài sản', () => {
     let s = mk(3, 62);
     const p0 = cur(s);
     for (const pl of s.players) for (const c of pl.cards) if (c.assignment.kind === 'reserve') c.assignment = { kind: 'garrison', territorySlot: 3, slot: 0 };
     const [x] = defs('SR');
     give(s, p0.id, x.id);
     give(s, 'p1', x.id); // cùng definition
-    give(s, 'p2', defs('SSR')[0].id); // SSR không được đổi
+    give(s, 'p2', defs('SSR')[0].id); // người rút không có SSR để đổi
     const before = JSON.stringify(s.players.map((pl) => pl.cards.map((c) => c.id).sort()));
     s = trigger(s, 'EVT31');
     expect(s.pending).toBeNull();

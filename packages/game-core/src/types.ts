@@ -362,6 +362,8 @@ export interface EventStatus {
   expiresAfterOwnTurn?: number;
   /** Chỉ có hiệu lực ở đúng lượt cá nhân thứ N của owner. */
   startsOnOwnTurn?: number;
+  /** Mức của hiệu ứng, chốt lúc đặt: chiến lực mỗi thẻ (EVT06/EVT10/EVT15/Thần Xã) hoặc tiền truy nã (EVT32). */
+  amount?: number;
   /** EVT33: chủ lãnh địa lúc đặt hiệu ứng (đổi chủ -> hiệu ứng mất). */
   ownerId?: string;
 }

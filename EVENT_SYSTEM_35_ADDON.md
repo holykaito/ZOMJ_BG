@@ -59,12 +59,12 @@ Danh sách mới:
 | ID | Tên | Nhóm | effectKey | Hiệu ứng hiển thị |
 |---|---|---|---|---|
 | EVT26 | Linh Hợp Thiên Cơ | BENEFICIAL | fusion_material_discount | Dung hợp tiếp theo chỉ cần 2 thẻ thay vì 3, phí giữ nguyên. |
-| EVT27 | Thần Vực Triệu Linh | BENEFICIAL | grant_region_element_sr | Chọn một hệ của lãnh địa hiện diện, nhận 1 SR ngẫu nhiên thuộc hệ đó. |
+| EVT27 | Thần Vực Triệu Linh | BENEFICIAL | grant_region_element_sr | Chọn một hệ của 4 lãnh địa trên bàn, nhận 1 thức thần SR ngẫu nhiên thuộc hệ đó, 30% là SSR. |
 | EVT28 | Linh Khố Sinh Lộc | BENEFICIAL | vault_mature_or_interest | Đáo hạn ngay khoản gửi và nhận đủ lãi; nếu chưa gửi, lần gửi tiếp theo hưởng lãi 30%. |
 | EVT29 | Linh Mạch Nghịch Chuyển | NEGATIVE | block_next_roll_skills | Không dùng kỹ năng điều chỉnh xúc xắc trong lượt cá nhân tiếp theo. |
 | EVT30 | Thiên Công Đình Trệ | NEGATIVE | block_upgrade_next_turn | Không nâng cấp lãnh địa từ bây giờ đến hết lượt cá nhân tiếp theo. |
-| EVT31 | Linh Hồn Hoán Đổi | INTERACTION | swap_random_same_rarity_reserve | Đổi 1 thức thần R/SR dự bị của mình với 1 thẻ dự bị ngẫu nhiên cùng độ hiếm của đối thủ. |
-| EVT32 | Bách Quỷ Truy Nã | INTERACTION | mark_pvp_bounty | Truy nã một đối thủ trong 2 vòng; người đầu tiên thắng PvP trực tiếp với người đó nhận thêm 150. |
+| EVT31 | Linh Hồn Hoán Đổi | INTERACTION | swap_random_same_rarity_reserve | Đổi 1 thức thần dự bị của mình (R, SR hoặc SSR) lấy 1 thẻ dự bị ngẫu nhiên cùng độ hiếm, khác tên của đối thủ. |
+| EVT32 | Bách Quỷ Truy Nã | INTERACTION | mark_pvp_bounty | Truy nã một đối thủ trong 2 vòng; người đầu tiên thắng PvP trực tiếp với người đó nhận thêm 150 linh thạch, mỗi vòng tăng 25, tối đa 500 (tính theo vòng ra lệnh truy nã). |
 | EVT33 | Hộ Vệ Ly Tán | INTERACTION | suppress_next_garrison_card | Một thức thần trấn thủ ngẫu nhiên của lãnh địa được chọn không tham chiến trong lần phòng thủ tiếp theo. |
 | EVT34 | Bình An Đình Chiến | GLOBAL | block_direct_pvp | Cấm PvP trực tiếp toàn bàn trong 1 vòng, kể cả EVT18; tranh lãnh địa và PvE vẫn hoạt động. |
 | EVT35 | Linh Khí Thịnh Thế | GLOBAL | summon_extra_choice | Trong 1 vòng, ô triệu hồi rút 2 chọn 1; có Hoa Điểu Quyển hợp lệ thì rút 3 chọn 1. |
@@ -144,6 +144,7 @@ Dùng UI timeout chung maxActionSeconds (mặc định 30s), battle selection 12
 
 ### EVT27 — Thần Vực Triệu Linh
 
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** 30% ra SSR (`ssrChance`), còn lại SR; hết thẻ đúng hệ thì hạ bậc SSR → SR → R → 50 linh thạch.
 - SELF / INSTANT; params rarity=SR, count=1, elementsFrom=ACTIVE_REGIONS, fallbackRarity=R, fallbackCoins=50.
 - Xác định distinct element IDs từ 4 lãnh địa đang hiện diện, bao gồm Bách Tướng nếu map có. Người chơi chọn 1 hệ; không cho chọn hệ chưa xuất hiện. Hệ thứ hai của dual-element cũng được tính nếu đúng hệ chọn; không nhân trọng số theo số element.
 - Server random đều giữa definition SR hợp lệ có element đã chọn, theo cap. Nếu không có SR cùng hệ còn hợp lệ thì R đúng hệ; nếu R cùng hệ cũng không có, credit 50 coins. Giữ hệ đã chọn, không âm thầm random khác hệ.
@@ -177,6 +178,7 @@ Dùng UI timeout chung maxActionSeconds (mặc định 30s), battle selection 12
 
 ### EVT31 — Linh Hồn Hoán Đổi
 
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** dùng được cả với SSR (đổi SSR lấy SSR).
 - OPPONENT / INSTANT; params rarities=[R,SR], count=1, reserveOnly=true, forced=true.
 - Chọn đối thủ hợp lệ và một thẻ reserve R/SR của owner. UI chỉ cho cặp (opponentId, ownInstanceId) có ít nhất một counterparty instance hợp lệ. Không lộ danh sách thẻ bí mật đối thủ trước lựa chọn.
 - Candidate đối thủ phải cùng rarity, khác definitionId, reserve eligible, hai phía sau swap không vượt cap. Server random đều trên instance eligible (không theo definition); nếu không còn candidate lúc validate, yêu cầu chọn lại trong thời hạn; nếu hết thì no-op.
@@ -186,6 +188,7 @@ Dùng UI timeout chung maxActionSeconds (mặc định 30s), battle selection 12
 
 ### EVT32 — Bách Quỷ Truy Nã
 
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** thưởng gốc 150, +25 mỗi vòng bàn, tối đa 500 (từ vòng 15); chốt lúc ra lệnh, lưu ở `EventStatus.amount`. Bị truy nã lại thì giữ mức cao hơn.
 - OPPONENT / TWO_TABLE_CYCLES; statusKey=PVP_BOUNTY, charges=1, rewardCoins=150.
 - Chọn đối thủ khác người rút, còn seat trong game; gắn status PLAYER lên target; expiresBeforeTurnSerial=s+2N. Có thể refresh cùng target khi lá được rút lại, không cộng dồn bounty. Có thể có bounty trên nhiều người khác nhau.
 - Chỉ khi một người chơi **thực sự thắng DIRECT_PVP** mà người bị truy nã là bên thua, cả hai tham gia đúng battle engine, không phải retreat/refusal/auto result: credit thêm 150 từ hệ thống cho winner, consume bounty của loser trong POST_REWARD. Người thắng có thể là người đặt truy nã hoặc bất kỳ player khác. Không cần cả hai ở cùng ô nếu là forced PvP hợp lệ EVT18.

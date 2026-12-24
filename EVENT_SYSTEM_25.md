@@ -19,31 +19,31 @@ Mỗi ID có đúng một bản trong deck. Nhóm để phân loại UI, **khôn
 
 | ID | Nhóm | Tên | effectKey | Hiệu ứng hiển thị |
 |---|---|---|---|---|
-| EVT01 | BENEFICIAL | Thần Tài Ban Phúc | grant_coins | Nhận 100 linh thạch. |
-| EVT02 | BENEFICIAL | Linh Khế Kỳ Duyên | grant_sr | Nhận 1 thức thần SR hợp lệ ngẫu nhiên. |
+| EVT01 | BENEFICIAL | Thần Tài Ban Phúc | grant_coins | Nhận 100 linh thạch, mỗi vòng tăng 25, tối đa 500. |
+| EVT02 | BENEFICIAL | Linh Khế Kỳ Duyên | grant_sr | Nhận 1 thức thần SR ngẫu nhiên; từ vòng 10 nhận SSR. |
 | EVT03 | BENEFICIAL | Thần Linh Bảo Hộ | waive_next_toll | Miễn một lần phí qua đường thông thường ở lãnh địa đối thủ. |
 | EVT04 | BENEFICIAL | Thiên Thời Địa Lợi | territory_discount_half | Giảm 50% giá mua lãnh địa vô chủ hoặc nâng cấp lần tới khi sử dụng ưu đãi. |
 | EVT05 | BENEFICIAL | Thần Hành Chi Thuật | advance_activate | Chọn tiến 1–6 ô, xử lý ô đích trong giới hạn chống chuỗi. |
-| EVT06 | BENEFICIAL | Bách Quỷ Tụ Linh | next_battle_boost | Mỗi lá tham chiến của mình +1 chiến lực trong trận thực sự tiếp theo. |
+| EVT06 | BENEFICIAL | Bách Quỷ Tụ Linh | next_battle_boost | Mỗi thức thần tham chiến của mình +2 chiến lực trong trận giao tranh tiếp theo. |
 | EVT07 | BENEFICIAL | Thần Điện Ban Ân | next_battle_loss_draw | Lượt giao tranh kế tiếp, mọi vị trí thua của bạn tính là hòa. |
-| EVT08 | NEGATIVE | Bách Quỷ Dạ Hành | lose_coins | Mất tối đa 100 linh thạch. |
+| EVT08 | NEGATIVE | Bách Quỷ Dạ Hành | lose_coins | Mất 100 linh thạch, mỗi vòng tăng 25, tối đa 500. |
 | EVT09 | NEGATIVE | Âm Giới Triệu Hồi | skip_next_movement | Bỏ giai đoạn gieo và di chuyển ở lượt cá nhân kế tiếp. |
-| EVT10 | NEGATIVE | Linh Lực Suy Kiệt | next_battle_weaken | Mỗi lá tham chiến của mình -1 chiến lực trong trận thực sự tiếp theo. |
+| EVT10 | NEGATIVE | Linh Lực Suy Kiệt | next_battle_weaken | Mỗi thức thần tham chiến của mình -2 chiến lực trong trận giao tranh tiếp theo. |
 | EVT11 | NEGATIVE | Phong Ấn Linh Khế | lock_random_card | Khóa 1 thức thần ngẫu nhiên đến hết 2 lượt cá nhân tiếp theo. |
 | EVT12 | NEGATIVE | Lãnh Địa Suy Vong | downgrade_territory | Giảm 1 cấp lãnh địa cấp cao nhất; nếu không có cấp ≥2, mất tối đa 50 linh thạch. |
-| EVT13 | INTERACTION | Yêu Hồ Đạo Bảo | steal_coins | Lấy tối đa 100 linh thạch từ một đối thủ được chọn. |
+| EVT13 | INTERACTION | Yêu Hồ Đạo Bảo | steal_coins | Lấy 100 linh thạch từ một đối thủ được chọn, mỗi vòng tăng 15, tối đa 300. |
 | EVT14 | INTERACTION | Không Gian Đảo Chuyển | swap_positions | Hoán đổi vị trí với một đối thủ được chọn. |
 | EVT15 | INTERACTION | Oán Linh Nguyền Rủa | curse_next_battle | Đối thủ được chọn bị -2 chiến lực mỗi lá trong trận thực sự tiếp theo. |
 | EVT16 | INTERACTION | Kết Giới Phong Tỏa | block_territory_toll | Chọn 1 lãnh địa đối thủ; vô hiệu thu phí trong 1 vòng. |
-| EVT17 | INTERACTION | Linh Khế Đoạt Hồn | steal_reserve_r | Lấy ngẫu nhiên 1 thức thần R dự bị hợp lệ của đối thủ được chọn. |
+| EVT17 | INTERACTION | Linh Khế Đoạt Hồn | steal_reserve_r | Lấy ngẫu nhiên 1 thức thần R dự bị của đối thủ được chọn; từ vòng 7 có thể lấy cả SR, từ vòng 14 cả SSR. |
 | EVT18 | INTERACTION | Bách Quỷ Khiêu Chiến | force_direct_pvp | Chọn 1 đối thủ đủ điều kiện ở bất kỳ ô nào để giao tranh 3v3 ngay. |
-| EVT19 | GLOBAL | Bách Quỷ Đại Náo | tax_owned_territories | Mỗi người mất 50 linh thạch cho mỗi lãnh địa mình sở hữu. |
+| EVT19 | GLOBAL | Bách Quỷ Đại Náo | tax_owned_territories | Mỗi người mất 50 linh thạch cho mỗi lãnh địa mình sở hữu, mỗi vòng tăng 10, tối đa 200 mỗi lãnh địa. |
 | EVT20 | GLOBAL | Thiên Địa Dị Biến | disable_region_bonus | Tắt buff +2 theo hệ của mọi lãnh địa trong 1 vòng. |
-| EVT21 | GLOBAL | Bình An Đại Hội | grant_all_coins_r | Mỗi người nhận 100 linh thạch và 1 thức thần R hợp lệ ngẫu nhiên. |
+| EVT21 | GLOBAL | Bình An Đại Hội | grant_all_coins_r | Mỗi người nhận 100 linh thạch và 1 thức thần R ngẫu nhiên; từ vòng 7 là SR, từ vòng 14 là SSR. |
 | EVT22 | GLOBAL | Âm Dương Đảo Loạn | teleport_all_random | Mỗi người đến một ô ngẫu nhiên khác ô hiện tại; không kích hoạt ô. |
 | EVT23 | GLOBAL | Bách Thương Hội Tụ | merchant_discount_half | Giảm 50% giá mua thức thần tại thương hội cho mọi người trong 1 vòng. |
 | EVT24 | GLOBAL | Loạn Thế Tranh Hùng | disable_guard_bonuses | Tắt buff chiến lực do kỹ năng có điều kiện phòng thủ lãnh địa trong 1 vòng. |
-| EVT25 | GLOBAL | Thiên Thần Phán Quyết | balance_by_vp | Nhóm VP thấp nhất nhận 150 linh thạch và 1 SR; nhóm VP cao nhất mất tối đa 100. Nếu mọi người bằng VP, không xử lý thưởng/phạt. |
+| EVT25 | GLOBAL | Thiên Thần Phán Quyết | balance_by_vp | Nhóm VP thấp nhất nhận 200 linh thạch (mỗi vòng tăng 20, tối đa 500) và 1 SR, từ vòng 10 là SSR. Nhóm VP cao nhất mất 150 (mỗi vòng tăng 15, tối đa 400). Mọi người bằng VP thì không có gì xảy ra. |
 
 ## 2. Hợp đồng dữ liệu và kiến trúc
 
@@ -146,11 +146,13 @@ interface EventDeckState {
 Cột Duration/target dùng enum §2. Params là dữ liệu cho events.json, không hardcode vào UI. Tất cả test dùng deterministic RNG. Đối với mọi target bắt buộc, UI cho biết mục tiêu hợp lệ, timer maxActionSeconds (mặc định 30 giây, battle selection dùng 12 giây). Timeout default deterministic seat/index thấp nhất trong tập hợp còn hợp lệ, trừ EVT05 mặc định tiến 1, lựa chọn event draw mặc định lá đầu. Không tự chọn mục tiêu từ dữ liệu bí mật client.
 
 ### EVT01 — Thần Tài Ban Phúc
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** gốc 100, +25 mỗi vòng bàn, tối đa 500 (từ vòng 17).
 - SELF / INSTANT; params amount=100.
 - Credit 100 qua money pipeline. Không gọi hook qua START.
 - Test: 500 -> 600 nếu không nợ; Tọa Phu active không tăng thêm 40.
 
 ### EVT02 — Linh Khế Kỳ Duyên
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** từ vòng 10 là SSR; hết thẻ thì hạ bậc SSR → SR → R → 50 linh thạch.
 - SELF / INSTANT; rarity=SR, count=1, fallback=R, fallbackCoins=50.
 - Grant một instance reserve từ pool hợp lệ theo §4.2. Không cho chọn 2, không trigger merchant.
 - Test: SR có đủ 3 bản bị loại; có SR khác thì nhận đúng 1; hết SR fallback R; hết cả hai thưởng 50.
@@ -171,6 +173,7 @@ Cột Duration/target dùng enum §2. Params là dữ liệu cho events.json, kh
 - Test: p=23 chọn 5 ->0, không +200/+40; p=2 chọn 1->3 xử lý đất; p=13 chọn 5->18 không rút event; p=18 chọn 3->21 rồi teleport đến đất không chạy loop; không cooldown xúc xắc.
 
 ### EVT06 — Bách Quỷ Tụ Linh
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** amount=2. Dùng chung trạng thái với Thần Xã (+1): không cộng dồn, giữ mức cao hơn.
 - SELF / NEXT_BATTLE; amount=1,charges=1; statusKey=NEXT_BATTLE_EVENT_BUFF.
 - +1 EVENT cho mỗi thẻ có thật của owner trong battle kế tiếp, cả defender/PvE; không thêm slot rỗng. Consume theo §3.2.
 - Test: 3/4/5 ->4/5/6 trước skill; Trậm/Tuyết Nữ không xóa +1; nếu battle bị từ chối, charge còn.
@@ -181,6 +184,7 @@ Cột Duration/target dùng enum §2. Params là dữ liệu cho events.json, kh
 - Test: 2 thẻ nghỉ, trong đó 1 event-lock, cả hai hết nghỉ nhưng lá lock vẫn không dùng được.
 
 ### EVT08 — Bách Quỷ Dạ Hành
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** gốc 100, +25 mỗi vòng bàn, tối đa 500 (từ vòng 17). Vẫn không ghi nợ.
 - SELF / INSTANT; amount=100.
 - Debit min(100,coins). Không nợ hoặc lấy thẻ thay tiền.
 - Test: 30->0, 0->0, debt không đổi.
@@ -191,6 +195,7 @@ Cột Duration/target dùng enum §2. Params là dữ liệu cho events.json, kh
 - Test: t=4 rút, t=5 không roll/land/encounter, t=6 bình thường; phòng thủ giữa t4/t5 được phép.
 
 ### EVT10 — Linh Lực Suy Kiệt
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** amount=-2. Có cả EVT15 thì vẫn chỉ -2.
 - SELF / NEXT_BATTLE; amount=-1,charges=1; statusKey=NEXT_BATTLE_EVENT_WEAKEN.
 - Mỗi thẻ tham chiến của owner -1 EVENT. Cùng nhóm penalty với EVT15.
 - Test: base 0 không âm; nếu EVT15 có mặt chỉ -2 và cả hai charge tiêu; Vũ Nữ không xóa -1 event.
@@ -206,6 +211,7 @@ Cột Duration/target dùng enum §2. Params là dữ liệu cho events.json, kh
 - Test: level 3+2 -> 2+2, VP sở hữu giảm 1, không trừ achievementVP; đất cấp 1 giữ nguyên, trừ 50 nếu không có đất cao hơn.
 
 ### EVT13 — Yêu Hồ Đạo Bảo
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** gốc 100, +15 mỗi vòng bàn, tối đa 300 (từ vòng 15).
 - OPPONENT / INSTANT; amount=100.
 - Chọn đối thủ khác owner, tồn tại trong game và coins>0. Debit/credit atomic §4.1. Không coi là PvP/encounter; không kích hoạt Truy Nguyệt/Bỉ Ngạn Hoa; không cần cùng ô.
 - Test: target 60 -> 0, owner được 60 trước trả nợ; không VP; không mục tiêu còn tiền thì no-op.
@@ -226,6 +232,7 @@ Cột Duration/target dùng enum §2. Params là dữ liệu cho events.json, kh
 - Test: Huy Dạ Cơ + garrison tạo quote 124, thực trả 0 (thua cũng 0), không consume EVT03/không nợ. Upgrade/capture vẫn trả tiền chuẩn; hết hạn khôi phục toll.
 
 ### EVT17 — Linh Khế Đoạt Hồn
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** từ vòng 7 pool gồm R và SR, từ vòng 14 gồm cả SSR; rút đều trên các thẻ dự bị hợp lệ. Vẫn không lấy thẻ xuất chiến/trấn thủ.
 - OPPONENT / INSTANT; rarity=R, count=1, reserveOnly=true.
 - Chỉ hiển thị đối thủ có ít nhất 1 instance hợp lệ theo §4.2 (không lộ danh sách). Chọn người, server random đều trên các instance eligible của người ấy, chuyển đúng 1. Chủ thẻ không có quyền veto vì là hiệu ứng bắt buộc; nếu không có mục tiêu no-op. Không cho đổi sang SR hoặc cướp từ active/garrison khi không có R dự bị.
 - Test: 1 R active, 1 R reserve nghỉ, 1 R reserve đủ điều kiện, chỉ lấy lá thứ 3; nếu người rút đã max bản sao tên đó thì không hợp lệ.
@@ -238,6 +245,7 @@ Cột Duration/target dùng enum §2. Params là dữ liệu cho events.json, kh
 - Test: A ở event, B xa; Bỉ Ngạn Hoa B được preview; Tu Tá chỉ được di chuyển nếu A là bên thắng và có skill; B thắng không di chuyển ngoài lượt; Truy Nguyệt không tạo hook gặp mặt; thắng cùng cặp trong vòng không nhận thêm VP nếu cap đã dùng.
 
 ### EVT19 — Bách Quỷ Đại Náo
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** gốc 50 mỗi lãnh địa, +10 mỗi vòng bàn, tối đa 200 mỗi lãnh địa (từ vòng 16).
 - ALL / INSTANT; amountPerOwnedTerritory=50.
 - Snapshot số đất có chủ theo từng player (mỗi đất 1, không nhân cấp). Mỗi người kể cả người rút mất min(coins,50×count); đất vô chủ không tính.
 - Test: 4 người có (2,1,1,0) đất -> phạt (100,50,50,0) trước clamp. Không nợ/không thu tiền về owner.
@@ -248,6 +256,7 @@ Cột Duration/target dùng enum §2. Params là dữ liệu cho events.json, kh
 - Test: Hoang Xuyên Chủ tại Sông Hoang Xuyên 7+0+3=10 trước modifier khác; khi hết hạn về 12; Trậm vẫn không đụng runtime.
 
 ### EVT21 — Bình An Đại Hội
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** thẻ là SR từ vòng 7, SSR từ vòng 14 (cùng mốc với thưởng Xuất phát); hết thẻ thì hạ bậc. 100 linh thạch giữ nguyên.
 - ALL / INSTANT; coins=100, rarity=R,count=1,fallbackCoins=50.
 - Với mọi seat còn trong trận kể cả seat offline/pass, credit 100 rồi grant R theo §4.2, theo seat order. Nếu R hết, người đó nhận 50 thay lá R (tổng tiền thưởng 150 trước nợ). Không mở SUMMON_DRAW.
 - Test: 6 người nhận đủ 6 khoản; cap từng người; RNG/reconnect không grant lại.
@@ -268,6 +277,7 @@ Cột Duration/target dùng enum §2. Params là dữ liệu cho events.json, kh
 - Test: Bạch Lang base5 +2 hệ=7 thay vì 10; Lang Dạ seal còn, +2 mất; attacker Linh Lộc +2 tấn công không bị tắt. EVT20+EVT24 đồng thời bỏ cả +2 hệ và bonus guard.
 
 ### EVT25 — Thiên Thần Phán Quyết
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** thấp nhất +200, +20 mỗi vòng (tối đa 500) và 1 SR, từ vòng 10 là SSR; cao nhất -150, +15 mỗi vòng (tối đa 400).
 - VP_GROUP / INSTANT; lowCoins=150,lowRarity=SR,lowCount=1,highLoss=100,tiePolicy=ALL_TIED_EXTREMES_UNLESS_ALL_EQUAL.
 - Snapshot VP hiện tại tất cả seat còn trong trận. Nếu min==max thì thông báo thế cân bằng, không thưởng/phạt. Nếu khác: mọi người đồng hạng thấp nhất được 150 + 1 SR (fallback §4.2); mọi người đồng hạng cao nhất mất tối đa 100. Các nhóm rời nhau; người rút cũng nằm trong nhóm phù hợp. Không trừ/cộng VP trực tiếp, không lấy tiền người cao để trả người thấp (hai thao tác hệ thống độc lập).
 - Test: VP [1,1,3,5,5,2] -> hai người đầu thưởng, hai người VP5 bị phạt; [0,0,0,0] no-op; người có 20 coins chỉ mất 20.
