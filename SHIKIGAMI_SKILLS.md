@@ -387,11 +387,11 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 - ID: `hoa-dieu-quyen`
 - Registry key: `spring_pass_boost_2` (đợt 23, Toàn 2026-12-22; thay `warp_shrine_spring` dịch chuyển của đợt 12)
 - Vai trò: Di chuyển, Cường hóa
-- Mô tả trên thẻ: Khi xuất chiến: đầu lượt của bạn, 2 ô ngẫu nhiên thành Suối Linh Tuyền tới lượt sau. Đi qua Suối cũng nhận hiệu ứng ô, và bản thân +2 chiến lực ở trận kế tiếp.
+- Mô tả trên thẻ: Khi xuất chiến: đầu lượt của bạn, 2 ô ngẫu nhiên thành Suối Linh Tuyền tới hết lượt. Đi qua Suối cũng nhận hiệu ứng ô, và bản thân +2 chiến lực ở trận kế tiếp.
 - Stage: `MOVE` (đi bộ qua ô Suối Linh Tuyền) + `RUNTIME` (trận kế tiếp)
 - Điều kiện: Ở đội xuất chiến lúc đi qua. Tính khi đi bằng xúc xắc hoặc bước tiến Tu Tá Chi Nam; dịch chuyển/sự kiện dời chỗ không tính là "đi qua".
 - Logic: Đi qua ô Suối (20) thì nhận nguyên hiệu ứng ô (làm mới hồi chiêu, xóa hiệu ứng bất lợi) và nạp +2 (`rules.skills.springPassBoost`). Dừng đúng ô Suối thì ô xử lý như thường (một lần) và cũng nạp +2. +2 không cộng dồn, dùng hết ở trận kế tiếp mà thẻ này tham gia (thắng/thua đều hết; thắng tự động do trấn thủ rỗng không tiêu). Bị khóa kỹ năng/phong ấn thì trận đó không có +2.
-- (Đợt 29) Đầu lượt của chủ, thẻ ở đội xuất chiến: `springBloomTiles` = 2 ô ngẫu nhiên tạm thành Suối Linh Tuyền cho MỌI người chơi. Đầu lượt kế tiếp của chủ, 2 ô đó trở lại như cũ rồi mới chọn 2 ô mới, nên không tích lũy dần cả bàn cờ. Không chọn Xuất phát, lãnh địa, Boss, ô đang là suối, và Khe Nứt đang giam người. Thẻ rời đội xuất chiến thì ô giữ tới đầu lượt sau của chủ; chủ bỏ cuộc thì ô trở lại ở đầu lượt kế. Lưu ở `Tile.bloom {ownerId, was}`; code `specialtiles.ts springBloom`; ô có dấu 🌸.
+- (Đợt 29) Đầu lượt của chủ, thẻ ở đội xuất chiến: `springBloomTiles` = 2 ô ngẫu nhiên tạm thành Suối Linh Tuyền cho MỌI người chơi. Hết lượt của chủ thì 2 ô đó trở lại như cũ (đợt 29b, Toàn). Không chọn Xuất phát, lãnh địa, Boss, ô đang là suối, và Khe Nứt đang giam người. Thẻ rời đội xuất chiến giữa lượt thì ô vẫn giữ tới hết lượt; chủ bỏ cuộc thì ô trở lại ngay khi sang lượt người khác. Lưu ở `Tile.bloom {ownerId, was}`; code `specialtiles.ts springBloom`; ô có dấu 🌸.
 - Kiểm thử: Đi 19 -> 22 có thẻ: hồi chiêu được làm mới, thẻ nạp +2; dự bị: không. `tests/unit/round23.test.ts`.
 
 ### 35. Dĩ Tân Chân Thiên — SR | Phong | Chiến lực 5
@@ -534,8 +534,8 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 
 ### 50. Khiêu Đệ — R | Bách Tướng | Chiến lực 2
 - ID: `khieu-de` · Registry key: `loss_growth` · Vai trò: Tích lũy
-- Mô tả trên thẻ: Mỗi trận tham gia mà thua: +1 chiến lực đến hết ván, tối đa +7.
-- Stage: `POST_RESULT`. "Thua giao tranh" = phe của Khiêu Đệ thua TRẬN (PvP gặp mặt, tranh lãnh địa cả công lẫn thủ, Yêu quái, Boss kể cả bị ép đánh); hòa không tính. Khiêu Đệ phải có mặt trong 3 vị trí và không bị phong ấn/biến ếch (luật hậu chiến). Lưu ở `runtimePowerBonus` của instance (trần riêng `lossGrowthMax` = 7 từ đợt 29; Tửu Thôn vẫn +3). Thẻ hiện "+N" cạnh chiến lực.
+- Mô tả trên thẻ: Mỗi trận tham gia mà thua: +1 chiến lực đến hết ván, mạnh nhất 7.
+- Stage: `POST_RESULT`. "Thua giao tranh" = phe của Khiêu Đệ thua TRẬN (PvP gặp mặt, tranh lãnh địa cả công lẫn thủ, Yêu quái, Boss kể cả bị ép đánh); hòa không tính. Khiêu Đệ phải có mặt trong 3 vị trí và không bị phong ấn/biến ếch (luật hậu chiến). Lưu ở `runtimePowerBonus` của instance (đợt 29b, Toàn: gốc + tích lũy tối đa `lossGrowthTotal` = 7, tức +5; hệ lãnh địa, sự kiện, đồng minh vẫn cộng thêm ngoài mức 7; Tửu Thôn vẫn +3). Thẻ hiện "+N" cạnh chiến lực.
 
 ### 51. Thố Hoàn — R | Bách Tướng | Chiến lực 2
 - ID: `tho-hoan` · Registry key: `bad_event_dodge_50` · Vai trò: May mắn
@@ -599,9 +599,9 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 
 ### 62. Nhật Hòa Phường — SR | Quang | Chiến lực 4
 - ID: `nhat-hoa-phuong` · Registry key: `close_loss_keep` · Vai trò: Hồi phục
-- Mô tả trên thẻ: Đội có thẻ này thua trận với tỉ số 1-2: không mất VP, lãnh địa không bị hạ cấp hay chiếm.
+- Mô tả trên thẻ: Đội có thẻ này thua người chơi khác 1-2: đối thủ không được cộng VP, lãnh địa không bị hạ cấp hay chiếm.
 - Stage: `POST_RESULT` (đợt 29, Toàn; thay hiệu ứng cũ "mất VP thì hồi 1 VP, hồi chiêu 3").
-- Logic: thẻ có mặt trong trận, không bị phong ấn/vô hiệu. Trận thua đúng 1 vị trí thắng, 2 vị trí thua (tính sau Đào Hoa Yêu/EVT07; 0-1, 0-2, 0-3 không tính) thì chủ không mất VP từ trận đó. Theo luật hiện tại chỉ phe thủ lãnh địa mất VP khi thua, nên thẻ có tác dụng khi TRẤN THỦ: lãnh địa giữ chủ, cấp và trấn thủ; người thắng không được tiếp quản. Xét trước lá chắn Nhất Mục Liên (không tốn lá chắn). Không hồi chiêu. Kết quả ghi `PvpRecap.closeKept`. Không áp cho VP mất ngoài trận (dấu Bỉ Ngạn, sự kiện).
+- Logic: thẻ có mặt trong trận, không bị phong ấn/vô hiệu. Trận thua đúng 1 vị trí thắng, 2 vị trí thua (tính sau Đào Hoa Yêu/EVT07; 0-1, 0-2, 0-3 không tính) thì (đợt 29b, Toàn: tính cả giao tranh trực tiếp): giao tranh trực tiếp (gặp mặt, EVT18), dù chủ thẻ công hay thủ, người thắng không được +1 VP, linh thạch vẫn chuyển như thường; phòng thủ lãnh địa thì lãnh địa giữ chủ, cấp và trấn thủ, người thắng không được tiếp quản. Đi đánh lãnh địa người khác mà thua thì không có gì để giữ, phí vẫn nộp. Xét trước lá chắn Nhất Mục Liên (không tốn lá chắn). Không hồi chiêu. Kết quả ghi `PvpRecap.closeKept`. Không áp cho VP mất ngoài trận (dấu Bỉ Ngạn, sự kiện).
 
 ### 63. Khiêu Ca — SR | Bách Tướng | Chiến lực 4
 - ID: `khieu-ca` · Registry key: `pve_loss_song_3` · Vai trò: Tích lũy

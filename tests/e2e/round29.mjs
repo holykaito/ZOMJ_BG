@@ -69,6 +69,30 @@ try {
   await cur.getByText(/Hoa Điểu Quyển của .* biến ô/).waitFor({ timeout: 8000 });
   await shot('bloom');
 
+  // Hết lượt của chủ thẻ: 2 ô trở lại như cũ; về lượt mình lại có ô mới.
+  end();
+  await cur.getByRole('button', { name: /Kết thúc lượt/ }).click();
+  await cur.locator('.tile .tile-bloom').first().waitFor({ state: 'detached', timeout: 15000 });
+  assert(blooms.every((b) => g().tiles[b.index].type === b.bloom.was), 'Ô không trở lại sau khi hết lượt');
+
+  // 1b. Giao tranh trực tiếp thua 1-2: người thắng không được cộng VP.
+  arm(foe(), ['hoang-xuyen-chu', 'hoang-xuyen-chu', 'toa-phu'], 'active');
+  arm(me(), ['toa-phu', 'toa-phu', 'nhat-hoa-phuong'], 'active');
+  me().position = foe().position = 1;
+  const vp0 = foe().achievementVP;
+  g().phase = 'OPTIONAL_ENCOUNTER';
+  push();
+  await other.getByRole('button', { name: /Thách đấu/ }).first().click({ timeout: 40000 });
+  await cur.getByRole('button', { name: /Chấp nhận/ }).click({ timeout: 40000 });
+  for (const p of [cur, other]) await p.getByRole('button', { name: /Khóa/ }).first().click({ timeout: 40000 });
+  await cur.getByText(/thua 1-2 nên người thắng không được cộng/).waitFor({ timeout: 40000 });
+  await shot('close-loss-direct');
+  assert(foe().achievementVP === vp0 && g().lastPvpBattle.closeKept, 'Người thắng vẫn được cộng VP');
+  await cur.waitForTimeout(4000);
+  end();
+  await other.getByRole('button', { name: /Kết thúc lượt/ }).click({ timeout: 40000 });
+  await cur.waitForTimeout(500);
+
   // 2. Nhật Hòa Phường trấn thủ, thua 1-2: màn kết quả nói rõ lãnh địa được giữ.
   const t = g().territories[0];
   Object.assign(t, { ownerId: foe().id, level: 2, regionId: t.regionId });

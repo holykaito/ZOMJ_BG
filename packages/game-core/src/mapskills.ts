@@ -292,8 +292,10 @@ export const PASS_STEAL_KEY = 'pass_steal_25';
 export const PASS_STOP_KEY = 'pass_stop_30';
 export const DODGE_KEY = 'bad_event_dodge_50';
 export const LOSS_GROWTH_KEY = 'loss_growth';
-/** Chiến lực tích lũy đang có của 1 thẻ, theo trần riêng: Khiêu Đệ lossGrowthMax (đợt 29), còn lại (Tửu Thôn) +3. */
-export const runtimeOf = (c: CardInstance) => Math.min(keyOf(c) === LOSS_GROWTH_KEY ? RULES.skills.lossGrowthMax : 3, c.runtimePowerBonus ?? 0);
+/** Trần tích lũy của 1 thẻ: Khiêu Đệ tới khi gốc + tích lũy = lossGrowthTotal (đợt 29b), còn lại (Tửu Thôn) +3. */
+const growthCap = (c: CardInstance) => (keyOf(c) === LOSS_GROWTH_KEY ? Math.max(0, RULES.skills.lossGrowthTotal - CARD_BY_ID.get(c.definitionId)!.basePower) : 3);
+/** Chiến lực tích lũy đang có của 1 thẻ, đã áp trần riêng. */
+export const runtimeOf = (c: CardInstance) => Math.min(growthCap(c), c.runtimePowerBonus ?? 0);
 
 /** Các người chơi khác đứng ở ô bị ĐI LƯỚT QUA (không tính ô xuất phát và ô dừng) khi đi bộ `steps` ô từ `from`. */
 function passedPlayers(state: GameState, p: PlayerState, from: number, steps: number): { k: number; q: PlayerState }[] {
@@ -339,15 +341,14 @@ export function dodgeBadEvent(state: GameState, p: PlayerState, rng: Rng): boole
   return rng.next() < RULES.skills.badEventDodgeChance;
 }
 
-/** Khiêu Đệ: đội có Khiêu Đệ (có mặt, không bị phong ấn/ếch) thua trận -> mỗi bản +1 tích lũy, tối đa lossGrowthMax. */
+/** Khiêu Đệ: đội có Khiêu Đệ (có mặt, không bị phong ấn/ếch) thua trận -> mỗi bản +1 tích lũy, tới khi thẻ đạt lossGrowthTotal chiến lực. */
 export function lossGrowth(state: GameState, p: PlayerState, order: (string | null)[], skip: (slot: number) => boolean) {
-  const cap = RULES.skills.lossGrowthMax;
   order.forEach((id, i) => {
     if (!id || skip(i)) return;
     const c = p.cards.find((x) => x.id === id);
-    if (!c || keyOf(c) !== LOSS_GROWTH_KEY || (c.runtimePowerBonus ?? 0) >= cap) return;
+    if (!c || keyOf(c) !== LOSS_GROWTH_KEY || (c.runtimePowerBonus ?? 0) >= growthCap(c)) return;
     c.runtimePowerBonus = (c.runtimePowerBonus ?? 0) + 1;
-    log(state, `${p.name}: Khiêu Đệ thua trận, +1 chiến lực tích lũy (${c.runtimePowerBonus}/${cap}).`, p.id);
+    log(state, `${p.name}: Khiêu Đệ thua trận, +1 chiến lực tích lũy (+${c.runtimePowerBonus}, tối đa +${growthCap(c)}).`, p.id);
   });
 }
 

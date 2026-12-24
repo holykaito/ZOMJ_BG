@@ -258,7 +258,7 @@
     "mapleRange": 3,
     "summonStepPlus": 1,
     "waterFoeGrowthMax": 3,
-    "lossGrowthMax": 7,
+    "lossGrowthTotal": 7,
     "badEventDodgeChance": 0.5,
     "passStealCoins": 25,
     "passStopChance": 0.3,

@@ -392,9 +392,9 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Mô tả nội tại Boss dùng chữ "chiến lực gốc" thay "basePower".
 
 ## Đợt 29 — chỉnh 16 thức thần (2026-12-24, theo yêu cầu của Toàn; giá trị mặc định chơi thử, chỉnh trong data/*.json)
-- Chỉ số: Hồ Điệp Tinh 40%; Khiêu Đệ tích lũy tối đa +7; Sơn Đồng và Thiết Thử giảm 100; Tọa Phu +200; Truy Nguyệt Thần +80; Thực Mộng Mô bắt đầu 50%; chiến lực gốc Bát Nhã 4, Dĩ Tân Chân Thiên 5 (hồi chiêu 2), Khiêu Ca 4, Khôi Lỗi Sư 5.
+- Chỉ số: Hồ Điệp Tinh 40%; Khiêu Đệ mạnh nhất 7 chiến lực (gốc 2 + tích lũy 5, `lossGrowthTotal`); Sơn Đồng và Thiết Thử giảm 100; Tọa Phu +200; Truy Nguyệt Thần +80; Thực Mộng Mô bắt đầu 50%; chiến lực gốc Bát Nhã 4, Dĩ Tân Chân Thiên 5 (hồi chiêu 2), Khiêu Ca 4, Khôi Lỗi Sư 5.
 - Cổ Độc Sư: mọi đối thủ hệ Mộc -2 (thay "-1 mỗi đối thủ SR").
 - Bạch Vô Thường: -2 đối diện và thẻ đó không nhận chiến lực cộng từ kỹ năng thức thần nào. Hệ lãnh địa, sự kiện, chiến lực tích lũy từ trước không bị chặn.
 - Thanh Oa Từ Khí: vẫn làm mới hàng; thêm trọng số SR +15, SSR +10 ở Thương hội (`merchantRarityBonus`, số do Claude đặt).
-- Nhật Hòa Phường: đội có thẻ thua đúng 1-2 thì không mất VP, lãnh địa không bị hạ cấp/chiếm (bỏ hồi 1 VP).
-- Hoa Điểu Quyển: đầu lượt của chủ, 2 ô ngẫu nhiên tạm thành Suối Linh Tuyền tới đầu lượt sau (`Tile.bloom`), trừ Xuất phát, lãnh địa, Boss. Vì vậy loại ô có thể đổi giữa trận: luôn đọc `game.tiles`, không đọc `rules.board.tiles`.
+- Nhật Hòa Phường: đội có thẻ thua người chơi khác đúng 1-2: giao tranh trực tiếp thì người thắng không được +1 VP (linh thạch vẫn chuyển); phòng thủ thì lãnh địa không bị hạ cấp/chiếm (bỏ hồi 1 VP).
+- Hoa Điểu Quyển: đầu lượt của chủ, 2 ô ngẫu nhiên tạm thành Suối Linh Tuyền, hết lượt đó thì trở lại (`Tile.bloom`), trừ Xuất phát, lãnh địa, Boss. Vì vậy loại ô có thể đổi giữa trận: luôn đọc `game.tiles`, không đọc `rules.board.tiles`.

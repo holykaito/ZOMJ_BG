@@ -27,7 +27,7 @@ describe('Đợt 29 — số liệu', () => {
   it('chiến lực gốc và hồi chiêu mới', () => {
     expect(['bat-nha', 'di-tan-chan-thien', 'khieu-ca', 'khoi-loi-su'].map((id) => CARD_BY_ID.get(id)!.basePower)).toEqual([4, 5, 4, 5]);
     expect(COOLDOWNS.reroll).toBe(2);
-    expect(RULES.skills).toMatchObject({ allyRetriggerChance: 0.4, dreamNullifyChance: 0.5, lossGrowthMax: 7 });
+    expect(RULES.skills).toMatchObject({ allyRetriggerChance: 0.4, dreamNullifyChance: 0.5, lossGrowthTotal: 7 });
   });
 });
 
@@ -91,6 +91,36 @@ describe('Nhật Hòa Phường — thua 1-2 không mất VP / cấp lãnh đị
   });
 });
 
+describe('Nhật Hòa Phường — giao tranh trực tiếp (đợt 29b)', () => {
+  function duel(atk: string[], def: string[]) {
+    let s = mk();
+    const [a, d] = [cur(s).id, s.players.find((x) => x.id !== cur(s).id)!.id];
+    team(s, a, atk);
+    team(s, d, def);
+    by(s, a).position = by(s, d).position = 1;
+    s.phase = 'OPTIONAL_ENCOUNTER';
+    s = act(s, { type: 'challenge', targetId: d });
+    s = act(s, { type: 'respondChallenge', response: 'accept' }, d);
+    for (const w of [a, d]) s = act(s, { type: 'lockLineup', order: (s.interrupt as { battle: { lineups: Record<string, string[]> } }).battle.lineups[w] }, w);
+    return { r: s.lastPvpBattle!, vp: [by(s, a).achievementVP, by(s, d).achievementVP] };
+  }
+  const S = 'hoang-xuyen-chu';
+  it('thua 1-2 dù là bên bị thách hay bên thách: người thắng không được +1 VP, linh thạch vẫn chuyển', () => {
+    const x = duel([S, S, FILL], [FILL, FILL, 'nhat-hoa-phuong']);
+    expect([x.r.outcome, x.r.closeKept, x.r.vp, x.r.coinsMoved]).toEqual(['ATTACKER', true, 0, 100]);
+    expect(x.vp).toEqual([0, 0]);
+    const y = duel([FILL, FILL, 'nhat-hoa-phuong'], [S, S, FILL]);
+    expect([y.r.outcome, y.r.closeKept, y.r.vp]).toEqual(['DEFENDER', true, 0]);
+    expect(y.vp).toEqual([0, 0]);
+  });
+  it('thua 0-3 hoặc thẻ ở bên thắng: vẫn +1 VP', () => {
+    expect(duel([S, S, S], [FILL, FILL, 'nhat-hoa-phuong']).vp).toEqual([1, 0]);
+    const w = duel([S, 'nhat-hoa-phuong', FILL], [FILL, FILL, S]);
+    expect([w.r.attackerWins, w.r.defenderWins, w.r.closeKept]).toEqual([2, 1, undefined]);
+    expect(w.vp).toEqual([1, 0]);
+  });
+});
+
 describe('Hoa Điểu Quyển — 2 ô ngẫu nhiên thành Suối', () => {
   /** Kết thúc lượt hiện tại mà không gieo. */
   const pass = (s: GameState) => {
@@ -99,7 +129,7 @@ describe('Hoa Điểu Quyển — 2 ô ngẫu nhiên thành Suối', () => {
     return act(s, { type: 'endTurn' });
   };
   const blooms = (s: GameState) => s.tiles.filter((t) => t.bloom);
-  it('đầu lượt chủ: đúng 2 ô, không đụng Xuất phát/lãnh địa/Boss; lượt sau trả ô cũ rồi chọn lại; rời đội thì hết', () => {
+  it('đầu lượt chủ: đúng 2 ô, không đụng Xuất phát/lãnh địa/Boss; hết lượt trả ô cũ, lượt sau chọn lại; rời đội thì hết', () => {
     let s = mk();
     const original = s.tiles.map((t) => t.type);
     const me = cur(s).id;
@@ -119,7 +149,8 @@ describe('Hoa Điểu Quyển — 2 ô ngẫu nhiên thành Suối', () => {
       expect(s.tiles.filter((t) => !t.bloom).every((t) => t.type === original[t.index])).toBe(true);
       seen.add(b.map((t) => t.index).join());
       s = pass(s);
-      expect(blooms(s)).toHaveLength(2); // vẫn còn trong lượt đối thủ
+      expect(s.tiles.map((t) => t.type)).toEqual(original); // hết lượt mình là trở lại
+      expect(blooms(s)).toHaveLength(0);
     }
     expect(seen.size).toBeGreaterThan(1);
     by(s, me).cards[0].assignment = { kind: 'reserve' };

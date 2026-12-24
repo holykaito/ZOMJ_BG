@@ -90,7 +90,7 @@ export const RulesSchema = z.object({
       /** Đợt 13: 10 thức thần mới (Cổ Lung Hỏa, Cổ Độc Sư, Lý Ngư Tinh, Hà Đồng, Khiêu Đệ, Thố Hoàn, Cửu Mệnh Miêu, Khiêu Muội, Độc Nhãn Tiểu Tăng, Hồ Điệp Tinh). */
       summonStepPlus: z.number().int().min(1).default(1),
       waterFoeGrowthMax: z.number().int().nonnegative().default(3),
-      lossGrowthMax: z.number().int().nonnegative().default(7),
+      lossGrowthTotal: z.number().int().nonnegative().default(7),
       badEventDodgeChance: z.number().min(0).max(1).default(0.5),
       passStealCoins: z.number().int().nonnegative().default(25),
       passStopChance: z.number().min(0).max(1).default(0.3),
@@ -127,7 +127,7 @@ export const RulesSchema = z.object({
       merchantRarityBonus: z.object({ SR: z.number().int().nonnegative(), SSR: z.number().int().nonnegative() }).default({ SR: 15, SSR: 10 }),
     })
     .default({ startIncomeCoins: 200, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoinFaces: [1, 6], diceFaceCoins: 80, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1, purchaseDiscount: 100, upgradeDiscount: 100, mapleRange: 3,
-      summonStepPlus: 1, waterFoeGrowthMax: 3, lossGrowthMax: 7, badEventDodgeChance: 0.5, passStealCoins: 25, passStopChance: 0.3, mirrorDebuffMax: 3, allyRetriggerChance: 0.4, woodWeakenAmount: 2,
+      summonStepPlus: 1, waterFoeGrowthMax: 3, lossGrowthTotal: 7, badEventDodgeChance: 0.5, passStealCoins: 25, passStopChance: 0.3, mirrorDebuffMax: 3, allyRetriggerChance: 0.4, woodWeakenAmount: 2,
       foxChainChance: 0.5, foxChainMaxPower: 7, bambooGuardChance: 0.3, bambooWoodBonusChance: 0.1, bambooBoost: 3, diceStepFaces: [2, 4], diceStepPlus: 1, pveBoost: 2, poorPvpBoost: 3, songChargeNeed: 3, songBoost: 3, puppetRange: 3, dreamNullifyChance: 0.5,
       dualityAmount: 2, coinSealStep: 200, coinSealNeed: 3, coinSealVp: 1, diceFacePowerFaces: [1, 6], diceFacePower: 3, markSkillLockChance: 0.25, springPassBoost: 2, springBloomTiles: 2, merchantRarityBonus: { SR: 15, SSR: 10 } }),
   /** Đợt 10 (Toàn): 6 ô mới — Điện Dung Hợp, Linh Khố, Thần Xã, Suối Linh Tuyền, Điện Hoán Linh, Khe Nứt Thời Không. */

@@ -26,7 +26,7 @@ export interface Tile {
   type: TileType;
   /** Chỉ với ô lãnh địa: vị trí 0..3 trong 4 vùng của trận. */
   regionSlot?: number;
-  /** Đợt 29: ô đang tạm là Suối Linh Tuyền do Hoa Điểu Quyển của `ownerId`; `was` = loại ô gốc. */
+  /** Đợt 29: ô đang tạm là Suối Linh Tuyền do Hoa Điểu Quyển của `ownerId`, chỉ trong lượt người đó; `was` = loại ô gốc. */
   bloom?: { ownerId: string; was: TileType };
 }
 
@@ -296,7 +296,7 @@ export interface PvpRecap {
   downgraded?: { from: number; to: number };
   /** Đợt 12: lãnh địa thua nhưng được lá chắn Nhất Mục Liên giữ nguyên (không bị chiếm/hạ cấp). */
   shielded?: boolean;
-  /** Đợt 29: Nhật Hòa Phường giữ nguyên lãnh địa vì chỉ thua 1-2. */
+  /** Đợt 29: Nhật Hòa Phường của bên thua 1-2: lãnh địa giữ nguyên, hoặc (PvP trực tiếp) người thắng không được cộng VP. */
   closeKept?: boolean;
   /** EVT33 Hộ Vệ Ly Tán: definition của thẻ trấn thủ vắng mặt (tính là ô trống). */
   absentDefinitionId?: string;
@@ -408,7 +408,7 @@ export interface CardView {
   restUntilTurn: number | null;
   /** Số lượt (của chủ thẻ) còn phải nghỉ; chỉ để hiển thị. */
   restTurns?: number | null;
-  /** Đợt 13: chiến lực tích lũy của instance (Tửu Thôn tối đa +3, Khiêu Đệ tối đa lossGrowthMax); chỉ để hiển thị. */
+  /** Đợt 13: chiến lực tích lũy của instance (Tửu Thôn tối đa +3, Khiêu Đệ tới tổng lossGrowthTotal); chỉ để hiển thị. */
   runtimeBonus?: number;
   /** Đợt 14: điểm tích Khiêu Ca; chỉ để hiển thị. */
   songCharge?: number;

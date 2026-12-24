@@ -518,7 +518,7 @@
       "Cường hóa"
     ],
     "effectKey": "spring_pass_boost_2",
-    "effectText": "Khi xuất chiến: đầu lượt của bạn, 2 ô ngẫu nhiên thành Suối Linh Tuyền tới lượt sau. Đi qua Suối cũng nhận hiệu ứng ô, và bản thân +2 chiến lực ở trận kế tiếp.",
+    "effectText": "Khi xuất chiến: đầu lượt của bạn, 2 ô ngẫu nhiên thành Suối Linh Tuyền tới hết lượt. Đi qua Suối cũng nhận hiệu ứng ô, và bản thân +2 chiến lực ở trận kế tiếp.",
     "imageUrl": "assets/cards/hoa-dieu-quyen.webp"
   },
   {
@@ -771,7 +771,7 @@
       "Tích lũy"
     ],
     "effectKey": "loss_growth",
-    "effectText": "Mỗi trận tham gia mà thua: +1 chiến lực đến hết ván, tối đa +7.",
+    "effectText": "Mỗi trận tham gia mà thua: +1 chiến lực đến hết ván, mạnh nhất 7.",
     "imageUrl": "assets/cards/khieu-de.webp"
   },
   {
@@ -954,7 +954,7 @@
       "Hồi phục"
     ],
     "effectKey": "close_loss_keep",
-    "effectText": "Đội có thẻ này thua trận với tỉ số 1-2: không mất VP, lãnh địa không bị hạ cấp hay chiếm.",
+    "effectText": "Đội có thẻ này thua người chơi khác 1-2: đối thủ không được cộng VP, lãnh địa không bị hạ cấp hay chiếm.",
     "imageUrl": "assets/cards/nhat-hoa-phuong.webp"
   },
   {

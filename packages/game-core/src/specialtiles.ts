@@ -153,12 +153,12 @@ const BLOOM_EXCLUDED = new Set<TileType>(['start', 'territory', 'boss', 'spring'
 
 /**
  * Hoa Điểu Quyển (đợt 29): đầu lượt của chủ thẻ (thẻ ở đội xuất chiến), RULES.skills.springBloomTiles ô ngẫu nhiên tạm thành
- * Suối Linh Tuyền cho mọi người, tới đầu lượt kế tiếp của chủ thì trở lại ô cũ rồi mới chọn ô mới (không tích lũy cả bàn cờ).
- * Chủ đã bỏ cuộc thì ô cũng trở lại. Khe Nứt đang giam người thì không chọn. RNG server có muối, không lệch luồng chính.
+ * Suối Linh Tuyền trong lượt đó. Hết lượt (gọi ở đầu lượt kế của bất kỳ ai, kể cả khi chủ bỏ cuộc) thì trở lại ô cũ (đợt 29b).
+ * Khe Nứt đang giam người thì không chọn. RNG server có muối, không lệch luồng chính.
  */
 export function springBloom(state: GameState, p: PlayerState) {
   for (const t of state.tiles) {
-    if (!t.bloom || (t.bloom.ownerId !== p.id && state.players.some((x) => x.id === t.bloom!.ownerId))) continue;
+    if (!t.bloom) continue;
     t.type = t.bloom.was;
     delete t.bloom;
   }
@@ -175,7 +175,7 @@ export function springBloom(state: GameState, p: PlayerState) {
     t.bloom = { ownerId: p.id, was: t.type };
     t.type = 'spring';
   }
-  log(state, `🌸 ${p.name}: Hoa Điểu Quyển biến ${names} thành Suối Linh Tuyền tới lượt sau.`, p.id);
+  log(state, `🌸 ${p.name}: Hoa Điểu Quyển biến ${names} thành Suối Linh Tuyền trong lượt này.`, p.id);
 }
 
 // ---------------------------------------------------------------------------

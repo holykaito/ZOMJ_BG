@@ -225,14 +225,14 @@ describe('Đợt 13 — kỹ năng bản đồ', () => {
     expect(hit).toBeGreaterThan(0);
   });
 
-  it('Khiêu Đệ: thua trận +1 tích lũy (tối đa 7), hiển thị trong view; thua Yêu quái cũng tính', () => {
+  it('Khiêu Đệ: thua trận +1 tích lũy (thẻ mạnh nhất 7 = gốc 2 + 5), hiển thị trong view; thua Yêu quái cũng tính', () => {
     let s = mk();
     const me = cur(s).id;
     const ids = team(s, me, ['khieu-de', FILL, FILL]);
     const p = by(s, me);
     for (let k = 0; k < 9; k++) lossGrowth(s, p, ids, () => false);
-    expect(p.cards.find((c) => c.id === ids[0])!.runtimePowerBonus).toBe(7);
-    expect(toGameView(s, me, new Set()).myCards.find((c) => c.id === ids[0])!.runtimeBonus).toBe(7);
+    expect(p.cards.find((c) => c.id === ids[0])!.runtimePowerBonus).toBe(5);
+    expect(toGameView(s, me, new Set()).myCards.find((c) => c.id === ids[0])!.runtimeBonus).toBe(5);
     lossGrowth(s, p, ids, (i) => i === 0); // bị phong ấn -> không tăng (đã max vẫn giữ)
     // Thua Yêu quái.
     s = mk();
