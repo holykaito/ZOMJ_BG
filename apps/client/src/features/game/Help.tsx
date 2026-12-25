@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { BOSS_CONFIG, CARD_BY_ID, RULES, START_CARD_ROUNDS, TILE_META, type TileType } from '@zomj/game-core';
+import { BOSS_CONFIG, CARD_BY_ID, RULES, START_CARD_ROUNDS, TILE_META, rarityWeightsAt, type TileType } from '@zomj/game-core';
 import { LevelCrest } from '../../board/Board';
 import { ArtCard } from '../../components/ArtCard';
 import { assetUrl } from '../../components/ui';
@@ -54,9 +54,11 @@ const DEMO = (() => {
   return me.length === 3 && foe.length === 3 ? me.map((id, i) => ({ me: id, foe: foe[i], a: CARD_BY_ID.get(id)!.basePower, b: CARD_BY_ID.get(foe[i])!.basePower })) : [];
 })();
 
+/** Các vòng tiêu biểu trong bảng tỉ lệ: vòng 1, ngay sau mỗi mốc giảm SSR, và vòng đạt mức cao nhất. */
+const ODDS_ROUNDS = [1, ...RULES.ssrEarlyScale.map((x) => x.untilRound + 1), RULES.rarityRoundBonus.maxRound];
+
 export function HelpModal({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('Cơ bản');
-  const W = RULES.rarityWeights;
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal panel settings help-modal" role="dialog" aria-modal="true" aria-label="Trợ giúp" onClick={(e) => e.stopPropagation()}>
@@ -193,14 +195,23 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                 <Fact icon={<UiIcon name="cards" />} big="Dự bị">Chưa dùng, bán hoặc ghép được</Fact>
               </div>
               <h3>Tỉ lệ triệu hồi</h3>
-              <div className="hp-odds">
-                {(['R', 'SR', 'SSR'] as const).map((r) => (
-                  <div key={r} className={`hp-odd r-${r}`} style={{ flexGrow: W[r] }}>
-                    <b>{r}</b> {W[r]}%
+              {ODDS_ROUNDS.map((round) => {
+                const w = rarityWeightsAt(round);
+                const pct = (r: 'R' | 'SR' | 'SSR') => Math.round((100 * w[r]) / (w.R + w.SR + w.SSR));
+                return (
+                  <div key={round} className="hp-odds-row">
+                    <span>Vòng {round}</span>
+                    <div className="hp-odds">
+                      {(['R', 'SR', 'SSR'] as const).map((r) => (
+                        <div key={r} className={`hp-odd r-${r}`} style={{ flexGrow: pct(r) }}>
+                          <b>{r}</b> {pct(r)}%
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ))}
-              </div>
-              <p className="hp-tip">Sau vòng {RULES.rarityRoundBonus.startRound}, SR và SSR ra nhiều dần.</p>
+                );
+              })}
+              <p className="hp-tip">Thương hội cũng theo tỉ lệ này.</p>
               <h3>Giá ở Thương hội</h3>
               <div className="hp-facts">
                 {(['R', 'SR', 'SSR'] as const).map((r) => (

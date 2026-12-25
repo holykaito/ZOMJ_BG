@@ -241,6 +241,11 @@
       "SSR": 1
     }
   },
+  "ssrEarlyScale": [
+    { "untilRound": 3, "scale": 0.2 },
+    { "untilRound": 6, "scale": 0.5 },
+    { "untilRound": 9, "scale": 0.75 }
+  ],
   "skills": {
     "startIncomeCoins": 200,
     "stepCoinChance": 0.25,

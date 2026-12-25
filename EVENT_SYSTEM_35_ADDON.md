@@ -59,7 +59,7 @@ Danh sách mới:
 | ID | Tên | Nhóm | effectKey | Hiệu ứng hiển thị |
 |---|---|---|---|---|
 | EVT26 | Linh Hợp Thiên Cơ | BENEFICIAL | fusion_material_discount | Dung hợp tiếp theo chỉ cần 2 thẻ thay vì 3, phí giữ nguyên. |
-| EVT27 | Thần Vực Triệu Linh | BENEFICIAL | grant_region_element_sr | Chọn một hệ của 4 lãnh địa trên bàn, nhận 1 thức thần SR ngẫu nhiên thuộc hệ đó, 30% là SSR. |
+| EVT27 | Thần Vực Triệu Linh | BENEFICIAL | grant_region_element_sr | Chọn một hệ của 4 lãnh địa trên bàn, nhận 1 thức thần SR ngẫu nhiên thuộc hệ đó; có thể ra SSR, vòng đầu hiếm, từ vòng 10 là 30%. |
 | EVT28 | Linh Khố Sinh Lộc | BENEFICIAL | vault_mature_or_interest | Đáo hạn ngay khoản gửi và nhận đủ lãi; nếu chưa gửi, lần gửi tiếp theo hưởng lãi 30%. |
 | EVT29 | Linh Mạch Nghịch Chuyển | NEGATIVE | block_next_roll_skills | Không dùng kỹ năng điều chỉnh xúc xắc trong lượt cá nhân tiếp theo. |
 | EVT30 | Thiên Công Đình Trệ | NEGATIVE | block_upgrade_next_turn | Không nâng cấp lãnh địa từ bây giờ đến hết lượt cá nhân tiếp theo. |
@@ -144,7 +144,7 @@ Dùng UI timeout chung maxActionSeconds (mặc định 30s), battle selection 12
 
 ### EVT27 — Thần Vực Triệu Linh
 
-- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** 30% ra SSR (`ssrChance`), còn lại SR; hết thẻ đúng hệ thì hạ bậc SSR → SR → R → 50 linh thạch.
+- **Đợt 30 (2026-12-24), thay số cũ bên dưới:** 30% ra SSR (`ssrChance`), còn lại SR (đợt 31: nhân `rules.ssrEarlyScale`, còn 6% ở vòng 1–3, 15% ở vòng 4–6, 22,5% ở vòng 7–9); hết thẻ đúng hệ thì hạ bậc SSR → SR → R → 50 linh thạch.
 - SELF / INSTANT; params rarity=SR, count=1, elementsFrom=ACTIVE_REGIONS, fallbackRarity=R, fallbackCoins=50.
 - Xác định distinct element IDs từ 4 lãnh địa đang hiện diện, bao gồm Bách Tướng nếu map có. Người chơi chọn 1 hệ; không cho chọn hệ chưa xuất hiện. Hệ thứ hai của dual-element cũng được tính nếu đúng hệ chọn; không nhân trọng số theo số element.
 - Server random đều giữa definition SR hợp lệ có element đã chọn, theo cap. Nếu không có SR cùng hệ còn hợp lệ thì R đúng hệ; nếu R cùng hệ cũng không có, credit 50 coins. Giữ hệ đã chọn, không âm thầm random khác hệ.

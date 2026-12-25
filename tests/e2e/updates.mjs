@@ -34,7 +34,7 @@ try {
     assert(head.over <= 1 && head.right <= w, `Header tràn ở ${w}px: ${JSON.stringify(head)}`);
     await p.screenshot({ path: `${OUT}/updates-${w}-header.png` });
     await opener.click();
-    for (const [cls, list] of [['up-cards', UPDATES[0].cards], ['up-events', UPDATES[0].events]]) {
+    for (const [cls, list] of [['up-rules', UPDATES[0].rules ?? []], ['up-cards', UPDATES[0].cards], ['up-events', UPDATES[0].events]]) {
       const n = await dlg.locator(`.${cls} > li`).count();
       assert(n === list.length, `${cls}: hiện ${n}/${list.length}`);
     }

@@ -12,6 +12,7 @@
 .up-list .art-card { flex: none; align-self: flex-start; width: 88px; }
 .up-list .ac-plate { display: none; }
 .up-event-art { flex: none; align-self: flex-start; box-sizing: border-box; width: 88px; aspect-ratio: 5 / 7; object-fit: cover; border: 2px solid #8a6424; border-radius: 7px; }
+.up-tile-art { flex: none; align-self: flex-start; width: 88px; aspect-ratio: 1; object-fit: contain; }
 .up-body { min-width: 0; }
 .up-body h3 { margin: 0 0 4px; font-size: 1.1rem; line-height: 1.25; }
 .up-body p { margin: 0 0 4px; }

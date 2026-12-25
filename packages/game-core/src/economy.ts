@@ -222,3 +222,18 @@ export function tollQuote(state: GameState, t: TerritoryState, extraMultiplier =
 }
 
 export const upgradeCost = (level: number) => RULES.territory.upgradeCosts[String(level + 1)];
+
+/** Hệ số giảm tỉ lệ SSR ở các vòng đầu (`rules.ssrEarlyScale`); 1 = không giảm. */
+export const ssrScaleAt = (round: number): number => RULES.ssrEarlyScale.find((x) => round <= x.untilRound)?.scale ?? 1;
+
+/** Trọng số độ hiếm khi rút ngẫu nhiên ở vòng bàn `round` (triệu hồi, Thương hội, Thần Xã; trang Hướng dẫn cũng đọc). */
+export function rarityWeightsAt(round: number, bonus: { SR: number; SSR: number } = { SR: 0, SSR: 0 }): Record<'R' | 'SR' | 'SSR', number> {
+  const { startRound, maxRound, perRound } = RULES.rarityRoundBonus;
+  const extra = Math.max(0, Math.min(round, maxRound) - startRound + 1);
+  const ssr = RULES.rarityWeights.SSR + Math.round(perRound.SSR * extra) + bonus.SSR;
+  return {
+    R: RULES.rarityWeights.R,
+    SR: RULES.rarityWeights.SR + Math.round(perRound.SR * extra) + bonus.SR,
+    SSR: ssr > 0 ? Math.max(1, Math.round(ssr * ssrScaleAt(round))) : 0,
+  };
+}
