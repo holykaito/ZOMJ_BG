@@ -4,10 +4,14 @@
 .updates .col-head .close { flex: none; margin: 0; min-width: 44px; min-height: 44px; }
 .up-title h2 { margin: 0; font-size: 1.3rem; line-height: 1.25; color: var(--gold-2); }
 .up-title span { font-size: 0.9rem; color: var(--paper); }
-.up-list { flex: 1; min-height: 0; margin: 0; padding: 14px; overflow: auto; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
+.up-scroll { flex: 1; min-height: 0; padding: 14px; overflow: auto; }
+.up-sec { margin: 0 0 8px; font-size: 1.15rem; }
+.up-list + .up-sec { margin-top: 18px; }
+.up-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
 .up-list li { display: flex; gap: 12px; min-width: 0; padding: 8px; border: 1px solid #b99a5e; border-radius: 10px; background: #fffaf0; }
 .up-list .art-card { flex: none; align-self: flex-start; width: 88px; }
 .up-list .ac-plate { display: none; }
+.up-event-art { flex: none; align-self: flex-start; box-sizing: border-box; width: 88px; aspect-ratio: 5 / 7; object-fit: cover; border: 2px solid #8a6424; border-radius: 7px; }
 .up-body { min-width: 0; }
 .up-body h3 { margin: 0 0 4px; font-size: 1.1rem; line-height: 1.25; }
 .up-body p { margin: 0 0 4px; }
@@ -19,4 +23,4 @@
 .up-body dt.now { color: #1f6b3c; }
 .up-body dd { margin: 0; }
 .up-body dd.old { color: #6b6152; }
-@media (max-width: 800px) { .up-list { grid-template-columns: minmax(0, 1fr); padding: 10px; } }
+@media (max-width: 800px) { .up-list { grid-template-columns: minmax(0, 1fr); } .up-scroll { padding: 10px; } }

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { CARD_BY_ID, type Rarity } from '@zomj/game-core';
+import { CARD_BY_ID, EVENT_BY_ID, type Rarity } from '@zomj/game-core';
 import { ArtCard } from '../../components/ArtCard';
-import { UiIcon } from '../../assets/registry';
+import { assetUrl } from '../../components/ui';
+import { TILE_ART, UiIcon, eventArt } from '../../assets/registry';
 import { UPDATES } from './updates';
 
 /** Biểu tượng bảng cáo thị gỗ có mái (cùng tông bộ icon UI). */
@@ -17,6 +18,15 @@ export function UpdatesIcon() {
 }
 
 const RANK: Record<Rarity, number> = { SP: 0, SSR: 1, SR: 2, R: 3 };
+
+const BeforeAfter = ({ change }: { change: [string, string] }) => (
+  <dl>
+    <dt>Trước</dt>
+    <dd className="old">{change[0]}</dd>
+    <dt className="now">Nay</dt>
+    <dd>{change[1]}</dd>
+  </dl>
+);
 
 export function UpdatesModal({ onClose }: { onClose: () => void }) {
   useEffect(() => {
@@ -39,37 +49,43 @@ export function UpdatesModal({ onClose }: { onClose: () => void }) {
         <header className="col-head">
           <div className="up-title">
             <h2>Thông tin cập nhật</h2>
-            <span>
-              {latest.date} · {cards.length} thức thần thay đổi
-            </span>
+            <span>{latest.date}</span>
           </div>
           <button className="icon-btn close" onClick={onClose} aria-label="Đóng thông tin cập nhật" title="Đóng" autoFocus>
             <UiIcon name="close" />
           </button>
         </header>
-        <ul className="up-list">
-          {cards.map(({ id, def, power, skill }) => (
-            <li key={id}>
-              <ArtCard definitionId={id} />
-              <div className="up-body">
-                <h3>{def.displayName}</h3>
-                {power && (
-                  <p className="up-power">
-                    Chiến lực <s>{power[0]}</s> <span aria-label="thành">→</span> <b>{power[1]}</b>
-                  </p>
-                )}
-                {skill && (
-                  <dl>
-                    <dt>Trước</dt>
-                    <dd className="old">{skill[0]}</dd>
-                    <dt className="now">Nay</dt>
-                    <dd>{skill[1]}</dd>
-                  </dl>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="up-scroll">
+          <h3 className="up-sec">Thức thần ({cards.length})</h3>
+          <ul className="up-list up-cards">
+            {cards.map(({ id, def, power, skill }) => (
+              <li key={id}>
+                <ArtCard definitionId={id} />
+                <div className="up-body">
+                  <h3>{def.displayName}</h3>
+                  {power && (
+                    <p className="up-power">
+                      Chiến lực <s>{power[0]}</s> <span aria-label="thành">→</span> <b>{power[1]}</b>
+                    </p>
+                  )}
+                  {skill && <BeforeAfter change={skill} />}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <h3 className="up-sec">Sự kiện ({latest.events.length})</h3>
+          <ul className="up-list up-events">
+            {latest.events.map(({ id, effect }) => (
+              <li key={id}>
+                <img className="up-event-art" src={assetUrl(eventArt(id, 'thumb') ?? TILE_ART.event!)} alt="" loading="lazy" draggable={false} />
+                <div className="up-body">
+                  <h3>{EVENT_BY_ID.get(id)?.name}</h3>
+                  <BeforeAfter change={effect} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </div>
   );

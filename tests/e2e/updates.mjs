@@ -34,12 +34,18 @@ try {
     assert(head.over <= 1 && head.right <= w, `Header tràn ở ${w}px: ${JSON.stringify(head)}`);
     await p.screenshot({ path: `${OUT}/updates-${w}-header.png` });
     await opener.click();
-    const n = await dlg.locator('.up-list > li').count();
-    assert(n === UPDATES[0].cards.length, `Hiện ${n}/${UPDATES[0].cards.length} thẻ`);
+    for (const [cls, list] of [['up-cards', UPDATES[0].cards], ['up-events', UPDATES[0].events]]) {
+      const n = await dlg.locator(`.${cls} > li`).count();
+      assert(n === list.length, `${cls}: hiện ${n}/${list.length}`);
+    }
     const over = await dlg.evaluate((d) => [d, ...d.querySelectorAll('*')].filter((e) => !e.closest('.art-card') && e.clientWidth && e.scrollWidth > e.clientWidth + 1).map((e) => e.className || e.tagName));
     assert(!over.length, `Tràn ngang ở ${w}px: ${over}`);
     await p.waitForTimeout(700);
     await p.screenshot({ path: `${OUT}/updates-${w}.png` });
+    await dlg.locator('.up-events').scrollIntoViewIfNeeded();
+    await dlg.locator('.up-events > li').first().evaluate((e) => e.scrollIntoView());
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: `${OUT}/updates-${w}-events.png` });
     if (w === 1440) await p.keyboard.press('Escape');
     else await dlg.getByRole('button', { name: 'Đóng thông tin cập nhật' }).click();
     assert((await dlg.count()) === 0, 'Không đóng được');

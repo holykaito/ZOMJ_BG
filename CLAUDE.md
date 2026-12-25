@@ -410,5 +410,5 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Thay hoặc thêm tranh: `python -I scripts/event_art.py <thư mục ảnh>`, tên file = tên lá. Lá mới chưa có tranh thì dùng hình chung của ô Sự kiện.
 
 ## Thông tin cập nhật (2026-12-25, theo yêu cầu của Toàn; không đổi luật)
-- Nút bảng cáo thị trên header trong trận mở danh sách thức thần đổi ở đợt gần nhất, mỗi thẻ có Trước/Nay. Nội dung viết tay ở `apps/client/src/features/updates/updates.ts` (lấy từ dữ liệu trước và sau đợt 29).
-- Mỗi lần đổi thức thần: thêm một đợt vào ĐẦU mảng `UPDATES` trong cùng PR. `tests/unit/updates.test.ts` đối chiếu chiến lực của đợt đầu với `data/shikigami.seed.json`.
+- Nút bảng cáo thị trên header trong trận mở danh sách thức thần và lá sự kiện đổi ở lần cập nhật gần nhất (24/12: đợt 29 + 30), mỗi mục có Trước/Nay. Nội dung viết tay ở `apps/client/src/features/updates/updates.ts` (lấy từ dữ liệu trước và sau đợt 29, 30).
+- Mỗi lần đổi thức thần hoặc lá sự kiện: thêm một đợt vào ĐẦU mảng `UPDATES` trong cùng PR. `tests/unit/updates.test.ts` đối chiếu chiến lực của đợt đầu với `data/shikigami.seed.json`.
