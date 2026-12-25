@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { GameView } from '@zomj/game-core';
-import { UiIcon } from '../../assets/registry';
+import { UiIcon, sceneStyle } from '../../assets/registry';
 import { PawnImg } from '../../components/Pawn';
 
 /** Màn hình xếp hạng cuối trận: các hạng lần lượt hiện từ cuối lên đầu. */
@@ -26,7 +26,7 @@ export function GameOverRanking({ game, onHome }: { game: GameView; onHome: () =
   }
   const winners = new Set(game.winnerIds ?? []);
   return (
-    <div className="go-overlay" role="dialog" aria-label="Bảng xếp hạng cuối trận">
+    <div className="go-overlay scene-bg" style={sceneStyle('ranking')} role="dialog" aria-label="Bảng xếp hạng cuối trận">
       <div className="go-panel">
         <h2 className="go-title">Kết thúc trận · Bảng xếp hạng</h2>
         <ol className="go-list">

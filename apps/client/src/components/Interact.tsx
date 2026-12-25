@@ -8,7 +8,7 @@ import { BattleReplay } from './BattleReplay';
 import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, sellPrice, type CardView, type EventStatus, type GameView } from '@zomj/game-core';
 import { Card } from './Card';
 import { ArtCard, CardBack } from './ArtCard';
-import { ElIcon, TILE_ART, UiIcon, eventArt, regionArt } from '../assets/registry';
+import { ElIcon, SCENE_ART, TILE_ART, UiIcon, eventArt, regionArt } from '../assets/registry';
 import { assetUrl } from './ui';
 import { SlotPicker } from './SlotPicker';
 import { Countdown } from './Pvp';
@@ -431,7 +431,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
   }
   return (
     <div className="modal-backdrop">
-      <div className={`modal panel boss-modal ${pd.kind === 'merchant' ? 'merchant-modal' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`modal panel boss-modal ${pd.kind === 'merchant' ? 'merchant-modal' : pd.kind === 'monster' ? 'war-bg dim-art' : ''}`} style={pd.kind === 'monster' ? { ['--war-bg' as string]: `url(${assetUrl(SCENE_ART.monster)})` } : undefined} role="dialog" aria-modal="true" aria-label={title}>
         <h2>{title}</h2>
         {body}
       </div>
@@ -606,7 +606,7 @@ export function MonsterRecapModal({ game, onClose }: { game: GameView; onClose: 
   const label = { WIN: 'THẮNG', LOSS: 'THUA', DRAW: 'HÒA' }[r.outcome];
   return (
     <div className="modal-backdrop">
-      <div className="modal duel bs-modal" role="dialog" aria-modal="true" aria-label="Kết quả Yêu quái" onClick={(e) => e.stopPropagation()}>
+      <div className="modal duel bs-modal war-bg dim-art" style={{ ['--war-bg' as string]: `url(${assetUrl(SCENE_ART.monster)})` }} role="dialog" aria-modal="true" aria-label="Kết quả Yêu quái" onClick={(e) => e.stopPropagation()}>
         <BattleReplay
           trace={r.trace}
           sides={[

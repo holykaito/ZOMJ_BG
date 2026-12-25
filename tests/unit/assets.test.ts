@@ -1,13 +1,16 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ELEMENTS, TILE_TYPES } from '../../packages/game-core/src/index';
-import { ELEMENT_ART, EVENT_ART_IDS, SPARE_ELEMENT_ART, SPARE_TILE_ART, SPARE_UI_ICONS, TILE_ART, UI_ICONS, eventArt, territoryArt } from '../../apps/client/src/assets/registry';
+import { LOGO, SCENE_ART, ELEMENT_ART, EVENT_ART_IDS, SPARE_ELEMENT_ART, SPARE_TILE_ART, SPARE_UI_ICONS, TILE_ART, UI_ICONS, eventArt, territoryArt } from '../../apps/client/src/assets/registry';
 
 const root = new URL('../../', import.meta.url).pathname;
 const has = (p: string) => existsSync(root + p);
 const regions = JSON.parse(readFileSync(root + 'data/regions.json', 'utf8')) as { id: string }[];
 
 describe('Asset Registry', () => {
+  it('nền màn hình và logo trỏ tới file có thật', () => {
+    for (const p of [...Object.values(SCENE_ART), LOGO]) expect(has(p), p).toBe(true);
+  });
   it('mọi lãnh địa trong data/regions.json có ảnh ô 256px', () => {
     for (const r of regions) expect(has(territoryArt(r.id)), r.id).toBe(true);
   });

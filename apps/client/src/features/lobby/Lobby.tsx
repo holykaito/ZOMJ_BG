@@ -1,6 +1,7 @@
 import { REGIONS, RULES, targetVPFor, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
 import { CodexButton } from '../codex/Codex';
+import { sceneStyle } from '../../assets/registry';
 import { SEAT_COLORS } from '@zomj/game-core';
 
 export function Lobby({ client, room, myId }: { client: GameClient; room: RoomView; myId: string }) {
@@ -19,7 +20,7 @@ export function Lobby({ client, room, myId }: { client: GameClient; room: RoomVi
   };
 
   return (
-    <main className="lobby">
+    <main className="lobby scene-bg" style={sceneStyle('lobby')}>
       <section className="panel lobby-main">
         <header className="lobby-head">
           <div>

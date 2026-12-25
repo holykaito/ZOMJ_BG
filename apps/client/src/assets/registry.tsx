@@ -44,6 +44,12 @@ export const eventArt = (eventId: string, size: 'full' | 'thumb' = 'full'): stri
 /** Ảnh ô dự phòng — game chưa có loại ô tương ứng (không tự thêm cơ chế). */
 export const SPARE_TILE_ART = ['protection', 'healing', 'pvp', 'underworld', 'treasure'].map((n) => `${UI}/tiles/${n}.webp`);
 
+/** Nền màn hình 1920×1080 và logo của Toàn (sinh bằng scripts/scene_art.py). duel = giao tranh giữa người chơi ngoài lãnh địa. */
+export const SCENE_ART = Object.fromEntries((['home', 'lobby', 'monster', 'duel', 'ranking'] as const).map((n) => [n, `${UI}/scenes/${n}.webp`])) as Record<'home' | 'lobby' | 'monster' | 'duel' | 'ranking', string>;
+export const LOGO = `${UI}/logo.webp`;
+/** Biến CSS --scene cho phần tử dùng lớp .scene-bg (styles/scenes.css). */
+export const sceneStyle = (n: keyof typeof SCENE_ART) => ({ ['--scene' as string]: `url(${assetUrl(SCENE_ART[n])})` }) as CSSProperties;
+
 /** ID lãnh địa (data/regions.json) -> ảnh ô lãnh địa 256px. */
 /** Mặt sau thẻ thức thần khi chưa lật (ảnh của Toàn, nguồn assets/source/card-back.png). */
 export const CARD_BACK = { full: `${UI}/card-back.webp`, thumb: `${UI}/card-back-thumb.webp` } as const;

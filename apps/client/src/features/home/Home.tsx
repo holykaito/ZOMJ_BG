@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import type { GameClient } from '../../net/useGameClient';
 import { CodexButton } from '../codex/Codex';
+import { LOGO, sceneStyle } from '../../assets/registry';
+import { assetUrl } from '../../components/ui';
 
 export function Home({ client }: { client: GameClient }) {
   const params = new URLSearchParams(location.search);
@@ -19,9 +21,9 @@ export function Home({ client }: { client: GameClient }) {
   };
 
   return (
-    <main className="home">
+    <main className="home scene-bg" style={sceneStyle('home')}>
+      <h1 className="home-logo"><img src={assetUrl(LOGO)} alt="Bách Quỷ Kỳ Trận" width={1100} height={556} draggable={false} /></h1>
       <div className="home-card panel">
-        <h1 className="title">Bách Quỷ Kỳ Trận</h1>
         <p className="subtitle">Board game trực tuyến theo lượt · 2–8 người</p>
         <label className="field">
           <span>Tên của bạn</span>
