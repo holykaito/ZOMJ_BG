@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { SELECTABLE_CHARACTERS, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
 import { PawnImg } from '../../components/Pawn';
-import { UiIcon } from '../../assets/registry';
+import { UiIcon, sceneStyle } from '../../assets/registry';
 
 /** Giành nhân vật: ai bấm trước được trước, mỗi nhân vật một người; hết giờ/bot nhận phần còn lại. */
 export function PickScreen({ client, room, myId }: { client: GameClient; room: RoomView; myId: string }) {
@@ -16,7 +16,7 @@ export function PickScreen({ client, room, myId }: { client: GameClient; room: R
   const nameOf = (pid: string) => room.seats.find((s) => s.playerId === pid)?.name ?? '?';
   const allTaken = SELECTABLE_CHARACTERS.every((c) => pick.taken[c.id]);
   return (
-    <main className="pick">
+    <main className="pick scene-bg" style={sceneStyle('lobby')}>
       <section className="panel pick-card" aria-label="Chọn nhân vật">
         <h1 className="title small">Chọn token của bạn</h1>
         <p className="hint" role="status">

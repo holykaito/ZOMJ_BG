@@ -1,0 +1,29 @@
+/* Nền màn hình của Toàn (registry.tsx SCENE_ART). Phủ tối nhẹ để chữ và khung nổi lên. */
+.scene-bg { background: linear-gradient(#0b0f1f1a, #0b0f1f4d), var(--scene) center / cover no-repeat fixed, var(--ink); }
+.home.scene-bg, .lobby.scene-bg, .pick.scene-bg { min-height: 100dvh; box-sizing: border-box; }
+/* .lobby giới hạn 1100px: nền phải phủ hết trang nên đệm hai bên thay cho max-width */
+.lobby.scene-bg { max-width: none; padding-inline: max(16px, calc((100% - 1068px) / 2)); }
+.scene-bg > .panel { background: #1b202cdb; backdrop-filter: blur(3px); box-shadow: 0 10px 34px #000a; }
+
+.home.scene-bg { align-content: center; gap: 4px; }
+.home-logo { margin: 0; line-height: 0; }
+.home-logo img { width: min(560px, 92vw, 72vh); height: auto; filter: drop-shadow(0 6px 18px #000a); }
+.home-card .subtitle { margin-top: 0; text-align: center; }
+
+.go-overlay.scene-bg { background: linear-gradient(#0a081466, #0a08148c), var(--scene) center / cover no-repeat, #0a0814; }
+.go-overlay .go-panel { background: linear-gradient(#2a2140e6, #171227e6); }
+
+/* Tranh vốn đã tối (Yêu quái): phủ ít hơn để còn thấy hình */
+.modal.war-bg.dim-art { background: linear-gradient(180deg, #0b0f1f40, #0b0f1f80 60%), var(--war-bg) center / cover no-repeat, #0b0f1f; }
+.modal.war-bg.dim-art .bs-intro { background: radial-gradient(circle at center, #0006, #0009 80%), var(--war-bg) center / cover no-repeat; }
+.modal.war-bg p, .modal.war-bg h2 { text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+
+/* Trong trận: nền hiện ở khoảng trống quanh bàn cờ và mờ sau hai cột. Không blur vì bàn cờ có hình động. */
+.game.scene-bg { background-attachment: scroll; }
+.game.scene-bg > .panel, .game.scene-bg > .game-head { background: #1b202c80; backdrop-filter: none; }
+.center-msg.scene-bg { min-height: 100dvh; box-sizing: border-box; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+
+/* Icon hiệu ứng sự kiện: đã có vòng vàng sẵn nên bỏ khung tròn cũ */
+.ev-ico:has(.status-ico) { width: 68px; height: 68px; background: none; border: 0; box-shadow: none; }
+.ev-ico .status-ico { width: 100%; height: 100%; object-fit: contain; }
+.chip .status-ico { width: 28px; height: 28px; margin: -4px 5px -4px -6px; vertical-align: middle; object-fit: contain; }

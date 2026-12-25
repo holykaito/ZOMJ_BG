@@ -413,3 +413,8 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Nút bảng cáo thị trên header trong trận mở danh sách thức thần và lá sự kiện đổi ở lần cập nhật gần nhất (24/12: đợt 29 + 30), mỗi mục có Trước/Nay. Nội dung viết tay ở `apps/client/src/features/updates/changelog.ts` (lấy từ dữ liệu trước và sau đợt 29, 30).
 - Mỗi lần đổi thức thần hoặc lá sự kiện: thêm một đợt vào ĐẦU mảng `UPDATES` trong cùng PR. `tests/unit/updates.test.ts` đối chiếu chiến lực của đợt đầu với `data/shikigami.seed.json`.
 - Toàn build trên Windows: không đặt hai file cùng thư mục có tên chỉ khác chữ hoa/thường (kể cả khác đuôi `.ts`/`.tsx`), import sẽ trúng nhầm file.
+
+## Nền màn hình và logo (2026-12-25, theo yêu cầu của Toàn; không đổi luật)
+- Logo ở trang chủ (thay chữ tiêu đề). "Nền phòng chờ" dùng cho trang chủ, phòng chờ, chọn token và màn đợi vào phòng; "nền trong trận" (`game`) dùng cho màn chơi chính (Toàn chốt). Nền riêng cho đánh Yêu quái, thách đấu ngoài lãnh địa (xếp đội + giao tranh) và bảng xếp hạng. Tra bằng `SCENE_ART`/`LOGO` ở `registry.tsx`, kiểu ở `styles/scenes.css`.
+- Thay ảnh: `python -I scripts/scene_art.py game=a.png logo=b.png …` (tên: game, lobby, monster, duel, ranking, logo).
+- 21 icon hiệu ứng sự kiện ở `assets/ui/status/<statusKey>.webp` (`StatusIcon`), hiện ở bảng Sự kiện và dải trạng thái cột phải. Cắt lại từ bảng 7×3: `python -I scripts/status_icons.py <ảnh>`. Thêm statusKey mới thì thêm icon.
