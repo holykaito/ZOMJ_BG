@@ -1,10 +1,10 @@
 // E2E nền màn hình + logo: trang chủ, phòng chờ, chọn token, Yêu quái, thách đấu, xếp hạng; máy tính và điện thoại.
 // Chạy: npm run build && npm run test:e2e:scenes
 import { chromium } from 'playwright-core';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../../apps/server/src/app.ts';
-import { RULES } from '../../packages/game-core/src/index.ts';
+import { MARK_SOURCE, RULES } from '../../packages/game-core/src/index.ts';
 
 const OUT = process.env.SCENE_OUT ?? fileURLToPath(new URL('./output/', import.meta.url));
 mkdirSync(OUT, { recursive: true });
@@ -70,6 +70,32 @@ try {
   const bg = (sel, file) => cur.waitForFunction(([s, f]) => [...document.querySelectorAll(s)].some((e) => getComputedStyle(e).backgroundImage.includes(f)), [sel, file], { timeout: 20000 });
   arm(me(), ['hoang-xuyen-chu', 'hoang-xuyen-chu', 'toa-phu']);
   arm(foe(), ['tam-vy-ho', 'tam-vy-ho', 'tam-vy-ho']);
+
+  // Màn chơi chính + 21 icon hiệu ứng
+  assert(await cur.evaluate(() => getComputedStyle(document.querySelector('.game')).backgroundImage.includes('scenes/game')), 'Màn chơi thiếu nền trong trận');
+  await cur.waitForTimeout(2500);
+  await both(cur, 'game');
+  const keys = readFileSync(new URL('../../packages/game-core/src/types.ts', import.meta.url), 'utf8').split('export type EventStatusKey')[1].split(';')[0].match(/'[A-Z_]+'/g).map((k) => k.slice(1, -1));
+  const saved = g().statuses;
+  const SRC = { WAIVE_TOLL: 'EVT03', TERRITORY_DISCOUNT: 'EVT04', NEXT_BATTLE_EVENT_BUFF: 'EVT06', NEXT_BATTLE_LOSS_DRAW: 'EVT07', SKIP_MOVE: 'EVT09', NEXT_BATTLE_EVENT_WEAKEN: 'EVT10', EVENT_CARD_LOCK: 'EVT11', NEXT_BATTLE_EVENT_CURSE: 'EVT15', BLOCK_TERRITORY_TOLL: 'EVT16', DISABLE_REGION_BONUS: 'EVT20', MERCHANT_DISCOUNT: 'EVT23', DISABLE_GUARD_COMBAT_BONUS: 'EVT24', FUSION_REDUCED_MATERIALS: 'EVT26', VAULT_NEXT_RATE: 'EVT28', BLOCK_ROLL_SKILLS: 'EVT29', BLOCK_TERRITORY_UPGRADE: 'EVT30', PVP_BOUNTY: 'EVT32', NEXT_GARRISON_SUPPRESSION: 'EVT33', BLOCK_DIRECT_PVP: 'EVT34', SUMMON_EXTRA_CHOICE: 'EVT35' };
+  const st = (k) => ({ statusKey: k, sourceEventId: SRC[k] ?? MARK_SOURCE, scope: 'PLAYER', targetId: me().id, charges: 1, ...(k.endsWith('EVENT_BUFF') ? { amount: 2 } : /WEAKEN|CURSE/.test(k) ? { amount: -2 } : {}), appliedTurnSerial: g().turnSerial });
+  g().statuses = keys.slice(0, 4).map(st);
+  push();
+  await cur.locator('.chip .status-ico').nth(3).waitFor();
+  await shot(cur, 'status-strip');
+  g().statuses = keys.map(st);
+  push();
+  await cur.getByRole('button', { name: /Xem sự kiện đang hoạt động/ }).click();
+  await cur.locator('.ev-ico .status-ico').nth(20).scrollIntoViewIfNeeded();
+  await cur.waitForFunction(() => { const i = [...document.querySelectorAll('.ev-ico img')]; return i.length === 21 && i.every((x) => x.naturalWidth > 0); });
+  await cur.locator('.ev-ico').first().scrollIntoViewIfNeeded();
+  await shot(cur, 'status-list');
+  await cur.setViewportSize({ width: 1440, height: 2800 });
+  await cur.locator('.ev-list').screenshot({ path: `${OUT}/scene-status-all.png` });
+  await cur.setViewportSize({ width: 1440, height: 900 });
+  await cur.getByRole('button', { name: 'Đóng bảng sự kiện' }).click();
+  g().statuses = saved;
+  push();
 
   // Yêu quái
   me().position = 4;

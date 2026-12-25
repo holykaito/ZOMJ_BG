@@ -9,6 +9,7 @@ import { GameScreen } from './features/game/GameScreen';
 import { Rich } from './components/Rich';
 import { setMusicMode } from './audio/sound';
 import { AudioPanel } from './audio/AudioPanel';
+import { sceneStyle } from './assets/registry';
 import { ChatDock } from './components/Chat';
 
 /** Gộp metadata/ảnh cosmetic từ server (manifest) vào bản định nghĩa thẻ phía client. */
@@ -58,7 +59,7 @@ function Game() {
   if (session && room && room.game) body = <GameScreen client={client} room={room} myId={session.playerId} />;
   else if (session && room && room.status === 'picking' && room.pick) body = <PickScreen client={client} room={room} myId={session.playerId} />;
   else if (session && room) body = <Lobby client={client} room={room} myId={session.playerId} />;
-  else if (session) body = <div className="center-msg">{resuming ? 'Đang kết nối lại phòng…' : 'Đang vào phòng…'}</div>;
+  else if (session) body = <div className="center-msg scene-bg" style={sceneStyle('lobby')}>{resuming ? 'Đang kết nối lại phòng…' : 'Đang vào phòng…'}</div>;
   else body = <Home client={client} />;
 
   return (

@@ -21,7 +21,7 @@ export function Home({ client }: { client: GameClient }) {
   };
 
   return (
-    <main className="home scene-bg" style={sceneStyle('home')}>
+    <main className="home scene-bg" style={sceneStyle('lobby')}>
       <h1 className="home-logo"><img src={assetUrl(LOGO)} alt="Bách Quỷ Kỳ Trận" width={1100} height={556} draggable={false} /></h1>
       <div className="home-card panel">
         <p className="subtitle">Board game trực tuyến theo lượt · 2–8 người</p>

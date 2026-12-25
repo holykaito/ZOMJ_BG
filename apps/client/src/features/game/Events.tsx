@@ -1,5 +1,5 @@
 import { CARD_BY_ID, EVENT_BY_ID, MARK_SOURCE, REGION_BY_ID, type EventStatus, type GameView } from '@zomj/game-core';
-import { TILE_ART, UiIcon, eventArt } from '../../assets/registry';
+import { StatusIcon, TILE_ART, UiIcon, eventArt } from '../../assets/registry';
 import { PawnImg } from '../../components/Pawn';
 import { statusLabel } from '../../components/Interact';
 import { assetUrl } from '../../components/ui';
@@ -15,30 +15,6 @@ export const EVENT_CATEGORY: Record<string, { label: string; cls: string }> = {
 
 /** Hiệu ứng không đến từ lá sự kiện. */
 const OTHER_SOURCE: Record<string, { name: string; cat: string }> = { SHRINE: { name: 'Thần Xã', cat: 'BENEFICIAL' }, [MARK_SOURCE]: { name: 'dấu Bỉ Ngạn Hoa', cat: 'NEGATIVE' } };
-
-const STATUS_ICON: Record<string, string> = {
-  WAIVE_TOLL: '🎫',
-  TERRITORY_DISCOUNT: '🏯',
-  NEXT_BATTLE_EVENT_BUFF: '⚔️',
-  NEXT_BATTLE_EVENT_WEAKEN: '🩸',
-  NEXT_BATTLE_LOSS_DRAW: '🛡️',
-  NEXT_BATTLE_EVENT_CURSE: '☠️',
-  NEXT_BATTLE_SKILL_LOCK: '🌺',
-  SKIP_MOVE: '⛓️',
-  EVENT_CARD_LOCK: '🔒',
-  BLOCK_TERRITORY_TOLL: '🚧',
-  DISABLE_REGION_BONUS: '🌫️',
-  MERCHANT_DISCOUNT: '🏮',
-  DISABLE_GUARD_COMBAT_BONUS: '🪨',
-  FUSION_REDUCED_MATERIALS: '🔥',
-  VAULT_NEXT_RATE: '🏦',
-  BLOCK_ROLL_SKILLS: '🎲',
-  BLOCK_TERRITORY_UPGRADE: '🏚️',
-  PVP_BOUNTY: '🎯',
-  NEXT_GARRISON_SUPPRESSION: '🌫️',
-  BLOCK_DIRECT_PVP: '🕊️',
-  SUMMON_EXTRA_CHOICE: '🔮',
-};
 
 function durationText(game: GameView, s: EventStatus, ownerName: string | undefined, ownerTurns: number | undefined): string {
   const parts: string[] = [];
@@ -81,7 +57,7 @@ function StatusCard({ game, s }: { game: GameView; s: EventStatus }) {
   return (
     <li className={`ev-status cat-${cat.cls} ${mine ? 'mine' : ''}`} style={owner ? { ['--seat' as string]: owner.color } : undefined}>
       <span className="ev-ico" aria-hidden>
-        {STATUS_ICON[s.statusKey] ?? '📜'}
+        <StatusIcon statusKey={s.statusKey} />
       </span>
       <div className="ev-body">
         <strong>{statusLabel(s)}</strong>

@@ -1,13 +1,19 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ELEMENTS, TILE_TYPES } from '../../packages/game-core/src/index';
-import { LOGO, SCENE_ART, ELEMENT_ART, EVENT_ART_IDS, SPARE_ELEMENT_ART, SPARE_TILE_ART, SPARE_UI_ICONS, TILE_ART, UI_ICONS, eventArt, territoryArt } from '../../apps/client/src/assets/registry';
+import { statusIcon, LOGO, SCENE_ART, ELEMENT_ART, EVENT_ART_IDS, SPARE_ELEMENT_ART, SPARE_TILE_ART, SPARE_UI_ICONS, TILE_ART, UI_ICONS, eventArt, territoryArt } from '../../apps/client/src/assets/registry';
 
 const root = new URL('../../', import.meta.url).pathname;
 const has = (p: string) => existsSync(root + p);
 const regions = JSON.parse(readFileSync(root + 'data/regions.json', 'utf8')) as { id: string }[];
 
 describe('Asset Registry', () => {
+  it('mọi hiệu ứng sự kiện có icon riêng', () => {
+    const types = readFileSync(root + 'packages/game-core/src/types.ts', 'utf8');
+    const keys = [...types.split('export type EventStatusKey')[1].split(';')[0].matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]);
+    expect(keys).toHaveLength(21);
+    for (const k of keys) expect(has(statusIcon(k)), k).toBe(true);
+  });
   it('nền màn hình và logo trỏ tới file có thật', () => {
     for (const p of [...Object.values(SCENE_ART), LOGO]) expect(has(p), p).toBe(true);
   });

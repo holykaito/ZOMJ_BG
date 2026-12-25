@@ -8,7 +8,7 @@ import { BattleReplay } from './BattleReplay';
 import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, sellPrice, type CardView, type EventStatus, type GameView } from '@zomj/game-core';
 import { Card } from './Card';
 import { ArtCard, CardBack } from './ArtCard';
-import { ElIcon, SCENE_ART, TILE_ART, UiIcon, eventArt, regionArt } from '../assets/registry';
+import { ElIcon, SCENE_ART, StatusIcon, TILE_ART, UiIcon, eventArt, regionArt } from '../assets/registry';
 import { assetUrl } from './ui';
 import { SlotPicker } from './SlotPicker';
 import { Countdown } from './Pvp';
@@ -589,7 +589,7 @@ export function StatusStrip({ game, onOpenEvents }: { game: GameView; onOpenEven
       )}
       {mineOrGlobal.map((s, i) => (
         <span key={i} className={`chip ${s.scope === 'GLOBAL' ? 'global' : ''}`} title={EVENT_BY_ID.get(s.sourceEventId)?.description}>
-          <Rich>{statusLabel(s)}</Rich>
+          <StatusIcon statusKey={s.statusKey} /><Rich>{statusLabel(s)}</Rich>
           {s.scope === 'TERRITORY' ? ` (${regionName(game, Number(s.targetId))})` : ''}
         </span>
       ))}

@@ -18,7 +18,7 @@ import { UpdatesIcon, UpdatesModal } from '../updates/Updates';
 import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip, VaultPanel } from '../../components/Interact';
 import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
 import { assetUrl } from '../../components/ui';
-import { ElIcon, TILE_ART, UiIcon } from '../../assets/registry';
+import { ElIcon, TILE_ART, UiIcon, sceneStyle } from '../../assets/registry';
 import { play, preloadBattleMusic, setMusicMode } from '../../audio/sound';
 import { AudioPanel } from '../../audio/AudioPanel';
 import { GameOverRanking } from './GameOver';
@@ -258,7 +258,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const waitingFor = !myTurn && current ? `Đang chờ ${current.name}${botIds.has(current.id) ? ' (Bot)' : ''}` : null;
 
   return (
-    <main className="game" ref={rootRef} style={{ ['--zoom' as string]: zoom }}>
+    <main className="game scene-bg" ref={rootRef} style={{ ...sceneStyle('game'), ['--zoom' as string]: zoom }}>
       <header className="game-head">
         <span className="brand">Bách Quỷ Kỳ Trận</span>
         <span className="head-info">

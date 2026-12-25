@@ -17,3 +17,13 @@
 .modal.war-bg.dim-art { background: linear-gradient(180deg, #0b0f1f40, #0b0f1f80 60%), var(--war-bg) center / cover no-repeat, #0b0f1f; }
 .modal.war-bg.dim-art .bs-intro { background: radial-gradient(circle at center, #0006, #0009 80%), var(--war-bg) center / cover no-repeat; }
 .modal.war-bg p, .modal.war-bg h2 { text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+
+/* Trong trận: nền hiện ở khoảng trống quanh bàn cờ và mờ sau hai cột. Không blur vì bàn cờ có hình động. */
+.game.scene-bg { background-attachment: scroll; }
+.game.scene-bg > .panel, .game.scene-bg > .game-head { background: #1b202c80; backdrop-filter: none; }
+.center-msg.scene-bg { min-height: 100dvh; box-sizing: border-box; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+
+/* Icon hiệu ứng sự kiện: đã có vòng vàng sẵn nên bỏ khung tròn cũ */
+.ev-ico:has(.status-ico) { width: 68px; height: 68px; background: none; border: 0; box-shadow: none; }
+.ev-ico .status-ico { width: 100%; height: 100%; object-fit: contain; }
+.chip .status-ico { width: 28px; height: 28px; margin: -4px 5px -4px -6px; vertical-align: middle; object-fit: contain; }
