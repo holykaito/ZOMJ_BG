@@ -17,7 +17,7 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 
 ## Thông tin cập nhật (2026-12-25)
 
-Xem cuối `CLAUDE.md`. Code (chỉ client): `features/updates/{updates.ts,Updates.tsx}`, `styles/updates.css`, nút ở `GameScreen.tsx`. Test: `tests/unit/updates.test.ts`, E2E `npm run test:e2e:updates`.
+Xem cuối `CLAUDE.md`. Code (chỉ client): `features/updates/{changelog.ts,Updates.tsx}`, `styles/updates.css`, nút ở `GameScreen.tsx`. Test: `tests/unit/updates.test.ts`, E2E `npm run test:e2e:updates`.
 
 ## Đợt 30 (2026-12-24)
 

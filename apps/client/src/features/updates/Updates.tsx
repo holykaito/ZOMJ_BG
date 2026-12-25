@@ -3,7 +3,7 @@ import { CARD_BY_ID, EVENT_BY_ID, type Rarity } from '@zomj/game-core';
 import { ArtCard } from '../../components/ArtCard';
 import { assetUrl } from '../../components/ui';
 import { TILE_ART, UiIcon, eventArt } from '../../assets/registry';
-import { UPDATES } from './updates';
+import { UPDATES } from './changelog';
 
 /** Biểu tượng bảng cáo thị gỗ có mái (cùng tông bộ icon UI). */
 export function UpdatesIcon() {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_BY_ID, EVENT_BY_ID } from '@zomj/game-core';
-import { UPDATES } from '../../apps/client/src/features/updates/updates';
+import { UPDATES } from '../../apps/client/src/features/updates/changelog';
 
 describe('Thông tin cập nhật', () => {
   it('đợt gần nhất: thẻ có thật, không trùng, có nội dung, chiến lực khớp dữ liệu', () => {

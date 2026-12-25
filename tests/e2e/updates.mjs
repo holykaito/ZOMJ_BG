@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../../apps/server/src/app.ts';
-import { UPDATES } from '../../apps/client/src/features/updates/updates.ts';
+import { UPDATES } from '../../apps/client/src/features/updates/changelog.ts';
 
 const OUT = process.env.UPDATES_OUT ?? fileURLToPath(new URL('./output/', import.meta.url));
 mkdirSync(OUT, { recursive: true });
