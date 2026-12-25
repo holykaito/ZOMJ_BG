@@ -1,6 +1,6 @@
 import { CARD_BY_ID, ENABLED_EVENT_IDS, EVENT_BY_ID, EVENT_CONFIG, REGION_BY_ID, RULES } from './config';
 import { GameError, fxCard, getPlayer, log } from './ctx';
-import { canGrant, applyStatus, consumeCharge, copiesOf, credit, debitAvailable, directPvpBlocked, findStatus, grantCard, isLocked, isUsable, settleVault, transferAvailable } from './economy';
+import { canGrant, applyStatus, consumeCharge, copiesOf, credit, debitAvailable, directPvpBlocked, findStatus, grantCard, isLocked, isUsable, settleVault, ssrScaleAt, transferAvailable } from './economy';
 import { newCardInstance } from './cards';
 import { Rng } from './rng';
 import { dodgeBadEvent, forcedMoveImmune, leaveTile, triggerMarks } from './mapskills';
@@ -298,7 +298,7 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
     },
     apply: (c, choice) => {
       const el = String(choice);
-      const top: Rarity = c.rng.next() < num(c, 'ssrChance') ? 'SSR' : (c.params.rarity as Rarity);
+      const top: Rarity = c.rng.next() < num(c, 'ssrChance') * ssrScaleAt(c.state.tableRound) ? 'SSR' : (c.params.rarity as Rarity);
       for (const r of downFrom(top)) {
         const pool = CARD_DEFS_BY_RARITY(c.state, r).filter((d) => (d.elements as string[]).includes(el));
         if (!pool.length) continue;

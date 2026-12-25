@@ -396,7 +396,7 @@
         "elementsFrom": "ACTIVE_REGIONS",
         "fallbackCoins": 50
       },
-      "description": "Chọn một hệ của 4 lãnh địa trên bàn, nhận 1 thức thần SR ngẫu nhiên thuộc hệ đó, 30% là SSR.",
+      "description": "Chọn một hệ của 4 lãnh địa trên bàn, nhận 1 thức thần SR ngẫu nhiên thuộc hệ đó; có thể ra SSR, vòng đầu hiếm, từ vòng 10 là 30%.",
       "status": "implemented"
     },
     {

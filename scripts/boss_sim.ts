@@ -4,7 +4,7 @@
  * Đội: 3 thẻ mạnh nhất xuất chiến (thứ tự ngẫu nhiên), thẻ hỗ trợ = thẻ dự bị mạnh nhất (nếu có).
  * Chạy: npx tsx scripts/boss_sim.ts [số trận mỗi giai đoạn=3000] [--no-support]
  */
-import { BOSS_CONFIG, CARD_DEFINITIONS, RULES, Rng, applyAction, createGame, tierFor, type CardInstance, type GameState } from '@zomj/game-core';
+import { BOSS_CONFIG, CARD_DEFINITIONS, RULES, Rng, applyAction, createGame, rarityWeightsAt, tierFor, type CardInstance, type GameState } from '@zomj/game-core';
 import { rollSkip } from '../tests/unit/_roll';
 
 const N = Number(process.argv[2] ?? 3000);
@@ -17,13 +17,7 @@ if (arg('late-guards')) BOSS_CONFIG.tiers[2].guards = arg('late-guards')!.split(
 const byRarity = (r: string) => CARD_DEFINITIONS.filter((d) => d.rarity === r);
 
 function rarityAt(rng: Rng, round: number): 'R' | 'SR' | 'SSR' {
-  const b = (RULES as unknown as { rarityRoundBonus?: { startRound: number; maxRound: number; perRound: Record<string, number> } }).rarityRoundBonus;
-  const w = { R: RULES.rarityWeights.R, SR: RULES.rarityWeights.SR, SSR: RULES.rarityWeights.SSR };
-  if (b && round > b.startRound) {
-    const k = Math.min(round, b.maxRound) - b.startRound;
-    w.SR += (b.perRound.SR ?? 0) * k;
-    w.SSR += (b.perRound.SSR ?? 0) * k;
-  }
+  const w = rarityWeightsAt(round);
   let x = rng.int(Math.round(w.R + w.SR + w.SSR));
   if ((x -= w.R) < 0) return 'R';
   return x - w.SR < 0 ? 'SR' : 'SSR';

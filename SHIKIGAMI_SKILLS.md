@@ -250,7 +250,7 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 - Stage: `MERCHANT_OFFER`
 - Điều kiện: Đội xuất chiến, ô thương hội
 - Logic: Cho phép bấm refresh miễn phí đúng 1 lần/lần ghé, sinh 3 offer hợp lệ mới bằng RNG server. Offer chưa mua cũ bị bỏ; không hoàn tiền hoặc tự mua. Không refresh sau khi đã mua (đợt 9b: mỗi lần ghé mua tối đa `rules.merchant.maxPurchasesPerVisit` = 3 thẻ; làm mới chỉ trước lần mua đầu).
-- (Đợt 29) Khi Thương hội chọn hàng cho chủ thẻ (cả lần làm mới), trọng số độ hiếm SR +15, SSR +10 (`rules.skills.merchantRarityBonus`): vòng 1–2 từ 60/30/10 thành khoảng 48/36/16%. Cộng cùng thưởng độ hiếm theo vòng; nhiều bản không cộng dồn. Triệu hồi không đổi.
+- (Đợt 29) Khi Thương hội chọn hàng cho chủ thẻ (cả lần làm mới), trọng số độ hiếm SR +15, SSR +10 (`rules.skills.merchantRarityBonus`): vòng 1–2 từ 60/30/10 thành khoảng 48/36/16% (đợt 31: SSR các vòng đầu còn nhân `rules.ssrEarlyScale`, vòng 1–2 thành khoảng 55/41/4%). Cộng cùng thưởng độ hiếm theo vòng; nhiều bản không cộng dồn. Triệu hồi không đổi.
 - Kiểm thử: 3 offer cũ biến mất, xuất 3 offer mới; lần refresh thứ hai bị từ chối.
 
 ### 21. Giác — R | Lôi | Chiến lực 3

@@ -100,10 +100,10 @@ describe('Đợt 30 — độ hiếm theo vòng', () => {
       expect(by(choose(s, 'p1'), 'p0').cards.some((c) => c.id === id && c.ownerId === 'p0')).toBe(true);
     }
   });
-  it('EVT27: khoảng 30% ra SSR, luôn đúng hệ đã chọn', () => {
+  it.each([[1, 0.02, 0.11], [10, 0.2, 0.4]])('EVT27 vòng %i: tỉ lệ SSR trong khoảng %d-%d, luôn đúng hệ đã chọn', (round, lo, hi) => {
     let ssr = 0, all = 0;
     for (let seed = 1; seed <= 400; seed++) {
-      const s = trigger(mk(1, seed), 'EVT27');
+      const s = trigger(mk(round, seed), 'EVT27');
       const el = regionElements(s).find((e) => ['SR', 'SSR'].every((r) => CARD_DEFINITIONS.some((d) => d.rarity === r && (d.elements as string[]).includes(e))));
       if (!el) continue;
       const got = CARD_BY_ID.get(by(choose(s, el), 'p0').cards.at(-1)!.definitionId)!;
@@ -112,8 +112,8 @@ describe('Đợt 30 — độ hiếm theo vòng', () => {
       if (got.rarity === 'SSR') ssr++;
     }
     expect(all).toBeGreaterThan(200);
-    expect(ssr / all).toBeGreaterThan(0.2);
-    expect(ssr / all).toBeLessThan(0.4);
+    expect(ssr / all).toBeGreaterThan(lo);
+    expect(ssr / all).toBeLessThan(hi);
   });
   it('EVT31: đổi được SSR lấy SSR', () => {
     const s = mk(1);

@@ -418,3 +418,7 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Logo ở trang chủ (thay chữ tiêu đề). "Nền phòng chờ" dùng cho trang chủ, phòng chờ, chọn token và màn đợi vào phòng; "nền trong trận" (`game`) dùng cho màn chơi chính (Toàn chốt). Nền riêng cho đánh Yêu quái, thách đấu ngoài lãnh địa (xếp đội + giao tranh) và bảng xếp hạng. Tra bằng `SCENE_ART`/`LOGO` ở `registry.tsx`, kiểu ở `styles/scenes.css`.
 - Thay ảnh: `python -I scripts/scene_art.py game=a.png logo=b.png …` (tên: game, lobby, monster, duel, ranking, logo).
 - 21 icon hiệu ứng sự kiện ở `assets/ui/status/<statusKey>.webp` (`StatusIcon`), hiện ở bảng Sự kiện và dải trạng thái cột phải. Cắt lại từ bảng 7×3: `python -I scripts/status_icons.py <ảnh>`. Thêm statusKey mới thì thêm icon.
+
+## Đợt 31 — giảm tỉ lệ SSR các vòng đầu (2026-12-25, theo yêu cầu của Toàn; các con số do Claude đặt, chỉnh trong data/rules.json)
+- `ssrEarlyScale`: trọng số SSR nhân 0,2 ở vòng bàn 1-3, 0,5 ở vòng 4-6, 0,75 ở vòng 7-9; từ vòng 10 như cũ. Áp dụng ở mọi chỗ rút theo `rarityWeightsAt` (Triệu hồi, Linh Khí Thịnh Thế, Thương hội kể cả phần cộng của Thanh Oa Từ Khí, Thần Xã) và `ssrChance` của Thần Vực Triệu Linh. Không đổi: thẻ thưởng Xuất phát, các mốc SSR theo vòng của sự kiện khác, Điện Dung Hợp.
+- Bảng tỉ lệ ở trang Hướng dẫn đọc thẳng từ `rarityWeightsAt`.

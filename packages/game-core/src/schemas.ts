@@ -45,6 +45,8 @@ export const RulesSchema = z.object({
   gameEnd: z.object({ maxTableRounds: z.number().int(), targetVP: z.number().int(), smallTable: z.object({ maxPlayers: z.number().int(), targetVP: z.number().int() }), pvpWinVP: z.number().int(), bossWinVP: z.number().int() }),
   rarityWeights: rarityRecord(z.number().nonnegative()),
   rarityRoundBonus: z.object({ startRound: z.number().int(), maxRound: z.number().int(), perRound: z.object({ SR: z.number().nonnegative(), SSR: z.number().nonnegative() }) }),
+  /** Các vòng đầu ra ít SSR: tới hết vòng `untilRound` thì tỉ lệ SSR nhân `scale` (xếp vòng tăng dần); sau mốc cuối giữ nguyên. */
+  ssrEarlyScale: z.array(z.object({ untilRound: z.number().int().positive(), scale: z.number().positive().max(1) })),
   maxCopiesPerName: rarityRecord(z.number().int().nonnegative()),
   matchingRegionWeightMultiplier: z.number(),
   merchant: z.object({

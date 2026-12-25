@@ -2,7 +2,7 @@ import { CARD_BY_ID, CARD_DEFINITIONS, EVENT_BY_ID, REGION_BY_ID, RULES } from '
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { TILE_META } from './board';
 import { newCardInstance } from './cards';
-import { canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, upgradeBlocked, upgradeCost, validDefinitions } from './economy';
+import { canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, rarityWeightsAt, territoryOf, tollQuote, upgradeBlocked, upgradeCost, validDefinitions } from './economy';
 import { consumePrime, consumeSong, songOnPveLoss, lossGrowth, mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
 import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './events';
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
@@ -22,9 +22,8 @@ export function pickDefinition(state: GameState, rng: Rng, exclude: ReadonlySet<
   const elements = new Set(state.regionIds.map((id) => REGION_BY_ID.get(id)!.element));
   const pools = TIERS.map((r) => ({ r, pool: validDefinitions(state, r).filter((d) => !exclude.has(d.id)) })).filter((x) => x.pool.length > 0);
   if (!pools.length) return null;
-  const rb = RULES.rarityRoundBonus;
-  const extra = Math.max(0, Math.min(state.tableRound, rb.maxRound) - rb.startRound + 1);
-  const tierW = pools.map((x) => RULES.rarityWeights[x.r] + (x.r === 'SR' || x.r === 'SSR' ? Math.round(rb.perRound[x.r] * extra) + bonus[x.r] : 0));
+  const weights = rarityWeightsAt(state.tableRound, bonus);
+  const tierW = pools.map((x) => weights[x.r as 'R' | 'SR' | 'SSR']);
   let t = rng.int(tierW.reduce((a, b) => a + b, 0));
   let chosen = pools[pools.length - 1];
   for (let i = 0; i < pools.length; i++) {

@@ -2,6 +2,8 @@
  * Bảng "Thông tin cập nhật" (nút trên header trong trận). Đợt mới nhất đứng đầu; bảng chỉ hiện đợt đầu tiên.
  * Mỗi lần đổi thức thần hoặc lá sự kiện: thêm một đợt vào đầu mảng. Giá trị "nay" của đợt đầu được test đối chiếu với data/shikigami.seed.json.
  */
+import type { TileType } from '@zomj/game-core';
+
 export interface CardChange {
   id: string;
   /** Chiến lực gốc [trước, nay]. */
@@ -18,11 +20,25 @@ export interface GameUpdate {
   id: string;
   /** Ngày cập nhật, dd/mm/yyyy. */
   date: string;
+  /** Luật chung (không thuộc một thẻ hay lá cụ thể). `tile` = hình ô minh họa. */
+  rules?: { title: string; tile: TileType; change: [string, string] }[];
   cards: CardChange[];
   events: EventChange[];
 }
 
 export const UPDATES: GameUpdate[] = [
+  {
+    id: '2026-12-25',
+    date: '25/12/2026',
+    rules: [
+      { title: 'Triệu hồi', tile: 'summon', change: ['SSR 10% ở vòng 1, tăng dần.', 'SSR 2% ở vòng 1-3, 6% từ vòng 4, 10% từ vòng 7. Từ vòng 10 như cũ.'] },
+      { title: 'Thương hội', tile: 'merchant', change: ['Mỗi thẻ bày bán 10% là SSR ở vòng 1.', 'Mỗi thẻ bày bán theo cùng tỉ lệ với Triệu hồi.'] },
+    ],
+    cards: [],
+    events: [
+      { id: 'EVT27', effect: ['30% ra SSR ở mọi vòng.', 'SSR 6% ở vòng 1-3, 15% ở vòng 4-6, 22,5% ở vòng 7-9, 30% từ vòng 10.'] }, // Thần Vực Triệu Linh
+    ],
+  },
   {
     id: '2026-12-24',
     date: '24/12/2026',
