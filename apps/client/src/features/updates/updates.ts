@@ -1,0 +1,63 @@
+/**
+ * Bảng "Thông tin cập nhật" (nút trên header trong trận). Đợt mới nhất đứng đầu; bảng chỉ hiện đợt đầu tiên.
+ * Mỗi lần đổi thức thần hoặc lá sự kiện: thêm một đợt vào đầu mảng. Giá trị "nay" của đợt đầu được test đối chiếu với data/shikigami.seed.json.
+ */
+export interface CardChange {
+  id: string;
+  /** Chiến lực gốc [trước, nay]. */
+  power?: [number, number];
+  /** Kỹ năng [trước, nay], chỉ nói phần thay đổi. */
+  skill?: [string, string];
+}
+export interface EventChange {
+  id: string;
+  /** Hiệu ứng [trước, nay], chỉ nói phần thay đổi. */
+  effect: [string, string];
+}
+export interface GameUpdate {
+  id: string;
+  /** Ngày cập nhật, dd/mm/yyyy. */
+  date: string;
+  cards: CardChange[];
+  events: EventChange[];
+}
+
+export const UPDATES: GameUpdate[] = [
+  {
+    id: '2026-12-24',
+    date: '24/12/2026',
+    cards: [
+      { id: 'bach-vo-thuong', skill: ['Giảm 2 chiến lực đối diện.', 'Giảm 2 chiến lực đối diện và chặn mọi kỹ năng tăng chiến lực cho thẻ đó.'] },
+      { id: 'bat-nha', power: [3, 4] },
+      { id: 'co-doc-su', skill: ['Mỗi đối thủ SR bị -1 chiến lực.', 'Mọi đối thủ hệ Mộc bị -2 chiến lực.'] },
+      { id: 'di-tan-chan-thien', power: [4, 5], skill: ['Hồi chiêu 3 lượt.', 'Hồi chiêu 2 lượt.'] },
+      { id: 'ho-diep-tinh', skill: ['25% phát thêm kỹ năng của đồng minh.', '40% phát thêm kỹ năng của đồng minh.'] },
+      { id: 'hoa-dieu-quyen', skill: ['Chỉ dùng Suối Linh Tuyền có sẵn trên bàn.', 'Đầu lượt của bạn, thêm 2 ô ngẫu nhiên thành Suối Linh Tuyền tới hết lượt.'] },
+      { id: 'khieu-ca', power: [3, 4] },
+      { id: 'khieu-de', skill: ['Tích lũy tối đa +3 chiến lực.', 'Tích lũy tới mạnh nhất 7 chiến lực.'] },
+      { id: 'khoi-loi-su', power: [4, 5] },
+      { id: 'nhat-hoa-phuong', skill: ['Bị mất VP thì hồi lại 1 VP, hồi chiêu 3 lượt.', 'Thua người chơi khác 1-2: đối thủ không được cộng VP, lãnh địa không bị hạ cấp hay chiếm.'] },
+      { id: 'son-dong', skill: ['Giảm 50 linh thạch khi nâng cấp lãnh địa.', 'Giảm 100 linh thạch khi nâng cấp lãnh địa.'] },
+      { id: 'thanh-oa-tu-khi', skill: ['Làm mới hàng miễn phí 1 lần.', 'Vẫn làm mới hàng, thêm: Thương hội dễ bán thẻ SR và SSR hơn.'] },
+      { id: 'thiet-thu', skill: ['Giảm 50 linh thạch khi mua lãnh địa.', 'Giảm 100 linh thạch khi mua lãnh địa.'] },
+      { id: 'thuc-mong-mo', skill: ['Tỉ lệ khóa kỹ năng bắt đầu từ 40%.', 'Tỉ lệ khóa kỹ năng bắt đầu từ 50%.'] },
+      { id: 'toa-phu', skill: ['+100 linh thạch mỗi lần qua Xuất phát.', '+200 linh thạch mỗi lần qua Xuất phát.'] },
+      { id: 'truy-nguyet-than', skill: ['Gieo ra 1 hoặc 6: +50 linh thạch.', 'Gieo ra 1 hoặc 6: +80 linh thạch.'] },
+    ],
+    events: [
+      { id: 'EVT01', effect: ['Nhận 100 linh thạch.', 'Nhận 100 linh thạch, mỗi vòng tăng 25, tối đa 500.'] }, // Thần Tài Ban Phúc
+      { id: 'EVT02', effect: ['Nhận 1 thức thần SR.', 'Nhận 1 thức thần SR; từ vòng 10 nhận SSR.'] }, // Linh Khế Kỳ Duyên
+      { id: 'EVT06', effect: ['+1 chiến lực mỗi thức thần ở trận kế tiếp.', '+2 chiến lực mỗi thức thần ở trận kế tiếp.'] }, // Bách Quỷ Tụ Linh
+      { id: 'EVT08', effect: ['Mất tối đa 100 linh thạch.', 'Mất 100 linh thạch, mỗi vòng tăng 25, tối đa 500.'] }, // Bách Quỷ Dạ Hành
+      { id: 'EVT10', effect: ['-1 chiến lực mỗi thức thần ở trận kế tiếp.', '-2 chiến lực mỗi thức thần ở trận kế tiếp.'] }, // Linh Lực Suy Kiệt
+      { id: 'EVT13', effect: ['Lấy tối đa 100 linh thạch của một đối thủ.', 'Lấy 100 linh thạch của một đối thủ, mỗi vòng tăng 15, tối đa 300.'] }, // Yêu Hồ Đạo Bảo
+      { id: 'EVT17', effect: ['Chỉ lấy được thức thần R.', 'Từ vòng 7 lấy được cả SR, từ vòng 14 cả SSR.'] }, // Linh Khế Đoạt Hồn
+      { id: 'EVT19', effect: ['Mất 50 linh thạch mỗi lãnh địa.', 'Mất 50 linh thạch mỗi lãnh địa, mỗi vòng tăng 10, tối đa 200.'] }, // Bách Quỷ Đại Náo
+      { id: 'EVT21', effect: ['Thức thần nhận được luôn là R.', 'Từ vòng 7 là SR, từ vòng 14 là SSR.'] }, // Bình An Đại Hội
+      { id: 'EVT25', effect: ['Thấp VP nhất nhận 150 linh thạch và 1 SR; cao VP nhất mất tối đa 100.', 'Thấp VP nhất nhận 200 (mỗi vòng tăng 20, tối đa 500) và 1 SR, từ vòng 10 là SSR; cao VP nhất mất 150 (mỗi vòng tăng 15, tối đa 400).'] }, // Thiên Thần Phán Quyết
+      { id: 'EVT27', effect: ['Nhận 1 SR thuộc hệ đã chọn.', 'Nhận 1 SR thuộc hệ đã chọn, 30% là SSR.'] }, // Thần Vực Triệu Linh
+      { id: 'EVT31', effect: ['Chỉ đổi được thức thần R và SR.', 'Đổi được cả SSR.'] }, // Linh Hồn Hoán Đổi
+      { id: 'EVT32', effect: ['Thưởng 150 linh thạch.', 'Thưởng 150 linh thạch, mỗi vòng tăng 25, tối đa 500, tính theo vòng ra lệnh.'] }, // Bách Quỷ Truy Nã
+    ],
+  },
+];

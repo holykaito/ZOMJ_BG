@@ -15,6 +15,10 @@ E2E_URL=... CHROME_PATH=... npm run test:e2e:m3                         # PvP M3
 # M4: chạy server với E2E_START_KEYS=dice_plus_2,merchant_refresh,dice_face_coins rồi npm run test:e2e:m4
 ```
 
+## Thông tin cập nhật (2026-12-25)
+
+Xem cuối `CLAUDE.md`. Code (chỉ client): `features/updates/{updates.ts,Updates.tsx}`, `styles/updates.css`, nút ở `GameScreen.tsx`. Test: `tests/unit/updates.test.ts`, E2E `npm run test:e2e:updates`.
+
 ## Đợt 30 (2026-12-24)
 
 Luật: cuối `CLAUDE.md`, từng lá ở `EVENT_SYSTEM_25.md`/`EVENT_SYSTEM_35_ADDON.md`. Code: `data/events.json`, `events.ts` (`amountAtRound`, `grantByRound`), `economy.ts` (`grantCard` nhiều bậc, `applyStatus` giữ mức mạnh hơn), `pvp.ts` (tiền truy nã), client `Interact.tsx statusLabel`. Test mới: `tests/unit/round30-events.test.ts`.

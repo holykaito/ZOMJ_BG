@@ -14,6 +14,7 @@ import { EncounterModal, InterruptModal, PvpRecapModal } from '../../components/
 import { HelpModal } from './Help';
 import { EventsModal } from './Events';
 import { CodexIcon, CodexModal } from '../codex/Codex';
+import { UpdatesIcon, UpdatesModal } from '../updates/Updates';
 import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip, VaultPanel } from '../../components/Interact';
 import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
 import { assetUrl } from '../../components/ui';
@@ -73,6 +74,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const [helpOpen, setHelpOpen] = useState(false);
   const [eventsOpen, setEventsOpen] = useState(false);
   const [codexOpen, setCodexOpen] = useState(false);
+  const [updatesOpen, setUpdatesOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const iAmOut = !!game.outPlayers?.some((p) => p.id === myId);
   const [logOpen, setLogOpen] = useState(false);
@@ -284,6 +286,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
           <AudioPanel />
           <button className="btn leave-btn" onClick={() => (iAmOut || game.phase === 'GAME_OVER' ? client.forget() : setLeaveOpen(true))} aria-label="Thoát trận" title="Thoát trận">
             🚪 Thoát
+          </button>
+          <button className="icon-btn" onClick={() => setUpdatesOpen(true)} aria-label="Thông tin cập nhật" title="Thông tin cập nhật">
+            <UpdatesIcon />
           </button>
           <button className="icon-btn" onClick={() => setHelpOpen(true)} aria-label="Trợ giúp" title="Trợ giúp">
             <UiIcon name="help" />
@@ -559,6 +564,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
         </div>
       )}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+      {updatesOpen && <UpdatesModal onClose={() => setUpdatesOpen(false)} />}
       {codexOpen && <CodexModal onClose={() => setCodexOpen(false)} />}
       {eventsOpen && <EventsModal game={game} onClose={() => setEventsOpen(false)} />}
 
