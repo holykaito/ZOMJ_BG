@@ -94,7 +94,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
               <ol className="hp-steps">
                 <li><span aria-hidden>🎲</span><b>Gieo</b><small>Ra {RULES.board.bonusRollFaces.join(' / ')}: gieo thêm, tối đa {RULES.board.maxBonusRollsPerTurn} lần</small></li>
                 <li><span aria-hidden><TileImg t="start" /></span><b>Đi</b><small>Qua Xuất phát nhận thưởng</small></li>
-                <li><span aria-hidden><TileImg t="event" /></span><b>Xử lý ô</b><small>Tối đa {RULES.combat.maxBattlesPerTurn} trận mỗi lượt, không tính Boss</small></li>
+                <li><span aria-hidden><TileImg t="event" /></span><b>Xử lý ô</b><small>{RULES.combat.maxBattlesPerTurn > 0 ? `Tối đa ${RULES.combat.maxBattlesPerTurn} trận mỗi lượt, không tính Boss` : 'Giao tranh và rút lá sự kiện nhiều lần được trong một lượt'}</small></li>
                 <li><span aria-hidden><UiIcon name="cards" /></span><b>Sắp xếp</b><small>Đội hình, trấn thủ, nâng cấp</small></li>
               </ol>
               <h3>Thưởng qua Xuất phát</h3>

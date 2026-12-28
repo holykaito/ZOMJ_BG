@@ -151,7 +151,7 @@
     "pvpDirectReward": 100,
     "retreatFee": 50,
     "declineFee": 50,
-    "maxBattlesPerTurn": 1
+    "maxBattlesPerTurn": 0
   },
   "gameEnd": {
     "maxTableRounds": 20,

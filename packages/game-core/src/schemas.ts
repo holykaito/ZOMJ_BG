@@ -40,7 +40,8 @@ export const RulesSchema = z.object({
     pvpDirectReward: z.number().int(),
     retreatFee: z.number().int(),
     declineFee: z.number().int().nonnegative(),
-    maxBattlesPerTurn: z.number().int(),
+    /** Số trận tối đa mỗi lượt (không tính Boss); 0 = không giới hạn. */
+    maxBattlesPerTurn: z.number().int().nonnegative(),
   }),
   gameEnd: z.object({ maxTableRounds: z.number().int(), targetVP: z.number().int(), smallTable: z.object({ maxPlayers: z.number().int(), targetVP: z.number().int() }), pvpWinVP: z.number().int(), bossWinVP: z.number().int() }),
   rarityWeights: rarityRecord(z.number().nonnegative()),

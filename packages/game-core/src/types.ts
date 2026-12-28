@@ -177,7 +177,7 @@ export interface GameState {
   bosses: BossInstance[];
   /** Lần tiếp cận Boss đang chờ quyết định (private: có hiddenMirage). */
   bossEncounter: BossEncounterState | null;
-  /** Đã giao tranh trong lượt này (tối đa 1 battle/lượt). */
+  /** Đã có giao tranh trong lượt này (giới hạn số trận: xem battleLimitReached, rules.combat.maxBattlesPerTurn). */
   battleUsed: boolean;
   lastBossBattle: BossBattleRecapPublic | null;
   /** Những người bị ép đánh cùng Boss trong lần đánh gần nhất (ô Boss kéo mọi người vào). */
@@ -369,7 +369,8 @@ export interface EventStatus {
 }
 
 export interface TurnContext {
-  eventDrawUsed: boolean;
+  /** Đợt 32: số trận đã đánh trong lượt (kể cả Boss); optional cho snapshot cũ. */
+  battles?: number;
   upgradeUsed: boolean;
   skipMove: boolean;
   /** Đã dùng 1 modifier xúc xắc trong lượt. */
@@ -378,6 +379,8 @@ export interface TurnContext {
   stolenFrom: string[];
   postMoveUsed: boolean;
   encounterDone: boolean;
+  /** Đợt 32: người đã thách đấu/giao dịch ở lần gặp mặt này (mỗi người 1 lần, vẫn gặp được những người còn lại). */
+  met?: string[];
   /** Đợt 9: số lần đã gieo thêm (ra 1/6) trong lượt; optional cho snapshot cũ. */
   bonusRolls?: number;
   /** Đợt 9: lần gieo vừa rồi ra mặt thưởng -> sau khi xử lý ô quay lại WAIT_ROLL. */

@@ -8,13 +8,13 @@ const mk = () => legacyHands(createGame({ players: [0, 1, 2].map((i) => ({ id: `
 const curId = (s: GameState) => s.turnOrder[s.currentTurnIndex];
 const cur = (s: GameState) => s.players.find((p) => p.id === curId(s))!;
 const act = (s: GameState, a: GameAction) => applyAction(s, curId(s), a);
-/** Người đang lượt gieo tới ô `tile`, nơi đã có người khác đứng; `used`: lượt này đã giao tranh trước đó. */
+/** Người đang lượt gieo tới ô `tile`, nơi đã có người khác đứng; `used`: cặp này đã đấu trong vòng này. */
 function meetAt(tile: number, used = false) {
   const s = mk();
   const other = s.players.find((p) => p.id !== curId(s))!;
   cur(s).position = (tile - new Rng(s.rngState).die(6) + 28) % 28;
   other.position = tile;
-  s.battleUsed = used;
+  if (used) s.pairLog.push(`${s.tableRound}:${[curId(s), other.id].sort().join('|')}`);
   let r = rollSkip(s, curId(s));
   for (let k = 0; k < 10 && r.phase === 'TILE_ACTION'; k++) {
     const d = defaultTurnAction(r)!;
@@ -42,10 +42,10 @@ describe('Gặp mặt ở mọi ô', () => {
     expect(r.interrupt?.kind).toBe('challenge');
   });
 
-  it('đã giao tranh trong lượt: vẫn gặp mặt nhưng chỉ giao dịch, không thách đấu', () => {
+  it('đã đấu với người này trong vòng: vẫn gặp mặt nhưng chỉ giao dịch, không thách đấu', () => {
     const { s, other } = meetAt(9, true);
     expect(s.phase).toBe('OPTIONAL_ENCOUNTER');
-    expect(encounterTargets(s, cur(s))).toContainEqual({ id: other, canChallenge: false, block: 'BATTLE_USED' });
+    expect(encounterTargets(s, cur(s))).toContainEqual({ id: other, canChallenge: false, block: 'PAIR_USED' });
     expect(() => act(s, { type: 'challenge', targetId: other })).toThrow();
     const t = act(s, { type: 'proposeTrade', targetId: other, giveCoins: 10, giveCardIds: [], wantCoins: 5, wantCardIds: [] });
     expect(t.interrupt?.kind).toBe('trade');

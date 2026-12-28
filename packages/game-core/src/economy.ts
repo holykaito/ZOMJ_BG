@@ -173,6 +173,13 @@ export const rollSkillsBlocked = (state: GameState, p: PlayerState) =>
 export const upgradeBlocked = (state: GameState, playerId: string) => !!findStatus(state, 'BLOCK_TERRITORY_UPGRADE', playerId);
 
 /** EVT34: đình chiến — cấm mở PvP trực tiếp (gặp mặt + EVT18). */
+/** Đợt 32 (Toàn): không giới hạn số trận mỗi lượt. rules.combat.maxBattlesPerTurn = 0 là không giới hạn, >0 là trần (Boss luôn đánh được). */
+export const battleLimitReached = (state: GameState) => RULES.combat.maxBattlesPerTurn > 0 && (state.turnCtx.battles ?? 0) >= RULES.combat.maxBattlesPerTurn;
+export const markBattle = (state: GameState) => {
+  state.battleUsed = true;
+  state.turnCtx.battles = (state.turnCtx.battles ?? 0) + 1;
+};
+
 export const directPvpBlocked = (state: GameState) => hasGlobal(state, 'BLOCK_DIRECT_PVP');
 
 /**

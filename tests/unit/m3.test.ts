@@ -30,6 +30,7 @@ function landOn(s: GameState, tile: number): GameState {
 const encounterSetup = (mode: 'casual' | 'challenge' = 'casual', n = 3, seed = 21) => {
   const s = mk(n, seed, mode);
   by(s, 'p1').position = 0;
+  for (const p of s.players.slice(2)) p.position = 5; // chỉ p1 cùng ô (đợt 32: đấu xong vẫn gặp tiếp người khác cùng ô)
   return landOn(s, 0);
 };
 const lock = (s: GameState, who: string, order?: (string | null)[]) => act(s, { type: 'lockLineup', order: order ?? (s.interrupt && s.interrupt.kind === 'arrange' ? s.interrupt.battle.lineups[who] : [null, null, null]) }, who);
@@ -149,7 +150,7 @@ describe('M3-A. Gặp mặt & thách đấu', () => {
     expect(s.interrupt?.kind === 'rest' || s.phase === 'TURN_MANAGE').toBe(true);
   });
 
-  it('mỗi lượt tối đa 1 battle: sau trận không còn gặp mặt/boss/yêu quái battle thứ hai', () => {
+  it('đấu xong với người duy nhất cùng ô thì hết gặp mặt, không thách đấu lại cặp đó', () => {
     let s = act(encounterSetup(), { type: 'challenge', targetId: 'p1' });
     setPowers(s, 'p0', [8, 8, 8]);
     s = act(s, { type: 'respondChallenge', response: 'accept' }, 'p1');

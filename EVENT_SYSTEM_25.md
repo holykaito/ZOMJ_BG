@@ -109,7 +109,7 @@ interface EventDeckState {
 
 ### 3.3. Điều phối lượt và di chuyển
 - Luồng thường: TURN_PREP -> WAIT_ROLL -> ROLL_MODIFIER -> MOVING -> TILE_ACTION -> OPTIONAL_ENCOUNTER -> TURN_MANAGE -> END_TURN.
-- Theo dõi `eventDrawUsed`, `battleUsed`, `normalMovementUsed`, `extraEventMoveUsed`, `optionalEncounterSuppressed`, `tileResolutionCount` trong TurnContext. Giữ giới hạn 1 battle kể cả battle do EVT18 hoặc ô đích EVT05 tạo ra.
+- (Đợt 32: đã bỏ giới hạn 1 lá sự kiện và 1 trận mỗi lượt, xem cuối CLAUDE.md.) Theo dõi `eventDrawUsed`, `battleUsed`, `normalMovementUsed`, `extraEventMoveUsed`, `optionalEncounterSuppressed`, `tileResolutionCount` trong TurnContext. Giữ giới hạn 1 battle kể cả battle do EVT18 hoặc ô đích EVT05 tạo ra.
 - EVT05 là ngoại lệ duy nhất có kích hoạt ô đích sau event. Không gọi đệ quy game loop. Chuỗi tối đa: event gốc -> ô đích EVT05 -> lãnh địa do ô teleport chuẩn (nếu chọn). Không có event draw lần hai; không encounter bổ sung sau bất kỳ event displacement nào. Nếu đi đến ô yêu quái/boss/lãnh địa và còn battle budget, xử lý như tile action chuẩn. Không thưởng START do extra/event movement.
 - EVT14 và EVT22 chỉ set position, không xử lý ô đến hoặc ô đi qua, không battle/thu phí/triệu hồi/START. Mọi người vẫn ở vị trí mới từ lượt sau.
 - Nếu không có event displacement và chưa tiêu battle budget, encounter thường vẫn có thể diễn ra trên ô event sau khi resolve. Không tự tạo encounter cho người đang ngoài lượt.

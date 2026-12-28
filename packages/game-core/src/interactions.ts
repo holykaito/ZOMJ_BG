@@ -2,7 +2,7 @@ import { CARD_BY_ID, CARD_DEFINITIONS, EVENT_BY_ID, REGION_BY_ID, RULES } from '
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { TILE_META } from './board';
 import { newCardInstance } from './cards';
-import { canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, rarityWeightsAt, territoryOf, tollQuote, upgradeBlocked, upgradeCost, validDefinitions } from './economy';
+import { battleLimitReached, canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, markBattle, rarityWeightsAt, territoryOf, tollQuote, upgradeBlocked, upgradeCost, validDefinitions } from './economy';
 import { consumePrime, consumeSong, songOnPveLoss, lossGrowth, mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
 import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './events';
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
@@ -107,7 +107,7 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
       } else {
         // Lãnh địa đối thủ: tự động nộp phí trước, rồi giao tranh (không còn lựa chọn).
         payTollAuto(state, p, t);
-        if (!state.battleUsed && usableActive(state, p).length > 0) startBattle(state, 'WAR', p.id, t.ownerId!, t.regionSlot);
+        if (!battleLimitReached(state) && usableActive(state, p).length > 0) startBattle(state, 'WAR', p.id, t.ownerId!, t.regionSlot);
         else log(state, `${p.name} không thể giao tranh, chỉ nộp phí.`, p.id);
       }
       break;
@@ -199,6 +199,7 @@ export function doPostMove(state: GameState, p: PlayerState, steps: number): num
     springPass(state, p, from, steps, true); // Hoa Điểu Quyển (đợt 23): bước tiến không xử lý ô nên ô cuối cũng tính
     triggerMarks(state, p); // Bỉ Ngạn Hoa: tiến vào ô có dấu vẫn tính
     state.turnCtx.postMoveUsed = true;
+    if (state.turnCtx.met?.length) state.turnCtx.encounterDone = true; // vừa thách đấu xong mà rời ô: không mở gặp mặt mới ở ô đến
     log(state, `${p.name} tiến thêm ${steps} ô sau chiến thắng (không kích hoạt ô).`, p.id);
     return Math.floor(raw / state.tiles.length);
   }
@@ -326,13 +327,13 @@ export function monsterRoundBonus(tableRound: number): number {
 
 export function doMonsterFight(state: GameState, p: PlayerState, order: (string | null)[]): MonsterResult {
   const pend = needPending(state, 'monster');
-  if (state.battleUsed) throw new GameError('BATTLE_USED', 'Đã giao tranh trong lượt này');
+  if (battleLimitReached(state)) throw new GameError('BATTLE_USED', 'Đã giao tranh trong lượt này');
   const ids = order.filter((x): x is string => x !== null);
   if (new Set(ids).size !== ids.length) throw new GameError('BAD_SQUAD', 'Thẻ bị trùng');
   const elig = allowedMonsterCards(state, p);
   if (ids.some((id) => !elig.has(id))) throw new GameError('BAD_SQUAD', 'Thẻ không hợp lệ (nghỉ/khóa/dự bị/trấn thủ)');
   if (ids.length === 0) throw new GameError('EMPTY_SQUAD', 'Cần ít nhất 1 thẻ xuất chiến');
-  state.battleUsed = true;
+  markBattle(state);
   const side = sideSetup(state, p, order, 'PVE', {});
   // Đợt 13: quái là thẻ R -> lộ hệ cho Hà Đồng (không có kỹ năng thẻ).
   const monster: SSide = { units: pend.powers.map((mp, k) => ({ cardId: `m${k}`, defId: '', key: '', base: mp, runtime: 0, elements: (CARD_BY_ID.get(pend.cardIds[k] ?? '')?.elements ?? []) as string[] })), role: 'PVE', targets: {}, sealImmune: true };
@@ -485,7 +486,7 @@ export function pendingView(state: GameState, viewerId?: string | null): Pending
       const t = territoryOf(state, pd.territorySlot);
       return {
         kind: 'toll',
-        warAvailable: !state.battleUsed,
+        warAvailable: !battleLimitReached(state),
         territorySlot: pd.territorySlot,
         tollQuote: { toll: tollQuote(state, t), blocked: !!findStatus(state, 'BLOCK_TERRITORY_TOLL', String(t.regionSlot)), waiveAvailable: !!findStatus(state, 'WAIVE_TOLL', cur) },
       };

@@ -422,3 +422,10 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 ## Đợt 31 — giảm tỉ lệ SSR các vòng đầu (2026-12-25, theo yêu cầu của Toàn; các con số do Claude đặt, chỉnh trong data/rules.json)
 - `ssrEarlyScale`: trọng số SSR nhân 0,2 ở vòng bàn 1-3, 0,5 ở vòng 4-6, 0,75 ở vòng 7-9; từ vòng 10 như cũ. Áp dụng ở mọi chỗ rút theo `rarityWeightsAt` (Triệu hồi, Linh Khí Thịnh Thế, Thương hội kể cả phần cộng của Thanh Oa Từ Khí, Thần Xã) và `ssrChance` của Thần Vực Triệu Linh. Không đổi: thẻ thưởng Xuất phát, các mốc SSR theo vòng của sự kiện khác, Điện Dung Hợp.
 - Bảng tỉ lệ ở trang Hướng dẫn đọc thẳng từ `rarityWeightsAt`.
+
+## Đợt 32 — nhiều trận, nhiều lá sự kiện trong một lượt; bot khôn hơn (2026-12-28, theo yêu cầu của Toàn)
+- Bỏ giới hạn 1 trận mỗi lượt (thay mọi dòng "tối đa 1 battle/giao tranh mỗi lượt" ở trên): `rules.combat.maxBattlesPerTurn` = 0 là không giới hạn, số dương là trần (Boss luôn đánh được). Kiểm tra bằng `battleLimitReached`, ghi nhận bằng `markBattle` (economy.ts).
+- Gặp mặt nhiều người cùng ô: thách đấu/giao dịch xong một người thì còn chọn tiếp người khác; mỗi lần gặp mặt mỗi người 1 lần (`turnCtx.met`). Giữ nguyên: mỗi cặp chỉ đấu trực tiếp 1 trận mỗi vòng bàn, 1 lần nâng cấp và 1 lần chỉnh xúc xắc mỗi lượt.
+- Bỏ giới hạn 1 lá sự kiện mỗi lượt: mỗi lần tới ô Sự kiện (gieo thêm, Thần Hành Chi Thuật) đều rút 1 lá. Lá di chuyển ghi nhận xong rồi ô đến mới xử lý (`Handler.after`).
+- Bot (`bot.ts`): đánh Yêu quái, xếp đội xuất chiến, chia thẻ trấn thủ (lấp đủ 3 vị trí ở lãnh địa cấp cao trước), tiếp quản, chọn đội Boss, nhận/thách đấu khi ước lượng thắng từ 50%, chọn mục tiêu sự kiện, dịch chuyển, xúc xắc, mua thẻ theo giá trị. Bot KHÔNG đọc thông tin bí mật (đội/trấn thủ đối thủ, thẻ Yêu quái, ảo ảnh Boss): nó thử trận với các đội giả định ngẫu nhiên. Thêm thức thần mới thì xem lại bảng `SKILL_POWER`/`GUARD_POWER`/`MAP_VALUE`.
+- Người thật mất kết nối vẫn được chơi thay, nhưng không bị đổi đội hình, trấn thủ, không tự nhận đấu hay giao dịch (`away`).

@@ -28,6 +28,16 @@ export interface GameUpdate {
 
 export const UPDATES: GameUpdate[] = [
   {
+    id: '2026-12-28',
+    date: '28/12/2026',
+    rules: [
+      { title: 'Giao tranh trong lượt', tile: 'monster', change: ['Tối đa 1 trận mỗi lượt, không tính Boss.', 'Không giới hạn. Gặp nhiều người cùng ô thì thách đấu được từng người; mỗi cặp vẫn chỉ đấu trực tiếp 1 trận mỗi vòng.'] },
+      { title: 'Lá sự kiện trong lượt', tile: 'event', change: ['Chỉ rút 1 lá mỗi lượt.', 'Mỗi lần tới ô Sự kiện đều rút 1 lá.'] },
+    ],
+    cards: [],
+    events: [],
+  },
+  {
     id: '2026-12-25',
     date: '25/12/2026',
     rules: [

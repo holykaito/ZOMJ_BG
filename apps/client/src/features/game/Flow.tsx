@@ -111,6 +111,7 @@ export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
     const desc = !terr ? TILE_META[tile.type].description : mine ? 'Về lãnh địa của mình — nhận linh thạch.' : owner ? 'Lãnh địa của đối thủ: tự nộp phí qua đường rồi giao tranh!' : 'Lãnh địa chưa có chủ — có thể mua.';
     push({ kind: 'arrive', tile: tile.type, element: region?.element, title: label, sub: owner ? `Chủ: ${owner.name}` : undefined, desc, art, tag: `${nameOf(playerId)} đến ô ${to}`, color: colorOf(playerId), who: whoOf(playerId) }, ARRIVE_MS, delay);
   };
+  const lastLanding = useRef(game.landing?.serial ?? 0);
   const lastEventSerial = useRef(game.lastEvent?.serial ?? 0);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -142,7 +143,19 @@ export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
   useEffect(() => {
     const e = game.lastEvent;
     if (paused || !e || e.serial === lastEventSerial.current) return;
+    // Đợt 32: một hành động có thể ra nhiều lá (Thần Hành Chi Thuật đưa tới ô Sự kiện khác): chiếu lá trước, popup ô mới, rồi lá sau.
+    const seen = lastEventSerial.current;
     lastEventSerial.current = e.serial;
+    const earlier = (game.recentEvents ?? []).filter((x) => x.serial > seen && x.serial < e.serial);
+    for (const x of earlier) showEvent(x);
+    const l = game.landing;
+    if (earlier.length && l && l.serial !== lastLanding.current) {
+      lastLanding.current = l.serial;
+      pushArrive(l.playerId, l.tile, 0);
+    }
+    showEvent(e);
+  }, [game.lastEvent?.serial, paused]); // eslint-disable-line react-hooks/exhaustive-deps
+  const showEvent = (e: NonNullable<GameView['lastEvent']>) => {
     const def = EVENT_BY_ID.get(e.eventId);
     const art = eventArt(e.eventId) ?? TILE_ART.event!;
     new Image().src = assetUrl(art); // tải trước trong lúc quân còn đang đi
@@ -150,10 +163,9 @@ export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
     const end = push({ kind: 'event', cue: EVENT_CUE[eventTone(e.eventId, e.playerId, game)], title: def?.name ?? e.eventId, desc: def?.description, sub: e.note, tag: `Sự kiện · ${nameOf(e.playerId)}`, art, color: colorOf(e.playerId), who: whoOf(e.playerId) }, EVENT_MS, rollWait + fxMs(ARRIVE_MS) * 0.8);
     // Hộp thoại chọn của sự kiện chỉ hiện sau khi popup đọc xong
     holdBusy(end - 600);
-  }, [game.lastEvent?.serial, paused]); // eslint-disable-line react-hooks/exhaustive-deps
+  };
 
   // Tới ô không bằng xúc xắc (dịch chuyển, sự kiện): cũng phải có popup "đến ô" trước khi ô kích hoạt.
-  const lastLanding = useRef(game.landing?.serial ?? 0);
   const rollSeen = useRef(game.lastRoll?.rollId ?? 0);
   useEffect(() => {
     if (paused) return;
