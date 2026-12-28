@@ -2,7 +2,7 @@ import { CARD_BY_ID, CARD_DEFINITIONS, EVENT_BY_ID, REGION_BY_ID, RULES } from '
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { TILE_META } from './board';
 import { newCardInstance } from './cards';
-import { battleLimitReached, canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, markBattle, rarityWeightsAt, territoryOf, tollQuote, upgradeBlocked, upgradeCost, validDefinitions } from './economy';
+import { battleLimitReached, canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, justAcquired, markBattle, rarityWeightsAt, territoryOf, tollQuote, upgradeBlocked, upgradeCost, validDefinitions } from './economy';
 import { consumePrime, consumeSong, songOnPveLoss, lossGrowth, mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
 import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './events';
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
@@ -99,11 +99,11 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
       const t = territoryOf(state, tile.regionSlot!);
       if (!t.ownerId) state.pending = { kind: 'buy', territorySlot: t.regionSlot };
       else if (t.ownerId === p.id) {
-        const c = RULES.territory.ownVisitCoins[String(Math.min(3, Math.max(1, t.level)))] ?? 0;
+        const c = RULES.territory.ownVisitCoins[String(t.level)] ?? 0;
         credit(state, p.id, c);
-        log(state, `${p.name} về lãnh địa của mình, nhận ${c} linh thạch.`, p.id);
+        log(state, `${p.name} về lãnh địa của mình${c ? `, nhận ${c} linh thạch` : ' (cấp 0)'}.`, p.id);
         // Đợt 9: hỏi nâng cấp ngay khi về (trước đây chỉ có trong bảng Lãnh địa ở bước quản lý, dễ bị bỏ lỡ).
-        if (t.level < 3 && !state.turnCtx.upgradeUsed && !upgradeBlocked(state, p.id)) state.pending = { kind: 'upgrade', territorySlot: t.regionSlot };
+        if (t.level < 3 && !justAcquired(state, t) && !state.turnCtx.upgradeUsed && !upgradeBlocked(state, p.id)) state.pending = { kind: 'upgrade', territorySlot: t.regionSlot };
       } else {
         // Lãnh địa đối thủ: tự động nộp phí trước, rồi giao tranh (không còn lựa chọn).
         payTollAuto(state, p, t);
@@ -233,6 +233,7 @@ export function doBuyTerritory(state: GameState, p: PlayerState, discount?: stri
   p.coins -= price;
   t.ownerId = p.id;
   t.level = 1;
+  t.acquiredTurn = state.turnSerial;
   state.pending = null;
   state.claim = { serial: (state.claim?.serial ?? 0) + 1, playerId: p.id, regionSlot: t.regionSlot, kind: 'buy', price };
   log(state, `${p.name} mua lãnh địa ${REGION_BY_ID.get(t.regionId)!.name} với ${price} linh thạch.${p.cards.some((c) => c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot) ? '' : ' (Chưa có trấn thủ)'}`, p.id);
@@ -400,6 +401,7 @@ export function doUpgrade(state: GameState, p: PlayerState, slot: number, discou
   const t = territoryOf(state, slot);
   if (t.ownerId !== p.id) throw new GameError('NOT_OWNER', 'Không phải lãnh địa của bạn');
   if (p.position !== t.tileIndex) throw new GameError('NOT_HERE', 'Phải đứng tại lãnh địa của mình mới nâng cấp được');
+  if (justAcquired(state, t)) throw new GameError('JUST_ACQUIRED', 'Lãnh địa vừa sở hữu trong lượt này, lượt sau mới nâng cấp được');
   if (state.turnCtx.upgradeUsed) throw new GameError('UPGRADE_USED', 'Mỗi lượt chỉ nâng cấp 1 lần');
   // EVT30 Thiên Công Đình Trệ: chặn trước khi báo giá -> không tiêu EVT04/giảm giá kỹ năng.
   if (upgradeBlocked(state, p.id)) throw new GameError('UPGRADE_BLOCKED', 'Thiên Công Đình Trệ: không thể nâng cấp lãnh địa tới hết lượt cá nhân kế tiếp');

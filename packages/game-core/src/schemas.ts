@@ -64,12 +64,14 @@ export const RulesSchema = z.object({
     garrisonSlots: z.number().int(),
     upgradeCosts: z.record(z.string(), z.number().int()),
     tollByLevel: z.record(z.string(), z.number().int()),
+    /** Đợt 33: VP sở hữu theo cấp (mỗi lần nâng cấp +2). */
+    vpByLevel: z.record(z.string(), z.number().int().nonnegative()),
     ownVisitCoins: z.record(z.string(), z.number().int()),
     matchingGarrisonTollBonus: z.number(),
     maxTollMultiplier: z.number(),
     lossTollMultiplier: z.number(),
-    /** Đợt 7: lãnh địa cấp >= giá trị này thua tuyên chiến thì hạ 1 cấp, không bị tiếp quản (0 = tắt). */
-    warLossDowngradeFromLevel: z.number().int().nonnegative().default(2),
+    /** Đợt 7: lãnh địa cấp >= giá trị này thua tuyên chiến thì hạ 1 cấp, không bị tiếp quản (0 = tắt). Đợt 33: 1, chỉ lãnh địa cấp 0 mới bị chiếm. */
+    warLossDowngradeFromLevel: z.number().int().nonnegative().default(1),
   }),
   monster: z.object({ powers: z.array(z.number().int()), winCoins: z.number().int(), roundPowerBonus: z.array(z.object({ fromRound: z.number().int().positive(), bonus: z.number().int().nonnegative() })).default([]) }),
   roomModes: z.array(z.enum(['casual', 'challenge'])),

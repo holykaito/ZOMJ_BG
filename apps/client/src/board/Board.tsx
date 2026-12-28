@@ -69,7 +69,7 @@ function useAnimatedPositions(game: GameView) {
 }
 
 const ZONES = ['top', 'right', 'bottom', 'left'] as const;
-const LEVEL_NAME = ['', 'Đồn', 'Thành', 'Đại thành'] as const;
+const LEVEL_NAME = ['Đã bị phá', 'Đồn', 'Thành', 'Đại thành'] as const;
 
 /** Đợt 8: huy hiệu cấp lãnh địa — 3 sao (đã đạt sáng / chưa đạt mờ), màu đồng → bạc → vàng theo cấp. */
 export function LevelCrest({ level, className, showName = true }: { level: number; className?: string; showName?: boolean }) {
@@ -146,7 +146,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
               {region && <LiveArt src={assetUrl(regionArt(region.id, 'md'))} element={region.element} kind="scene" className="zone-art" />}
               <span className="zone-label">
                 <span className="zone-name">{region?.name}</span>
-                {owner && t.level > 0 && <LevelCrest level={t.level} className="zone-crest" />}
+                {owner && <LevelCrest level={t.level} className="zone-crest" />}
                 <span className="zone-meta">
                   {region && (
                     <>
@@ -214,7 +214,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
             title={`${label}${region ? ` (${region.element})` : ''}${owner ? ` · Chủ: ${owner.name}` : ''}`}
           >
             <span className="tile-idx">{tile.index}</span>
-            {owner && terr && terr.level > 0 && <LevelBanner level={terr.level} color={owner.color} owner={owner.name} />}
+            {owner && terr && <LevelBanner level={terr.level} color={owner.color} owner={owner.name} />}
             <span className="tile-media">
               <TileArt type={tile.type} regionId={region?.id} bossId={boss?.definitionId} fallback={region ? region.icon : meta.icon} />
               {live && <LiveArt src={assetUrl(live)} element={region?.element ?? bossDef?.element} kind={region ? 'scene' : bossDef ? 'figure' : 'tile'} className="tile-art" />}

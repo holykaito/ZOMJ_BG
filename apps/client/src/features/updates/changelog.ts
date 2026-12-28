@@ -31,6 +31,8 @@ export const UPDATES: GameUpdate[] = [
     id: '2026-12-28',
     date: '28/12/2026',
     rules: [
+      { title: 'Phá và chiếm lãnh địa', tile: 'territory', change: ['Thắng lãnh địa cấp 1 là được chiếm.', 'Lãnh địa cấp 1 bị phá thì về cấp 0, vẫn của chủ cũ. Thắng lãnh địa cấp 0 mới được chiếm.'] },
+      { title: 'Nâng cấp lãnh địa', tile: 'territory', change: ['Mỗi lần nâng cấp +1 VP; vừa mua xong nâng cấp được ngay.', 'Mỗi lần nâng cấp +2 VP (cấp 1/2/3: 1/3/5 VP). Lượt mua hoặc chiếm thì chưa nâng cấp được. Dựng lại từ cấp 0: 100 linh thạch.'] },
       { title: 'Giao tranh trong lượt', tile: 'monster', change: ['Tối đa 1 trận mỗi lượt, không tính Boss.', 'Không giới hạn. Gặp nhiều người cùng ô thì thách đấu được từng người; mỗi cặp vẫn chỉ đấu trực tiếp 1 trận mỗi vòng.'] },
       { title: 'Lá sự kiện trong lượt', tile: 'event', change: ['Chỉ rút 1 lá mỗi lượt.', 'Mỗi lần tới ô Sự kiện đều rút 1 lá.'] },
     ],

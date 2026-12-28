@@ -228,6 +228,12 @@ export function tollQuote(state: GameState, t: TerritoryState, extraMultiplier =
   return Math.floor(R.tollByLevel[String(t.level)] * mult);
 }
 
+/** VP sở hữu của một lãnh địa theo cấp. */
+export const territoryVP = (level: number) => RULES.territory.vpByLevel[String(level)] ?? 0;
+
+/** Đợt 33: vừa mua hoặc tiếp quản trong lượt này thì chưa nâng cấp được. */
+export const justAcquired = (state: Pick<GameState, 'turnSerial'>, t: TerritoryState) => t.acquiredTurn === state.turnSerial;
+
 export const upgradeCost = (level: number) => RULES.territory.upgradeCosts[String(level + 1)];
 
 /** Hệ số giảm tỉ lệ SSR ở các vòng đầu (`rules.ssrEarlyScale`); 1 = không giảm. */

@@ -316,7 +316,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
       rec.shielded = true;
       note = ` Lá chắn Nhất Mục Liên giữ ${REGION_BY_ID.get(t.regionId)!.name} cho ${D.name} (không bị chiếm/hạ cấp).`;
     } else if (from > 0 && t.level >= from) {
-      // Đợt 7: lãnh địa đã nâng cấp không bị chiếm, chỉ hạ 1 cấp; chủ và trấn thủ giữ nguyên.
+      // Đợt 7, 33: thua thì hạ 1 cấp, chủ và trấn thủ giữ nguyên; chỉ lãnh địa đã về cấp 0 mới bị chiếm.
       rec.downgraded = { from: t.level, to: t.level - 1 };
       t.level -= 1;
       note = ` ${REGION_BY_ID.get(t.regionId)!.name} của ${D.name} bị hạ xuống cấp ${t.level}.`;
@@ -418,7 +418,7 @@ export function doDeclareWar(state: GameState, p: PlayerState) {
 }
 
 /** Giá tiếp quản theo cấp lãnh địa hiện tại (cấp càng cao càng đắt). */
-export const capturePriceOf = (level: number) => RULES.territory.capturePriceByLevel[String(Math.min(3, Math.max(1, level)))] ?? RULES.territory.capturePrice;
+export const capturePriceOf = (level: number) => RULES.territory.capturePriceByLevel[String(Math.min(3, Math.max(0, level)))] ?? RULES.territory.capturePrice;
 
 export function doCapture(state: GameState, p: PlayerState, take: boolean) {
   const pd = state.pending;
@@ -447,9 +447,10 @@ export function doCapture(state: GameState, p: PlayerState, take: boolean) {
   }
   t.ownerId = p.id;
   t.level = 1;
+  t.acquiredTurn = state.turnSerial;
   state.pending = null;
   state.claim = { serial: (state.claim?.serial ?? 0) + 1, playerId: p.id, regionSlot: t.regionSlot, kind: 'capture', price };
-  log(state, `${p.name} tiếp quản ${REGION_BY_ID.get(t.regionId)!.name} (trả ${price}), reset về cấp 1.`, p.id);
+  log(state, `${p.name} tiếp quản ${REGION_BY_ID.get(t.regionId)!.name} (trả ${price}), lãnh địa lên cấp 1.`, p.id);
 }
 
 // ---------------------------------------------------------------------------

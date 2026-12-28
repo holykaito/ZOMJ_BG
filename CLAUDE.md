@@ -429,3 +429,10 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Bỏ giới hạn 1 lá sự kiện mỗi lượt: mỗi lần tới ô Sự kiện (gieo thêm, Thần Hành Chi Thuật) đều rút 1 lá. Lá di chuyển ghi nhận xong rồi ô đến mới xử lý (`Handler.after`).
 - Bot (`bot.ts`): đánh Yêu quái, xếp đội xuất chiến, chia thẻ trấn thủ (lấp đủ 3 vị trí ở lãnh địa cấp cao trước), tiếp quản, chọn đội Boss, nhận/thách đấu khi ước lượng thắng từ 50%, chọn mục tiêu sự kiện, dịch chuyển, xúc xắc, mua thẻ theo giá trị. Bot KHÔNG đọc thông tin bí mật (đội/trấn thủ đối thủ, thẻ Yêu quái, ảo ảnh Boss): nó thử trận với các đội giả định ngẫu nhiên. Thêm thức thần mới thì xem lại bảng `SKILL_POWER`/`GUARD_POWER`/`MAP_VALUE`.
 - Người thật mất kết nối vẫn được chơi thay, nhưng không bị đổi đội hình, trấn thủ, không tự nhận đấu hay giao dịch (`away`).
+
+## Đợt 33 — phá, chiếm và nâng cấp lãnh địa (2026-12-28, theo yêu cầu của Toàn; chỉnh trong data/rules.json `territory`)
+- Mua hoặc tiếp quản: lãnh địa cấp 1, không nâng cấp được trong chính lượt đó (`TerritoryState.acquiredTurn`, `justAcquired`).
+- Thua trận lãnh địa: cấp 1-3 đều hạ 1 cấp, giữ chủ và trấn thủ (`warLossDowngradeFromLevel` = 1). Chỉ thắng lãnh địa CẤP 0 mới được tiếp quản. Thay luật đợt 7 (cấp 1 bị chiếm ngay).
+- VP sở hữu theo cấp 0/1/2/3 = 0/1/3/5 (`vpByLevel`, hàm `territoryVP`): mỗi lần nâng cấp +2. Mốc thắng 15/20 giữ nguyên.
+- Cấp 0 có hai nghĩa: `ownerId` null là vô chủ, có `ownerId` là đã bị phá. Đừng suy ra "vô chủ" từ `level === 0`.
+- Claude đặt, chưa được Toàn xác nhận: cấp 0 không thu phí, không thưởng khi chủ ghé, 0 VP; chủ về ô dựng lại cấp 1 giá 100; giá tiếp quản 100, không đủ tiền thì thành vô chủ như cũ.

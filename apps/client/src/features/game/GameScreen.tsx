@@ -388,11 +388,11 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                     <div className="lv-ladder" aria-label="Cấp lãnh địa">
                       <LevelCrest level={selTerr!.level} />
                       <ol>
-                        {[1, 2, 3].map((lv) => (
+                        {[0, 1, 2, 3].map((lv) => (
                           <li key={lv} className={`${lv === selTerr!.level ? 'cur' : ''} ${lv < selTerr!.level ? 'past' : ''}`}>
                             <b>Cấp {lv}</b>
                             <span>Phí {RULES.territory.tollByLevel[String(lv)]} <UiIcon name="currency" label="linh thạch" /></span>
-                            <span>{lv} <UiIcon name="victory-point" label="VP" /></span>
+                            <span>{RULES.territory.vpByLevel[String(lv)]} <UiIcon name="victory-point" label="VP" /></span>
                           </li>
                         ))}
                       </ol>

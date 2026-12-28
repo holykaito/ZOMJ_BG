@@ -98,8 +98,10 @@ export interface TerritoryState {
   regionId: string;
   tileIndex: number;
   ownerId: string | null;
-  /** 0 = chưa có chủ. */
+  /** 0 = chưa có chủ, hoặc có chủ nhưng đã bị phá (đợt 33: không phí, không VP, thua thêm trận nữa là bị chiếm). */
   level: number;
+  /** Đợt 33: turnSerial của lượt mua/tiếp quản; trong lượt đó không nâng cấp được. */
+  acquiredTurn?: number;
   /** Đợt 12 — Nhất Mục Liên: lá chắn cho lần phòng thủ thất bại kế tiếp (chỉ hiệu lực khi ownerId === chủ hiện tại). */
   shield?: TerritoryShield | null;
 }
