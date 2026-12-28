@@ -2,7 +2,7 @@ import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES } from './config';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { traceFromSkills } from './trace';
 import { CLOSE_LOSS_KEY, hasDrawWin, liveSlots, resolveSkills, reviveFirstLoss, saltedRand, type SSide, type SUnit } from './skills';
-import { chargeMandatory, consumeCharge, credit, debitAvailable, directPvpBlocked, findStatus, garrisonCards, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, transferAvailable } from './economy';
+import { battleLimitReached, chargeMandatory, markBattle, consumeCharge, credit, debitAvailable, directPvpBlocked, findStatus, garrisonCards, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, transferAvailable } from './economy';
 
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw } from './events';
 import { shieldOf, lossGrowth, consumeSong, consumePrime, foeSwap, runtimeOf, skillLocked } from './mapskills';
@@ -47,16 +47,17 @@ export const interruptSeconds = (state: GameState) => (state.interrupt?.kind ===
 
 /**
  * Đợt 24 (Toàn): dừng cùng ô với người khác thì LUÔN có gặp mặt, ở mọi loại ô, kể cả khi lượt này đã giao tranh
- * (ô Yêu quái/Boss/lãnh địa, hoặc lần gieo thêm) hay tới ô bằng dịch chuyển/sự kiện. Giới hạn 1 giao tranh/lượt vẫn giữ:
- * đã giao tranh rồi thì chỉ còn giao dịch (`block` nêu lý do không thách đấu được).
+ * (ô Yêu quái/Boss/lãnh địa, hoặc lần gieo thêm) hay tới ô bằng dịch chuyển/sự kiện.
+ * Đợt 32 (Toàn): một lượt được giao tranh nhiều lần. Mỗi lần gặp mặt, mỗi người chỉ được thách đấu/giao dịch 1 lần (`met`), xong người này
+ * thì vẫn còn những người khác cùng ô; mỗi cặp vẫn chỉ đấu trực tiếp 1 trận mỗi vòng bàn (`block` nêu lý do không thách đấu được).
  */
 export function encounterTargets(state: GameState, p: PlayerState): { id: string; canChallenge: boolean; block?: EncounterBlock }[] {
   if (state.turnCtx.encounterDone || state.turnCtx.skipMove) return [];
   return state.players
-    .filter((o) => o.id !== p.id && o.position === p.position)
+    .filter((o) => o.id !== p.id && o.position === p.position && !state.turnCtx.met?.includes(o.id))
     // EVT34 Bình An Đình Chiến: vẫn gặp mặt/giao dịch được, chỉ cấm thách đấu PvP trực tiếp.
     .map((o) => {
-      const block: EncounterBlock | undefined = state.battleUsed ? 'BATTLE_USED' : directPvpBlocked(state) ? 'CEASEFIRE' : pairUsed(state, p.id, o.id) ? 'PAIR_USED' : !usableActive(state, p).length ? 'NO_CARDS' : !usableActive(state, o).length ? 'FOE_NO_CARDS' : undefined;
+      const block: EncounterBlock | undefined = battleLimitReached(state) ? 'BATTLE_USED' : directPvpBlocked(state) ? 'CEASEFIRE' : pairUsed(state, p.id, o.id) ? 'PAIR_USED' : !usableActive(state, p).length ? 'NO_CARDS' : !usableActive(state, o).length ? 'FOE_NO_CARDS' : undefined;
       return { id: o.id, canChallenge: !block, ...(block ? { block } : {}) };
     });
 }
@@ -64,7 +65,7 @@ export function encounterTargets(state: GameState, p: PlayerState): { id: string
 export function doChallenge(state: GameState, p: PlayerState, targetId: string) {
   const t = encounterTargets(state, p).find((x) => x.id === targetId);
   if (!t || !t.canChallenge) throw new GameError('BAD_TARGET', 'Không thể thách đấu người này');
-  state.turnCtx.encounterDone = true;
+  (state.turnCtx.met ??= []).push(targetId);
   state.interrupt = { kind: 'challenge', challengerId: p.id, defenderId: targetId };
   log(state, `${p.name} thách đấu ${getPlayer(state, targetId).name}.`, p.id);
 }
@@ -118,7 +119,7 @@ export function defaultChallengeResponse(state: GameState): 'accept' | 'decline'
 export function startBattle(state: GameState, source: BattleSource, attackerId: string, defenderId: string, territorySlot: number | null) {
   const a = getPlayer(state, attackerId);
   const d = getPlayer(state, defenderId);
-  state.battleUsed = true;
+  markBattle(state);
   if (territorySlot === null) state.pairLog.push(pairKey(state, attackerId, defenderId));
   const aPool = usableActive(state, a);
   const fullPool = territorySlot === null ? usableActive(state, d) : usableGarrison(state, territorySlot, defenderId);
@@ -408,7 +409,7 @@ export function doChooseRest(state: GameState, playerId: string, cardId: string 
 export function doDeclareWar(state: GameState, p: PlayerState) {
   const pd = state.pending;
   if (!pd || pd.kind !== 'toll') throw new GameError('NO_PENDING', 'Không ở lãnh địa đối thủ');
-  if (state.battleUsed) throw new GameError('BATTLE_USED', 'Đã giao tranh trong lượt này');
+  if (battleLimitReached(state)) throw new GameError('BATTLE_USED', 'Đã giao tranh trong lượt này');
   if (usableActive(state, p).length === 0) throw new GameError('EMPTY_SQUAD', 'Cần ít nhất 1 thẻ xuất chiến hợp lệ');
   const t = territoryOf(state, pd.territorySlot);
   if (!t.ownerId || t.ownerId === p.id) throw new GameError('BAD_TARGET', 'Lãnh địa không hợp lệ');
@@ -478,7 +479,7 @@ export function doProposeTrade(state: GameState, p: PlayerState, targetId: strin
   if (!encounterTargets(state, p).some((t) => t.id === targetId)) throw new GameError('BAD_TARGET', 'Người này không cùng ô');
   const offer: TradeOffer = { proposerId: p.id, targetId, ...o };
   checkTrade(state, offer);
-  state.turnCtx.encounterDone = true;
+  (state.turnCtx.met ??= []).push(targetId);
   state.interrupt = { kind: 'trade', offer };
   log(state, `${p.name} đề nghị giao dịch với ${getPlayer(state, targetId).name}.`, p.id);
 }

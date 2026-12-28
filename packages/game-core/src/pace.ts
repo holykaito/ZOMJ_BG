@@ -85,7 +85,7 @@ export function presentationMs(prev: PaceMarks | null, g: GameState): number {
   if (cur.currentPlayerId !== prev.currentPlayerId && cur.currentPlayerId) ms += PACE.turnBannerMs;
   // Đợt 10: gieo trượt ở Khe Nứt -> không di chuyển, không popup đến ô.
   if (cur.rollId !== prev.rollId && g.lastRoll) ms += g.lastRoll.stuck ? PACE.diceMs : PACE.diceMs + g.lastRoll.value * PACE.stepMs + PACE.arriveLeadMs + PACE.arriveMs;
-  if (cur.eventSerial !== prev.eventSerial) ms += PACE.eventMs;
+  ms += Math.max(0, cur.eventSerial - prev.eventSerial) * PACE.eventMs; // đợt 32: một hành động có thể ra nhiều lá
   const rolled = cur.rollId !== prev.rollId;
   if (cur.landingSerial !== prev.landingSerial && g.landing && !(rolled && g.lastRoll?.to === g.landing.tile)) ms += PACE.arriveMs;
   if (cur.warSeq > prev.warSeq) ms += PACE.warIntroMs;

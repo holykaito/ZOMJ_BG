@@ -58,7 +58,7 @@ export function UpdatesModal({ onClose }: { onClose: () => void }) {
         <div className="up-scroll">
           {!!latest.rules?.length && (
             <>
-              <h3 className="up-sec">Tỉ lệ ra SSR</h3>
+              <h3 className="up-sec">Luật chơi</h3>
               <ul className="up-list up-rules">
                 {latest.rules.map(({ title, tile, change }) => (
                   <li key={title}>
@@ -89,8 +89,8 @@ export function UpdatesModal({ onClose }: { onClose: () => void }) {
               </li>
             ))}
           </ul>}
-          <h3 className="up-sec">Sự kiện ({latest.events.length})</h3>
-          <ul className="up-list up-events">
+          {latest.events.length > 0 && <h3 className="up-sec">Sự kiện ({latest.events.length})</h3>}
+          {latest.events.length > 0 && <ul className="up-list up-events">
             {latest.events.map(({ id, effect }) => (
               <li key={id}>
                 <img className="up-event-art" src={assetUrl(eventArt(id, 'thumb') ?? TILE_ART.event!)} alt="" loading="lazy" draggable={false} />
@@ -100,7 +100,7 @@ export function UpdatesModal({ onClose }: { onClose: () => void }) {
                 </div>
               </li>
             ))}
-          </ul>
+          </ul>}
         </div>
       </div>
     </div>

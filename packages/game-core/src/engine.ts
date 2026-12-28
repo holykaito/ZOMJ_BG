@@ -7,7 +7,7 @@ import { drawStartingDefinitions, newCardInstance } from './cards';
 import { Rng } from './rng';
 import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
-import { credit, debitAvailable, grantCard, isUsable, rollSkillsBlocked } from './economy';
+import { battleLimitReached, credit, debitAvailable, grantCard, isUsable, markBattle, rollSkillsBlocked } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
 import { activeSkillCards, consumePrime, dicePrime, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, runtimeOf } from './mapskills';
 import { lockSteps } from './trace';
@@ -148,7 +148,7 @@ export function createGame(opts: CreateGameOptions): GameState {
     eventDeck: { drawPile: [], discardPile: [] },
     statuses: [],
     pending: null,
-    turnCtx: { eventDrawUsed: false, upgradeUsed: false, skipMove: false, encounterDone: false, displaced: false, diceModUsed: false, stealUsed: [], stolenFrom: [], postMoveUsed: false, bonusRolls: 0, bonusPending: false },
+    turnCtx: { upgradeUsed: false, skipMove: false, encounterDone: false, displaced: false, diceModUsed: false, stealUsed: [], stolenFrom: [], postMoveUsed: false, bonusRolls: 0, bonusPending: false },
     lastEvent: null,
     cardFx: [],
     cardFxSeq: 1,
@@ -202,7 +202,7 @@ function beginTurn(state: GameState, rng?: Rng) {
   state.interrupt = null;
   state.rollCtx = null;
   state.pairLog = state.pairLog.filter((k) => k.startsWith(`${state.tableRound}:`));
-  state.turnCtx = { eventDrawUsed: false, upgradeUsed: false, skipMove: false, encounterDone: false, displaced: false, diceModUsed: false, stealUsed: [], stolenFrom: [], postMoveUsed: false, bonusRolls: 0, bonusPending: false };
+  state.turnCtx = { upgradeUsed: false, skipMove: false, encounterDone: false, displaced: false, diceModUsed: false, stealUsed: [], stolenFrom: [], postMoveUsed: false, bonusRolls: 0, bonusPending: false };
   for (const c of p.cards) {
     if (c.restUntilTurn !== null && c.restUntilTurn < p.turnCount) c.restUntilTurn = null;
   }
@@ -355,11 +355,12 @@ function settle(state: GameState) {
     const p = player(state, currentPlayerId(state)!);
     state.phase = encounterTargets(state, p).length ? 'OPTIONAL_ENCOUNTER' : 'TURN_MANAGE';
   } else if (ph === 'OPTIONAL_ENCOUNTER' && !state.pending && !encounterTargets(state, player(state, currentPlayerId(state)!)).length) state.phase = 'TURN_MANAGE'; // đã xong, hoặc không còn ai cùng ô
-  // Đợt 9: ra 1/6 -> xử lý ô xong thì gieo thêm (cùng lượt: vẫn tối đa 1 giao tranh, 1 nâng cấp, 1 chỉnh xúc xắc).
+  // Đợt 9: ra 1/6 -> xử lý ô xong thì gieo thêm (cùng lượt: vẫn tối đa 1 nâng cấp, 1 chỉnh xúc xắc).
   if ((state.phase as Phase) === 'TURN_MANAGE' && state.turnCtx.bonusPending && !state.pending && !state.bossEncounter) {
     state.turnCtx.bonusPending = false;
     state.turnCtx.bonusRolls = (state.turnCtx.bonusRolls ?? 0) + 1;
     state.turnCtx.encounterDone = false;
+    state.turnCtx.met = [];
     state.turnCtx.displaced = false;
     state.phase = 'WAIT_ROLL';
   }
@@ -667,7 +668,7 @@ function maybeStartBossEncounter(state: GameState, p: PlayerState, tileIndex: nu
     return;
   }
   // Đợt 9b (Toàn): tới Boss là BẮT BUỘC đánh, kể cả khi lượt này đã giao tranh (vd. lần gieo thêm sau trận lãnh địa):
-  // Boss không tính vào giới hạn 1 giao tranh/lượt. Chỉ không đánh khi không có thẻ nào dùng được.
+  // Boss không bị giới hạn số trận mỗi lượt. Chỉ không đánh khi không có thẻ nào dùng được.
   if (eligibleBossCards(p, state).length === 0) {
     log(state, `${p.name} tới Boss nhưng không có thức thần nào dùng được để giao chiến.`, p.id);
     return;
@@ -804,7 +805,7 @@ function doBossFight(state: GameState, bossInstanceId: string, order: (string | 
   if (!boss || (boss.state !== 'AVAILABLE' && !(raid && boss.state === 'IN_BATTLE')) || boss.tileIndex !== p.position) throw new GameError('BOSS_UNAVAILABLE', 'Boss không còn khả dụng');
   validateBossSquad(state, p, order, support);
 
-  state.battleUsed = true;
+  markBattle(state);
   boss.state = 'IN_BATTLE';
   const first = fightBossCore(state, p, boss, order, rng, enc.hiddenMirage ?? null, support);
   const win = first.res.overall === 'WIN';
@@ -994,7 +995,7 @@ export function defaultTurnAction(state: GameState): { playerId: string; action:
 // Event EVT05 kích hoạt ô đích đúng một lần (không thưởng START).
 eventHooks.enterTile = (state, p, rng) => enterTile(state, p, rng, { viaEvent: true });
 eventHooks.forcedPvpTargets = (state, p) => {
-  if (state.battleUsed || usableActive(state, p).length === 0) return [];
+  if (battleLimitReached(state) || usableActive(state, p).length === 0) return [];
   return state.players.filter((o) => o.id !== p.id && usableActive(state, o).length > 0 && !pairUsed(state, p.id, o.id)).sort((x, y) => x.seat - y.seat).map((o) => o.id);
 };
 eventHooks.startForcedPvp = (state, p, targetId) => startBattle(state, 'EVT18', p.id, targetId, null);

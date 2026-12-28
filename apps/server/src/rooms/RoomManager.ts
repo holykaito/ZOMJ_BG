@@ -439,10 +439,10 @@ export class RoomManager {
 
   /** Bot và người đang offline dùng chính sách bot; bị engine từ chối thì dùng hành động mặc định. */
   private runAuto(room: RoomRecord, g: GameState, def: { playerId: string; action: GameAction }): GameState {
-    const auto = this.isBot(room, def.playerId) || !this.isOnline(room.code, def.playerId);
-    if (auto) {
+    const bot = this.isBot(room, def.playerId);
+    if (bot || !this.isOnline(room.code, def.playerId)) {
       try {
-        return applyAction(g, def.playerId, botAction(g, def.playerId, def.action));
+        return applyAction(g, def.playerId, botAction(g, def.playerId, def.action, { away: !bot }));
       } catch {
         /* rơi về hành động mặc định */
       }

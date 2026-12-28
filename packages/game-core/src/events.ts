@@ -61,6 +61,8 @@ interface Handler {
   /** Trả null nếu không có mục tiêu hợp lệ (no-op, không rút lại). */
   prepare?: (c: Ctx) => Choice | null;
   apply: (c: Ctx, choice?: string | number) => string;
+  /** Chạy sau khi lá đã ghi nhận xong (EVT05: ô đích có thể rút thêm lá khác, phải ghi sau lá này). */
+  after?: (c: Ctx) => void;
 }
 
 const others = (c: Ctx) => c.state.players.filter((x) => x.id !== c.p.id).sort((a, b) => a.seat - b.seat);
@@ -118,9 +120,9 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
       c.p.position = to; // không thưởng START
       leaveTile(c.state, c.p, from);
       c.state.turnCtx.displaced = true;
-      eventHooks.enterTile?.(c.state, c.p, c.rng, { viaEvent: true });
       return `${c.p.name} tiến ${steps} ô tới ô ${to}.`;
     },
+    after: (c) => eventHooks.enterTile?.(c.state, c.p, c.rng, { viaEvent: true }),
   },
   next_battle_boost: { apply: (c) => (self('NEXT_BATTLE_EVENT_BUFF', 1)(c), `${c.p.name}: mỗi thẻ +${num(c, 'amount')} chiến lực ở trận thực sự kế tiếp.`) },
   next_battle_loss_draw: {
@@ -449,10 +451,8 @@ const finalize = (state: GameState, eventId: string, note: string, playerId: str
   log(state, `📜 ${EVENT_BY_ID.get(eventId)!.name}: ${note}`, playerId);
 };
 
-/** Rút 1 lá (tối đa 1/lượt) và resolve; nếu cần chọn mục tiêu thì tạo pending. */
+/** Rút 1 lá (đợt 32: mỗi lần tới ô Sự kiện đều rút, không giới hạn số lá mỗi lượt) và resolve; nếu cần chọn mục tiêu thì tạo pending. */
 export function drawAndResolveEvent(state: GameState, p: PlayerState, rng: Rng): void {
-  if (state.turnCtx.eventDrawUsed) return;
-  state.turnCtx.eventDrawUsed = true;
   // Đợt 12: Quỷ Nữ Hồng Diệp đổi kỹ năng (lá phong) -> không còn xem 2 lá; pending eventPick chỉ còn cho snapshot cũ.
   runEvent(state, p, rng, drawTop(state, rng));
 }
@@ -514,8 +514,10 @@ export function resolveEventChoice(state: GameState, p: PlayerState, rng: Rng, c
   // Thố Hoàn (đợt 13): sự kiện đối thủ nhắm vào bạn gây bất lợi (cướp linh thạch, nguyền, phong tỏa lãnh địa, đoạt thẻ) có 50% bị hóa giải.
   const victim = harmedPlayer(state, def.effectKey, picked);
   if (victim && dodgeBadEvent(state, victim, rng)) return finalize(state, pend.eventId, `Thố Hoàn của ${victim.name} hóa giải — không có hiệu lực.`, p.id);
-  const note = EVENT_HANDLERS[def.effectKey].apply({ state, p, rng, params: def.params, eventId: pend.eventId }, picked);
-  finalize(state, pend.eventId, note, p.id);
+  const h = EVENT_HANDLERS[def.effectKey];
+  const c: Ctx = { state, p, rng, params: def.params, eventId: pend.eventId };
+  finalize(state, pend.eventId, h.apply(c, picked), p.id);
+  h.after?.(c);
 }
 
 // ---------------------------------------------------------------------------

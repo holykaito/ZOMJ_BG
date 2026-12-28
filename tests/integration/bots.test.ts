@@ -48,7 +48,7 @@ describe('M7 — bot & demo offline', () => {
     c.session = res.data;
     await c.waitFor((x) => x.status === 'playing');
     c.close();
-    await sleep(100);
+    await sleep(500); // người vừa rời có thể đang giữa lượt: chờ server chơi thay xong lượt đó
     const code = res.data.code;
     const g1 = app.rooms.getGame(code)!;
     const v1 = g1.version;

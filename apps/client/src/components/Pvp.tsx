@@ -29,7 +29,7 @@ export function Countdown({ deadline }: { deadline: number | null }) {
 
 /** Gặp mặt: người đang lượt chọn bỏ qua / thách đấu / giao dịch. */
 const ENCOUNTER_BLOCK: Record<string, string> = {
-  BATTLE_USED: 'Lượt này bạn đã giao tranh',
+  BATTLE_USED: 'Lượt này bạn đã giao tranh đủ số trận',
   CEASEFIRE: 'Đang đình chiến',
   PAIR_USED: 'Đã đấu với người này trong vòng này',
   NO_CARDS: 'Bạn chưa có thẻ xuất chiến',

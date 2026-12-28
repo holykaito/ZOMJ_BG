@@ -42,10 +42,11 @@ try {
     assert(!over.length, `Tràn ngang ở ${w}px: ${over}`);
     await p.waitForTimeout(700);
     await p.screenshot({ path: `${OUT}/updates-${w}.png` });
-    await dlg.locator('.up-events').scrollIntoViewIfNeeded();
-    await dlg.locator('.up-events > li').first().evaluate((e) => e.scrollIntoView());
-    await p.waitForTimeout(500);
-    await p.screenshot({ path: `${OUT}/updates-${w}-events.png` });
+    if (UPDATES[0].events.length) {
+      await dlg.locator('.up-events > li').first().evaluate((e) => e.scrollIntoView());
+      await p.waitForTimeout(500);
+      await p.screenshot({ path: `${OUT}/updates-${w}-events.png` });
+    }
     if (w === 1440) await p.keyboard.press('Escape');
     else await dlg.getByRole('button', { name: 'Đóng thông tin cập nhật' }).click();
     assert((await dlg.count()) === 0, 'Không đóng được');
