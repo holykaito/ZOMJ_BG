@@ -72,12 +72,12 @@ describe('Nhật Hòa Phường — thua 1-2 không mất VP / cấp lãnh đị
     return { s, r: s.lastPvpBattle!, t: s.territories[0], d };
   }
   const STRONG = 'hoang-xuyen-chu';
-  it('thua 1-2: lãnh địa cấp 2 không bị hạ, cấp 1 không bị tiếp quản, không tốn lá chắn', () => {
+  it('thua 1-2: lãnh địa cấp 2 không bị hạ, cấp 0 không bị tiếp quản, không tốn lá chắn', () => {
     const lv2 = war([STRONG, STRONG, FILL], [FILL, FILL, 'nhat-hoa-phuong'], 2, true);
     expect([lv2.r.attackerWins, lv2.r.defenderWins, lv2.r.outcome, lv2.r.closeKept]).toEqual([2, 1, 'ATTACKER', true]);
     expect([lv2.t.level, lv2.t.ownerId]).toEqual([2, lv2.d]);
     expect(lv2.t.shield).toBeTruthy();
-    const lv1 = war([STRONG, STRONG, FILL], [FILL, FILL, 'nhat-hoa-phuong'], 1);
+    const lv1 = war([STRONG, STRONG, FILL], [FILL, FILL, 'nhat-hoa-phuong'], 0);
     expect(lv1.s.pending?.kind).not.toBe('capture');
     expect(lv1.t.ownerId).toBe(lv1.d);
   });
@@ -85,7 +85,7 @@ describe('Nhật Hòa Phường — thua 1-2 không mất VP / cấp lãnh đị
     expect(war([STRONG, STRONG, STRONG], [FILL, FILL, 'nhat-hoa-phuong'], 2).t.level).toBe(1);
     expect(war([STRONG, STRONG, FILL], [FILL, FILL, 'bach-lang'], 2).t.level).toBe(1);
     // Bát Nhã phong ấn Nhật Hòa Phường ở vị trí 0 (4-4 hòa); vị trí 2 thủ thắng, vị trí 1 công thắng.
-    const sealed = war(['bat-nha', STRONG, STRONG], ['nhat-hoa-phuong', FILL, FILL], 1);
+    const sealed = war(['bat-nha', STRONG, STRONG], ['nhat-hoa-phuong', FILL, FILL], 0);
     expect(sealed.r.closeKept).toBeUndefined();
     expect(sealed.s.pending?.kind).toBe('capture');
   });

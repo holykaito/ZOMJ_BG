@@ -228,8 +228,8 @@ describe('M3-C. Tuyên chiến lãnh địa', () => {
     pre?.(s);
     return landOn(s, t.tileIndex);
   }
-  it('đặt chân tới: tự nộp phí rồi giao tranh (không lựa chọn); thắng lãnh địa cấp 1: tiếp quản (garrison cũ về dự bị)', () => {
-    let s = war(1, [2, 2, 2], [8, 8, 8]);
+  it('đặt chân tới: tự nộp phí rồi giao tranh (không lựa chọn); thắng lãnh địa cấp 0: tiếp quản (garrison cũ về dự bị)', () => {
+    let s = war(0, [2, 2, 2], [8, 8, 8]);
     expect(s.pending).toBeNull();
     const [c0, c1] = [by(s, 'p0').coins, by(s, 'p1').coins]; // đã gồm phí tự nộp
     expect(s.interrupt).toMatchObject({ kind: 'arrange' });
@@ -251,7 +251,7 @@ describe('M3-C. Tuyên chiến lãnh địa', () => {
     s = act(s, { type: 'captureTerritory', take: true });
     const t = s.territories[0];
     expect(t).toMatchObject({ ownerId: 'p0', level: 1 });
-    expect(by(s, 'p0').coins).toBe(c0 - 100); // cấp 1 -> giá tiếp quản 100
+    expect(by(s, 'p0').coins).toBe(c0 - 100); // cấp 0 -> giá tiếp quản 100
     expect(by(s, 'p1').coins).toBe(c1 + 100);
     expect(by(s, 'p1').cards.every((c) => c.assignment.kind !== 'garrison')).toBe(true);
     expect(s.phase).toBe('TURN_MANAGE');
@@ -334,7 +334,7 @@ describe('M3-C. Tuyên chiến lãnh địa', () => {
     expect(run(true).defenderCard!.final).toBe(match.basePower);
   });
   it('garrison rỗng: attacker thắng ngay không cần sắp xếp; cần ≥1 thẻ hợp lệ; EVT16 phong tỏa phí thua = 0', () => {
-    let s = war(1, [], [8, 8, 8]);
+    let s = war(0, [], [8, 8, 8]);
     expect(s.lastPvpBattle).toMatchObject({ autoWin: true, outcome: 'ATTACKER' });
     expect(s.interrupt).toBeNull();
     expect(s.pending).toMatchObject({ kind: 'capture' });
@@ -442,7 +442,7 @@ describe('M3-E. Mô phỏng nhiều người có PvP (bot ngẫu nhiên)', () =>
           }
           const ids = s.players.flatMap((p) => p.cards.map((c) => c.id));
           expect(new Set(ids).size).toBe(ids.length);
-          for (const t of s.territories) expect(t.ownerId === null ? t.level === 0 : t.level >= 1 && t.level <= 3).toBe(true);
+          for (const t of s.territories) expect(t.ownerId === null ? t.level === 0 : t.level >= 0 && t.level <= 3).toBe(true);
           const inPlay = s.pending?.kind === 'event' ? 1 : 0;
           expect(s.eventDeck.drawPile.length + s.eventDeck.discardPile.length + inPlay).toBe(ENABLED_EVENT_IDS.length);
           for (const d of CARD_DEFINITIONS) expect(ids.filter((id) => s.players.some((p) => p.cards.some((c) => c.id === id && c.definitionId === d.id))).length).toBeLessThanOrEqual(RULES.maxCopiesPerName[d.rarity]);

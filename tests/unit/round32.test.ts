@@ -110,7 +110,7 @@ describe('Bot', () => {
 
   it('thắng trận lãnh địa thì tiếp quản', () => {
     const s = mk();
-    Object.assign(s.territories[0], { ownerId: 'p1', level: 1 });
+    Object.assign(s.territories[0], { ownerId: 'p1', level: 0 });
     const r = landOn(s, 3);
     expect(r.pending?.kind).toBe('capture');
     expect(bot(r)).toEqual({ type: 'captureTerritory', take: true });

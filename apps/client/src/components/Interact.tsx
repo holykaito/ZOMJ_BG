@@ -5,7 +5,7 @@ import { DnDSlots } from './DnDSlots';
 import { cardUsage, cardUsageInfo } from './usage';
 import { useEffect, useMemo, useState } from 'react';
 import { BattleReplay } from './BattleReplay';
-import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, sellPrice, type CardView, type EventStatus, type GameView } from '@zomj/game-core';
+import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, justAcquired, sellPrice, type CardView, type EventStatus, type GameView } from '@zomj/game-core';
 import { Card } from './Card';
 import { ArtCard, CardBack } from './ArtCard';
 import { ElIcon, SCENE_ART, StatusIcon, TILE_ART, UiIcon, eventArt, regionArt } from '../assets/registry';
@@ -255,7 +255,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     body = (
       <>
         <p>
-          Bạn về lãnh địa của mình (cấp {q.level}). Nâng lên <strong>cấp {q.level + 1}</strong>: phí qua đường {RULES.territory.tollByLevel[String(q.level + 1)]} linh thạch, +1 VP. Mỗi lượt nâng cấp tối đa 1 lần.
+          Bạn về lãnh địa của mình (cấp {q.level}). Nâng lên <strong>cấp {q.level + 1}</strong>: phí qua đường {RULES.territory.tollByLevel[String(q.level + 1)]} linh thạch, +{RULES.territory.vpByLevel[String(q.level + 1)] - RULES.territory.vpByLevel[String(q.level)]} VP. Mỗi lượt nâng cấp tối đa 1 lần.
         </p>
         {t && <LevelCrest level={t.level} />}
         {opts.length > 0 && (
@@ -288,7 +288,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     title = `🏯 ${regionName(game, pd.territorySlot!)}`;
     body = (
       <>
-        <p>Lãnh địa chưa có chủ. Mua để sở hữu cấp 1 (+1 VP, phí qua đường {RULES.territory.tollByLevel['1']} linh thạch). Sau khi mua có thể phân công trấn thủ ở bước quản lý.</p>
+        <p>Lãnh địa chưa có chủ. Mua để sở hữu cấp 1 (+1 VP, phí qua đường {RULES.territory.tollByLevel['1']} linh thạch). Lượt mua không nâng cấp được. Sau khi mua có thể phân công trấn thủ ở bước quản lý.</p>
         {opts.length > 0 && (
           <label className="check">
             Giảm giá (chỉ 1 nguồn):{' '}
@@ -316,7 +316,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     title = `🏯 Chiến thắng ${regionName(game, pd.territorySlot!)}`;
     body = (
       <>
-        <p>Bạn thắng, được qua miễn phí. Tiếp quản với {price} linh thạch (trả chủ cũ; cấp càng cao càng đắt): lãnh địa về cấp 1, trấn thủ cũ về dự bị của chủ cũ. Nếu không đủ tiền, lãnh địa trở thành vô chủ.</p>
+        <p>Bạn thắng lãnh địa cấp {game.territories.find((x) => x.regionSlot === pd.territorySlot)?.level}. Tiếp quản với {price} linh thạch (trả chủ cũ): lãnh địa lên cấp 1, trấn thủ cũ về dự bị của chủ cũ. Nếu không đủ tiền, lãnh địa trở thành vô chủ.</p>
         <div className="modal-actions">
           <button className={`btn ${me.coins < price ? 'danger' : 'primary'}`} onClick={() => act({ type: 'captureTerritory', take: true })}>
             {me.coins < price ? `Thiếu tiền (${price}): lãnh địa thành vô chủ` : `Tiếp quản ${price}`} <UiIcon name="currency" label="linh thạch" />
@@ -465,6 +465,7 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
     const price = pick ? pick.price : cost;
     const power = g.reduce((a, c) => a + (CARD_BY_ID.get(c.definitionId)?.basePower ?? 0), 0);
     const here = me.position === t.tileIndex;
+    const fresh = justAcquired(game, t);
     const art = region ? assetUrl(regionArt(region.id, 'md')) : null;
     return (
       <section key={t.regionSlot} className="terr-card" style={{ ['--region' as string]: region?.color ?? '#777' }}>
@@ -501,10 +502,10 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
                 ))}
               </select>
             )}
-            <button className="btn primary" title={upBlocked ? 'Thiên Công Đình Trệ: không thể nâng cấp tới hết lượt cá nhân kế tiếp' : undefined} disabled={upBlocked || !canUpgrade || game.currentPlayerId !== game.myId || !here || me.coins < (price ?? 0)} onClick={() => act(pick ? { type: 'upgrade', territorySlot: t.regionSlot, discount: pick.source } : { type: 'upgrade', territorySlot: t.regionSlot })}>
+            <button className="btn primary" title={upBlocked ? 'Thiên Công Đình Trệ: không thể nâng cấp tới hết lượt cá nhân kế tiếp' : undefined} disabled={upBlocked || fresh || !canUpgrade || game.currentPlayerId !== game.myId || !here || me.coins < (price ?? 0)} onClick={() => act(pick ? { type: 'upgrade', territorySlot: t.regionSlot, discount: pick.source } : { type: 'upgrade', territorySlot: t.regionSlot })}>
               ▲ Nâng cấp lên cấp {t.level + 1} · {price} <UiIcon name="currency" label="linh thạch" />
             </button>
-            {!here && <small className="hint">Cần đứng tại ô này</small>}
+            {!here ? <small className="hint">Cần đứng tại ô này</small> : fresh && <small className="hint">Vừa sở hữu, lượt sau mới nâng cấp được</small>}
           </div>
         )}
       </section>
@@ -528,7 +529,7 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
               return (
                 <button key={x.regionSlot} role="tab" aria-selected={x === t} className={`terr-tab ${x === t ? 'on' : ''}`} style={{ ['--region' as string]: r?.color ?? '#777', ...(r ? { backgroundImage: `linear-gradient(#0a0e1a55, #0a0e1acc), url(${assetUrl(regionArt(r.id, 'thumb'))})` } : {}) }} onClick={() => setSlot(x.regionSlot)}>
                   <b>{r?.name}</b>
-                  <span aria-label={`Cấp ${x.level}, ${n} trấn thủ`}>{'★'.repeat(x.level)} <i>{'●'.repeat(n)}{'○'.repeat(3 - n)}</i></span>
+                  <span aria-label={`Cấp ${x.level}, ${n} trấn thủ`}>{'★'.repeat(x.level) || 'Cấp 0'} <i>{'●'.repeat(n)}{'○'.repeat(3 - n)}</i></span>
                 </button>
               );
             })}

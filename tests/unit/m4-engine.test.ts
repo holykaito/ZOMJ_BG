@@ -60,6 +60,7 @@ describe('M4-F. Giảm giá (Thiết Thử, Sơn Đồng, Linh Lộc; đợt 29:
     const c = cur(s).coins;
     s = act(s, { type: 'buyTerritory', discount: tt });
     expect(cur(s).coins).toBe(c - 100);
+    delete s.territories[0].acquiredTurn; // bỏ chặn nâng cấp trong lượt mua (đợt 33) để thử riêng nguồn giảm giá
     expect(() => act(s, { type: 'upgrade', territorySlot: 0, discount: tt })).toThrow(/giảm giá/);
   });
   it('Sơn Đồng 180 -> 80 (thiếu 80 bị từ chối); Linh Lộc 180 -> 120; không cộng 2 nguồn', () => {

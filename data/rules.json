@@ -192,15 +192,24 @@
     "capturePrice": 100,
     "garrisonSlots": 3,
     "upgradeCosts": {
+      "1": 100,
       "2": 180,
       "3": 300
     },
+    "vpByLevel": {
+      "0": 0,
+      "1": 1,
+      "2": 3,
+      "3": 5
+    },
     "ownVisitCoins": {
+      "0": 0,
       "1": 40,
       "2": 70,
       "3": 110
     },
     "tollByLevel": {
+      "0": 0,
       "1": 40,
       "2": 80,
       "3": 150
@@ -208,8 +217,9 @@
     "matchingGarrisonTollBonus": 0.1,
     "maxTollMultiplier": 1.6,
     "lossTollMultiplier": 2,
-    "warLossDowngradeFromLevel": 2,
+    "warLossDowngradeFromLevel": 1,
     "capturePriceByLevel": {
+      "0": 100,
       "1": 100,
       "2": 150,
       "3": 250

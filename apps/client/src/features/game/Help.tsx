@@ -86,7 +86,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
               </div>
               <h3>Kiếm VP</h3>
               <div className="hp-facts">
-                <Fact icon={<UiIcon name="territory" />} big="+1 / 2 / 3">Giữ lãnh địa cấp 1 / 2 / 3</Fact>
+                <Fact icon={<UiIcon name="territory" />} big={`+${[1, 2, 3].map((l) => RULES.territory.vpByLevel[String(l)]).join(" / ")}`}>Giữ lãnh địa cấp 1 / 2 / 3</Fact>
                 <Fact icon={<TileImg t="boss" />} big={`+${G.bossWinVP}`}>Thắng Boss</Fact>
                 <Fact icon={<UiIcon name="battle" />} big={`+${G.pvpWinVP}`}>Thắng người chơi khác</Fact>
               </div>
@@ -123,6 +123,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                     <LevelCrest level={lv} />
                     <dl>
                       <div><dt>{lv === 1 ? 'Giá mua' : 'Nâng cấp'}</dt><dd>{lv === 1 ? T.purchasePrice : T.upgradeCosts[String(lv)]} <Coin /></dd></div>
+                      <div><dt>VP</dt><dd>{T.vpByLevel[String(lv)]} <VP /></dd></div>
                       <div><dt>Khách trả phí</dt><dd>{T.tollByLevel[String(lv)]} <Coin /></dd></div>
                       <div><dt>Chủ ghé nhận</dt><dd>{T.ownVisitCoins[String(lv)]} <Coin /></dd></div>
                     </dl>
@@ -133,9 +134,10 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
               <ol className="hp-steps">
                 <li><span aria-hidden><UiIcon name="currency" /></span><b>Nộp phí</b><small>Tự động</small></li>
                 <li><span aria-hidden><UiIcon name="battle" /></span><b>Giao tranh</b><small>Hòa: chủ nhà thắng</small></li>
-                <li className="good"><span aria-hidden>🏯</span><b>Thắng</b><small>Cấp 1: được tiếp quản, trả {T.capturePriceByLevel['1']} <Coin />. Cấp {T.warLossDowngradeFromLevel}+: hạ 1 cấp</small></li>
+                <li className="good"><span aria-hidden>🏯</span><b>Thắng</b><small>Cấp {T.warLossDowngradeFromLevel} trở lên: hạ 1 cấp. Cấp 0: được tiếp quản, trả {T.capturePriceByLevel['0']} <Coin /></small></li>
                 <li className="bad"><span aria-hidden>💸</span><b>Thua</b><small>Nộp thêm 1 lần phí</small></li>
               </ol>
+              <p className="hp-tip">Vừa mua hoặc tiếp quản: cấp 1, lượt sau mới nâng cấp được. Lãnh địa <b>cấp 0</b> vẫn của chủ cũ nhưng không thu phí, không có VP; chủ về đó dựng lại cấp 1 với giá {T.upgradeCosts['1']} <Coin />.</p>
               <p className="hp-tip">Thẻ cùng hệ với vùng: <b>+{RULES.combat.regionPowerBonus} chiến lực</b>, cả công lẫn thủ. Không đủ tiền tiếp quản: lãnh địa thành <b>vô chủ</b>.</p>
             </>
           )}

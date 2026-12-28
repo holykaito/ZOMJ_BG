@@ -1,6 +1,6 @@
 import { CARD_BY_ID, CARD_DEFINITIONS, EVENT_BY_ID, REGION_BY_ID, RULES } from './config';
 import { fusionNeed, isStuck, tradableCard } from './specialtiles';
-import { battleLimitReached, canGrant, findStatus, hasGlobal, isUsable, rarityWeightsAt, tollQuote, upgradeBlocked, upgradeCost } from './economy';
+import { battleLimitReached, canGrant, findStatus, hasGlobal, isUsable, justAcquired, rarityWeightsAt, territoryVP, tollQuote, upgradeBlocked, upgradeCost } from './economy';
 import { merchantPrice, monsterRoundBonus } from './interactions';
 import { encounterTargets, sideSetup, usableActive } from './pvp';
 import { discountOptions, hasMerchantRefresh, mapleTargets, puppetTargets, runtimeOf, shieldTargets, SUMMON_STEP_KEY } from './mapskills';
@@ -77,7 +77,7 @@ const rating = (c: CardInstance) => definitionRating(c.definitionId) + runtimeOf
 const guardRating = (state: GameState, c: CardInstance, t: TerritoryState) =>
   rating(c) + (GUARD_POWER[defOf(c).effectKey] ?? 0) + (defOf(c).elements.includes(REGION_BY_ID.get(t.regionId)!.element) ? RULES.combat.regionPowerBonus : 0);
 const strongest = (cards: CardInstance[]) => cards.slice().sort((a, b) => rating(b) - rating(a) || a.id.localeCompare(b.id));
-const vpOf = (state: GameState, id: string) => state.players.find((x) => x.id === id)!.achievementVP + state.territories.filter((t) => t.ownerId === id).reduce((a, t) => a + t.level, 0);
+const vpOf = (state: GameState, id: string) => state.players.find((x) => x.id === id)!.achievementVP + state.territories.filter((t) => t.ownerId === id).reduce((a, t) => a + territoryVP(t.level), 0);
 
 /** Mọi cách xếp `cards` vào 3 vị trí (thiếu thẻ thì có vị trí trống). */
 function arrangements(cards: CardInstance[]): (string | null)[][] {
@@ -341,7 +341,7 @@ function bestPrice(state: GameState, p: PlayerState, kind: 'buy' | 'upgrade', sl
 const SAFETY = 40;
 
 function upgradeOffer(state: GameState, p: PlayerState, t: TerritoryState): GameAction | null {
-  if (t.ownerId !== p.id || t.level >= 3 || state.turnCtx.upgradeUsed || upgradeBlocked(state, p.id)) return null;
+  if (t.ownerId !== p.id || t.level >= 3 || justAcquired(state, t) || state.turnCtx.upgradeUsed || upgradeBlocked(state, p.id)) return null;
   const { price, discount } = bestPrice(state, p, 'upgrade', t.regionSlot, upgradeCost(t.level));
   return p.coins >= price + SAFETY ? { type: 'upgrade', territorySlot: t.regionSlot, ...(discount ? { discount } : {}) } : null;
 }

@@ -1,6 +1,6 @@
 import { CARD_BY_ID, ENABLED_EVENT_IDS, EVENT_BY_ID, EVENT_CONFIG, REGION_BY_ID, RULES } from './config';
 import { GameError, fxCard, getPlayer, log } from './ctx';
-import { canGrant, applyStatus, consumeCharge, copiesOf, credit, debitAvailable, directPvpBlocked, findStatus, grantCard, isLocked, isUsable, settleVault, ssrScaleAt, transferAvailable } from './economy';
+import { canGrant, applyStatus, consumeCharge, copiesOf, credit, debitAvailable, directPvpBlocked, findStatus, grantCard, isLocked, isUsable, settleVault, ssrScaleAt, territoryVP, transferAvailable } from './economy';
 import { newCardInstance } from './cards';
 import { Rng } from './rng';
 import { dodgeBadEvent, forcedMoveImmune, leaveTile, triggerMarks } from './mapskills';
@@ -270,7 +270,7 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
   disable_guard_bonuses: { apply: (c) => (globalCycle('DISABLE_GUARD_COMBAT_BONUS')(c), 'Buff chiến lực có điều kiện trấn thủ bị tắt trong 1 vòng.') },
   balance_by_vp: {
     apply: (c) => {
-      const vp = (x: PlayerState) => x.achievementVP + c.state.territories.filter((t) => t.ownerId === x.id).reduce((s, t) => s + t.level, 0);
+      const vp = (x: PlayerState) => x.achievementVP + c.state.territories.filter((t) => t.ownerId === x.id).reduce((s, t) => s + territoryVP(t.level), 0);
       const snap = c.state.players.map((x) => [x, vp(x)] as const);
       const min = Math.min(...snap.map((s) => s[1]));
       const max = Math.max(...snap.map((s) => s[1]));

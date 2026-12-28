@@ -57,7 +57,7 @@ function invariants(s: GameState) {
     for (let sl = 0; sl < 4; sl++) expect(p.cards.filter((c) => c.assignment.kind === 'garrison' && c.assignment.territorySlot === sl).length).toBeLessThanOrEqual(3);
   }
   for (const def of CARD_DEFINITIONS) expect(ids.filter((id) => s.players.some((p) => p.cards.some((c) => c.id === id && c.definitionId === def.id))).length).toBeLessThanOrEqual(RULES.maxCopiesPerName[def.rarity]);
-  for (const t of s.territories) expect(t.ownerId === null ? t.level === 0 : t.level >= 1 && t.level <= 3).toBe(true);
+  for (const t of s.territories) expect(t.ownerId === null ? t.level === 0 : t.level >= 0 && t.level <= 3).toBe(true);
 }
 
 describe('M2-A. Dữ liệu sự kiện', () => {

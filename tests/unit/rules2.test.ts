@@ -33,7 +33,7 @@ describe('Đổi luật đợt 3', () => {
   });
 
   it('giá tiếp quản tăng theo cấp lãnh địa', () => {
-    expect([1, 2, 3].map(capturePriceOf)).toEqual([100, 150, 250]);
+    expect([0, 1, 2, 3].map(capturePriceOf)).toEqual([100, 100, 150, 250]);
   });
 
   it('qua Xuất phát: thưởng tăng dần theo vòng, có trần', () => {

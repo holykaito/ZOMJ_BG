@@ -7,7 +7,7 @@ import { drawStartingDefinitions, newCardInstance } from './cards';
 import { Rng } from './rng';
 import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
-import { battleLimitReached, credit, debitAvailable, grantCard, isUsable, markBattle, rollSkillsBlocked } from './economy';
+import { battleLimitReached, credit, debitAvailable, grantCard, isUsable, markBattle, rollSkillsBlocked, territoryVP } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
 import { activeSkillCards, consumePrime, dicePrime, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, runtimeOf } from './mapskills';
 import { lockSteps } from './trace';
@@ -100,7 +100,7 @@ export function currentPlayerId(state: GameState): string | null {
 const player = getPlayer;
 
 export function ownershipVP(state: GameState, playerId: string): number {
-  return state.territories.filter((t) => t.ownerId === playerId).reduce((s, t) => s + t.level, 0);
+  return state.territories.filter((t) => t.ownerId === playerId).reduce((s, t) => s + territoryVP(t.level), 0);
 }
 
 export function totalVP(state: GameState, playerId: string): number {
