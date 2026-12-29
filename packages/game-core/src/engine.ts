@@ -6,10 +6,10 @@ import { TILE_META, buildBoard, moveForward, pickRegions } from './board';
 import { drawStartingDefinitions, newCardInstance } from './cards';
 import { Rng } from './rng';
 import type { Rules } from './schemas';
-import { GameError, fxCard, getPlayer, log } from './ctx';
+import { GameError, activePlayerId, fxCard, getPlayer, log } from './ctx';
 import { battleLimitReached, credit, debitAvailable, grantCard, isUsable, markBattle, rollSkillsBlocked, territoryVP } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
-import { activeSkillCards, consumePrime, dicePrime, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, runtimeOf } from './mapskills';
+import { activeSkillCards, consumePrime, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, logBattleDice, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, runtimeOf, territoryPassCoins, victoryIncome } from './mapskills';
 import { lockSteps } from './trace';
 import { DRAW_WIN_KEY, resolveSkills, saltedRand, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
@@ -37,7 +37,7 @@ export const GameActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rollModify'), kind: z.enum(['none', 'delta', 'reroll', 'flip']), cardId: z.string().max(40).optional(), delta: z.number().int().min(-2).max(2).optional() }).strict(),
   /** Đợt 12: kỹ năng bản đồ chủ động (Quỷ Nữ Hồng Diệp, Nhất Mục Liên) trước khi gieo hoặc ở bước quản lý. */
   z.object({ type: z.literal('placeMaple'), tile: z.number().int().min(0).max(63) }).strict(),
-  z.object({ type: z.literal('shieldTerritory'), territorySlot: z.number().int().min(0).max(7) }).strict(),
+  z.object({ type: z.literal('shieldTerritory'), territorySlot: z.number().int().min(0).max(7), targetId: z.string().min(1).max(64).optional() }).strict(),
   z.object({ type: z.literal('puppetMove'), targetId: z.string().min(1).max(64), dir: z.union([z.literal(1), z.literal(-1)]) }).strict(),
   z.object({ type: z.literal('summonChoose'), index: z.number().int().min(0).max(2) }).strict(),
   z.object({ type: z.literal('merchantRefresh') }).strict(),
@@ -92,10 +92,8 @@ export function targetVPFor(playerCount: number, rules: Rules = RULES): number {
   return playerCount <= rules.gameEnd.smallTable.maxPlayers ? rules.gameEnd.smallTable.targetVP : rules.gameEnd.targetVP;
 }
 
-export function currentPlayerId(state: GameState): string | null {
-  if (state.phase === 'GAME_OVER' || state.phase === 'LOBBY') return null;
-  return state.turnOrder[state.currentTurnIndex] ?? null;
-}
+/** Người đang phải hành động (người bị Khôi Lỗi Sư đẩy khi đang xử lý ô, còn lại là chủ lượt). */
+export const currentPlayerId = activePlayerId;
 
 const player = getPlayer;
 
@@ -148,7 +146,7 @@ export function createGame(opts: CreateGameOptions): GameState {
     eventDeck: { drawPile: [], discardPile: [] },
     statuses: [],
     pending: null,
-    turnCtx: { upgradeUsed: false, skipMove: false, encounterDone: false, displaced: false, diceModUsed: false, stealUsed: [], stolenFrom: [], postMoveUsed: false, bonusRolls: 0, bonusPending: false },
+    turnCtx: freshTurnCtx(),
     lastEvent: null,
     cardFx: [],
     cardFxSeq: 1,
@@ -193,6 +191,7 @@ export function createGame(opts: CreateGameOptions): GameState {
 /** TURN_PREP: hồi phục thẻ, hết hạn trạng thái sự kiện, rồi WAIT_ROLL (hoặc bỏ di chuyển nếu EVT08). */
 function beginTurn(state: GameState, rng?: Rng) {
   state.phase = 'TURN_PREP';
+  delete state.guest;
   const p = player(state, currentPlayerId(state)!);
   p.turnCount += 1;
   state.turnSerial += 1;
@@ -202,7 +201,7 @@ function beginTurn(state: GameState, rng?: Rng) {
   state.interrupt = null;
   state.rollCtx = null;
   state.pairLog = state.pairLog.filter((k) => k.startsWith(`${state.tableRound}:`));
-  state.turnCtx = { upgradeUsed: false, skipMove: false, encounterDone: false, displaced: false, diceModUsed: false, stealUsed: [], stolenFrom: [], postMoveUsed: false, bonusRolls: 0, bonusPending: false };
+  state.turnCtx = freshTurnCtx();
   for (const c of p.cards) {
     if (c.restUntilTurn !== null && c.restUntilTurn < p.turnCount) c.restUntilTurn = null;
   }
@@ -225,7 +224,6 @@ function doRoll(state: GameState, rules: Rules, rng: Rng) {
   const p = player(state, currentPlayerId(state)!);
   const value = rng.die(rules.board.diceSides);
   diceFaceCoins(state, p, value);
-  dicePrime(state, p, value);
   // Đợt 10: kẹt ở Khe Nứt Thời Không -> phải ra mặt thoát (1/6) mới đi được (không dùng kỹ năng xúc xắc khi trượt).
   if (isStuck(state, p) && !riftRollEscapes(state, p, value)) {
     state.lastRoll = { playerId: p.id, value, from: p.position, to: p.position, passedStart: false, rollId: (state.lastRoll?.rollId ?? 0) + 1, stuck: true };
@@ -264,7 +262,6 @@ function doRollModify(state: GameState, rules: Rules, rng: Rng, a: Extract<GameA
       face = value;
       log(state, `${p.name} gieo lại: ${ctx.value} → ${value}.`, p.id);
       diceFaceCoins(state, p, value);
-      dicePrime(state, p, value);
     } else if (opt.kind === 'flip') {
       // Giác: kết quả mới là mặt đối diện (tính là mặt thật cho gieo thêm 1/6).
       value = rules.board.diceSides + 1 - ctx.value;
@@ -306,6 +303,7 @@ function movePlayer(state: GameState, rules: Rules, rng: Rng, rolled: number, fa
   const { reward, startCards } = grantStartPasses(state, rules, rng, p, mv.startPasses);
   // Huy Dạ Cơ: mỗi ô đi qua có cơ hội nhận linh thạch (chỉ di chuyển bằng xúc xắc).
   stepCoins(state, p, rng, Math.max(1, Math.floor(value)));
+  territoryPassCoins(state, p, from, value);
   state.lastRoll = { playerId: p.id, value: rolled, from, to: mv.to, passedStart: mv.startPasses > 0, rollId: (state.lastRoll?.rollId ?? 0) + 1, ...(stop.by ? { mapleBy: stop.by } : trap.by ? { trapBy: trap.by } : {}) };
   const tile = state.tiles[mv.to];
   markBonusRoll(state, rules, p, face);
@@ -347,6 +345,31 @@ function enterTile(state: GameState, p: PlayerState, rng: Rng, opts: { viaEvent?
   settle(state);
 }
 
+/**
+ * Đợt 37 (Toàn): người bị Khôi Lỗi Sư đẩy (`q`) xử lý ô mới như chính họ dừng ở đó: tự chọn mua, thương hội, sự kiện, bị thu phí và giao tranh...
+ * Lượt của người đẩy (`by`) tạm dừng (giữ phase + turnCtx) rồi tiếp tục ở settle(). Ô Xuất phát trao thưởng như khi đi tới. Không mở gặp mặt.
+ */
+function startGuest(state: GameState, rules: Rules, by: PlayerState, q: PlayerState, rng: Rng) {
+  state.guest = { playerId: q.id, by: by.id, resume: { phase: state.phase, turnCtx: state.turnCtx } };
+  state.turnCtx = { ...freshTurnCtx(), encounterDone: true, displaced: true };
+  if (state.tiles[q.position].type === 'start') {
+    const { reward, startCards } = grantStartPasses(state, rules, rng, q, 1);
+    log(state, `${q.name} tới Xuất phát: +${reward} linh thạch${startCards.length ? `, nhận thức thần ${startCards.join(', ')}` : ''}.`, q.id);
+  }
+  state.phase = 'TILE_ACTION';
+  enterTile(state, q, rng);
+}
+
+/** Người bị đẩy đã xong ô (hoặc rời trận): trả lượt về cho người đẩy. */
+function endGuest(state: GameState) {
+  if (!state.guest) return;
+  state.phase = state.guest.resume.phase;
+  state.turnCtx = state.guest.resume.turnCtx;
+  delete state.guest;
+}
+
+const freshTurnCtx = (): GameState['turnCtx'] => ({ upgradeUsed: false, skipMove: false, encounterDone: false, displaced: false, diceModUsed: false, stealUsed: [], stolenFrom: [], postMoveUsed: false, bonusRolls: 0, bonusPending: false });
+
 /** Không còn pending/encounter/interrupt -> (gặp mặt tùy chọn) -> TURN_MANAGE. */
 function settle(state: GameState) {
   if (state.interrupt) return;
@@ -355,6 +378,7 @@ function settle(state: GameState) {
     const p = player(state, currentPlayerId(state)!);
     state.phase = encounterTargets(state, p).length ? 'OPTIONAL_ENCOUNTER' : 'TURN_MANAGE';
   } else if (ph === 'OPTIONAL_ENCOUNTER' && !state.pending && !encounterTargets(state, player(state, currentPlayerId(state)!)).length) state.phase = 'TURN_MANAGE'; // đã xong, hoặc không còn ai cùng ô
+  if (state.guest && (state.phase as Phase) === 'TURN_MANAGE' && !state.pending && !state.bossEncounter) return endGuest(state);
   // Đợt 9: ra 1/6 -> xử lý ô xong thì gieo thêm (cùng lượt: vẫn tối đa 1 nâng cấp, 1 chỉnh xúc xắc).
   if ((state.phase as Phase) === 'TURN_MANAGE' && state.turnCtx.bonusPending && !state.pending && !state.bossEncounter) {
     state.turnCtx.bonusPending = false;
@@ -506,11 +530,11 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
       break;
     case 'shieldTerritory':
       inManage();
-      doShieldTerritory(state, me(), a.territorySlot);
+      doShieldTerritory(state, me(), a.territorySlot, a.targetId, rng);
       break;
     case 'puppetMove':
       inManage();
-      doPuppetMove(state, me(), a.targetId, a.dir);
+      startGuest(state, rules, me(), doPuppetMove(state, me(), a.targetId, a.dir), rng);
       break;
     case 'summonChoose':
       inTile();
@@ -901,7 +925,10 @@ function fightBossCore(state: GameState, p: PlayerState, boss: BossInstance, ord
   if (res.overall === 'LOSS') songOnPveLoss(state);
   // Hậu chiến PvE: Anh Hoa (thắng) / Đào Hoa (thua); nguồn bị ếch không phát.
   const post = res.overall === 'DRAW' ? [] : pvePostBattle(state, p, order, res.overall === 'WIN', restCardId, (i) => i === res.frogSlot || sk.sealed[0][i]);
-  if (post.length) log(state, post.join('; '), p.id);
+  const income = res.overall === 'WIN' ? victoryIncome(state, p, order, (i) => i === res.frogSlot || sk.sealed[0][i]) : null;
+  if (income) post.push(income);
+  logBattleDice(state, sk.battleDice, [p, null]);
+  if (post.length) log(state, `${p.name}: ${post.join('; ')}.`, p.id);
   const recap = {
     battleId: `bb${state.nextBossSeq++}`,
     bossInstanceId: boss.bossInstanceId,
@@ -1015,6 +1042,7 @@ export function forfeitPlayer(prev: GameState, playerId: string, reason: 'leave'
   const rng = new Rng(state.rngState);
   const p = state.players[pi];
   const wasCurrent = idx === state.currentTurnIndex;
+  const wasGuest = state.guest?.playerId === p.id;
   log(state, reason === 'leave' ? `🏳️ ${p.name} thoát trận: bị xử thua, rời bàn cờ.` : `🏳️ ${p.name} mất kết nối quá lâu: bị xử thua, rời bàn cờ.`, p.id);
   for (const t of state.territories) if (t.ownerId === p.id) { t.ownerId = null; t.level = 0; }
   state.players.splice(pi, 1);
@@ -1036,7 +1064,7 @@ export function forfeitPlayer(prev: GameState, playerId: string, reason: 'leave'
   }
   if (state.interrupt?.kind === 'bossRaid') {
     const br = state.interrupt;
-    if (wasCurrent) finishBossRaid(state);
+    if (wasCurrent || wasGuest) finishBossRaid(state);
     else if (br.queue.includes(p.id)) {
       br.queue = br.queue.filter((x) => x !== p.id);
       delete br.mirages[p.id];
@@ -1050,6 +1078,11 @@ export function forfeitPlayer(prev: GameState, playerId: string, reason: 'leave'
     if (!pend.options.length) state.pending = null;
   }
   if (state.bossEncounter?.playerId === p.id) state.bossEncounter = null;
+  if (wasGuest) {
+    // Người bị đẩy rời trận giữa chừng: bỏ ô của họ, trả lượt về cho người đẩy.
+    state.pending = null;
+    endGuest(state);
+  }
 
   state.turnOrder.splice(idx, 1);
   if (state.turnOrder.length <= 1) {

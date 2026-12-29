@@ -27,7 +27,7 @@ describe('Đợt 29 — số liệu', () => {
   it('chiến lực gốc và hồi chiêu mới', () => {
     expect(['bat-nha', 'di-tan-chan-thien', 'khieu-ca', 'khoi-loi-su'].map((id) => CARD_BY_ID.get(id)!.basePower)).toEqual([4, 5, 4, 5]);
     expect(COOLDOWNS.reroll).toBe(2);
-    expect(RULES.skills).toMatchObject({ allyRetriggerChance: 0.4, dreamNullifyChance: 0.5, lossGrowthTotal: 7 });
+    expect(RULES.skills).toMatchObject({ allyRetriggerChance: 0.4, dreamNullifyChance: 0.7, lossGrowthTotal: 7 });
   });
 });
 

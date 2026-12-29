@@ -1,11 +1,11 @@
 import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES } from './config';
-import { GameError, fxCard, getPlayer, log } from './ctx';
+import { GameError, activePlayerId, fxCard, getPlayer, log } from './ctx';
 import { traceFromSkills } from './trace';
 import { CLOSE_LOSS_KEY, hasDrawWin, liveSlots, resolveSkills, reviveFirstLoss, saltedRand, type SSide, type SUnit } from './skills';
 import { battleLimitReached, chargeMandatory, markBattle, consumeCharge, credit, debitAvailable, directPvpBlocked, findStatus, garrisonCards, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, transferAvailable } from './economy';
 
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw } from './events';
-import { shieldOf, lossGrowth, consumeSong, consumePrime, foeSwap, runtimeOf, skillLocked } from './mapskills';
+import { shieldOf, logBattleDice, lossGrowth, consumeSong, consumePrime, foeSwap, runtimeOf, skillLocked, victoryIncome } from './mapskills';
 import type { BattleSetup, BattleSource, CardInstance, EncounterBlock, GameState, Interrupt, InterruptView, PlayerState, PvpRecap, PvpSlotRecap, TradeOffer } from './types';
 
 /**
@@ -226,6 +226,10 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   const swaps = foeSwap(state, b, A, D);
   const sa = sideSetup(state, A, b.lineups[A.id], war ? 'ATTACK' : 'DIRECT', b.targets[A.id] ?? {});
   const sd = sideSetup(state, D, b.lineups[D.id], war ? 'DEFEND' : 'DIRECT', b.targets[D.id] ?? {});
+  for (const w of swaps) {
+    const [src, own] = w.side === 'D' ? [sa, b.lineups[A.id]] : [sd, b.lineups[D.id]];
+    src.swapped = { srcSlot: own.indexOf(w.cardId), targetSlots: w.slots };
+  }
   if (autoWin) sa.locked = sd.locked = undefined; // không giao tranh thật: hiệu ứng "trận kế tiếp" giữ nguyên
   const regionId = war ? territoryOf(state, b.territorySlot!).regionId : null;
   const res = resolveSkills([sa, sd], { regionId, regionElement: elem, disableGuardBonus: hasGlobal(state, 'DISABLE_GUARD_COMBAT_BONUS'), rand: saltedRand(state.rngState, b.battleId) });
@@ -279,7 +283,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   const aW = slots.filter((x) => x.result === 'A').length;
   const dW = slots.filter((x) => x.result === 'D').length;
   const outcome: PvpRecap['outcome'] = autoWin ? 'ATTACKER' : aW > dW ? 'ATTACKER' : dW > aW ? 'DEFENDER' : war ? 'DEFENDER' : 'DRAW';
-  const rec: PvpRecap = { trace: traceFromSkills([sa, sd], res, elem ? `Hệ ${elem} (lãnh địa)` : null), battleId: b.battleId, source: b.source, attackerId: A.id, defenderId: D.id, territorySlot: b.territorySlot, tableRound: state.tableRound, slots, attackerWins: aW, defenderWins: dW, outcome, coinsMoved: 0, vp: 0, tollPaid: 0, tollDebt: 0, autoWin, ...(swaps.length ? { swaps } : {}), ...(b.absentCardId ? { absentDefinitionId: D.cards.find((c) => c.id === b.absentCardId)?.definitionId } : {}) };
+  const rec: PvpRecap = { trace: traceFromSkills([sa, sd], res, elem ? `Hệ ${elem} (lãnh địa)` : null), battleId: b.battleId, source: b.source, attackerId: A.id, defenderId: D.id, territorySlot: b.territorySlot, tableRound: state.tableRound, slots, attackerWins: aW, defenderWins: dW, outcome, coinsMoved: 0, vp: 0, tollPaid: 0, tollDebt: 0, autoWin, ...(swaps.length ? { swaps: swaps.map(({ side, slots: at }) => ({ side, slots: at })) } : {}), ...(b.absentCardId ? { absentDefinitionId: D.cards.find((c) => c.id === b.absentCardId)?.definitionId } : {}) };
   const winner = outcome === 'ATTACKER' ? A : outcome === 'DEFENDER' ? D : null;
   const loser = outcome === 'ATTACKER' ? D : outcome === 'DEFENDER' ? A : null;
   const ws: 0 | 1 = outcome === 'ATTACKER' ? 0 : 1;
@@ -334,6 +338,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
     note = toll ? ` ${A.name} nộp thêm ${toll} linh thạch${r.debt ? ` (ghi nợ ${r.debt})` : ''}.` : '';
   }
 
+  if (!autoWin) logBattleDice(state, res.battleDice, [A, D]);
   // Hậu chiến (POST_RESULT / POST_REWARD): chỉ thẻ có mặt, không bị phong ấn.
   const lineupSet = (s: 0 | 1) => (s === 0 ? sa : sd);
   const liveKeys = (s: 0 | 1, key: string) => [0, 1, 2].filter((i) => lineupSet(s).units[i]?.key === key && !res.sealed[s][i]);
@@ -348,18 +353,10 @@ function resolveBattle(state: GameState, autoWin: boolean) {
         extra.push('Tửu Thôn +1 runtime');
       }
     }
-    if (!war) {
-      const defs = new Set<string>();
-      for (const i of liveKeys(ws, 'weaken_income')) {
-        const d = lineupSet(ws).units[i]!.defId;
-        if (defs.has(d)) continue;
-        defs.add(d);
-        credit(state, winner.id, 50);
-        extra.push('Thanh Hành Đăng +50');
-      }
-    }
+    const income = victoryIncome(state, winner, b.lineups[winner.id], (i) => res.sealed[ws][i]);
+    if (income) extra.push(income);
     for (const sl of slots) if (sl.saved) extra.push(sl.saved.by === 'revive' ? 'Đào Hoa Yêu hồi sinh 1 vị trí → hòa' : 'Thần Điện Ban Ân: vị trí thua → hòa');
-    if (!war && winner.id === A.id && state.turnOrder[state.currentTurnIndex] === A.id && !state.turnCtx.postMoveUsed && liveKeys(0, 'pvp_move_2').length) state.pending = { kind: 'postMove' };
+    if (!war && winner.id === A.id && activePlayerId(state) === A.id && !state.turnCtx.postMoveUsed && liveKeys(0, 'pvp_move_2').length) state.pending = { kind: 'postMove' };
     if (extra.length) note += ` (${extra.join('; ')})`;
   }
   // Đợt 13: Khiêu Đệ của bên thua (có mặt, không bị phong ấn) +1 tích lũy.

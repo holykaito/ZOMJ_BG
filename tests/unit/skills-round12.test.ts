@@ -187,7 +187,7 @@ describe('Nhất Mục Liên — lá chắn lãnh địa', () => {
     nml.assignment = { kind: 'active', slot: 0 };
     by(s, d.id).cards.filter((c) => c.assignment.kind === 'active' && c.id !== nml.id && (c.assignment as { slot: number }).slot === 0).forEach((c) => (c.assignment = { kind: 'reserve' }));
     expect(toGameView(s, d.id, new Set()).mySkills?.shield?.slots).toEqual([t.regionSlot]);
-    s = act(s, { type: 'shieldTerritory', territorySlot: t.regionSlot }, d.id);
+    s = act(s, { type: 'shieldTerritory', territorySlot: t.regionSlot, targetId: a.id }, d.id);
     expect(s.territories[0].shield).toMatchObject({ ownerId: d.id });
     expect(by(s, d.id).cards.find((c) => c.id === nml.id)!.cooldowns.territory_shield).toBe(by(s, d.id).turnCount + 3);
     // Người tấn công tới lãnh địa không trấn thủ -> thắng ngay, nhưng không có quyền tiếp quản.

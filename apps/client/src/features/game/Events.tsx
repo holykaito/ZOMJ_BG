@@ -1,4 +1,4 @@
-import { CARD_BY_ID, EVENT_BY_ID, MARK_SOURCE, REGION_BY_ID, type EventStatus, type GameView } from '@zomj/game-core';
+import { CARD_BY_ID, EVENT_BY_ID, MARK_SOURCE, REGION_BY_ID, SEAL_SOURCE, type EventStatus, type GameView } from '@zomj/game-core';
 import { StatusIcon, TILE_ART, UiIcon, eventArt } from '../../assets/registry';
 import { PawnImg } from '../../components/Pawn';
 import { statusLabel } from '../../components/Interact';
@@ -14,7 +14,7 @@ export const EVENT_CATEGORY: Record<string, { label: string; cls: string }> = {
 };
 
 /** Hiệu ứng không đến từ lá sự kiện. */
-const OTHER_SOURCE: Record<string, { name: string; cat: string }> = { SHRINE: { name: 'Thần Xã', cat: 'BENEFICIAL' }, [MARK_SOURCE]: { name: 'dấu Bỉ Ngạn Hoa', cat: 'NEGATIVE' } };
+const OTHER_SOURCE: Record<string, { name: string; cat: string }> = { SHRINE: { name: 'Thần Xã', cat: 'BENEFICIAL' }, [MARK_SOURCE]: { name: 'dấu Bỉ Ngạn Hoa', cat: 'NEGATIVE' }, [SEAL_SOURCE]: { name: 'Nhất Mục Liên', cat: 'NEGATIVE' } };
 
 function durationText(game: GameView, s: EventStatus, ownerName: string | undefined, ownerTurns: number | undefined): string {
   const parts: string[] = [];

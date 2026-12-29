@@ -6,6 +6,9 @@ import {
   toGameView, defaultTurnAction, type GameAction, type GameState, type RoomSettings,
 } from '@zomj/game-core';
 
+// Đợt 37: Tọa Phu +75 mỗi lãnh địa đi qua có test riêng (round37-skills.test.ts); tắt ở đây để số tiền chỉ phản ánh luật đang xét.
+RULES.skills.territoryPassCoins = 0;
+
 const settings: RoomSettings = { maxPlayers: 8, mode: 'casual', restEnabled: true, manualRegionIds: null };
 const mk = (n = 3, seed = 11) =>
   legacyHands(createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed }));

@@ -169,7 +169,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   }, [lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (myTurn && game.phase === 'WAIT_ROLL') play('turn');
-  }, [myTurn, game.currentPlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [myTurn && !game.guest, game.guest?.by ?? game.currentPlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
   const over = game.phase === 'GAME_OVER' && !held;
   useEffect(() => {
     if (over) play('over');
@@ -474,7 +474,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
               <>
                 <div className="tc-who">
                   <span className="seat-dot small" style={{ background: current?.color }} />
-                  {myTurn ? <strong>Lượt của bạn</strong> : <strong>Lượt của {current?.name}</strong>}
+                  {game.guest ? <strong>{myTurn ? 'Bạn bị đẩy: xử lý ô này' : `${current?.name} bị đẩy, đang xử lý ô`}</strong> : myTurn ? <strong>Lượt của bạn</strong> : <strong>Lượt của {current?.name}</strong>}
                 </div>
                 <div className="tc-phase">{waitingFor ? `${waitingFor} · ${phaseText}` : phaseText}</div>
                 {current && current.riftFailed !== null && !over && (
@@ -616,6 +616,9 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
 /** Đợt 12: kỹ năng bản đồ chủ động — Quỷ Nữ Hồng Diệp (lá phong), Nhất Mục Liên (lá chắn lãnh địa); đợt 14: Khôi Lỗi Sư (đẩy người chơi). */
 function MapSkillBar({ game, act }: { game: GameView; act: (a: unknown) => void }) {
   const sk = game.mySkills!;
+  const [foe, setFoe] = useState<string | null>(null);
+  const foes = sk.shield?.foes ?? [];
+  const sealed = foe && foes.includes(foe) ? foe : foes[0];
   const tileName = (i: number) => {
     const t = game.territories.find((x) => x.tileIndex === i);
     return t ? REGION_BY_ID.get(t.regionId)?.name ?? `Ô ${i}` : TILE_META[game.tiles[i].type].label;
@@ -639,10 +642,10 @@ function MapSkillBar({ game, act }: { game: GameView; act: (a: unknown) => void 
             const name = game.players.find((x) => x.id === t.id)?.name ?? t.id;
             return (
               <span key={t.id} className="ms-pair">
-                <button className="btn small" onClick={() => act({ type: 'puppetMove', targetId: t.id, dir: -1 })} title={`Đẩy ${name} lùi 1 ô (tới ô ${t.tiles[1]}), không kích hoạt ô`}>
+                <button className="btn small" onClick={() => act({ type: 'puppetMove', targetId: t.id, dir: -1 })} title={`Đẩy ${name} lùi 1 ô (tới ô ${t.tiles[1]} · ${tileName(t.tiles[1])}), người đó phải xử lý ô mới`}>
                   ◀ {name}
                 </button>
-                <button className="btn small" onClick={() => act({ type: 'puppetMove', targetId: t.id, dir: 1 })} title={`Đẩy ${name} tiến 1 ô (tới ô ${t.tiles[0]}), không kích hoạt ô`}>
+                <button className="btn small" onClick={() => act({ type: 'puppetMove', targetId: t.id, dir: 1 })} title={`Đẩy ${name} tiến 1 ô (tới ô ${t.tiles[0]} · ${tileName(t.tiles[0])}), người đó phải xử lý ô mới`}>
                   {name} ▶
                 </button>
               </span>
@@ -652,11 +655,24 @@ function MapSkillBar({ game, act }: { game: GameView; act: (a: unknown) => void 
       )}
       {sk.shield && (
         <div className="ms-row">
+          {foes.length > 0 && (
+            <>
+              <span className="ms-title">📿 Niêm phong</span>
+              {foes.map((id) => {
+                const q = game.players.find((x) => x.id === id);
+                return (
+                  <button key={id} className="btn small ms-foe" style={{ ['--seat' as string]: q?.color }} aria-pressed={id === sealed} onClick={() => setFoe(id)} title={`Khóa 1 thức thần xuất chiến ngẫu nhiên của ${q?.name} trong ${RULES.skills.sealFoeTurns} lượt`}>
+                    {q?.name}
+                  </button>
+                );
+              })}
+            </>
+          )}
           <span className="ms-title">🛡️ Lá chắn</span>
           {sk.shield.slots.map((slot) => {
             const t = game.territories.find((x) => x.regionSlot === slot)!;
             return (
-              <button key={slot} className="btn small" onClick={() => act({ type: 'shieldTerritory', territorySlot: slot })} title="Lần phòng thủ thất bại kế tiếp không bị chiếm hay hạ cấp">
+              <button key={slot} className="btn small" onClick={() => act({ type: 'shieldTerritory', territorySlot: slot, ...(sealed ? { targetId: sealed } : {}) })} title="Lần phòng thủ thất bại kế tiếp không bị chiếm hay hạ cấp">
                 {REGION_BY_ID.get(t.regionId)?.name ?? `Vùng ${slot + 1}`}
               </button>
             );

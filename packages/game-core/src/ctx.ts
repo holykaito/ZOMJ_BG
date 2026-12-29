@@ -26,7 +26,8 @@ export function getPlayer(state: GameState, id: string): PlayerState {
   return p;
 }
 
+/** Người đang phải hành động: người bị Khôi Lỗi Sư đẩy (đợt 37) nếu có, còn lại là chủ lượt. */
 export function activePlayerId(state: GameState): string | null {
   if (state.phase === 'GAME_OVER' || state.phase === 'LOBBY') return null;
-  return state.turnOrder[state.currentTurnIndex] ?? null;
+  return state.guest?.playerId ?? state.turnOrder[state.currentTurnIndex] ?? null;
 }

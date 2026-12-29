@@ -28,6 +28,23 @@ export interface GameUpdate {
 
 export const UPDATES: GameUpdate[] = [
   {
+    id: '2026-12-29',
+    date: '29/12/2026',
+    cards: [
+      { id: 'huy-da-co', skill: ['Mỗi ô đi qua có 25% nhận 10 linh thạch.', 'Nhận 30 linh thạch. Càng ít linh thạch so với người khác thì tỉ lệ càng cao: từ 25% tới 100%.'] },
+      { id: 'ngoc-tao-tien', skill: ['Thắng cặp: 1 đồng minh được cộng phần chiến lực chênh lệch.', 'Đồng minh được cộng phần chênh lệch và thêm 2.'] },
+      { id: 'bat-tuong-ho-thien', skill: ['Gieo ra 1 hoặc 6 thì bản thân +3 chiến lực ở trận kế tiếp.', 'Đầu trận, lắc 1 xúc xắc: ra 1 hoặc 6 thì mọi đối thủ -3 chiến lực.'] },
+      { id: 'nhat-muc-lien', skill: ['Đặt lá chắn lên 1 lãnh địa của mình.', 'Đặt lá chắn, đồng thời niêm phong 1 thức thần xuất chiến ngẫu nhiên của đối thủ đã chọn trong 2 lượt.'] },
+      { id: 'thanh-hanh-dang', skill: ['+50 linh thạch khi thắng người chơi khác, không tính tranh lãnh địa.', '+50 linh thạch khi thắng trận bất kỳ, kể cả lãnh địa, Yêu quái và Boss.'] },
+      { id: 'yen-yen-la', skill: ['Đổi chỗ 2 thẻ đối phương; hồi chiêu 3 lượt.', 'Thẻ bị đổi không thuộc hệ Quang hoặc Hỏa còn bị -1 chiến lực; hồi chiêu 2 lượt.'] },
+      { id: 'khoi-loi-su', skill: ['Đẩy 1 người chơi 1 ô, không kích hoạt ô đó.', 'Người bị đẩy phải xử lý ô mới.'] },
+      { id: 'truy-nguyet-than', skill: ['Gieo ra 1 hoặc 6: nhận 80 linh thạch.', 'Nhận 100 linh thạch và bản thân +2 chiến lực ở trận kế tiếp (không cộng dồn).'] },
+      { id: 'thuc-mong-mo', skill: ['Tỉ lệ ban đầu 50%.', 'Tỉ lệ ban đầu 70%.'] },
+      { id: 'toa-phu', skill: ['+200 linh thạch mỗi lần qua ô Xuất phát.', 'Thêm +75 linh thạch mỗi lần đi qua một lãnh địa.'] },
+    ],
+    events: [],
+  },
+  {
     id: '2026-12-28',
     date: '28/12/2026',
     rules: [

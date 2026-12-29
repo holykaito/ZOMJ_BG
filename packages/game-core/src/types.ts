@@ -51,7 +51,7 @@ export interface CardInstance {
   /** Đợt 14b: Bì Sa Thiên Môn — linh thạch đã nhận chưa đủ 1 ấn ký, và số ấn ký. */
   sealProgress?: number;
   seals?: number;
-  /** Đợt 14b: Bất Tương Hồ Thiền đã lắc ra 1/6, chờ trận kế tiếp. */
+  /** Hoa Điểu Quyển (đợt 23) / Truy Nguyệt Thần (đợt 37) đã được nạp, chờ trận kế tiếp. */
   primed?: boolean;
 }
 
@@ -213,6 +213,14 @@ export interface GameState {
   tileMarks?: TileMark[];
   /** Quỷ Nữ Hồng Diệp (đợt 12): ô có lá phong (đối thủ đầu tiên đi qua phải dừng). */
   mapleMarks?: TileMark[];
+  /** Đợt 37: người vừa bị Khôi Lỗi Sư đẩy đang xử lý ô thay cho người đang lượt (`by`); xong thì khôi phục `resume`. */
+  guest?: GuestTurn;
+}
+
+export interface GuestTurn {
+  playerId: string;
+  by: string;
+  resume: { phase: Phase; turnCtx: TurnContext };
 }
 
 export interface DiceOption {
@@ -419,7 +427,7 @@ export interface CardView {
   runtimeBonus?: number;
   /** Đợt 14: điểm tích Khiêu Ca; chỉ để hiển thị. */
   songCharge?: number;
-  /** Đợt 14b: ấn ký Bì Sa Thiên Môn / Bất Tương Hồ Thiền đã sẵn +3; chỉ để hiển thị. */
+  /** Ấn ký Bì Sa Thiên Môn / thẻ đã được nạp cho trận kế; chỉ để hiển thị. */
   seals?: number;
   primed?: boolean;
 }
@@ -461,7 +469,10 @@ export interface GameView {
   players: PlayerPublicView[];
   outPlayers: OutPlayer[];
   turnOrder: string[];
+  /** Người đang phải hành động trong lượt; khác chủ lượt khi có `guest`. */
   currentPlayerId: string | null;
+  /** Đợt 37: người bị Khôi Lỗi Sư đẩy đang xử lý ô trong lượt của `by`. */
+  guest: { playerId: string; by: string } | null;
   tableRound: number;
   maxTableRounds: number;
   lastRoll: LastRoll | null;
@@ -499,7 +510,7 @@ export interface GameView {
   /** Ô có lá phong Quỷ Nữ Hồng Diệp (công khai). */
   mapleMarks: TileMark[];
   /** Kỹ năng bản đồ chủ động người xem dùng được ngay lúc này (chỉ người đang lượt). */
-  mySkills?: { maple?: { cardId: string; tiles: number[] }; shield?: { cardId: string; slots: number[] }; puppet?: { cardId: string; targets: { id: string; tiles: [number, number] }[] } };
+  mySkills?: { maple?: { cardId: string; tiles: number[] }; shield?: { cardId: string; slots: number[]; foes: string[] }; puppet?: { cardId: string; targets: { id: string; tiles: [number, number] }[] } };
 }
 
 export interface InterruptView {
