@@ -422,6 +422,7 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 ## Ảnh lãnh địa mới (2026-12-29, theo yêu cầu của Toàn; không đổi luật)
 - Thay tranh Cao Thiên Nguyên, Linh Lộc Sơn, Nhật Luân Thành, Sông Hoang Xuyên, Bình An Kinh. Linh Lộc Sơn đổi hẳn cảnh: đảo thiêng giữa biển bão thay cho núi sấm tím.
 - Thay ảnh: `python -I scripts/region_art.py <thư mục ảnh>` (tên file chứa regionId), rồi chỉnh toạ độ của vùng đó trong `REGION_MOTION` (`tileMotion.ts`) vì chuyển động đo theo từng tranh.
+- Lớp phủ của 5 vùng này lấy màu theo tranh và phủ nhẹ hơn (`styles/region-tint.css`, theo `data-region`); khung, bảng tên, icon giữ màu vùng. Thay tranh thì xem lại màu `--tint`.
 
 ## Đợt 31 — giảm tỉ lệ SSR các vòng đầu (2026-12-25, theo yêu cầu của Toàn; các con số do Claude đặt, chỉnh trong data/rules.json)
 - `ssrEarlyScale`: trọng số SSR nhân 0,2 ở vòng bàn 1-3, 0,5 ở vòng 4-6, 0,75 ở vòng 7-9; từ vòng 10 như cũ. Áp dụng ở mọi chỗ rút theo `rarityWeightsAt` (Triệu hồi, Linh Khí Thịnh Thế, Thương hội kể cả phần cộng của Thanh Oa Từ Khí, Thần Xã) và `ssrChance` của Thần Vực Triệu Linh. Không đổi: thẻ thưởng Xuất phát, các mốc SSR theo vòng của sự kiện khác, Điện Dung Hợp.

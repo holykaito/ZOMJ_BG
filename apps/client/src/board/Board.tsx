@@ -132,6 +132,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
             <button
               key={t.regionSlot}
               data-zone={t.regionSlot}
+              data-region={region?.id}
               className={`zone zone-${zone} el-${region ? ELEMENT_ART[region.element] ?? 'neutral' : 'none'} ${owner ? `owned lv-${t.level}` : ''} ${selected === t.tileIndex ? 'selected' : ''}`}
               style={{ ['--region' as string]: region?.color ?? '#777', ...(owner ? { ['--seat' as string]: owner.color } : {}) }}
               onClick={() => onSelect(t.tileIndex)}
@@ -207,6 +208,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
             key={tile.index}
             role="gridcell"
             data-tile={tile.index}
+            data-region={region?.id}
             className={`tile tile-${tile.type} ${region ? `el-${ELEMENT_ART[region.element] ?? 'neutral'}` : ''} ${owner ? 'tile-owned' : ''} ${isCorner ? 'corner' : ''} ${selected === tile.index ? 'selected' : ''} ${here.length ? 'occupied' : ''} ${activeHere ? 'active-turn' : ''} ${focusTile === tile.index ? 'focus' : ''} ${game.lastRoll?.to === tile.index ? 'landed' : ''}`}
             style={{ gridRow: row + 1, gridColumn: col + 1, ['--region' as string]: region?.color, ...(owner ? { ['--seat' as string]: owner.color } : {}) }}
             onClick={() => onSelect(tile.index)}
