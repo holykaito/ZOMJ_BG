@@ -81,7 +81,7 @@
 }
 .cx-fit .art-card.mini { width: 100%; }
 /* Ngoài trận: che cả nút loa và khung chat nổi. Trong trận giữ tầng chung để màn giao tranh vẫn hiện lên trên. */
-.home .codex-bg, .lobby .codex-bg { z-index: 130; }
+body > .codex-bg { z-index: 130; }
 /* Tên thẻ hiện đủ (tối đa 2 dòng); khung chi tiết đã có tên và chiến lực ở dưới nên thẻ lớn bỏ dải tên. */
 .codex .cx-cards .ac-name { width: 100%; box-sizing: border-box; padding: 0 3px; line-height: 1.15; text-align: center; white-space: normal; overflow: visible; text-wrap: balance; }
 .cx-card .ac-plate { display: none; }

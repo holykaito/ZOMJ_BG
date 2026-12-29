@@ -1,8 +1,8 @@
 import { PawnImg } from '../components/Pawn';
 import { useEffect, useRef, useState } from 'react';
-import { BOSS_BY_ID, NEUTRAL_REGION_IMAGE, REGION_BY_ID, TILE_META, type GameView, type PlayerPublicView } from '@zomj/game-core';
+import { BOSS_BY_ID, NEUTRAL_REGION_IMAGE, REGION_BY_ID, TILE_META, elementsOfRegion, type GameView, type PlayerPublicView } from '@zomj/game-core';
 import { assetUrl } from '../components/ui';
-import { ELEMENT_ART, ElIcon, TileArt, UiIcon, tileArtSrc, regionArt } from '../assets/registry';
+import { ELEMENT_ART, ElIcon, RegionEls, TileArt, UiIcon, tileArtSrc, regionArt } from '../assets/registry';
 import { GRID, tileCell } from './layout';
 import { fxMs } from '../features/game/fxSpeed';
 import { ROLL_LEAD_MS } from '../features/game/Flow';
@@ -149,9 +149,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
                 {owner && <LevelCrest level={t.level} className="zone-crest" />}
                 <span className="zone-meta">
                   {region && (
-                    <>
-                      <ElIcon element={region.element} /> {region.element}
-                    </>
+                    <RegionEls region={region} />
                   )}
                   {' · '}
                   {owner ? (
@@ -211,7 +209,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
             style={{ gridRow: row + 1, gridColumn: col + 1, ['--region' as string]: region?.color, ...(owner ? { ['--seat' as string]: owner.color } : {}) }}
             onClick={() => onSelect(tile.index)}
             aria-label={`Ô ${tile.index}: ${region ? `Lãnh địa ${region.name}` : bossName ? `Boss ${bossName}` : meta.label}${here.length ? `, có ${here.map((p) => p.name).join(', ')}` : ''}`}
-            title={`${label}${region ? ` (${region.element})` : ''}${owner ? ` · Chủ: ${owner.name}` : ''}`}
+            title={`${label}${region ? ` (${elementsOfRegion(region).join(', ')})` : ''}${owner ? ` · Chủ: ${owner.name}` : ''}`}
           >
             <span className="tile-idx">{tile.index}</span>
             {owner && terr && <LevelBanner level={terr.level} color={owner.color} owner={owner.name} />}
@@ -221,7 +219,7 @@ export function Board({ game, selected, onSelect, focusTile = null, overlay, bot
             </span>
             {region ? (
               <span className="tile-name terr-plate">
-                <ElIcon element={region.element} />
+                {elementsOfRegion(region).map((e) => <ElIcon key={e} element={e} />)}
                 <span className="tp-name">{label}</span>
 
               </span>

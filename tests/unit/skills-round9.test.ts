@@ -21,7 +21,7 @@ function keys(s: GameState, id: string, ks: string[]) {
 const u = (key: string, base: number, id?: string): SUnit => ({ cardId: id ?? `${key}-${base}`, defId: key, key, base, runtime: 0, elements: [] });
 const plain = (base: number, i = 0): SUnit => u('', base, `x${i}-${base}`);
 const side = (units: (SUnit | null)[], targets: Record<string, number> = {}, role: SSide['role'] = 'DIRECT'): SSide => ({ units, role, targets });
-const run = (a: SSide, b: SSide) => resolveSkills([a, b], { regionId: null, regionElement: null, disableGuardBonus: false });
+const run = (a: SSide, b: SSide) => resolveSkills([a, b], { regionId: null, regionFavored: null, disableGuardBonus: false });
 const fixedRng = (v: number) => ({ next: () => v }) as unknown as Rng;
 
 describe('Đợt 9 — dữ liệu', () => {
@@ -198,7 +198,7 @@ describe('Phán Quan — chọn vị trí đối phương, kích hoạt kỹ nă
     expect(r.finals[1][0]).toBe(3);
   });
   it('Yêu quái/Boss (không kỹ năng thẻ) không bao giờ bị trừ', () => {
-    const r = resolveSkills([side([pq, null, null], {}, 'PVE'), { units: [plain(6), null, null], role: 'PVE', targets: {}, sealImmune: true }], { regionId: null, regionElement: null, disableGuardBonus: false });
+    const r = resolveSkills([side([pq, null, null], {}, 'PVE'), { units: [plain(6), null, null], role: 'PVE', targets: {}, sealImmune: true }], { regionId: null, regionFavored: null, disableGuardBonus: false });
     expect(r.finals[1][0]).toBe(6);
   });
 });
@@ -219,7 +219,7 @@ describe('Cô Hoạch Điểu — +1 mỗi đồng minh khác kích hoạt kỹ 
       { units: [ch, u('weaken_lock_2', 4), u('weaken_all_1', 4)], role: 'PVE', targets: {}, extraAllyActivations: extra },
       { units: [plain(1), plain(5), plain(5)], role: 'PVE', targets: {}, sealImmune: true },
     ];
-    const info = { regionId: null, regionElement: null, disableGuardBonus: false };
+    const info = { regionId: null, regionFavored: null, disableGuardBonus: false };
     expect(resolveSkills(sides(0), info).finals[0][0]).toBe(7);
     expect(resolveSkills(sides(1), info).finals[0][0]).toBe(8);
   });

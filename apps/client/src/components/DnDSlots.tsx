@@ -3,6 +3,7 @@ import { usePointerDrag } from './usePointerDrag';
 import { CARD_BY_ID, type CardView } from '@zomj/game-core';
 import { ArtCard } from './ArtCard';
 import type { UsageInfo } from './usage';
+import { powerProps } from './SlotPicker';
 
 /**
  * Kéo thả thẻ (ảnh) vào các vị trí. Chỉ là giao diện: `onChange(order)` trả về thứ tự mới đầy đủ,
@@ -20,6 +21,7 @@ export function DnDSlots({
   compact,
   usageFor,
   trayTitle,
+  bonusFor,
 }: {
   order: (string | null)[];
   /** Thẻ có thể đặt vào (đã lọc: không nghỉ, không bị khóa) + thẻ đang ở trong slot. */
@@ -32,7 +34,10 @@ export function DnDSlots({
   /** Băng nhãn rõ trên thẻ ở khay (xuất chiến / trấn thủ vùng nào). */
   usageFor?: (c: CardView) => UsageInfo | undefined;
   trayTitle?: string;
+  /** Đợt 34: chiến lực lãnh địa cộng cho thẻ (hiện số xanh). */
+  bonusFor?: (c: CardView) => number;
 }) {
+  const power = (c: CardView) => powerProps({ id: c.id, definitionId: c.definitionId, card: c, bonus: bonusFor?.(c) });
   const [moved, setMoved] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null); // thẻ đang chọn (bấm) chờ bấm vào vị trí
   const byId = new Map(cards.map((c) => [c.id, c]));
@@ -85,7 +90,7 @@ export function DnDSlots({
               <div className="bg-label"><i aria-hidden>{i + 1}</i> {name}</div>
               {c ? (
                 <div className={`dnd-card ${drag.dragging === c.id ? 'dragging' : ''}`} {...drag.source(c.id, c.definitionId, disabled)}>
-                  <ArtCard definitionId={c.definitionId} card={c} selected={armed === c.id} onOpen={disabled ? undefined : () => (armed && armed !== c.id ? put(i, armed) : setArmed(armed === c.id ? null : c.id))} />
+                  <ArtCard definitionId={c.definitionId} card={c} {...power(c)} selected={armed === c.id} onOpen={disabled ? undefined : () => (armed && armed !== c.id ? put(i, armed) : setArmed(armed === c.id ? null : c.id))} />
                   {!disabled && (
                     <button className="dnd-x" onClick={() => clear(i)} aria-label={`Bỏ ${CARD_BY_ID.get(c.definitionId)?.displayName} khỏi ${name}`} title="Bỏ khỏi vị trí">
                       ×
@@ -127,6 +132,7 @@ export function DnDSlots({
                 <ArtCard
                   definitionId={c.definitionId}
                   card={c}
+                  {...power(c)}
                   className="pickable"
                   selected={armed === c.id}
                   usage={u}

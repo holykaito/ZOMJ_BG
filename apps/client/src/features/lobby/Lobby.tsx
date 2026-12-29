@@ -1,4 +1,4 @@
-import { REGIONS, RULES, targetVPFor, type RoomView } from '@zomj/game-core';
+import { REGIONS, RULES, elementsOfRegion, targetVPFor, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
 import { CodexButton } from '../codex/Codex';
 import { sceneStyle } from '../../assets/registry';
@@ -125,7 +125,7 @@ export function Lobby({ client, room, myId }: { client: GameClient; room: RoomVi
                 <select key={i} value={id} aria-label={`Vùng ${i + 1}`} onChange={(e) => setManual(i, e.target.value)}>
                   {REGIONS.map((r) => (
                     <option key={r.id} value={r.id} disabled={r.id !== id && manual.includes(r.id)}>
-                      {r.icon} {r.name} ({r.element})
+                      {r.icon} {r.name} ({elementsOfRegion(r).join(', ')})
                     </option>
                   ))}
                 </select>

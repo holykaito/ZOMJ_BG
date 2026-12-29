@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARD_DEFINITIONS, EFFECT_REGISTRY, RULES, Rng, drawStartingDefinitions, effectStatus, matchesRegionElement } from '@zomj/game-core';
+import { CARD_DEFINITIONS, EFFECT_REGISTRY, RULES, Rng, drawStartingDefinitions, effectStatus } from '@zomj/game-core';
 
 describe('seed thức thần', () => {
   it('69 mẫu (đợt 14: +10 SR, +4 SSR), id duy nhất, đúng 21 R + 26 SR + 22 SSR, không SP', () => {
@@ -12,10 +12,6 @@ describe('seed thức thần', () => {
   it('mọi effectKey có trong registry (implemented hoặc disabled rõ ràng)', () => {
     for (const c of CARD_DEFINITIONS) expect(effectStatus(c.effectKey)).not.toBe('missing');
     expect(Object.keys(EFFECT_REGISTRY).length).toBeGreaterThan(0);
-  });
-  it('thẻ 2 hệ khớp vùng chỉ tính một lần', () => {
-    const dual = CARD_DEFINITIONS.find((c) => c.elements.length === 2);
-    if (dual) expect(matchesRegionElement(dual, dual.elements[0])).toBe(true);
   });
   it('tay khởi đầu: 3 thẻ R khác tên', () => {
     for (let s = 1; s < 500; s++) {

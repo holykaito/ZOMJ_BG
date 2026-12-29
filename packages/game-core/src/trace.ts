@@ -80,10 +80,10 @@ export function traceFromSkills(sides: [SSide, SSide], res: SResult, regionLabel
     const u = sides[n.side].units[n.srcSlot]!;
     steps.push({ stage: 'SEAL', side: n.side, srcSlot: n.srcSlot, defId: u.defId, effectKey: u.key, label: 'Vô hiệu hóa', amount: 0, targetSide: (1 - n.side) as 0 | 1, targetSlot: n.targetSlot, seal: true });
   }
-  // 2) Hệ lãnh địa + tích lũy
+  // 2) Lãnh địa + tích lũy
   for (const s of [0, 1] as const)
     for (let i = 0; i < 3; i++) {
-      if (res.region[s][i]) steps.push({ stage: 'REGION', side: s, srcSlot: null, defId: '', effectKey: 'REGION', label: regionLabel ?? 'Hệ lãnh địa', amount: res.region[s][i], targetSide: s, targetSlot: i });
+      if (res.region[s][i]) steps.push({ stage: 'REGION', side: s, srcSlot: null, defId: '', effectKey: 'REGION', label: regionLabel ?? 'Lãnh địa', amount: res.region[s][i], targetSide: s, targetSlot: i });
       const u = sides[s].units[i];
       if (u && u.runtime) steps.push({ stage: 'REGION', side: s, srcSlot: i, defId: u.defId, effectKey: 'RUNTIME', label: 'Tích lũy', amount: u.runtime, targetSide: s, targetSlot: i });
     }

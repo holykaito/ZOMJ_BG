@@ -193,9 +193,10 @@ export function defaultLineup(state: GameState, playerId: string): (string | nul
   return it.battle.lineups[playerId];
 }
 
-const regionBonusFor = (state: GameState, slot: number | null) => {
+/** Lãnh địa đang cộng chiến lực cho trận này (null nếu không phải trận lãnh địa hoặc EVT20 đang tắt). */
+const bonusRegionFor = (state: GameState, slot: number | null) => {
   if (slot === null || hasGlobal(state, 'DISABLE_REGION_BONUS')) return null;
-  return REGION_BY_ID.get(territoryOf(state, slot).regionId)!.element;
+  return REGION_BY_ID.get(territoryOf(state, slot).regionId)!;
 };
 
 export function unitOf(pl: PlayerState, cardId: string): SUnit {
@@ -221,14 +222,14 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   const A = getPlayer(state, b.attackerId);
   const D = getPlayer(state, b.defenderId);
   const war = b.territorySlot !== null;
-  const elem = regionBonusFor(state, b.territorySlot);
+  const bonusRegion = bonusRegionFor(state, b.territorySlot);
   // Đợt 14b: Yên Yên La hoán đổi 2 thẻ bên đối phương ngay sau khi công khai đội hình (trước mọi kỹ năng).
   const swaps = foeSwap(state, b, A, D);
   const sa = sideSetup(state, A, b.lineups[A.id], war ? 'ATTACK' : 'DIRECT', b.targets[A.id] ?? {});
   const sd = sideSetup(state, D, b.lineups[D.id], war ? 'DEFEND' : 'DIRECT', b.targets[D.id] ?? {});
   if (autoWin) sa.locked = sd.locked = undefined; // không giao tranh thật: hiệu ứng "trận kế tiếp" giữ nguyên
   const regionId = war ? territoryOf(state, b.territorySlot!).regionId : null;
-  const res = resolveSkills([sa, sd], { regionId, regionElement: elem, disableGuardBonus: hasGlobal(state, 'DISABLE_GUARD_COMBAT_BONUS'), rand: saltedRand(state.rngState, b.battleId) });
+  const res = resolveSkills([sa, sd], { regionId, regionFavored: bonusRegion?.favored ?? null, disableGuardBonus: hasGlobal(state, 'DISABLE_GUARD_COMBAT_BONUS'), rand: saltedRand(state.rngState, b.battleId) });
   // Thiên Chiếu (đợt 12): vị trí hòa chiến lực (hai bên đều có thẻ) tính thắng cho phe có Thiên Chiếu; cả hai cùng có thì như thường.
   const drawWin: [boolean, boolean] = [hasDrawWin(sa, res.sealed[0]), hasDrawWin(sd, res.sealed[1])];
   const lossDraw: [boolean, boolean] = [hasLossDraw(state, A.id), hasLossDraw(state, D.id)];
@@ -242,7 +243,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
     const u = (s === 0 ? sa : sd).units[i];
     if (!u) return null;
     const mods: { label: string; amount: number }[] = [];
-    if (res.region[s][i]) mods.push({ label: `Hệ ${elem} (lãnh địa)`, amount: res.region[s][i] });
+    if (res.region[s][i]) mods.push({ label: `Lãnh địa ${bonusRegion!.name}`, amount: res.region[s][i] });
     if (u.runtime) mods.push({ label: 'Tích lũy runtime', amount: u.runtime });
     for (const m of res.mods.filter((x) => x.targetSide === s && x.targetSlot === i)) {
       const who = m.defId ? CARD_BY_ID.get(m.defId)!.displayName : m.label;
@@ -279,7 +280,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   const aW = slots.filter((x) => x.result === 'A').length;
   const dW = slots.filter((x) => x.result === 'D').length;
   const outcome: PvpRecap['outcome'] = autoWin ? 'ATTACKER' : aW > dW ? 'ATTACKER' : dW > aW ? 'DEFENDER' : war ? 'DEFENDER' : 'DRAW';
-  const rec: PvpRecap = { trace: traceFromSkills([sa, sd], res, elem ? `Hệ ${elem} (lãnh địa)` : null), battleId: b.battleId, source: b.source, attackerId: A.id, defenderId: D.id, territorySlot: b.territorySlot, tableRound: state.tableRound, slots, attackerWins: aW, defenderWins: dW, outcome, coinsMoved: 0, vp: 0, tollPaid: 0, tollDebt: 0, autoWin, ...(swaps.length ? { swaps } : {}), ...(b.absentCardId ? { absentDefinitionId: D.cards.find((c) => c.id === b.absentCardId)?.definitionId } : {}) };
+  const rec: PvpRecap = { trace: traceFromSkills([sa, sd], res, bonusRegion ? `Lãnh địa ${bonusRegion.name}` : null), battleId: b.battleId, source: b.source, attackerId: A.id, defenderId: D.id, territorySlot: b.territorySlot, tableRound: state.tableRound, slots, attackerWins: aW, defenderWins: dW, outcome, coinsMoved: 0, vp: 0, tollPaid: 0, tollDebt: 0, autoWin, ...(swaps.length ? { swaps } : {}), ...(b.absentCardId ? { absentDefinitionId: D.cards.find((c) => c.id === b.absentCardId)?.definitionId } : {}) };
   const winner = outcome === 'ATTACKER' ? A : outcome === 'DEFENDER' ? D : null;
   const loser = outcome === 'ATTACKER' ? D : outcome === 'DEFENDER' ? A : null;
   const ws: 0 | 1 = outcome === 'ATTACKER' ? 0 : 1;

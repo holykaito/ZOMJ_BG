@@ -1,4 +1,4 @@
-import { CARD_BY_ID, PLACEHOLDER_SHIKIGAMI_IMAGE, effectStatus, type CardView } from '@zomj/game-core';
+import { CARD_BY_ID, PLACEHOLDER_SHIKIGAMI_IMAGE, RULES, effectStatus, regionsFavoring, type CardView } from '@zomj/game-core';
 import { assetUrl } from './ui';
 import { ElIcon } from '../assets/registry';
 
@@ -65,6 +65,7 @@ export function CardDetail({ card, onClose }: { card: CardView; onClose: () => v
             </p>
             <p>Vai trò: {def.roles.join(', ')}</p>
             <p className="effect-full">{def.effectText}</p>
+            {regionsFavoring(def.id).length > 0 && <p>Tại {regionsFavoring(def.id).map((r) => r.name).join(', ')}: +{RULES.combat.regionPowerBonus} chiến lực</p>}
             {status !== 'implemented' && <p className="tag warn">Kỹ năng chưa kích hoạt trong bản hiện tại</p>}
           </div>
         </div>

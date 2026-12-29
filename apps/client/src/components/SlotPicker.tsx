@@ -7,10 +7,10 @@ export interface SlotOption {
   id: string;
   definitionId: string;
   card?: CardView;
-  /** Đợt 23: chiến lực cộng thêm ở trận sắp đánh (hệ được Boss cộng). */
+  /** Đợt 23: chiến lực cộng thêm ở trận sắp đánh (hệ được Boss cộng, lãnh địa cộng). */
   bonus?: number;
 }
-const powerProps = (o: SlotOption) => {
+export const powerProps = (o: SlotOption) => {
   if (!o.bonus) return {};
   const base = (CARD_BY_ID.get(o.definitionId)?.basePower ?? 0) + (o.card?.runtimeBonus ?? 0);
   return { power: base + o.bonus, base };

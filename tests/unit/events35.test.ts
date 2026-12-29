@@ -3,7 +3,7 @@ import { rollSkip } from './_roll';
 import { describe, expect, it } from 'vitest';
 import {
   CARD_BY_ID, CARD_DEFINITIONS, ENABLED_EVENT_IDS, EVENT_BY_ID, EVENT_CONFIG, REGION_BY_ID, RULES, Rng, applyAction, applyStatus, botAction, createGame, defaultTurnAction,
-  encounterTargets, fusionNeed, newCardInstance, refundVaultAtEnd, regionElements, toGameView, upgradeBlocked, rollSkillsBlocked, vaultRateFor,
+  encounterTargets, fusionNeed, newCardInstance, refundVaultAtEnd, regionElements, elementsOfRegion, toGameView, upgradeBlocked, rollSkillsBlocked, vaultRateFor,
   type CardInstance, type GameAction, type GameState, type RoomSettings,
 } from '@zomj/game-core';
 
@@ -144,7 +144,7 @@ describe('E35-3. EVT27 Thần Vực Triệu Linh', () => {
     const els = regionElements(s);
     expect(els.length).toBeGreaterThan(0);
     expect(s.pending).toMatchObject({ kind: 'event', eventId: 'EVT27', choose: 'ELEMENT', options: els });
-    const regionEls = new Set(s.territories.map((t) => REGION_BY_ID.get(t.regionId)!.element));
+    const regionEls = new Set(s.territories.flatMap((t) => elementsOfRegion(REGION_BY_ID.get(t.regionId)!)));
     expect(els.every((e) => regionEls.has(e as never))).toBe(true);
     const bad = ['Hỏa', 'Thủy', 'Mộc', 'Kim', 'Thổ', 'Phong', 'Lôi', 'Hàn', 'Ám', 'Quang', 'Bách Tướng'].find((e) => !els.includes(e))!;
     expect(() => act(s, { type: 'eventChoose', choice: bad })).toThrow();

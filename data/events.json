@@ -284,7 +284,7 @@
       "params": {
         "statusKey": "DISABLE_REGION_BONUS"
       },
-      "description": "Tắt buff +2 theo hệ của mọi lãnh địa trong 1 vòng.",
+      "description": "Trong 1 vòng, không lãnh địa nào cộng chiến lực cho thức thần.",
       "status": "partial"
     },
     {

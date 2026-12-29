@@ -315,12 +315,10 @@ describe('M3-C. Tuyên chiến lãnh địa', () => {
     expect(s.lastPvpBattle!.slots.map((x) => x.result)).toEqual(['A', 'D', 'T']);
     expect(s.territories[0]).toMatchObject({ ownerId: 'p1', level: 2 });
   });
-  it('buff +2 hệ vùng cho cả hai bên; EVT20 tắt buff', () => {
-    const region = (s: GameState) => REGION_BY_ID.get(s.territories[0].regionId)!.element;
-    const probe = mk(3, 31);
-    const el = region(probe);
-    const match = CARD_DEFINITIONS.find((d) => d.basePower === 4 && d.elements.some((e) => e === el)) ?? CARD_DEFINITIONS.find((d) => d.elements.some((e) => e === el))!;
-    const other = CARD_DEFINITIONS.find((d) => d.basePower === match.basePower && !d.elements.some((e) => e === el)) ?? CARD_DEFINITIONS.find((d) => !d.elements.some((e) => e === el))!;
+  it('buff +2 của lãnh địa cho thẻ trong danh sách; EVT20 tắt buff', () => {
+    const { favored } = REGION_BY_ID.get(mk(3, 31).territories[0].regionId)!;
+    const match = CARD_DEFINITIONS.find((d) => d.basePower === 4 && favored.includes(d.id)) ?? CARD_DEFINITIONS.find((d) => favored.includes(d.id))!;
+    const other = CARD_DEFINITIONS.find((d) => d.basePower === match.basePower && !favored.includes(d.id)) ?? CARD_DEFINITIONS.find((d) => !favored.includes(d.id))!;
     const run = (off: boolean) => {
       let s = war(1, [match.basePower, match.basePower, match.basePower], [other.basePower, other.basePower, other.basePower], [match.id, match.id, match.id]);
       s.players.find((p) => p.id === 'p0')!.cards.filter((c) => c.assignment.kind === 'active').forEach((c) => (c.definitionId = other.id));
@@ -329,9 +327,12 @@ describe('M3-C. Tuyên chiến lãnh địa', () => {
       return s.lastPvpBattle!.slots[0];
     };
     const on = run(false);
-    expect(on.defenderCard!.final).toBe(match.basePower + 2);
-    expect(on.attackerCard!.final).toBe(other.basePower);
-    expect(run(true).defenderCard!.final).toBe(match.basePower);
+    const off = run(true);
+    const fromRegion = (c: typeof on.defenderCard) => c!.mods.filter((m) => m.label.startsWith('Lãnh địa ')).map((m) => m.amount);
+    expect(fromRegion(on.defenderCard)).toEqual([2]);
+    expect(fromRegion(on.attackerCard)).toEqual([]);
+    expect(fromRegion(off.defenderCard)).toEqual([]);
+    expect(on.defenderCard!.final - off.defenderCard!.final).toBe(2);
   });
   it('garrison rỗng: attacker thắng ngay không cần sắp xếp; cần ≥1 thẻ hợp lệ; EVT16 phong tỏa phí thua = 0', () => {
     let s = war(0, [], [8, 8, 8]);

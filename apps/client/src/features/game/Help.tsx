@@ -138,7 +138,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
                 <li className="bad"><span aria-hidden>💸</span><b>Thua</b><small>Nộp thêm 1 lần phí</small></li>
               </ol>
               <p className="hp-tip">Vừa mua hoặc tiếp quản: cấp 1, lượt sau mới nâng cấp được. Lãnh địa <b>cấp 0</b> vẫn của chủ cũ nhưng không thu phí, không có VP; chủ về đó dựng lại cấp 1 với giá {T.upgradeCosts['1']} <Coin />.</p>
-              <p className="hp-tip">Thẻ cùng hệ với vùng: <b>+{RULES.combat.regionPowerBonus} chiến lực</b>, cả công lẫn thủ. Không đủ tiền tiếp quản: lãnh địa thành <b>vô chủ</b>.</p>
+              <p className="hp-tip">Mỗi lãnh địa cộng <b>+{RULES.combat.regionPowerBonus} chiến lực</b> cho các thức thần riêng của nó, không xét hệ, cả công lẫn thủ. Xem danh sách trong Đồ giám, tab Lãnh địa. Không đủ tiền tiếp quản: lãnh địa thành <b>vô chủ</b>.</p>
             </>
           )}
           {tab === 'Giao tranh' && (

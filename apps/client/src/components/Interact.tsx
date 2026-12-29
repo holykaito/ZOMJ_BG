@@ -2,10 +2,10 @@ import { LevelCrest } from '../board/Board';
 import { AutoCloseButton } from './AutoClose';
 import { LiveArt } from './LiveArt';
 import { DnDSlots } from './DnDSlots';
-import { cardUsage, cardUsageInfo } from './usage';
+import { cardUsage, cardUsageInfo, territoryBonus } from './usage';
 import { useEffect, useMemo, useState } from 'react';
 import { BattleReplay } from './BattleReplay';
-import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, justAcquired, sellPrice, type CardView, type EventStatus, type GameView } from '@zomj/game-core';
+import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, elementsOfRegion, justAcquired, sellPrice, type CardView, type EventStatus, type GameView } from '@zomj/game-core';
 import { Card } from './Card';
 import { ArtCard, CardBack } from './ArtCard';
 import { ElIcon, SCENE_ART, StatusIcon, TILE_ART, UiIcon, eventArt, regionArt } from '../assets/registry';
@@ -463,7 +463,7 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
     const ups = cost !== null ? upgradeDiscounts(game, t.regionSlot, cost) : [];
     const pick = ups.find((d) => d.source === upSrc[t.regionSlot]) ?? null;
     const price = pick ? pick.price : cost;
-    const power = g.reduce((a, c) => a + (CARD_BY_ID.get(c.definitionId)?.basePower ?? 0), 0);
+    const power = g.reduce((a, c) => a + (CARD_BY_ID.get(c.definitionId)?.basePower ?? 0) + territoryBonus(game, t.regionId, c.definitionId), 0);
     const here = me.position === t.tileIndex;
     const fresh = justAcquired(game, t);
     const art = region ? assetUrl(regionArt(region.id, 'md')) : null;
@@ -473,7 +473,7 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
           {art && <img src={art} alt="" />}
           {art && <LiveArt src={art} kind="scene" />}
           <div className="terr-hero-text">
-            <h3>{region && <ElIcon element={region.element} />} {region?.name ?? regionName(game, t.regionSlot)}</h3>
+            <h3>{region && elementsOfRegion(region).map((e) => <ElIcon key={e} element={e} />)} {region?.name ?? regionName(game, t.regionSlot)}</h3>
             <div className="terr-stats">
               <LevelCrest level={t.level} />
               <span title="Phí qua đường"><UiIcon name="currency" label="Phí qua đường" /> {RULES.territory.tollByLevel[String(t.level)]}</span>
@@ -489,6 +489,7 @@ export function ManageModal({ game, act, onClose, onlySlot }: { game: GameView; 
           disabled={!canEdit}
           noteFor={(c) => (c.assignment.kind === 'garrison' && c.assignment.territorySlot === t.regionSlot ? undefined : cardUsage(game, c))}
           usageFor={(c) => cardUsageInfo(game, c)}
+          bonusFor={(c) => territoryBonus(game, t.regionId, c.definitionId)}
           trayTitle={canEdit ? '' : 'Chỉ đổi được trong lượt của bạn'}
           onChange={(order) => act({ type: 'setGarrison', territorySlot: t.regionSlot, cardIds: order.filter((x): x is string => !!x) })}
         />
@@ -549,7 +550,7 @@ const STATUS_LABEL: Record<string, string> = {
   SKIP_MOVE: 'Bỏ di chuyển lượt kế',
   EVENT_CARD_LOCK: 'Thẻ bị khóa',
   BLOCK_TERRITORY_TOLL: 'Phong tỏa thu phí',
-  DISABLE_REGION_BONUS: 'Tắt buff hệ lãnh địa',
+  DISABLE_REGION_BONUS: 'Tắt buff lãnh địa',
   MERCHANT_DISCOUNT: 'Thương hội -50%',
   DISABLE_GUARD_COMBAT_BONUS: 'Tắt buff trấn thủ',
   FUSION_REDUCED_MATERIALS: 'Dung hợp kế: chỉ cần 2 thẻ',

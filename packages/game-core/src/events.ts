@@ -1,7 +1,7 @@
 import { CARD_BY_ID, ENABLED_EVENT_IDS, EVENT_BY_ID, EVENT_CONFIG, REGION_BY_ID, RULES } from './config';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { canGrant, applyStatus, consumeCharge, copiesOf, credit, debitAvailable, directPvpBlocked, findStatus, grantCard, isLocked, isUsable, settleVault, ssrScaleAt, territoryVP, transferAvailable } from './economy';
-import { newCardInstance } from './cards';
+import { elementsOfRegion, newCardInstance } from './cards';
 import { Rng } from './rng';
 import { dodgeBadEvent, forcedMoveImmune, leaveTile, triggerMarks } from './mapskills';
 import type { LedgerEntry } from './boss';
@@ -223,7 +223,7 @@ export const EVENT_HANDLERS: Record<string, Handler> = {
       return parts.length ? `Bách Quỷ Đại Náo: ${parts.join(', ')}.` : 'Không ai có lãnh địa: không phạt.';
     },
   },
-  disable_region_bonus: { apply: (c) => (globalCycle('DISABLE_REGION_BONUS')(c), 'Buff +2 theo hệ của lãnh địa bị tắt trong 1 vòng.') },
+  disable_region_bonus: { apply: (c) => (globalCycle('DISABLE_REGION_BONUS')(c), 'Lãnh địa ngừng cộng chiến lực cho thức thần trong 1 vòng.') },
   grant_all_coins_r: {
     apply: (c) => {
       const parts = c.state.players
@@ -397,8 +397,7 @@ const CARD_DEFS_BY_RARITY = (state: GameState, r: Rarity) => [...CARD_BY_ID.valu
 export function regionElements(state: GameState): string[] {
   const out: string[] = [];
   for (const t of state.territories.slice().sort((a, b) => a.regionSlot - b.regionSlot)) {
-    const el = REGION_BY_ID.get(t.regionId)?.element;
-    if (el && !out.includes(el)) out.push(el);
+    for (const el of elementsOfRegion(REGION_BY_ID.get(t.regionId)!)) if (!out.includes(el)) out.push(el);
   }
   return out;
 }

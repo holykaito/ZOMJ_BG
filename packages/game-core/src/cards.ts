@@ -1,5 +1,5 @@
-import { CARD_DEFINITIONS, RULES } from './config';
-import type { CardDefinition } from './schemas';
+import { CARD_DEFINITIONS, REGIONS, RULES } from './config';
+import type { CardDefinition, Element, Region } from './schemas';
 import type { Rng } from './rng';
 import type { CardInstance, GameState } from './types';
 
@@ -21,7 +21,14 @@ export function drawStartingDefinitions(rng: Rng, defs: readonly CardDefinition[
   return picks;
 }
 
-/** Hai hệ trùng vùng vẫn chỉ +2 một lần (CLAUDE.md §7). */
-export function matchesRegionElement(def: CardDefinition, regionElement: string): boolean {
-  return def.elements.some((e) => e === regionElement);
-}
+/** Các hệ của lãnh địa (Nhật Luân Thành có hai). */
+export const elementsOfRegion = (r: Region): Element[] => (r.element2 ? [r.element, r.element2] : [r.element]);
+
+/** Thẻ cùng hệ với lãnh địa: chỉ còn dùng cho phí qua đường, trọng số triệu hồi, EVT27 (không cộng chiến lực từ đợt 34). */
+export const sharesRegionElement = (def: CardDefinition, r: Region): boolean => elementsOfRegion(r).some((e) => def.elements.includes(e));
+
+/** Các lãnh địa cộng chiến lực cho thức thần này. */
+export const regionsFavoring = (definitionId: string): Region[] => REGIONS.filter((r) => r.favored.includes(definitionId));
+
+/** Đợt 34: lãnh địa cộng chiến lực cho danh sách thức thần riêng, không xét hệ; mỗi thẻ nhận đúng một lần. */
+export const regionBonusOf = (r: Region | undefined, definitionId: string): number => (r?.favored.includes(definitionId) ? RULES.combat.regionPowerBonus : 0);

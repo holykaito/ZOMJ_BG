@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import type { Element, TileType } from '@zomj/game-core';
+import { elementsOfRegion, type Element, type Region, type TileType } from '@zomj/game-core';
 import { ELEMENT_ICON, assetUrl } from '../components/ui';
 
 /**
@@ -101,6 +101,17 @@ export function ElIcon({ element, className }: { element: Element; className?: s
     </span>
   );
 }
+
+/** Icon + tên các hệ của lãnh địa (Nhật Luân Thành có hai). */
+export const RegionEls = ({ region }: { region: Region }) => (
+  <>
+    {elementsOfRegion(region).map((e) => (
+      <span key={e} className="region-el">
+        <ElIcon element={e} /> {e}{' '}
+      </span>
+    ))}
+  </>
+);
 
 /** Icon UI theo ID chức năng. `label` có thì là hình có nghĩa độc lập (aria-label), không thì trang trí. */
 export function UiIcon({ name, label, className }: { name: UiIconId; label?: string; className?: string }) {

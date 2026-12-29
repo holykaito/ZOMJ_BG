@@ -28,6 +28,16 @@ export interface GameUpdate {
 
 export const UPDATES: GameUpdate[] = [
   {
+    id: '2026-12-29',
+    date: '29/12/2026',
+    rules: [
+      { title: 'Lãnh địa cộng chiến lực', tile: 'territory', change: ['Mọi thức thần cùng hệ với lãnh địa được +2.', 'Mỗi lãnh địa có danh sách thức thần riêng được +2, không xét hệ. Xem trong Đồ giám, tab Lãnh địa.'] },
+      { title: 'Nhật Luân Thành', tile: 'territory', change: ['Hệ Kim.', 'Hệ Kim và Quang.'] },
+    ],
+    cards: [],
+    events: [],
+  },
+  {
     id: '2026-12-28',
     date: '28/12/2026',
     rules: [
