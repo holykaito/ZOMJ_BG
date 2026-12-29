@@ -11,3 +11,8 @@
 .lb-rod { fill: var(--lv); stroke: var(--lv-edge); stroke-width: 0.9; }
 .lb-on { fill: #fff6dc; stroke: #1b1305; stroke-width: 0.7; stroke-linejoin: round; }
 .lb-off { fill: #ffffff2b; }
+
+/* Đợt 34: danh sách thức thần được lãnh địa cộng chiến lực (bảng thông tin ô), xếp dọc vì dài. */
+.info-rows > .fav-row { flex-direction: column; align-items: flex-start; gap: 2px; }
+.info-rows > .fav-row dd { display: block; font-size: 0.88rem; line-height: 1.35; }
+.region-el { white-space: nowrap; }

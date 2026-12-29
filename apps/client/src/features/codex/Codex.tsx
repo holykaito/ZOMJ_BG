@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BOSS_CONFIG, CARD_BY_ID, CARD_DEFINITIONS, ELEMENTS, EVENT_CONFIG, REGIONS, RULES, type Element, type Rarity } from '@zomj/game-core';
+import { createPortal } from 'react-dom';
+import { BOSS_CONFIG, CARD_BY_ID, CARD_DEFINITIONS, ELEMENTS, EVENT_CONFIG, REGIONS, RULES, boostedIn, elementsOfRegion, regionsBoosting, type Element, type Rarity } from '@zomj/game-core';
 import { ArtCard } from '../../components/ArtCard';
 import { LiveArt } from '../../components/LiveArt';
 import { assetUrl } from '../../components/ui';
@@ -73,6 +74,12 @@ function Tile({ on, onClick, src, name, element, scene }: { on: boolean; onClick
   );
 }
 
+/** Đợt 34: lãnh địa cộng chiến lực cho thức thần này. */
+const FavoredBy = ({ id }: { id: string }) => {
+  const names = regionsBoosting(id).map((r) => r.name);
+  return names.length ? <p className="cx-line">Tại {names.join(', ')}: <b>+{RULES.combat.regionPowerBonus} chiến lực</b></p> : null;
+};
+
 function CardInfo({ id }: { id: string }) {
   const d = CARD_BY_ID.get(id)!;
   return (
@@ -84,6 +91,7 @@ function CardInfo({ id }: { id: string }) {
         <span>Chiến lực <b>{d.basePower}</b></span>
       </p>
       <p className="cx-effect">{d.effectText}</p>
+      <FavoredBy id={id} />
       <p className="cx-roles">
         {d.roles.map((r) => (
           <span key={r}>{r}</span>
@@ -162,15 +170,18 @@ function BossDetail({ id }: { id: string }) {
 
 function RegionDetail({ id, onCard }: { id: string; onCard: (id: string) => void }) {
   const r = REGIONS.find((x) => x.id === id)!;
-  const fit = SORTED.filter((d) => d.elements.includes(r.element));
+  const fit = SORTED.filter((d) => boostedIn(r).includes(d.id));
   return (
     <>
       <Art src={regionArt(r.id, 'md')} element={r.element} scene />
       <h3>{r.name}</h3>
       <p className="cx-line">
-        Thức thần hệ <Els list={[r.element]} /> giao tranh tại đây được <b>+{RULES.combat.regionPowerBonus} chiến lực</b>
+        Hệ <Els list={elementsOfRegion(r)} />
       </p>
-      <h4>Thức thần hợp hệ ({fit.length})</h4>
+      <p className="cx-line">
+        Thức thần cùng hệ, hoặc có tên riêng ở {r.name}, giao tranh tại đây được <b>+{RULES.combat.regionPowerBonus} chiến lực</b>, cả công lẫn thủ.
+      </p>
+      <h4>Thức thần được cộng ({fit.length})</h4>
       <div className="cx-fit">
         {fit.map((d) => (
           <ArtCard key={d.id} definitionId={d.id} className="mini" onOpen={() => onCard(d.id)} />
@@ -228,7 +239,7 @@ export function CodexModal({ onClose }: { onClose: () => void }) {
     if (tab === 'cards') return SORTED.filter((d) => (rarity === 'all' || d.rarity === rarity) && (element === 'all' || d.elements.includes(element)) && hit(d.displayName, d.effectText, ...d.roles)).map((d) => d.id);
     if (tab === 'events') return EVENT_CONFIG.events.filter((e) => (category === 'all' || e.category === category) && hit(e.name, e.description)).map((e) => e.id);
     if (tab === 'bosses') return BOSS_CONFIG.bosses.filter((b) => hit(b.name, b.traitName, b.description)).map((b) => b.id);
-    return REGIONS.filter((r) => hit(r.name, r.element)).map((r) => r.id);
+    return REGIONS.filter((r) => hit(r.name, ...elementsOfRegion(r))).map((r) => r.id);
   }, [tab, q, rarity, element, category]);
 
   const cur = picked && ids.includes(picked) ? picked : ids[0];
@@ -317,7 +328,8 @@ export function CodexButton({ className = 'btn' }: { className?: string }) {
       <button type="button" className={`${className} codex-btn`} onClick={() => setOpen(true)}>
         <CodexIcon /> Đồ giám
       </button>
-      {open && <CodexModal onClose={() => setOpen(false)} />}
+      {/* Khung cha có backdrop-filter sẽ nhốt cửa sổ `fixed` bên trong nó, nên gắn thẳng vào body. */}
+      {open && createPortal(<CodexModal onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }

@@ -8,7 +8,20 @@
     "artBrief": "Đô thành Heian, cung điện shinden-zukuri, đường đèn lồng và hoa anh đào",
     "atlas": "a",
     "panelIndex": 0,
-    "imagePath": "assets/regions/binh-an-kinh.webp"
+    "imagePath": "assets/regions/binh-an-kinh.webp",
+    "favored": [
+      "toa-phu",
+      "khuyen-than",
+      "co-hoach-dieu",
+      "yeu-dao-co",
+      "thanh-hanh-dang",
+      "son-tho",
+      "dao-hoa-yeu",
+      "anh-hoa-yeu"
+    ],
+    "favoredPlanned": [
+      "Bạch Tàng Chủ"
+    ]
   },
   {
     "id": "dai-giang-son",
@@ -19,7 +32,19 @@
     "artBrief": "Thành trì gỗ Nhật Bản trên núi lửa, cổng torii, rừng phong đỏ",
     "atlas": "a",
     "panelIndex": 1,
-    "imagePath": "assets/regions/dai-giang-son.webp"
+    "imagePath": "assets/regions/dai-giang-son.webp",
+    "favored": [
+      "tuu-thon-dong-tu",
+      "ty-moc-dong-tu",
+      "son-dong",
+      "giac",
+      "quy-nu-hong-diep"
+    ],
+    "favoredPlanned": [
+      "Quỷ Thiết",
+      "Ly Miêu",
+      "Tinh Hùng Đồng Tử"
+    ]
   },
   {
     "id": "hac-da-son",
@@ -30,7 +55,19 @@
     "artBrief": "Vách núi, đền cổ, tuyết tùng, cờ bay và sương",
     "atlas": "a",
     "panelIndex": 2,
-    "imagePath": "assets/regions/hac-da-son.webp"
+    "imagePath": "assets/regions/hac-da-son.webp",
+    "favored": [
+      "dai-thien-cau",
+      "yen-yen-la",
+      "tuyet-nu",
+      "khieu-de",
+      "khieu-ca",
+      "khieu-muoi",
+      "hap-huyet-co"
+    ],
+    "favoredPlanned": [
+      "Thực Phát Quỷ"
+    ]
   },
   {
     "id": "song-hoang-xuyen",
@@ -41,7 +78,19 @@
     "artBrief": "Sông thiêng, cầu gỗ, thác nước và thủy đình",
     "atlas": "a",
     "panelIndex": 3,
-    "imagePath": "assets/regions/song-hoang-xuyen.webp"
+    "imagePath": "assets/regions/song-hoang-xuyen.webp",
+    "favored": [
+      "hoang-xuyen-chu",
+      "tieu-do",
+      "hai-phuong-chu",
+      "ha-dong",
+      "ly-ngu-tinh",
+      "vu-nu",
+      "thanh-oa-tu-khi"
+    ],
+    "favoredPlanned": [
+      "Kim Ngư Cơ"
+    ]
   },
   {
     "id": "that-giac-son",
@@ -52,7 +101,20 @@
     "artBrief": "Rừng cổ thụ shinboku, shimenawa, đèn đá phủ rêu",
     "atlas": "a",
     "panelIndex": 4,
-    "imagePath": "assets/regions/that-giac-son.webp"
+    "imagePath": "assets/regions/that-giac-son.webp",
+    "favored": [
+      "tieu-loc-nam",
+      "nhat-muc-lien",
+      "co-lung-hoa",
+      "huynh-thao",
+      "bach-lang"
+    ],
+    "favoredPlanned": [
+      "Sơn Phong",
+      "Huân",
+      "Trùng Sư",
+      "Tiểu Tùng Hoàn"
+    ]
   },
   {
     "id": "phung-ma-chi-nguyen",
@@ -63,18 +125,36 @@
     "artBrief": "Đồng hoang, mộ kofun, tượng Jizo và torii vỡ",
     "atlas": "a",
     "panelIndex": 5,
-    "imagePath": "assets/regions/phung-ma-chi-nguyen.webp"
+    "imagePath": "assets/regions/phung-ma-chi-nguyen.webp",
+    "favored": [
+      "ngoc-tao-tien",
+      "yeu-ho",
+      "tam-vy-ho",
+      "bat-tuong-ho-thien"
+    ],
+    "favoredPlanned": [
+      "Quản Hồ",
+      "Bạch Tàng Chủ",
+      "Cát Diệp"
+    ]
   },
   {
     "id": "nhat-luan-thanh",
     "name": "Nhật Luân Thành",
     "element": "Kim",
+    "element2": "Quang",
     "color": "#D2A72E",
     "icon": "☀️",
     "artBrief": "Cung điện gỗ mái vàng, gương đồng nghi lễ, karakuri",
     "atlas": "b",
     "panelIndex": 0,
-    "imagePath": "assets/regions/nhat-luan-thanh.webp"
+    "imagePath": "assets/regions/nhat-luan-thanh.webp",
+    "favored": [
+      "lang-da-xoa-co"
+    ],
+    "favoredPlanned": [
+      "Himiko"
+    ]
   },
   {
     "id": "linh-loc-son",
@@ -85,7 +165,17 @@
     "artBrief": "Núi thiêng, đền thờ, trống Taiko, sấm tím",
     "atlas": "b",
     "panelIndex": 1,
-    "imagePath": "assets/regions/linh-loc-son.webp"
+    "imagePath": "assets/regions/linh-loc-son.webp",
+    "favored": [
+      "linh-loc-ngu-tien"
+    ],
+    "favoredPlanned": [
+      "Đại Nhạc Hoàn",
+      "Giải Cơ",
+      "Cửu Thứ Lương",
+      "Hải Minh",
+      "Yết Nữ"
+    ]
   },
   {
     "id": "tuyet-vuc",
@@ -96,7 +186,14 @@
     "artBrief": "Làng phủ tuyết, torii đỏ, hồ đóng băng",
     "atlas": "b",
     "panelIndex": 2,
-    "imagePath": "assets/regions/tuyet-vuc.webp"
+    "imagePath": "assets/regions/tuyet-vuc.webp",
+    "favored": [
+      "tuyet-nu"
+    ],
+    "favoredPlanned": [
+      "Linh Ngạn Cơ",
+      "Tư Kim Thần"
+    ]
   },
   {
     "id": "minh-phu",
@@ -107,7 +204,17 @@
     "artBrief": "Sông Yomi, cầu gỗ, hoa bỉ ngạn, đèn hồn",
     "atlas": "b",
     "panelIndex": 3,
-    "imagePath": "assets/regions/minh-phu.webp"
+    "imagePath": "assets/regions/minh-phu.webp",
+    "favored": [
+      "diem-ma",
+      "phan-quan",
+      "hac-vo-thuong",
+      "bach-vo-thuong"
+    ],
+    "favoredPlanned": [
+      "Hắc Đồng Tử",
+      "Bạch Đồng Tử"
+    ]
   },
   {
     "id": "cao-thien-nguyen",
@@ -118,6 +225,16 @@
     "artBrief": "Thần xã trắng trên mây, torii, ánh kim",
     "atlas": "b",
     "panelIndex": 4,
-    "imagePath": "assets/regions/cao-thien-nguyen.webp"
+    "imagePath": "assets/regions/cao-thien-nguyen.webp",
+    "favored": [
+      "thien-chieu",
+      "tu-ta-chi-nam"
+    ],
+    "favoredPlanned": [
+      "Hoang",
+      "Nguyệt Độc",
+      "Ngự Soạn Tân",
+      "Duyên Kết Thần"
+    ]
   }
 ]

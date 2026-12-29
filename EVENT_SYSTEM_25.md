@@ -38,7 +38,7 @@ Mỗi ID có đúng một bản trong deck. Nhóm để phân loại UI, **khôn
 | EVT17 | INTERACTION | Linh Khế Đoạt Hồn | steal_reserve_r | Lấy ngẫu nhiên 1 thức thần R dự bị của đối thủ được chọn; từ vòng 7 có thể lấy cả SR, từ vòng 14 cả SSR. |
 | EVT18 | INTERACTION | Bách Quỷ Khiêu Chiến | force_direct_pvp | Chọn 1 đối thủ đủ điều kiện ở bất kỳ ô nào để giao tranh 3v3 ngay. |
 | EVT19 | GLOBAL | Bách Quỷ Đại Náo | tax_owned_territories | Mỗi người mất 50 linh thạch cho mỗi lãnh địa mình sở hữu, mỗi vòng tăng 10, tối đa 200 mỗi lãnh địa. |
-| EVT20 | GLOBAL | Thiên Địa Dị Biến | disable_region_bonus | Tắt buff +2 theo hệ của mọi lãnh địa trong 1 vòng. |
+| EVT20 | GLOBAL | Thiên Địa Dị Biến | disable_region_bonus | Trong 1 vòng, không lãnh địa nào cộng chiến lực cho thức thần. |
 | EVT21 | GLOBAL | Bình An Đại Hội | grant_all_coins_r | Mỗi người nhận 100 linh thạch và 1 thức thần R ngẫu nhiên; từ vòng 7 là SR, từ vòng 14 là SSR. |
 | EVT22 | GLOBAL | Âm Dương Đảo Loạn | teleport_all_random | Mỗi người đến một ô ngẫu nhiên khác ô hiện tại; không kích hoạt ô. |
 | EVT23 | GLOBAL | Bách Thương Hội Tụ | merchant_discount_half | Giảm 50% giá mua thức thần tại thương hội cho mọi người trong 1 vòng. |
@@ -134,7 +134,7 @@ interface EventDeckState {
 ### 4.3. Battle pipeline: ghép vào SHIKIGAMI_SKILLS.md
 1. Khóa đội, lọc card không eligible (nghỉ, event-lock, sai assignment), chốt snapshot status khi battle bắt đầu. Không tiêu effect nếu battle không thật.
 2. PREVIEW_REORDER -> SEAL đồng thời theo luật gốc. Seal vô hiệu nhánh battle của skill, không có tác dụng lên event status hay region buff.
-3. BASE/RUNTIME -> REGION (+2 đúng hệ, trừ khi EVT20 active) -> EVENT (+1 EVT06, -1 EVT10 hoặc -2 EVT15) -> PROTECT_AND_RESTRICT -> BASE_MODIFIERS.
+3. BASE/RUNTIME -> REGION (+2 thức thần cùng hệ hoặc có tên ở lãnh địa, đợt 34, trừ khi EVT20 active) -> EVENT (+1 EVT06, -1 EVT10 hoặc -2 EVT15) -> PROTECT_AND_RESTRICT -> BASE_MODIFIERS.
 4. EVT24 chỉ lọc modifier dương có conditionTag=GUARD_COMBAT_BONUS. Các skill phòng thủ âm/seal hoặc không phụ thuộc điều kiện phòng thủ vẫn chạy. Không đổi garrison eligibility, không tắt thu phí/discount, không tắt +2 buff hệ (trừ khi EVT20 đồng thời active).
 5. CLEANSE -> ANTI_BUFF -> PRELIMINARY_COMPARE -> PRELIMINARY_TRIGGER -> FINAL_COMPARE; mọi so sánh sơ bộ/cuối đều tính event modifier; max(0,base+runtime+region+event+skill hợp lệ), không clamp từng modifier. Điều kiện so sánh basePower nguyên gốc không bị ảnh hưởng.
 6. Kết quả, tiền/VP chuẩn (event không cấp VP trực tiếp) -> hậu chiến skill -> rest/revive -> post-move một lần -> persist. Dùng battleId idempotent. Không đảo ngược kết quả vì status vừa hết sau trận.

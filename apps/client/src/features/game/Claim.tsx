@@ -4,7 +4,7 @@ import { PawnImg } from '../../components/Pawn';
 import { FxCanvas, type FxHandle } from '../../components/Particles';
 import { LiveArt } from '../../components/LiveArt';
 import { assetUrl } from '../../components/ui';
-import { ElIcon, UiIcon, regionArt } from '../../assets/registry';
+import { RegionEls, UiIcon, regionArt } from '../../assets/registry';
 import { play } from '../../audio/sound';
 import { fxMs } from './fxSpeed';
 
@@ -59,7 +59,7 @@ export function ClaimScene({ game, claim, onDone }: { game: GameView; claim: Non
               <small>{claim.kind === 'capture' ? 'Tiếp quản' : 'Lãnh địa mới'}</small>
               <h2>{region.name}</h2>
               <span className="claim-meta">
-                <ElIcon element={region.element} /> {region.element} · −{claim.price} <UiIcon name="currency" label="linh thạch" />
+                <RegionEls region={region} /> · −{claim.price} <UiIcon name="currency" label="linh thạch" />
               </span>
             </div>
           </div></div>

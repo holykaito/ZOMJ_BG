@@ -1,6 +1,6 @@
 import { CARD_BY_ID, CARD_DEFINITIONS, REGION_BY_ID, RULES } from './config';
 import { fxCard, getPlayer, log } from './ctx';
-import { newCardInstance } from './cards';
+import { newCardInstance, sharesRegionElement } from './cards';
 import type { Rng } from './rng';
 import type { CardInstance, EventStatus, EventStatusKey, GameState, PlayerState, TerritoryState } from './types';
 import type { Rarity } from './schemas';
@@ -222,7 +222,7 @@ export function tollQuote(state: GameState, t: TerritoryState, extraMultiplier =
   if (!t.ownerId || t.level < 1) return 0;
   const R = RULES.territory;
   const region = REGION_BY_ID.get(t.regionId)!;
-  const matches = garrisonCards(state, t).filter((c) => isUsable(state, c) && CARD_BY_ID.get(c.definitionId)!.elements.some((e) => e === region.element)).length;
+  const matches = garrisonCards(state, t).filter((c) => isUsable(state, c) && sharesRegionElement(CARD_BY_ID.get(c.definitionId)!, region)).length;
   // Đợt 9: Huy Dạ Cơ không còn tăng phí qua đường (đổi sang linh thạch theo bước đi, xem engine.movePlayer).
   const mult = Math.min(R.maxTollMultiplier, 1 + Math.min(matches, 3) * R.matchingGarrisonTollBonus + extraMultiplier);
   return Math.floor(R.tollByLevel[String(t.level)] * mult);

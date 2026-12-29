@@ -160,6 +160,12 @@ export const RegionSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   name: z.string().min(1),
   element: ElementSchema,
+  /** Hệ thứ hai (Nhật Luân Thành: Kim + Quang). Màu, nền và hoạt ảnh theo `element`. */
+  element2: ElementSchema.optional(),
+  /** Đợt 34: id các thức thần được lãnh địa cộng chiến lực dù khác hệ (thẻ cùng hệ luôn được cộng). */
+  favored: z.array(z.string()),
+  /** Tên thức thần Toàn đã xếp vào lãnh địa nhưng chưa có thẻ; thêm thẻ thì chuyển id sang `favored`. */
+  favoredPlanned: z.array(z.string()),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
   icon: z.string(),
   artBrief: z.string(),

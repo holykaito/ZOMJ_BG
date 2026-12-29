@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CARD_BY_ID, CHARACTER_BY_ID, REGION_BY_ID, RULES, TILE_META, lastWarLog, type CardView, type GameView, type RoomView } from '@zomj/game-core';
+import { CARD_BY_ID, CHARACTER_BY_ID, REGION_BY_ID, RULES, TILE_META, elementsOfRegion, lastWarLog, namedOutsideElement, type CardView, type GameView, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
 import { Board, LevelCrest } from '../../board/Board';
 import { ArtCard, CardBack } from '../../components/ArtCard';
@@ -13,12 +13,13 @@ import { Dice } from '../../components/Dice';
 import { EncounterModal, InterruptModal, PvpRecapModal } from '../../components/Pvp';
 import { HelpModal } from './Help';
 import { EventsModal } from './Events';
+import { territoryBonus } from '../../components/usage';
 import { CodexIcon, CodexModal } from '../codex/Codex';
 import { UpdatesIcon, UpdatesModal } from '../updates/Updates';
 import { ManageModal, MonsterRecapModal, PendingModal, StatusStrip, VaultPanel } from '../../components/Interact';
 import { BossEncounterModal, BossInfo, BossRecapModal } from '../../components/Boss';
 import { assetUrl } from '../../components/ui';
-import { ElIcon, TILE_ART, UiIcon, sceneStyle } from '../../assets/registry';
+import { RegionEls, TILE_ART, UiIcon, sceneStyle } from '../../assets/registry';
 import { play, preloadBattleMusic, setMusicMode } from '../../audio/sound';
 import { AudioPanel } from '../../audio/AudioPanel';
 import { GameOverRanking } from './GameOver';
@@ -206,7 +207,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const selOwner = selTerr?.ownerId ? shown.players.find((p) => p.id === selTerr.ownerId) : undefined;
   const garrison = selOwner && selTerr ? selOwner.garrison.filter((c) => c.assignment.kind === 'garrison' && c.assignment.territorySlot === selTerr.regionSlot).sort((a, b) => (a.assignment.kind === 'garrison' && b.assignment.kind === 'garrison' ? a.assignment.slot - b.assignment.slot : 0)) : [];
   const hiddenGarrison = selOwner && selTerr ? selOwner.garrisonSlots.filter((x) => x.territorySlot === selTerr.regionSlot).length : 0;
-  const garrisonPower = garrison.reduce((a, c) => a + (CARD_BY_ID.get(c.definitionId)?.basePower ?? 0), 0);
+  const garrisonPower = garrison.reduce((a, c) => a + (CARD_BY_ID.get(c.definitionId)?.basePower ?? 0) + territoryBonus(game, selTerr?.regionId, c.definitionId), 0);
 
   const leader = ranking[0] && ranking[0].totalVP > 0 && (ranking.length < 2 || ranking[0].totalVP > ranking[1].totalVP) ? ranking[0].id : null;
   const seatOrder = useMemo(() => shown.players.slice().sort((a, b) => a.seat - b.seat), [shown.players]);
@@ -374,8 +375,12 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                     <div>
                       <dt>Hệ</dt>
                       <dd>
-                        <ElIcon element={selRegion.element} /> {selRegion.element}
+                        <RegionEls region={selRegion} />
                       </dd>
+                    </div>
+                    <div className="fav-row">
+                      <dt>+{RULES.combat.regionPowerBonus} chiến lực cho</dt>
+                      <dd>{[`Mọi thẻ hệ ${elementsOfRegion(selRegion).join(', ')}`, ...namedOutsideElement(selRegion).map((d) => d.displayName)].join(', ')}</dd>
                     </div>
                     {!selOwner && (
                       <div>

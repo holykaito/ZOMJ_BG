@@ -35,7 +35,7 @@ const EL_COLOR: Record<string, string> = { 'Bách Tướng': '#ffd27a', Hỏa: '
 
 const STAGE_LABEL: Record<TraceStage, string> = {
   SEAL: 'Phong ấn',
-  REGION: 'Hệ & tích lũy',
+  REGION: 'Lãnh địa & tích lũy',
   SUPPORT: 'Thẻ thứ hai đấu Boss',
   SKILL: 'Kỹ năng thức thần',
   EVENT: 'Sự kiện',

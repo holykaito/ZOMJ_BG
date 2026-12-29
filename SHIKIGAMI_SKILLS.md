@@ -23,7 +23,7 @@ Dành cho Claude Code / Claude Desktop. Đây là phụ lục **thực thi kỹ 
 - Source phải thuộc đội tham gia (active/garrison đúng battle; trận Boss: đội 4 vị trí chọn ở màn gặp Boss từ xuất chiến + dự bị, thẻ vị trí 4 không có kỹ năng); đối với skill map, source active trong lượt owner, ngoại lệ garrison kinh tế được nêu riêng. Hậu chiến dùng validity của source tại lúc khóa battle.
 - Target index 0,1,2; opposite cùng index; adjacent là index ±1 hợp lệ; không tính ô trống. Khi cần chọn target trước lật, ghi target instanceId, kiểm tra lại adjacency trên bố trí cuối; nếu không hợp lệ fallback trái trước phải. Không tự buff nếu mô tả chỉ định đồng minh.
 - Tất cả lựa chọn do client gửi intent; server kiểm tra quyền, target, phase, duplicate actionId. Timeout chọn phương án mặc định hoặc bỏ qua nếu optional. Ghi log modifier với sourceId, targetId, effectKey, amount, stage.
-- BasePower là số gốc trong seed; runtimePowerBonus là điểm tích lũy của instance; regionPowerBonus = +2 nếu giao tranh tại lãnh địa đúng hệ, dual-element nhận tối đa +2. Không áp dụng điểm buff ở ô thường. Skill không được tự sửa basePower.
+- BasePower là số gốc trong seed; runtimePowerBonus là điểm tích lũy của instance; regionPowerBonus = +2 nếu giao tranh tại lãnh địa cùng hệ hoặc có tên thẻ trong danh sách `favored` (data/regions.json), mỗi thẻ một lần (đợt 34). Không áp dụng điểm buff ở ô thường. Skill không được tự sửa basePower.
 - Số cuối = max(0, basePower + runtimePowerBonus + regionPowerBonus + tổng modifier skill hợp lệ). Không tính slot rỗng là thẻ; slot có thẻ thắng slot rỗng. Vị trí bằng điểm là hòa (neutral) ở mọi loại trận, kể cả tranh lãnh địa (đợt 28, Toàn; trước đó thuộc defender). Bên thắng nhiều vị trí hơn thắng; nếu bằng số vị trí, defender giữ lãnh địa, PvP trực tiếp/PvE hòa không thưởng. Không làm khác nếu dự án đã chốt rule hòa khác; phải thông báo xung đột để owner quyết định.
 - Một stage, cùng definitionId + effectKey + target chỉ áp dụng một lần; các hiệu ứng khác tên có thể cộng. Các buff từ nhiều bản sao Tọa Phu không cộng lặp; cooldown theo instance nhưng một modifier xúc xắc/lượt (kể cả khi được gieo thêm do ra mặt 1/6, đợt 9b). Tất cả các mục điều chỉnh cooldown N dùng lại sớm nhất lượt cá nhân t+N. Bỏ qua không tốn; clamp không đổi bước không tốn trừ reroll đã tung.
 - Một discount mỗi lần mua/nâng cấp; một override rút hoặc chọn event/summon; không cộng hai override thành nhiều thẻ. Nhiều skill đủ điều kiện: UI chọn 1, timeout default hành động không skill. Cộng tiền không âm, trả nợ tiền thu theo luật. (Đợt 9: Truy Nguyệt Thần và Bỉ Ngạn Hoa đã bỏ nhánh lấy tiền. Đợt 13: Cửu Mệnh Miêu lấy 25 khi đi lướt qua, không tạo nợ.) Giảm giá kỹ năng không cộng với EVT04 (giảm 50%): mỗi lần mua/nâng cấp chọn đúng 1 nguồn.
@@ -166,11 +166,11 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 - ID: `hoang-xuyen-chu`
 - Registry key: `river_domain`
 - Vai trò: Chiến đấu
-- Mô tả trên thẻ: Giao tranh tại Sông Hoang Xuyên: +3 chiến lực, ngoài +2 cùng hệ.
+- Mô tả trên thẻ: Giao tranh tại Sông Hoang Xuyên: +3 chiến lực, ngoài +2 của lãnh địa.
 - Stage: `BASE_MODIFIERS`
 - Điều kiện: Giao tranh tại Sông Hoang Xuyên
-- Logic: Nếu battle.regionId == song-hoang-xuyen, source +3 ngoài +2 buff đúng hệ. Áp dụng cả tấn công lẫn phòng thủ, không cần sở hữu lãnh địa.
-- Kiểm thử: Base 7 +2 Thủy +3 domain = 12 trước modifier khác; vùng khác không +3.
+- Logic: Nếu battle.regionId == song-hoang-xuyen, source +3 ngoài +2 của lãnh địa. Áp dụng cả tấn công lẫn phòng thủ, không cần sở hữu lãnh địa.
+- Kiểm thử: Base 7 +2 lãnh địa +3 domain = 12 trước modifier khác; vùng khác không +3.
 
 ### 13. Binh Dũng — R | Thổ, Kim | Chiến lực 3
 - ID: `binh-dung`

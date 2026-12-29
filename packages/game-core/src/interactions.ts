@@ -1,7 +1,7 @@
 import { CARD_BY_ID, CARD_DEFINITIONS, EVENT_BY_ID, REGION_BY_ID, RULES } from './config';
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { TILE_META } from './board';
-import { newCardInstance } from './cards';
+import { elementsOfRegion, newCardInstance } from './cards';
 import { battleLimitReached, canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, justAcquired, markBattle, rarityWeightsAt, territoryOf, tollQuote, upgradeBlocked, upgradeCost, validDefinitions } from './economy';
 import { consumePrime, consumeSong, songOnPveLoss, lossGrowth, mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
 import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './events';
@@ -19,7 +19,7 @@ const TIERS: Rarity[] = ['R', 'SR', 'SSR'];
 
 /** Chọn 1 definition hợp lệ: tier theo trọng số rồi tới thẻ (x2 hệ có mặt trong 4 vùng). Tier hết thì thử tier khác. */
 export function pickDefinition(state: GameState, rng: Rng, exclude: ReadonlySet<string> = new Set(), bonus: { SR: number; SSR: number } = { SR: 0, SSR: 0 }): { id: string; rarity: Rarity } | null {
-  const elements = new Set(state.regionIds.map((id) => REGION_BY_ID.get(id)!.element));
+  const elements = new Set(state.regionIds.flatMap((id) => elementsOfRegion(REGION_BY_ID.get(id)!)));
   const pools = TIERS.map((r) => ({ r, pool: validDefinitions(state, r).filter((d) => !exclude.has(d.id)) })).filter((x) => x.pool.length > 0);
   if (!pools.length) return null;
   const weights = rarityWeightsAt(state.tableRound, bonus);
@@ -338,7 +338,7 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
   const side = sideSetup(state, p, order, 'PVE', {});
   // Đợt 13: quái là thẻ R -> lộ hệ cho Hà Đồng (không có kỹ năng thẻ).
   const monster: SSide = { units: pend.powers.map((mp, k) => ({ cardId: `m${k}`, defId: '', key: '', base: mp, runtime: 0, elements: (CARD_BY_ID.get(pend.cardIds[k] ?? '')?.elements ?? []) as string[] })), role: 'PVE', targets: {}, sealImmune: true };
-  const res = resolveSkills([side, monster], { regionId: null, regionElement: null, disableGuardBonus: false, rand: saltedRand(state.rngState, `mon${state.turnSerial}`) });
+  const res = resolveSkills([side, monster], { regionId: null, regionBoosted: null, disableGuardBonus: false, rand: saltedRand(state.rngState, `mon${state.turnSerial}`) });
   const drawWin = hasDrawWin(side, res.sealed[0]);
   const lossDraw = hasLossDraw(state, p.id);
   consumeBattleStatuses(state, p.id, side);

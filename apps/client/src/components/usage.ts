@@ -1,4 +1,4 @@
-import { REGION_BY_ID, type CardView, type GameView } from '@zomj/game-core';
+import { REGION_BY_ID, regionBonusOf, type CardView, type GameView } from '@zomj/game-core';
 
 /** Nhãn "đang được dùng ở đâu" của một thức thần (chỉ hiển thị; không đổi luật chọn). */
 export function cardUsage(game: GameView, c: CardView): string | undefined {
@@ -11,6 +11,10 @@ export function cardUsage(game: GameView, c: CardView): string | undefined {
   }
   return undefined;
 }
+
+/** Đợt 34: chiến lực lãnh địa cộng cho thẻ (0 nếu không thuộc danh sách hoặc đang có Thiên Địa Dị Biến). */
+export const territoryBonus = (game: GameView, regionId: string | undefined, definitionId: string): number =>
+  !regionId || game.statuses.some((s) => s.statusKey === 'DISABLE_REGION_BONUS') ? 0 : regionBonusOf(REGION_BY_ID.get(regionId), definitionId);
 
 /** Đợt 7c: thông tin nơi dùng có phân loại để hiện băng nhãn rõ trên thẻ (xuất chiến đỏ / trấn thủ xanh). */
 export interface UsageInfo {

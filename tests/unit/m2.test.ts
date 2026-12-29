@@ -3,7 +3,7 @@ import { rollSkip } from './_roll';
 import { describe, expect, it } from 'vitest';
 import {
   CARD_BY_ID, CARD_DEFINITIONS, ENABLED_EVENT_IDS, REGION_BY_ID, EVENT_BY_ID, EVENT_CONFIG, EVENT_HANDLERS, RULES, Rng, applyAction, chargeMandatory, createGame, credit, merchantPrice, missingEventHandlers, pendingView, tollQuote,
-  toGameView, defaultTurnAction, type GameAction, type GameState, type RoomSettings,
+  sharesRegionElement, toGameView, defaultTurnAction, type GameAction, type GameState, type RoomSettings,
 } from '@zomj/game-core';
 
 const settings: RoomSettings = { maxPlayers: 8, mode: 'casual', restEnabled: true, manualRegionIds: null };
@@ -101,9 +101,9 @@ describe('M2-C. Lãnh địa', () => {
     const t = own(s, 0, 'p1', 1);
     expect([1, 2, 3].map((lv) => { t.level = lv; return tollQuote(s, t); })).toEqual([40, 80, 150]);
     t.level = 3;
-    const regionElement = REGION_BY_ID.get(t.regionId)!.element;
-    const match = CARD_DEFINITIONS.filter((d) => d.elements.some((e) => e === regionElement)).map((d) => d.id);
-    const other = CARD_DEFINITIONS.find((d) => !d.elements.some((e) => e === regionElement))!.id;
+    const region = REGION_BY_ID.get(t.regionId)!;
+    const match = CARD_DEFINITIONS.filter((d) => sharesRegionElement(d, region)).map((d) => d.id);
+    const other = CARD_DEFINITIONS.find((d) => !sharesRegionElement(d, region))!.id;
     const p1 = by(s, 'p1');
     const garrison = (defs: string[]) => {
       p1.cards.forEach((c, i) => {

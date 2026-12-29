@@ -436,3 +436,10 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - VP sở hữu theo cấp 0/1/2/3 = 0/1/3/5 (`vpByLevel`, hàm `territoryVP`): mỗi lần nâng cấp +2. Mốc thắng 15/20 giữ nguyên.
 - Cấp 0 có hai nghĩa: `ownerId` null là vô chủ, có `ownerId` là đã bị phá. Đừng suy ra "vô chủ" từ `level === 0`.
 - Claude đặt, chưa được Toàn xác nhận: cấp 0 không thu phí, không thưởng khi chủ ghé, 0 VP; chủ về ô dựng lại cấp 1 giá 100; giá tiếp quản 100, không đủ tiền thì thành vô chủ như cũ.
+
+## Đợt 34 — lãnh địa cộng chiến lực cho thức thần riêng (2026-12-29, theo yêu cầu của Toàn; danh sách ở data/regions.json)
+- Thức thần cùng hệ với lãnh địa vẫn +2 (`combat.regionPowerBonus`) như cũ; khác hệ mà có tên trong danh sách riêng của lãnh địa (`favored`, id thẻ) thì cũng +2. Vừa cùng hệ vừa có tên vẫn chỉ +2, cả công lẫn thủ. Tra bằng `boostedIn`/`regionBonusOf` (Toàn chốt).
+- `favoredPlanned`: tên Toàn đã xếp vào lãnh địa nhưng game chưa có thẻ. Thêm thẻ mới thì chuyển id sang `favored` (`round34-region-buff.test.ts` báo lỗi nếu quên).
+- Nhật Luân Thành có hai hệ Kim và Quang (`element2`); màu và hoạt ảnh vẫn theo Kim. Lấy hệ của lãnh địa bằng `elementsOfRegion`, không đọc riêng `element`.
+- Hệ lãnh địa còn dùng cho: +10% phí mỗi thẻ trấn thủ cùng hệ, trọng số triệu hồi ×2, Thần Vực Triệu Linh. Thiên Địa Dị Biến tắt mọi phần +2 này.
+- Claude hiểu, chưa được Toàn xác nhận: phí qua đường chỉ tính thẻ cùng hệ, không tính thẻ có tên.

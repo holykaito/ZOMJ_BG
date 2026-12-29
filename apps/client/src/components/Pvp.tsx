@@ -8,7 +8,7 @@ import { assetUrl } from './ui';
 import { ArtCard, CardBack } from './ArtCard';
 import { faceOf } from './PlayerTag';
 import { SlotPicker } from './SlotPicker';
-import { cardUsage } from './usage';
+import { cardUsage, territoryBonus } from './usage';
 import { Rich } from './Rich';
 
 type Act = (a: Record<string, unknown>) => void;
@@ -300,7 +300,7 @@ function Arrange({ game, act }: { game: GameView; act: Act }) {
         <p>
           Sắp xếp 3 vị trí (bí mật, chỉ dùng thẻ đã chốt khi thách đấu). Slot trống tự thua. <Countdown deadline={game.deadline} />
         </p>
-        <SlotPicker order={order} options={pool.flatMap((id) => { const c = myCard(game, id); return c ? [{ id, definitionId: c.definitionId, card: c }] : []; })} onSet={set} usage={(o) => (o.card ? cardUsage(game, o.card) : undefined)} />
+        <SlotPicker order={order} options={pool.flatMap((id) => { const c = myCard(game, id); return c ? [{ id, definitionId: c.definitionId, card: c, bonus: territoryBonus(game, arrRegion, c.definitionId) }] : []; })} onSet={set} usage={(o) => (o.card ? cardUsage(game, o.card) : undefined)} />
         {order.map((id, i) => {
           const c = myCard(game, id);
           const key = c ? CARD_BY_ID.get(c.definitionId)!.effectKey : '';

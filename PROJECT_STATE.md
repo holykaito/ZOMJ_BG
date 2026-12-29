@@ -338,3 +338,4 @@ Xem "Đổi luật đợt 7b" cuối CLAUDE.md. Code: engine.ts (`doResolveTile`
 - Tranh lá sự kiện (Toàn, 2026-12-24): 35/35 lá, xem cuối CLAUDE.md. `scripts/event_art.py`, `eventArt()`, `styles/event-art.css`; E2E `npm run test:e2e:event-art`. Không đổi luật.
 - Đợt 32 (Toàn, 2026-12-28): bỏ giới hạn 1 trận và 1 lá sự kiện mỗi lượt; viết lại `bot.ts`. Xem cuối CLAUDE.md. Test: `tests/unit/round32.test.ts`.
 - Đợt 33 (Toàn, 2026-12-28): phá lãnh địa về cấp 0 rồi mới chiếm, không nâng cấp trong lượt vừa sở hữu, nâng cấp +2 VP. Xem cuối CLAUDE.md. Test: `tests/unit/round33.test.ts`.
+- Đợt 34 (Toàn, 2026-12-29): lãnh địa +2 cho thức thần cùng hệ hoặc có tên trong danh sách riêng; Nhật Luân Thành hai hệ. Sửa cửa sổ Đồ giám bị nhốt trong khung ở trang chủ. Xem cuối CLAUDE.md. Test: `tests/unit/round34-region-buff.test.ts`, E2E `npm run test:e2e:round34`.

@@ -9,7 +9,7 @@ export type EffectStatus = 'implemented' | 'partial' | 'disabled';
  */
 /** Ghi chú phạm vi Boss (BOSS_SYSTEM_7 §7) — đều 'implemented'; Boss/Yêu quái miễn phong ấn, không có cường hóa đồng minh. */
 const NOTES: Record<string, string> = {
-  weaken_lock_2: 'Đợt 29: -2 đối diện và chặn mọi chiến lực cộng từ kỹ năng thức thần trên thẻ đó (của chính nó lẫn đồng minh); không chặn hệ lãnh địa, sự kiện, tích lũy, thẻ hỗ trợ Boss.',
+  weaken_lock_2: 'Đợt 29: -2 đối diện và chặn mọi chiến lực cộng từ kỹ năng thức thần trên thẻ đó (của chính nó lẫn đồng minh); không chặn buff lãnh địa, sự kiện, tích lũy, thẻ hỗ trợ Boss.',
   merchant_refresh: 'Làm mới hàng 1 lần mỗi lần ghé. Đợt 29: trọng số SR +15, SSR +10 khi Thương hội chọn hàng cho chủ thẻ.',
   fox_chain_7: 'Đợt 14. Tung liên tiếp 50% (RNG server), mỗi lần thành công +1; dừng khi trượt hoặc base + tích lũy + phần cộng đạt 7. Mọi loại trận.',
   guard_wood_chance_3: 'Đợt 14. Chỉ khi phòng thủ lãnh địa (trấn thủ): 30% + 10%/thẻ hệ Mộc khác có mặt (cả hai phe) để +3. EVT24 tắt.',
