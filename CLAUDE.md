@@ -423,6 +423,12 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - `ssrEarlyScale`: trọng số SSR nhân 0,2 ở vòng bàn 1-3, 0,5 ở vòng 4-6, 0,75 ở vòng 7-9; từ vòng 10 như cũ. Áp dụng ở mọi chỗ rút theo `rarityWeightsAt` (Triệu hồi, Linh Khí Thịnh Thế, Thương hội kể cả phần cộng của Thanh Oa Từ Khí, Thần Xã) và `ssrChance` của Thần Vực Triệu Linh. Không đổi: thẻ thưởng Xuất phát, các mốc SSR theo vòng của sự kiện khác, Điện Dung Hợp.
 - Bảng tỉ lệ ở trang Hướng dẫn đọc thẳng từ `rarityWeightsAt`.
 
+### Đợt 36 — hỗ trợ ngầm người yếu thế từ vòng 10 (2026-12-29, theo yêu cầu của Toàn; các con số do Claude đặt, chỉnh trong data/rules.json `underdog`)
+- Yếu thế (`isUnderdog`, economy.ts): từ vòng bàn 10, kém người dẫn đầu từ 4 VP và có ít nhất nửa bàn hơn điểm. Xét lại ở mỗi lần gieo và mỗi lần triệu hồi.
+- Xúc xắc (`rollFace`, cả gieo thêm và gieo lại): mặt đưa tới ô Triệu hồi có trọng số 1,75 thay vì 1. Kẹt ở Khe Nứt thì tung đều.
+- Ô Triệu hồi (kể cả khi có Linh Khí Thịnh Thế): trọng số SSR +6. Thương hội, Thần Xã, sự kiện và thưởng Xuất phát không đổi.
+- Chạy ngầm: không ghi log, không gửi cho client, không ghi ở trang Hướng dẫn hay bảng Thông tin cập nhật.
+
 ## Đợt 32 — nhiều trận, nhiều lá sự kiện trong một lượt; bot khôn hơn (2026-12-28, theo yêu cầu của Toàn)
 - Bỏ giới hạn 1 trận mỗi lượt (thay mọi dòng "tối đa 1 battle/giao tranh mỗi lượt" ở trên): `rules.combat.maxBattlesPerTurn` = 0 là không giới hạn, số dương là trần (Boss luôn đánh được). Kiểm tra bằng `battleLimitReached`, ghi nhận bằng `markBattle` (economy.ts).
 - Gặp mặt nhiều người cùng ô: thách đấu/giao dịch xong một người thì còn chọn tiếp người khác; mỗi lần gặp mặt mỗi người 1 lần (`turnCtx.met`). Giữ nguyên: mỗi cặp chỉ đấu trực tiếp 1 trận mỗi vòng bàn, 1 lần nâng cấp và 1 lần chỉnh xúc xắc mỗi lượt.
