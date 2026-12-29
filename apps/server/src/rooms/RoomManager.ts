@@ -391,6 +391,7 @@ export class RoomManager {
     let ms = show + (bot ? this.botMs : this.isOnline(room.code, pid) ? Math.min(this.actionMs, def.seconds * 1000) : this.offlineActionMs);
     // Đợt 9: đánh Boss cùng lúc — người thật dùng chung 1 hạn (không reset mỗi khi có người gửi đội).
     const it = g.interrupt;
+    if (it?.kind !== 'bossRaid') this.raidDeadline.delete(room.code); // đợt 37: cùng lượt có thể có 2 đợt đánh Boss (Khôi Lỗi Sư đẩy)
     if (it?.kind === 'bossRaid' && !bot && this.isOnline(room.code, pid)) {
       const key = `${it.bossInstanceId}:${g.turnSerial}`;
       const prevDl = this.raidDeadline.get(room.code);

@@ -56,7 +56,7 @@
       "Kinh tế"
     ],
     "effectKey": "start_income",
-    "effectText": "Khi xuất chiến: +200 linh thạch mỗi lần qua ô Xuất phát.",
+    "effectText": "Khi xuất chiến: +100 linh thạch mỗi lần qua ô Xuất phát, +75 linh thạch mỗi lần đi qua một lãnh địa.",
     "imageUrl": "assets/cards/toa-phu.webp"
   },
   {
@@ -439,7 +439,7 @@
       "kinh tế"
     ],
     "effectKey": "weaken_income",
-    "effectText": "Giảm 2 chiến lực đối diện. Thắng người chơi khác (không tính tranh lãnh địa): +50 linh thạch.",
+    "effectText": "Giảm 2 chiến lực đối diện. Đội thắng trận bất kỳ (người chơi, lãnh địa, Yêu quái, Boss): +50 linh thạch.",
     "imageUrl": "assets/cards/thanh-hanh-dang.webp"
   },
   {
@@ -485,7 +485,7 @@
       "Lãnh địa"
     ],
     "effectKey": "territory_shield",
-    "effectText": "Khi xuất chiến: đặt lá chắn lên 1 lãnh địa của mình; lần thủ thua kế tiếp không bị chiếm hay hạ cấp; hồi chiêu 3 lượt.",
+    "effectText": "Khi xuất chiến: đặt lá chắn lên 1 lãnh địa của mình, lần thủ thua kế tiếp không bị chiếm hay hạ cấp (hồi chiêu 3 lượt); đối thủ tấn công lãnh địa của bạn bị khóa ngẫu nhiên 1 thức thần trong đội tấn công, kéo dài 2 lượt.",
     "imageUrl": "assets/cards/nhat-muc-lien.webp"
   },
   {
@@ -501,7 +501,7 @@
       "trấn thủ"
     ],
     "effectKey": "step_coin_chance",
-    "effectText": "Khi xuất chiến: mỗi ô đi qua có 25% nhận 10 linh thạch. Khi trấn thủ: +2 chiến lực.",
+    "effectText": "Khi xuất chiến: mỗi ô đi qua có 25% nhận 30 linh thạch, càng ít linh thạch so với người khác thì tỉ lệ càng cao, ít nhất bàn là 100%. Khi trấn thủ: +2 chiến lực.",
     "imageUrl": "assets/cards/huy-da-co.webp"
   },
   {
@@ -596,7 +596,7 @@
       "Kinh tế"
     ],
     "effectKey": "dice_face_coins",
-    "effectText": "Khi xuất chiến: mỗi lần gieo ra 1 hoặc 6, nhận 80 linh thạch.",
+    "effectText": "Khi xuất chiến: mỗi lần gieo ra 1 hoặc 6, nhận 100 linh thạch và bản thân +2 chiến lực ở trận kế tiếp (không cộng dồn).",
     "imageUrl": "assets/cards/truy-nguyet-than.webp"
   },
   {
@@ -894,7 +894,7 @@
       "Khống chế"
     ],
     "effectKey": "foe_swap_2",
-    "effectText": "Đánh với người chơi: sau khi công khai đội hình, đổi chỗ ngẫu nhiên 2 thẻ đối phương; hồi chiêu 3 lượt.",
+    "effectText": "Đánh với người chơi: sau khi công khai đội hình, đổi chỗ ngẫu nhiên 2 thẻ đối phương; thẻ bị đổi không thuộc hệ Quang hoặc Hỏa bị -1 chiến lực. Hồi chiêu 2 lượt.",
     "imageUrl": "assets/cards/yen-yen-la.webp"
   },
   {
@@ -986,7 +986,7 @@
       "Di chuyển"
     ],
     "effectKey": "puppet_move_1",
-    "effectText": "Khi xuất chiến: đẩy 1 người chơi khác trong phạm vi 3 ô tiến hoặc lùi 1 ô, không kích hoạt ô đó; hồi chiêu 2 lượt.",
+    "effectText": "Khi xuất chiến: đẩy 1 người chơi khác trong phạm vi 3 ô tiến hoặc lùi 1 ô, người đó phải xử lý ô mới; hồi chiêu 2 lượt.",
     "imageUrl": "assets/cards/khoi-loi-su.webp"
   },
   {
@@ -1000,8 +1000,8 @@
     "roles": [
       "Phong Ấn"
     ],
-    "effectKey": "dream_nullify_50",
-    "effectText": "50% khóa kỹ năng từng đối thủ; mỗi lần thành công, tỉ lệ còn một nửa.",
+    "effectKey": "dream_nullify",
+    "effectText": "70% khóa kỹ năng từng đối thủ; mỗi lần thành công, tỉ lệ còn một nửa.",
     "imageUrl": "assets/cards/thuc-mong-mo.webp"
   },
   {
@@ -1017,7 +1017,7 @@
       "Hỗ trợ"
     ],
     "effectKey": "surplus_transfer",
-    "effectText": "Thắng cặp của mình: 1 đồng minh khác được cộng phần chiến lực chênh lệch.",
+    "effectText": "Thắng cặp của mình: 1 đồng minh khác được cộng phần chiến lực chênh lệch và thêm 2.",
     "imageUrl": "assets/cards/ngoc-tao-tien.webp"
   },
   {
@@ -1060,10 +1060,10 @@
     ],
     "basePower": 5,
     "roles": [
-      "Tích lũy"
+      "Suy yếu"
     ],
-    "effectKey": "dice_face_power_3",
-    "effectText": "Khi xuất chiến: gieo ra 1 hoặc 6 thì bản thân +3 chiến lực ở trận kế tiếp.",
+    "effectKey": "battle_dice_weaken_3",
+    "effectText": "Đầu trận, lắc 1 xúc xắc: ra 1 hoặc 6 thì mọi đối thủ -3 chiến lực.",
     "imageUrl": "assets/cards/bat-tuong-ho-thien.webp"
   }
 ]

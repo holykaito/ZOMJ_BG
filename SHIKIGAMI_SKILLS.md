@@ -1,5 +1,7 @@
-# SHIKIGAMI_SKILLS.md — Đặc tả triển khai 69 thức thần (V0.1.6)
+# SHIKIGAMI_SKILLS.md — Đặc tả triển khai 69 thức thần (V0.1.7)
 
+> Cập nhật 2026-12-29 (đợt 37, Toàn): chỉnh 10 thức thần — Huy Dạ Cơ, Ngọc Tảo Tiền, Bất Tương Hồ Thiền, Nhất Mục Liên, Thanh Hành Đăng, Yên Yên La, Khôi Lỗi Sư, Truy Nguyệt Thần, Thực Mộng Mô, Tọa Phu. Chi tiết ở từng mục.
+>
 > Cập nhật 2026-12-24 (đợt 29, Toàn): chỉnh 16 thức thần — Cổ Độc Sư, Hồ Điệp Tinh, Khiêu Đệ, Sơn Đồng, Thanh Oa Từ Khí, Thiết Thử, Tọa Phu, Bạch Vô Thường, Bát Nhã, Dĩ Tân Chân Thiên, Khiêu Ca, Khôi Lỗi Sư, Nhật Hòa Phường, Thực Mộng Mô, Truy Nguyệt Thần, Hoa Điểu Quyển. Chi tiết ở từng mục.
 >
 > Cập nhật 2026-12-23 (đợt 27, Toàn): viết lại mô tả trên thẻ cho ngắn và đúng luật đang chạy; đổi vai trò Phán Quan, Bỉ Ngạn Hoa, Anh Hoa Yêu, Hoa Điểu Quyển, Truy Nguyệt Thần. Kỹ năng không đổi.
@@ -86,11 +88,12 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 - ID: `toa-phu`
 - Registry key: `start_income`
 - Vai trò: Kinh tế
-- Mô tả trên thẻ: Khi xuất chiến: +200 linh thạch mỗi lần qua ô Xuất phát.
+- Mô tả trên thẻ: Khi xuất chiến: +100 linh thạch mỗi lần qua ô Xuất phát, +75 linh thạch mỗi lần đi qua một lãnh địa.
 - Stage: `PASS_START`
 - Điều kiện: Đội xuất chiến; di chuyển thường hoặc bước tiến hậu chiến của Tu Tá Chi Nam (đợt 9)
-- Logic (đợt 9: 40 -> 100; đợt 29: 200, `rules.skills.startIncomeCoins`): Sau khi nhận tiền xuất phát, cộng 200 linh thạch từ hệ thống. Một lần cho mỗi lần qua START, không cộng dồn nhiều bản Tọa Phu. Không nhận khi dịch chuyển.
-- Kiểm thử: Qua START cùng RNG, có Tọa Phu nhiều hơn không có đúng 200; teleport không +200.
+- Logic (đợt 9: 40 -> 100; đợt 29: 200; đợt 37: 100, `rules.skills.startIncomeCoins`): Sau khi nhận tiền xuất phát, cộng 100 linh thạch từ hệ thống. Một lần cho mỗi lần qua START, không cộng dồn nhiều bản Tọa Phu. Không nhận khi dịch chuyển.
+- Kiểm thử: Qua START cùng RNG, có Tọa Phu nhiều hơn không có đúng 100; teleport không +100.
+- Đợt 37 (Toàn): thêm +75 linh thạch (`territoryPassCoins`) mỗi ô lãnh địa đi bộ qua hoặc dừng lại, của bất kỳ ai, kể cả vô chủ; tính cả bước tiến của Tu Tá Chi Nam, không tính dịch chuyển, sự kiện đổi chỗ, bị đẩy. Vẫn giữ +200 khi qua Xuất phát. Handler `territoryPassCoins`.
 
 ### 05. Bạch Vô Thường — SR | Ám | Chiến lực 4
 - ID: `bach-vo-thuong`
@@ -337,11 +340,11 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 - ID: `thanh-hanh-dang`
 - Registry key: `weaken_income`
 - Vai trò: Suy yếu, kinh tế
-- Mô tả trên thẻ: Giảm 2 chiến lực đối diện. Thắng người chơi khác (không tính tranh lãnh địa): +50 linh thạch.
+- Mô tả trên thẻ: Giảm 2 chiến lực đối diện. Đội thắng trận bất kỳ (người chơi, lãnh địa, Yêu quái, Boss): +50 linh thạch.
 - Stage: `BASE_MODIFIERS + POST_REWARD`
-- Điều kiện: Battle mọi loại; thưởng chỉ PvP trực tiếp
-- Logic: -2 đối diện. Nếu đội source thắng PvP trực tiếp đã thực sự đánh, nhận thêm 50 linh thạch từ hệ thống (không lấy từ đối thủ), một lần mỗi card definition.
-- Kiểm thử: Thắng PvP trực tiếp nhận tối đa 100 từ đối thủ +50 từ hệ thống; thắng boss không +50.
+- Điều kiện: Battle mọi loại; thưởng khi đội thắng trận bất kỳ (đợt 37)
+- Logic: -2 đối diện. Đội có thẻ (không bị phong ấn/ếch) thắng trận: +50 linh thạch từ hệ thống (`victoryIncomeCoins`), một lần mỗi trận. Áp dụng cho gặp mặt, EVT18, lãnh địa (cả công lẫn thủ, kể cả thắng khi trấn thủ rỗng), Yêu quái và Boss (cả người bị ép đánh). Handler `victoryIncome`.
+- Kiểm thử: Thắng PvP trực tiếp nhận tối đa 100 từ đối thủ +50 từ hệ thống; thắng lãnh địa/Yêu quái/Boss +50, thua không.
 
 ### 30. Yêu Đao Cơ — SSR | Kim | Chiến lực 7
 - ID: `yeu-dao-co`
@@ -367,21 +370,22 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 - ID: `nhat-muc-lien`
 - Registry key: `territory_shield` (đợt 12; trước là `protect_adjacent` bảo hộ đồng minh liền kề trong trận)
 - Vai trò: Bảo hộ, Lãnh địa
-- Mô tả trên thẻ: Khi xuất chiến: đặt lá chắn lên 1 lãnh địa của mình; lần thủ thua kế tiếp không bị chiếm hay hạ cấp; hồi chiêu 3 lượt.
+- Mô tả trên thẻ: Khi xuất chiến: đặt lá chắn lên 1 lãnh địa của mình, lần thủ thua kế tiếp không bị chiếm hay hạ cấp (hồi chiêu 3 lượt); đối thủ tấn công lãnh địa của bạn bị khóa ngẫu nhiên 1 thức thần trong đội tấn công, kéo dài 2 lượt.
 - Stage: `TURN_MANAGE` / trước khi gieo (action `shieldTerritory`), `POST_RESULT` (chiến tranh lãnh địa)
-- Điều kiện: Đội xuất chiến người đang lượt, hết hồi chiêu, có lãnh địa chưa có lá chắn
+- Điều kiện: Đội xuất chiến người đang lượt, hết hồi chiêu, có lãnh địa
 - Logic: Đặt lá chắn lên 1 lãnh địa của mình (`TerritoryState.shield`, công khai 🛡️). Mỗi người tối đa 1 lá chắn (đặt mới thì lá cũ mất). Lá chắn giữ tới lần phòng thủ thất bại kế tiếp (kể cả thua tự động vì trấn thủ rỗng), không hết hạn theo thời gian, vẫn giữ khi thẻ rời đội. Khi bên tấn công thắng: lá chắn tiêu hao, lãnh địa giữ nguyên chủ/cấp/trấn thủ (không có quyền tiếp quản, không hạ cấp); bên tấn công vẫn tính thắng trận và không phải nộp thêm phí (phí lúc tới đã nộp không hoàn). Lãnh địa đổi chủ thì lá chắn của chủ cũ vô hiệu. Hồi chiêu 3 tính từ lúc đặt.
+- Khóa đội tấn công (đợt 37, Toàn): Nhất Mục Liên đang xuất chiến (không cần lá chắn, không hồi chiêu) và có người tấn công BẤT KỲ lãnh địa nào của chủ thẻ -> server chọn ngẫu nhiên 1 thẻ trong đội tấn công và khóa hẳn (`EVENT_CARD_LOCK`, nguồn `NHAT_MUC_LIEN`; `mapskills.ts sealAttacker`): vắng mặt ngay trận đó (vị trí trống), không dùng kỹ năng, không đổi vị trí, tới hết lượt cá nhân kế tiếp của người tấn công (tổng `sealFoeTurns` = 2 lượt, tính cả lượt tấn công). Mỗi trận 1 thẻ, nhiều bản không cộng. Đội tấn công chỉ có 1 thẻ thì không khóa. Trấn thủ rỗng vẫn khóa. Người tấn công thấy tên thẻ ngay (nhật ký riêng) và xếp lại các thẻ còn lại; người khác chỉ thấy tên ở kết quả trận (`PvpRecap.sealedDefinitionId`).
 - Kiểm thử: Cấp 1 có lá chắn thua -> không có pending capture, lá chắn mất; cấp 2 thua -> không hạ cấp.
 
 ### 33. Huy Dạ Cơ — SSR | Quang | Chiến lực 5
 - ID: `huy-da-co`
 - Registry key: `step_coin_chance` (đợt 9; trước là `guard_toll_boost`)
 - Vai trò: Kinh tế, trấn thủ
-- Mô tả trên thẻ: Khi xuất chiến: mỗi ô đi qua có 25% nhận 10 linh thạch. Khi trấn thủ: +2 chiến lực.
+- Mô tả trên thẻ: Khi xuất chiến: mỗi ô đi qua có 25% nhận 30 linh thạch, càng ít linh thạch so với người khác thì tỉ lệ càng cao, ít nhất bàn là 100%. Khi trấn thủ: +2 chiến lực.
 - Stage: `MOVING` + `BASE_MODIFIERS`
 - Điều kiện: Kinh tế: CHỈ khi thẻ trong đội xuất chiến (Toàn chốt đợt 9b), lượt của owner, di chuyển bằng xúc xắc. Battle: garrison khi phòng thủ.
-- Logic: Đã bỏ +25% phí qua đường. Mỗi bước của lần di chuyển bằng xúc xắc (tính cả ô dừng; số bước sau chỉnh xúc xắc; cả lần gieo thêm khi ra mặt 1/6) quay RNG server: 25% nhận 10 linh thạch (`rules.skills.stepCoinChance/stepCoinAmount`). Dịch chuyển, sự kiện đổi vị trí và bước tiến Tu Tá Chi Nam không tính. Một bản duy nhất (SSR). Battle giữ nguyên: +2 khi bảo vệ lãnh địa (EVT24 tắt).
-- Kiểm thử: RNG cố định 0.1 với 4 bước -> +40; 0.3 -> 0; dự bị -> 0. Phí qua đường không đổi khi có Huy Dạ Cơ trấn thủ.
+- Logic: Đã bỏ +25% phí qua đường. Mỗi bước của lần di chuyển bằng xúc xắc (tính cả ô dừng; số bước sau chỉnh xúc xắc; cả lần gieo thêm khi ra mặt 1/6) quay RNG server: nhận 30 linh thạch (`stepCoinAmount`) với tỉ lệ theo hạng linh thạch lúc đó (đợt 37, Toàn): người nhiều nhất 25% (`stepCoinChance`), ít nhất 100% (`stepCoinMaxChance`), ở giữa chia đều theo số người giàu hơn; bằng nhau thì cùng hạng. Ví dụ 4 người: 25/50/75/100%. Dịch chuyển, sự kiện đổi vị trí và bước tiến Tu Tá Chi Nam không tính. Một bản duy nhất (SSR). Battle giữ nguyên: +2 khi bảo vệ lãnh địa (EVT24 tắt).
+- Kiểm thử: RNG cố định 0.1 với 4 bước -> +120; 0.3 -> 0 khi không ai giàu hơn; dự bị -> 0. Phí qua đường không đổi khi có Huy Dạ Cơ trấn thủ.
 
 ### 34. Hoa Điểu Quyển — SSR | Mộc, Phong | Chiến lực 5
 - ID: `hoa-dieu-quyen`
@@ -439,11 +443,11 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 - ID: `truy-nguyet-than`
 - Registry key: `dice_face_coins` (đợt 9; trước là `encounter_steal_30`, đã bỏ lấy 30 khi gặp mặt)
 - Vai trò: Kinh tế
-- Mô tả trên thẻ: Khi xuất chiến: mỗi lần gieo ra 1 hoặc 6, nhận 80 linh thạch.
+- Mô tả trên thẻ: Khi xuất chiến: mỗi lần gieo ra 1 hoặc 6, nhận 100 linh thạch và bản thân +2 chiến lực ở trận kế tiếp (không cộng dồn).
 - Stage: `WAIT_ROLL` (ngay sau khi server gieo)
 - Điều kiện: Thẻ thuộc đội xuất chiến, lượt của owner
-- Logic: Mỗi lần server lắc d6 cho owner (lần gieo chính, lần gieo lại của kỹ năng reroll và các lần gieo thêm khi ra mặt 1/6, đợt 9b) mà mặt là 1 hoặc 6 (`rules.skills.diceFaceCoinFaces`) -> +80 linh thạch (đợt 29, trước 50; `rules.skills.diceFaceCoins`, qua pipeline trả nợ). Chỉnh +/- bước bằng kỹ năng xúc xắc không phải là lắc nên không tính. Nhiều bản không cộng dồn. Không hồi chiêu.
-- Kiểm thử: Mặt 1 -> +80, mặt 6 -> +80, mặt 2–5 -> 0; 2 bản vẫn +80; dự bị -> 0.
+- Logic: Mỗi lần server lắc d6 cho owner (lần gieo chính, lần gieo lại của kỹ năng reroll và các lần gieo thêm khi ra mặt 1/6, đợt 9b) mà mặt là 1 hoặc 6 (`rules.skills.diceFaceCoinFaces`) -> +100 linh thạch (đợt 37, trước 80; `rules.skills.diceFaceCoins`, qua pipeline trả nợ). Chỉnh +/- bước bằng kỹ năng xúc xắc không phải là lắc nên không tính. Nhiều bản không cộng dồn. Không hồi chiêu. Đợt 37: đồng thời bản thân được nạp +2 (`diceFaceBoost`) cho trận kế tiếp có thẻ tham chiến, không cộng dồn; bị phong ấn thì giữ lại cho trận sau. Thẻ hiện "+2!".
+- Kiểm thử: Mặt 1 -> +100, mặt 6 -> +100, mặt 2–5 -> 0; 2 bản vẫn +100; dự bị -> 0.
 
 ### 40. Bất Tri Hỏa — SSR | Hỏa | Chiến lực 5
 - ID: `bat-tri-hoa`
@@ -577,10 +581,11 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 
 ### 58. Yên Yên La — SR | Hỏa | Chiến lực 5
 - ID: `yen-yen-la` · Registry key: `foe_swap_2` · Vai trò: Khống chế
-- Mô tả trên thẻ: Đánh với người chơi: sau khi công khai đội hình, đổi chỗ ngẫu nhiên 2 thẻ đối phương; hồi chiêu 3 lượt.
+- Mô tả trên thẻ: Đánh với người chơi: sau khi công khai đội hình, đổi chỗ ngẫu nhiên 2 thẻ đối phương; thẻ bị đổi không thuộc hệ Quang hoặc Hỏa bị -1 chiến lực. Hồi chiêu 2 lượt.
 - Đợt 14b (Toàn) thay kỹ năng cũ `anti_scout` (chặn dò xét, trước đây partial vì không có thẻ dò xét).
 - Stage: `PREVIEW_REORDER`, ngay sau khi hai đội khóa/công khai, trước phong ấn nên không bị phong ấn/vô hiệu chặn. Handler `foeSwap` (mapskills.ts), gọi trong pvp.ts.
-- Cách hiểu: áp cho trận giữa 2 người chơi (gặp mặt, EVT18, tranh lãnh địa — cả công lẫn thủ khi thẻ trấn thủ); KHÔNG áp Yêu quái/Boss (đội máy). Server chọn ngẫu nhiên 2 vị trí CÓ thẻ của đối phương (cần đối phương ≥ 2 thẻ, không thì không dùng và không tốn hồi chiêu). Hai phe cùng có Yên Yên La thì cả hai đổi, đồng thời, theo đội đã công khai. Hồi chiêu 3 lượt cá nhân của chủ (`COOLDOWNS.foe_swap_2`). Recap `PvpRecap.swaps`, màn kết quả ghi "Yên Yên La đổi chỗ vị trí X và Y".
+- Cách hiểu: áp cho trận giữa 2 người chơi (gặp mặt, EVT18, tranh lãnh địa — cả công lẫn thủ khi thẻ trấn thủ); KHÔNG áp Yêu quái/Boss (đội máy). Server chọn ngẫu nhiên 2 vị trí CÓ thẻ của đối phương (cần đối phương ≥ 2 thẻ, không thì không dùng và không tốn hồi chiêu). Hai phe cùng có Yên Yên La thì cả hai đổi, đồng thời, theo đội đã công khai. Hồi chiêu 2 lượt cá nhân (đợt 37, trước 3) của chủ (`COOLDOWNS.foe_swap_2`). Recap `PvpRecap.swaps`, màn kết quả ghi "Yên Yên La đổi chỗ vị trí X và Y".
+- Đợt 37 (Toàn): mỗi thẻ bị đổi chỗ không thuộc hệ Quang hoặc Hỏa (`foeSwapSafeElements`; thẻ hai hệ chỉ cần một) bị -1 (`foeSwapWeaken`), xét riêng từng thẻ. Phần trừ đi cùng việc đổi chỗ nên không bị phong ấn chặn, nhưng tính là suy yếu (giải trừ được).
 
 ### 59. Yêu Cầm Sư — SR | Bách Tướng | Chiến lực 4
 - ID: `yeu-cam-su` · Registry key: `dice_24_step_1` · Vai trò: Di chuyển
@@ -612,20 +617,20 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 ### 64. Khôi Lỗi Sư — SR | Kim, Mộc | Chiến lực 5
 - (Đợt 19, Toàn): chiến lực 3 → 4. (Đợt 28, Toàn): hồi chiêu 3 → 2. (Đợt 29, Toàn): chiến lực 4 → 5.
 - ID: `khoi-loi-su` · Registry key: `puppet_move_1` · Vai trò: Khống chế, Di chuyển
-- Mô tả trên thẻ: Khi xuất chiến: đẩy 1 người chơi khác trong phạm vi 3 ô tiến hoặc lùi 1 ô, không kích hoạt ô đó; hồi chiêu 2 lượt.
+- Mô tả trên thẻ: Khi xuất chiến: đẩy 1 người chơi khác trong phạm vi 3 ô tiến hoặc lùi 1 ô, người đó phải xử lý ô mới; hồi chiêu 2 lượt.
 - Stage: kỹ năng bản đồ chủ động (action `puppetMove {targetId, dir}`), lượt của chủ, trước gieo hoặc bước quản lý (như lá phong); thẻ ở đội xuất chiến. Nút "🎎 Khôi Lỗi" ở cột kỹ năng bản đồ.
-- Cách hiểu: "trong phạm vi 3 ô" = khoảng cách vòng ≤ 3 theo cả hai chiều (`puppetRange`). Chỉ người chơi KHÁC (không tự đẩy mình). Không chọn được: người có Lý Ngư Tinh xuất chiến (cưỡng chế di chuyển), người đang bị Khe Nứt giam. Đích không xử lý ô, không thưởng Xuất phát (di chuyển trực tiếp), không gặp mặt; vẫn tính rời ô/tiến vào ô cho dấu Bỉ Ngạn Hoa như mọi di chuyển khác. Hồi chiêu 2 lượt cá nhân của chủ: dùng ở lượt t thì sớm nhất lượt t+2 dùng lại. Bot: trước khi gieo đẩy lùi người nhiều VP nhất trong tầm.
+- Cách hiểu: "trong phạm vi 3 ô" = khoảng cách vòng ≤ 3 theo cả hai chiều (`puppetRange`). Chỉ người chơi KHÁC (không tự đẩy mình). Không chọn được: người có Lý Ngư Tinh xuất chiến (cưỡng chế di chuyển), người đang bị Khe Nứt giam. Đợt 37 (Toàn): người bị đẩy xử lý ô mới như chính họ dừng ở đó, tự chọn và có thời gian như lượt mình (`GameState.guest`): mua/bán, sự kiện, phí và tranh lãnh địa, Boss (cả bàn cùng đánh), Khe Nứt, thưởng Xuất phát khi tới ô 0. Không mở gặp mặt. Xong thì lượt của chủ thẻ tiếp tục đúng bước cũ. Vẫn tính rời ô/tiến vào ô cho dấu Bỉ Ngạn Hoa như mọi di chuyển khác. Hồi chiêu 2 lượt cá nhân của chủ: dùng ở lượt t thì sớm nhất lượt t+2 dùng lại. Bot: chỉ đẩy đối thủ vào lãnh địa cấp 1 trở lên của người khác hoặc Khe Nứt.
 
 ### 65. Thực Mộng Mô — SR | Bách Tướng | Chiến lực 3
-- ID: `thuc-mong-mo` · Registry key: `dream_nullify_50` · Vai trò: Phong Ấn
-- Mô tả trên thẻ: 50% khóa kỹ năng từng đối thủ; mỗi lần thành công, tỉ lệ còn một nửa.
-- Stage: `SEAL` (cùng lúc phong ấn, bản thân bị phong ấn vẫn phát như phong ấn đồng thời). Lần lượt từng thẻ đối thủ trái → phải chưa bị phong ấn: RNG server < tỉ lệ thì thẻ đó bị vô hiệu (như phong ấn: mất mọi kỹ năng trong trận + hậu chiến, giữ chiến lực gốc/tích lũy/buff lãnh địa). Tỉ lệ bắt đầu 50% (đợt 29, trước 40%; `dreamNullifyChance`), mỗi lần thành công chia đôi (50 → 25 → 12,5%). Thẻ đã bị phong ấn bởi thẻ khác thì bỏ qua (không tốn lượt).
+- ID: `thuc-mong-mo` · Registry key: `dream_nullify` · Vai trò: Phong Ấn
+- Mô tả trên thẻ: 70% khóa kỹ năng từng đối thủ; mỗi lần thành công, tỉ lệ còn một nửa.
+- Stage: `SEAL` (cùng lúc phong ấn, bản thân bị phong ấn vẫn phát như phong ấn đồng thời). Lần lượt từng thẻ đối thủ trái → phải chưa bị phong ấn: RNG server < tỉ lệ thì thẻ đó bị vô hiệu (như phong ấn: mất mọi kỹ năng trong trận + hậu chiến, giữ chiến lực gốc/tích lũy/buff lãnh địa). Tỉ lệ bắt đầu 70% (đợt 37, trước 50%; `dreamNullifyChance`), mỗi lần thành công chia đôi (70 → 35 → 17,5%). Thẻ đã bị phong ấn bởi thẻ khác thì bỏ qua (không tốn lượt).
 - Yêu quái/Boss miễn (như phong ấn). Tính là "đã kích hoạt kỹ năng" nếu vô hiệu được ít nhất 1 thẻ. Nhiều bản cùng phe chỉ tính 1. Trace: bước "Vô hiệu hóa".
 
 ### 66. Ngọc Tảo Tiền — SSR | Hỏa | Chiến lực 6
 - ID: `ngoc-tao-tien` · Registry key: `surplus_transfer` · Vai trò: Chiến đấu, Hỗ trợ
-- Mô tả trên thẻ: Thắng cặp của mình: 1 đồng minh khác được cộng phần chiến lực chênh lệch.
-- Stage: POST_COMPARE (7e). So sánh tạm sau mọi modifier; nếu thắng đối diện (đối diện phải có thẻ) với chênh lệch d > 0 thì 1 đồng minh khác +d (ALLY_BUFF, bị hạn chế hỗ trợ/Trậm chặn như hỗ trợ thường).
+- Mô tả trên thẻ: Thắng cặp của mình: 1 đồng minh khác được cộng phần chiến lực chênh lệch và thêm 2.
+- Stage: POST_COMPARE (7e). So sánh tạm sau mọi modifier; nếu thắng đối diện (đối diện phải có thẻ) với chênh lệch d > 0 thì 1 đồng minh khác +d+2 (đợt 37, `surplusBonus`; ALLY_BUFF, bị hạn chế hỗ trợ/Trậm chặn như hỗ trợ thường).
 - Cách hiểu: "chuyển" = CHÉP — Ngọc Tảo Tiền giữ nguyên chiến lực (đã thắng). Đồng minh nhận: ưu tiên đồng minh đang KHÔNG thắng có hiệu số gần 0 nhất (cứu được nhiều nhất); nếu mọi đồng minh đang thắng thì đồng minh hiệu số thấp nhất (hòa thì vị trí nhỏ). Trận Boss: so với chiến lực gốc Boss/hộ vệ (trước nội tại Boss).
 
 ### 67. Lưỡng Diện Phật — SSR | Lôi, Phong | Chiến lực 6
@@ -639,16 +644,16 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 - Stage: kinh tế, trong `credit()` (economy.ts `coinSeal`). Cách hiểu: "tích đủ 200" = tổng linh thạch NHẬN VÀO (mọi nguồn qua credit, kể cả phần tự trả nợ), không phải số dư; tiền tiêu không trừ tiến độ. Chỉ khi thẻ ở đội xuất chiến; tiến độ (`sealProgress`) và ấn ký (`seals`) lưu trên instance, không mất khi rời đội. +1 VP thành tích. Nhiều bản chỉ bản đầu tính. Thẻ hiện "印N".
 
 ### 69. Bất Tương Hồ Thiền — SSR | Bách Tướng | Chiến lực 5
-- ID: `bat-tuong-ho-thien` · Registry key: `dice_face_power_3` · Vai trò: Tích lũy
-- Mô tả trên thẻ: Khi xuất chiến: gieo ra 1 hoặc 6 thì bản thân +3 chiến lực ở trận kế tiếp.
-- Stage: WAIT_ROLL (`dicePrime`, sau Truy Nguyệt Thần) nạp; BASE_MODIFIERS (SELF) dùng. Cách hiểu: mỗi lần chủ lắc d6 trong lượt mình (cả gieo lại, gieo thêm; mặt thật, không tính +/- bước) ra 1/6 khi thẻ ở đội xuất chiến → `primed`. Không cộng dồn (tối đa +3). Trận kế tiếp có thẻ tham chiến (mọi loại trận) dùng hết dấu nạp, kể cả thua. Bị phong ấn/vô hiệu/ếch: không cộng và GIỮ dấu nạp cho trận sau. Thẻ hiện "+3!".
+- ID: `bat-tuong-ho-thien` · Registry key: `battle_dice_weaken_3` (đợt 37, Toàn; trước là `dice_face_power_3`) · Vai trò: Suy yếu
+- Mô tả trên thẻ: Đầu trận, lắc 1 xúc xắc: ra 1 hoặc 6 thì mọi đối thủ -3 chiến lực.
+- Stage: BASE_MODIFIERS. Mọi loại trận (người chơi, lãnh địa cả công lẫn thủ, Yêu quái, Boss). Không bị phong ấn/vô hiệu/ếch: server lắc 1 xúc xắc riêng cho trận, ra 1 hoặc 6 (`battleDiceFaces`) thì mọi thẻ đối thủ có mặt -3 (`battleDiceWeaken`, ENEMY_DEBUFF). Không liên quan xúc xắc di chuyển. Mặt lắc luôn ghi nhật ký; lắc trượt vẫn hiện 1 bước trong màn giao tranh.
 
 ## 4. Yêu cầu tích hợp và kiểm thử
 1. Đối chiếu toàn bộ 69 ID và effectKey với seed đang dùng. Tạo bảng coverage: effectKey, handler stages, test case, implemented/partial/disabled. Không tạo thêm bản sao definition.
 2. Viết test đơn vị cho từng thẻ ở mục 3. Mỗi thẻ ít nhất một điều kiện kích hoạt và một điều kiện không hợp lệ. Kiểm tra cả map-only và battle-only.
 3. Test kết hợp: Bát Nhã vs Diêm Ma (seal đồng thời, nhánh suy yếu bị hủy); Cô Hoạch Điểu + Phán Quan (Phán Quan xét sau phần tăng của Cô Hoạch Điểu); Tuyết Nữ vs Bất Tri Hỏa; (đợt 12: không còn thẻ bảo hộ trong trận) Vũ Nữ xóa mọi debuff trên bản thân + 1 đồng minh ngẫu nhiên; Thiên Chiếu đổi hòa thành thắng; Trậm không xóa +2 lãnh địa; Tỳ Mộc chỉ tính sơ bộ một lần; dual-element không cộng buff gấp đôi.
-4. Test map: Sơn Thố + Liêm Dứu không stack, reroll dùng kết quả mới; cooldown hết ở lượt đúng; Thiết Thử không giảm capture; Giác đổi mặt đối diện; Hoa Điểu Quyển đi qua Suối nhận hiệu ứng và +2 trận kế; lá phong Hồng Diệp chặn đối thủ đầu tiên; lá chắn Nhất Mục Liên; Lang Dạ Xoa Cơ không bị kẹt Khe Nứt; Truy Nguyệt +80 khi ra 1/6 (cả gieo lại, gieo thêm); Huy Dạ Cơ chỉ khi xuất chiến; dấu Bỉ Ngạn mất khi rời đội xuất chiến; không đi vượt START hai lần, Tu Tá không kích hoạt ô mới.
-5. Test hậu chiến: Tửu Thôn không tăng sau thắng ô trống; PvP hòa không thưởng; Thanh Hành Đăng +50 chỉ PvP trực tiếp; Đào Hoa cứu đúng 1 vị trí (sau EVT07), không cứu khi bị phong ấn/biến ếch; seal ngăn skill hậu chiến; không có vòng lặp/hành động lặp. (Không còn test nghỉ/phục hồi và trộm tiền.)
+4. Test map: Sơn Thố + Liêm Dứu không stack, reroll dùng kết quả mới; cooldown hết ở lượt đúng; Thiết Thử không giảm capture; Giác đổi mặt đối diện; Hoa Điểu Quyển đi qua Suối nhận hiệu ứng và +2 trận kế; lá phong Hồng Diệp chặn đối thủ đầu tiên; lá chắn Nhất Mục Liên; Lang Dạ Xoa Cơ không bị kẹt Khe Nứt; Truy Nguyệt +100 khi ra 1/6 (cả gieo lại, gieo thêm); Huy Dạ Cơ chỉ khi xuất chiến; dấu Bỉ Ngạn mất khi rời đội xuất chiến; không đi vượt START hai lần, Tu Tá không kích hoạt ô mới.
+5. Test hậu chiến: Tửu Thôn không tăng sau thắng ô trống; PvP hòa không thưởng; Thanh Hành Đăng +50 mọi trận thắng; Đào Hoa cứu đúng 1 vị trí (sau EVT07), không cứu khi bị phong ấn/biến ếch; seal ngăn skill hậu chiến; không có vòng lặp/hành động lặp. (Không còn test nghỉ/phục hồi và trộm tiền.)
 6. Chạy unit test và integration hiện có, báo số pass/fail và đúng tên effectKey chưa triển khai. Không tuyên bố đủ 69 nếu thiếu handler hoặc test. Chỉ đọc file nguồn liên quan, không tạo lại game, không thay UI ngoài phạm vi. Cập nhật PROJECT_STATE.md.
 
 ## 5. Ghi chú cân bằng

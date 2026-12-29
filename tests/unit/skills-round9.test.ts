@@ -35,7 +35,7 @@ describe('Đợt 9 — dữ liệu', () => {
       expect(effectStatus(k)).toBe('implemented');
     }
     for (const k of ['guard_toll_boost', 'encounter_steal_30', 'event_preview_1', 'preview_swap_steal', 'adjacency_self_boost']) expect(effectStatus(k)).toBe('missing');
-    expect(RULES.skills).toMatchObject({ startIncomeCoins: 200, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoins: 80, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1 });
+    expect(RULES.skills).toMatchObject({ startIncomeCoins: 100, stepCoinChance: 0.25, stepCoinAmount: 30, diceFaceCoins: 100, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1 });
   });
 });
 
@@ -53,24 +53,24 @@ describe('Huy Dạ Cơ — linh thạch theo bước đi', () => {
     c.definitionId = same.id;
     expect(withHuy).toBe(tollQuote(s, t));
   });
-  it('mỗi ô 25% nhận 10; chỉ khi trong đội xuất chiến (trấn thủ/dự bị không)', () => {
+  it('mỗi ô 25% (khi không ai giàu hơn) nhận 30; chỉ khi trong đội xuất chiến (trấn thủ/dự bị không)', () => {
     const s = mk();
     const p = by(s, 'p0');
     const c = p.cards[0];
     c.definitionId = 'huy-da-co';
     const c0 = p.coins;
     stepCoins(s, p, fixedRng(0.1), 4);
-    expect(p.coins).toBe(c0 + 40);
+    expect(p.coins).toBe(c0 + 120);
     stepCoins(s, p, fixedRng(0.3), 4);
-    expect(p.coins).toBe(c0 + 40);
+    expect(p.coins).toBe(c0 + 120);
     c.assignment = { kind: 'garrison', territorySlot: 0, slot: 0 };
     stepCoins(s, p, fixedRng(0.2), 2);
-    expect(p.coins).toBe(c0 + 40);
+    expect(p.coins).toBe(c0 + 120);
     c.assignment = { kind: 'reserve' };
     stepCoins(s, p, fixedRng(0.1), 6);
-    expect(p.coins).toBe(c0 + 40);
+    expect(p.coins).toBe(c0 + 120);
   });
-  it('gieo xúc xắc thật: thưởng là bội của 10, tối đa 10 × số bước', () => {
+  it('gieo xúc xắc thật: thưởng là bội của 30, tối đa 30 × số bước', () => {
     let s = mk(3, 5);
     const pid = cur(s).id;
     keys(s, pid, ['step_coin_chance', PLAIN, PLAIN]);
@@ -80,14 +80,14 @@ describe('Huy Dạ Cơ — linh thạch theo bước đi', () => {
     const steps = s.lastRoll!.value;
     if (line) {
       const n = Number(/\+(\d+)/.exec(line.text)![1]);
-      expect(n % 10).toBe(0);
-      expect(n).toBeLessThanOrEqual(10 * steps);
+      expect(n % 30).toBe(0);
+      expect(n).toBeLessThanOrEqual(30 * steps);
     }
   });
 });
 
-describe('Tọa Phu — +200 khi qua Xuất phát', () => {
-  it('chênh đúng 200 so với thẻ không kỹ năng (cùng RNG)', () => {
+describe('Tọa Phu — +100 khi qua Xuất phát', () => {
+  it('chênh đúng 100 so với thẻ không kỹ năng (cùng RNG)', () => {
     const base = mk(3, 9);
     const pid = cur(base).id;
     cur(base).position = 27;
@@ -98,25 +98,25 @@ describe('Tọa Phu — +200 khi qua Xuất phát', () => {
     const ra = act(a, { type: 'roll' });
     const rb = act(b, { type: 'roll' });
     expect(ra.lastRoll!.passedStart).toBe(true);
-    expect(by(ra, pid).coins - by(rb, pid).coins).toBe(200);
+    expect(by(ra, pid).coins - by(rb, pid).coins).toBe(100);
   });
 });
 
-describe('Truy Nguyệt Thần — lắc ra 1 hoặc 6 nhận 80', () => {
-  it('mặt 1/6 +80, mặt khác 0, 2 bản không cộng dồn, dự bị không kích hoạt', () => {
+describe('Truy Nguyệt Thần — lắc ra 1 hoặc 6 nhận 100', () => {
+  it('mặt 1/6 +100, mặt khác 0, 2 bản không cộng dồn, dự bị không kích hoạt', () => {
     const s = mk();
     const p = by(s, 'p0');
     keys(s, 'p0', ['dice_face_coins', 'dice_face_coins', PLAIN]);
     const c0 = p.coins;
     diceFaceCoins(s, p, 1);
-    expect(p.coins).toBe(c0 + 80);
+    expect(p.coins).toBe(c0 + 100);
     diceFaceCoins(s, p, 6);
-    expect(p.coins).toBe(c0 + 160);
+    expect(p.coins).toBe(c0 + 200);
     for (const f of [2, 3, 4, 5]) diceFaceCoins(s, p, f);
-    expect(p.coins).toBe(c0 + 160);
+    expect(p.coins).toBe(c0 + 200);
     for (const c of p.cards) c.assignment = { kind: 'reserve' };
     diceFaceCoins(s, p, 6);
-    expect(p.coins).toBe(c0 + 160);
+    expect(p.coins).toBe(c0 + 200);
   });
   it('gieo thật: thưởng xuất hiện đúng khi mặt xúc xắc là 1 hoặc 6', () => {
     for (let seed = 1; seed <= 12; seed++) {
@@ -126,7 +126,7 @@ describe('Truy Nguyệt Thần — lắc ra 1 hoặc 6 nhận 80', () => {
       cur(s).position = 6;
       const r = act(s, { type: 'roll' });
       const v = r.lastRoll!.value;
-      expect(r.log.some((l) => l.text.includes('Truy Nguyệt Thần +80'))).toBe(v === 1 || v === 6);
+      expect(r.log.some((l) => l.text.includes('Truy Nguyệt Thần +100'))).toBe(v === 1 || v === 6);
     }
   });
 });

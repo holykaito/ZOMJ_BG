@@ -169,7 +169,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   }, [lastRoll?.rollId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (myTurn && game.phase === 'WAIT_ROLL') play('turn');
-  }, [myTurn, game.currentPlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [myTurn && !game.guest, game.guest?.by ?? game.currentPlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
   const over = game.phase === 'GAME_OVER' && !held;
   useEffect(() => {
     if (over) play('over');
@@ -474,7 +474,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
               <>
                 <div className="tc-who">
                   <span className="seat-dot small" style={{ background: current?.color }} />
-                  {myTurn ? <strong>Lượt của bạn</strong> : <strong>Lượt của {current?.name}</strong>}
+                  {game.guest ? <strong>{myTurn ? 'Bạn bị đẩy: xử lý ô này' : `${current?.name} bị đẩy, đang xử lý ô`}</strong> : myTurn ? <strong>Lượt của bạn</strong> : <strong>Lượt của {current?.name}</strong>}
                 </div>
                 <div className="tc-phase">{waitingFor ? `${waitingFor} · ${phaseText}` : phaseText}</div>
                 {current && current.riftFailed !== null && !over && (
@@ -639,10 +639,10 @@ function MapSkillBar({ game, act }: { game: GameView; act: (a: unknown) => void 
             const name = game.players.find((x) => x.id === t.id)?.name ?? t.id;
             return (
               <span key={t.id} className="ms-pair">
-                <button className="btn small" onClick={() => act({ type: 'puppetMove', targetId: t.id, dir: -1 })} title={`Đẩy ${name} lùi 1 ô (tới ô ${t.tiles[1]}), không kích hoạt ô`}>
+                <button className="btn small" onClick={() => act({ type: 'puppetMove', targetId: t.id, dir: -1 })} title={`Đẩy ${name} lùi 1 ô (tới ô ${t.tiles[1]} · ${tileName(t.tiles[1])}), người đó phải xử lý ô mới`}>
                   ◀ {name}
                 </button>
-                <button className="btn small" onClick={() => act({ type: 'puppetMove', targetId: t.id, dir: 1 })} title={`Đẩy ${name} tiến 1 ô (tới ô ${t.tiles[0]}), không kích hoạt ô`}>
+                <button className="btn small" onClick={() => act({ type: 'puppetMove', targetId: t.id, dir: 1 })} title={`Đẩy ${name} tiến 1 ô (tới ô ${t.tiles[0]} · ${tileName(t.tiles[0])}), người đó phải xử lý ô mới`}>
                   {name} ▶
                 </button>
               </span>

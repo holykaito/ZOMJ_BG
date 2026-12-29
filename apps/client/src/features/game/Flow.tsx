@@ -49,7 +49,9 @@ export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
   const [items, setItems] = useState<FlowItem[]>([]);
   const [busy, setBusy] = useState(false);
   const seq = useRef(0);
-  const lastTurn = useRef<string | null>(game.currentPlayerId);
+  // Người bị Khôi Lỗi Sư đẩy chỉ xử lý ô, không phải tới lượt họ: không chiếu "Đến lượt" (đợt 37).
+  const turnOwner = game.guest?.by ?? game.currentPlayerId;
+  const lastTurn = useRef<string | null>(turnOwner);
   const lastRoll = useRef<number>(game.lastRoll?.rollId ?? 0);
   const lastLog = useRef<number>(game.log.length ? game.log[game.log.length - 1].seq : 0);
   const timers = useRef<number[]>([]);
@@ -116,11 +118,11 @@ export function useFlow(game: GameView, botIds: Set<string>, paused: boolean) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
-    if (game.currentPlayerId && game.currentPlayerId !== lastTurn.current && game.phase !== 'GAME_OVER') {
-      push({ kind: 'turn', title: `Đến lượt ${nameOf(game.currentPlayerId)}`, sub: game.currentPlayerId === game.myId ? 'Hãy gieo xúc xắc!' : undefined, color: colorOf(game.currentPlayerId), who: whoOf(game.currentPlayerId) }, 2400);
+    if (turnOwner && turnOwner !== lastTurn.current && game.phase !== 'GAME_OVER') {
+      push({ kind: 'turn', title: `Đến lượt ${nameOf(turnOwner)}`, sub: turnOwner === game.myId ? 'Hãy gieo xúc xắc!' : undefined, color: colorOf(turnOwner), who: whoOf(turnOwner) }, 2400);
     }
-    lastTurn.current = game.currentPlayerId;
-  }, [game.currentPlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
+    lastTurn.current = turnOwner;
+  }, [turnOwner]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const r = game.lastRoll;

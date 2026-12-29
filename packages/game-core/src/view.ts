@@ -52,6 +52,7 @@ export function toGameView(state: GameState, viewerId: string | null, onlineIds:
     }),
     turnOrder: state.turnOrder,
     currentPlayerId: currentPlayerId(state),
+    guest: state.guest ? { playerId: state.guest.playerId, by: state.guest.by } : null,
     tableRound: state.tableRound,
     maxTableRounds: RULES.gameEnd.maxTableRounds,
     lastRoll: state.lastRoll,

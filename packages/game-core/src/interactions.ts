@@ -1,9 +1,9 @@
 import { CARD_BY_ID, CARD_DEFINITIONS, EVENT_BY_ID, REGION_BY_ID, RULES } from './config';
-import { GameError, fxCard, getPlayer, log } from './ctx';
+import { GameError, activePlayerId, fxCard, getPlayer, log } from './ctx';
 import { TILE_META } from './board';
 import { newCardInstance } from './cards';
 import { battleLimitReached, canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, justAcquired, markBattle, rarityWeightsAt, territoryOf, tollQuote, upgradeBlocked, upgradeCost, validDefinitions } from './economy';
-import { consumePrime, consumeSong, songOnPveLoss, lossGrowth, mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
+import { consumePrime, consumeSong, songOnPveLoss, logBattleDice, lossGrowth, mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle, territoryPassCoins, victoryIncome } from './mapskills';
 import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './events';
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
 import { hasDrawWin, resolveSkills, reviveFirstLoss, saltedRand, type SSide } from './skills';
@@ -196,6 +196,7 @@ export function doPostMove(state: GameState, p: PlayerState, steps: number): num
     const raw = p.position + steps;
     p.position = raw % state.tiles.length; // không kích hoạt ô
     leaveTile(state, p, from);
+    territoryPassCoins(state, p, from, steps); // Tọa Phu (đợt 37)
     springPass(state, p, from, steps, true); // Hoa Điểu Quyển (đợt 23): bước tiến không xử lý ô nên ô cuối cũng tính
     triggerMarks(state, p); // Bỉ Ngạn Hoa: tiến vào ô có dấu vẫn tính
     state.turnCtx.postMoveUsed = true;
@@ -376,6 +377,9 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
   consumePrime(state, p, order, (i) => res.sealed[0][i]);
   if (lost) songOnPveLoss(state);
   const post = won || lost ? pvePostBattle(state, p, order, won, rested, (i) => res.sealed[0][i]) : [];
+  const income = won ? victoryIncome(state, p, order, (i) => res.sealed[0][i]) : null;
+  if (income) post.push(income);
+  logBattleDice(state, res.battleDice, [p, null]);
   state.lastMonsterBattle = {
     battleId: `mb${state.nextBossSeq++}`,
     playerId: p.id,
@@ -465,7 +469,7 @@ export function doSetGarrison(state: GameState, p: PlayerState, slot: number, ca
 export function pendingView(state: GameState, viewerId?: string | null): PendingActionView | null {
   const pd = state.pending;
   if (!pd) return null;
-  const cur = state.turnOrder[state.currentTurnIndex];
+  const cur = activePlayerId(state)!;
   switch (pd.kind) {
     case 'monster':
       return { kind: 'monster' };

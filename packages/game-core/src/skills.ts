@@ -15,7 +15,7 @@ export interface SUnit {
   elements: string[];
   /** Đợt 14: điểm tích của Khiêu Ca (instance). */
   charge?: number;
-  /** Đợt 14b/23: Bất Tương Hồ Thiền (lắc ra 1/6) hoặc Hoa Điểu Quyển (qua Suối Linh Tuyền) đã được nạp cho trận kế tiếp. */
+  /** Đợt 23/37: Hoa Điểu Quyển (qua Suối Linh Tuyền) hoặc Truy Nguyệt Thần (gieo ra 1/6) đã được nạp cho trận kế tiếp. */
   primed?: boolean;
 }
 export type Role = 'DIRECT' | 'ATTACK' | 'DEFEND' | 'PVE';
@@ -32,6 +32,8 @@ export interface SSide {
   extraAllyActivations?: number;
   /** Đợt 14: linh thạch của chủ phe lúc giao tranh (Hấp Huyết Cơ; chỉ có ở PvP). */
   coins?: number;
+  /** Đợt 37: Yên Yên La (srcSlot) vừa đổi chỗ các vị trí này của đối phương. */
+  swapped?: { srcSlot: number; targetSlots: number[] };
   /** Đợt 23: slot bị Bỉ Ngạn Hoa khóa kỹ năng trước trận (không phát phong ấn/vô hiệu hóa, như thẻ bị phong ấn). */
   locked?: boolean[];
 }
@@ -70,12 +72,14 @@ export interface SResult {
   cleanses: { side: 0 | 1; srcSlot: number; targetSlot: number }[];
   /** Đợt 14: Thực Mộng Mô vô hiệu hóa kỹ năng thẻ đối thủ (đánh dấu trong `sealed`). */
   nullified: { side: 0 | 1; srcSlot: number; targetSlot: number }[];
+  /** Đợt 37: xúc xắc đầu trận của Bất Tương Hồ Thiền (kể cả khi không ra mặt kích hoạt). */
+  battleDice: { side: 0 | 1; srcSlot: number; face: number; hit: boolean }[];
 }
 
 const SEALERS = new Set(['seal_opposite', 'seal_weaken_adjacent_2', 'guard_seal']);
 const GUARD_BUFF_KEYS = new Set(['guard_ally_2', 'guard_self_2', 'guard_self_3', 'step_coin_chance', 'guard_seal', 'guard_wood_chance_3']);
 /** Đợt 14: Thực Mộng Mô. */
-export const DREAM_KEY = 'dream_nullify_50';
+export const DREAM_KEY = 'dream_nullify';
 
 const adj = (i: number) => [i - 1, i + 1].filter((x) => x >= 0 && x <= 2);
 
@@ -150,7 +154,18 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
       // (giữ cơ chế protectedSlots cho bảo hộ sau này).
     }
 
+  // Đợt 37 — Yên Yên La: thẻ bị đổi chỗ không thuộc hệ miễn -foeSwapWeaken. Đổi chỗ xảy ra trước phong ấn nên phần trừ này cũng không bị phong ấn chặn.
+  for (const s of [0, 1] as const) {
+    const w = sides[s].swapped;
+    if (!w || !U(s, w.srcSlot) || !RULES.skills.foeSwapWeaken) continue;
+    for (const t of w.targetSlots) {
+      const e = U(opp(s), t);
+      if (e && !e.elements.some((x) => (RULES.skills.foeSwapSafeElements as string[]).includes(x))) add(s, w.srcSlot, opp(s), t, -RULES.skills.foeSwapWeaken, 'ENEMY_DEBUFF', 'Đổi chỗ');
+    }
+  }
+
   // 3) BASE_MODIFIERS
+  const battleDice: SResult['battleDice'] = [];
   for (const s of [0, 1] as const)
     for (let i = 0; i < 3; i++) {
       const u = live(s, i);
@@ -250,8 +265,17 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
         }
         // Đợt 14: Khiêu Ca — đủ điểm tích thì trận này +songBoost (điểm bị dùng hết sau trận, xem mapskills.consumeSong).
         case 'pve_loss_song_3': if ((u.charge ?? 0) >= RULES.skills.songChargeNeed) self(RULES.skills.songBoost); break;
-        // Đợt 14b: Bất Tương Hồ Thiền — đã lắc ra 1/6 khi xuất chiến -> trận này +diceFacePower (dùng hết sau trận).
-        case 'dice_face_power_3': if (u.primed) self(RULES.skills.diceFacePower); break;
+        // Đợt 37 (Toàn): Bất Tương Hồ Thiền — đầu trận lắc 1 xúc xắc (RNG server), ra battleDiceFaces thì mọi đối thủ -battleDiceWeaken.
+        case 'battle_dice_weaken_3': {
+          if (!info.rand) break;
+          const face = 1 + Math.min(RULES.board.diceSides - 1, Math.floor(info.rand() * RULES.board.diceSides));
+          const hits = RULES.skills.battleDiceFaces.includes(face);
+          battleDice.push({ side: s, srcSlot: i, face, hit: hits });
+          if (hits) for (let j = 0; j < 3; j++) if (U(opp(s), j)) hit(j, -RULES.skills.battleDiceWeaken);
+          break;
+        }
+        // Đợt 37: Truy Nguyệt Thần — đã gieo ra 1/6 -> trận này +diceFaceBoost (dùng hết sau trận).
+        case 'dice_face_coins': if (u.primed) self(RULES.skills.diceFaceBoost); break;
         // Đợt 23: Hoa Điểu Quyển — đã đi qua Suối Linh Tuyền -> trận này +springPassBoost (dùng hết sau trận).
         case 'spring_pass_boost_2': if (u.primed) self(RULES.skills.springPassBoost); break;
         default: break;
@@ -422,7 +446,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
   restrict();
 
   // 10) Đợt 14b — POST_COMPARE: so sánh tạm sau mọi bước trên (cùng một snapshot, đồng thời hai phe, không lặp):
-  // Ngọc Tảo Tiền thắng đối diện -> 1 đồng minh khác +phần chênh lệch (bản thân giữ nguyên);
+  // Ngọc Tảo Tiền thắng đối diện -> 1 đồng minh khác +phần chênh lệch +surplusBonus (đợt 37; bản thân giữ nguyên);
   // Lưỡng Diện Phật thắng cặp -> 2 đối thủ còn lại -dualityAmount; thua -> 2 đồng minh còn lại +dualityAmount.
   const cmp = totals();
   const margin = (s: 0 | 1, j: number) => (U(opp(s), j) ? cmp[s][j] - cmp[opp(s)][j] : Infinity);
@@ -438,7 +462,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
         // Ưu tiên đồng minh đang KHÔNG thắng gần thắng nhất; nếu mọi đồng minh đang thắng thì đồng minh hiệu số thấp nhất (hòa thì slot nhỏ).
         const losing = allies.filter((j) => margin(s, j) <= 0).sort((a, b) => margin(s, b) - margin(s, a) || a - b);
         const t = losing[0] ?? allies.sort((a, b) => margin(s, a) - margin(s, b) || a - b)[0];
-        if (t !== undefined) late.push({ s, i, ts: s, t, n: d, kind: 'ALLY_BUFF', label: 'Chuyển chiến lực chênh lệch' });
+        if (t !== undefined) late.push({ s, i, ts: s, t, n: d + RULES.skills.surplusBonus, kind: 'ALLY_BUFF', label: 'Chuyển chiến lực chênh lệch' });
       }
       if (u.key === 'duality_2' && d !== 0) {
         const n = RULES.skills.dualityAmount;
@@ -449,7 +473,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
   for (const l of late) add(l.s, l.i, l.ts, l.t, l.n, l.kind, l.label);
   restrict();
 
-  return { mods, sealed, protectedSlots, restricted, region, finals: totals(), protections, cleanses, nullified };
+  return { mods, sealed, protectedSlots, restricted, region, finals: totals(), protections, cleanses, nullified, battleDice };
 }
 
 /** Thiên Chiếu (đợt 12): phe có Thiên Chiếu còn hiệu lực (không bị phong ấn) thì mọi vị trí hòa chiến lực tính thắng. */

@@ -58,13 +58,14 @@ const SKILL_POWER: Record<string, number> = {
   revive_ally: 2, freeze_support: 1, ambush_stronger: 1.5, weaken_lock_2: 2.5, dominate_weaker: 1.5, weaken_all_1: 3, victory_growth: 1, overflow_support: 1,
   middle_link_1: 1.5, boost_ally_2: 2, ally_skill_growth: 2, seal_weaken_adjacent_2: 3, judge_skill_user_3: 2, weaken_two_1: 2, weaken_revive_reserve: 2,
   weaken_income: 2, ambush_stronger_3: 1.5, seal_opposite: 1, spring_pass_boost_2: 1, anti_buff_3: 0.5, middle_boost_2: 3, light_link: 1, weaken_dice_minus: 2, weaken_wood_2: 0.5,
+  battle_dice_weaken_3: 3, surplus_transfer: 2,
 };
 /** Cộng thêm chỉ khi trấn thủ. */
 const GUARD_POWER: Record<string, number> = { guard_ally_2: 2, guard_self_2: 2, guard_self_3: 3, step_coin_chance: 2, guard_seal: 3, guard_wood_chance_3: 1 };
 /** Lợi ích trên bàn cờ khi ở đội xuất chiến, tính theo tỉ lệ thắng để so ngang với kết quả thử trận. */
 const MAP_VALUE: Record<string, number> = {
-  start_income: 0.05, territory_shield: 0.05, step_coin_chance: 0.02, dice_adjust_2: 0.04, dice_adjust_1: 0.03, dice_plus_2: 0.02, dice_flip: 0.02, reroll: 0.02,
-  upgrade_discount_100: 0.03, purchase_discount_100: 0.02, dice_face_coins: 0.03, mark_tile_vp: 0.04, merchant_refresh: 0.02, summon_step_1: 0.03,
+  start_income: 0.08, territory_shield: 0.07, step_coin_chance: 0.05, puppet_move_1: 0.03, dice_adjust_2: 0.04, dice_adjust_1: 0.03, dice_plus_2: 0.02, dice_flip: 0.02, reroll: 0.02,
+  upgrade_discount_100: 0.03, purchase_discount_100: 0.02, dice_face_coins: 0.04, mark_tile_vp: 0.04, merchant_refresh: 0.02, summon_step_1: 0.03,
 };
 
 const defOf = (c: CardInstance) => CARD_BY_ID.get(c.definitionId)!;
@@ -245,8 +246,20 @@ function deployAction(state: GameState, p: PlayerState): GameAction | null {
 }
 
 /** Kỹ năng chủ động trên bàn: lá chắn cho lãnh địa cấp cao nhất, lá phong trước lãnh địa của mình, đẩy lùi người dẫn đầu. */
+/** Ô `tile` hại đối thủ `foe` tới đâu nếu bị đẩy vào (âm = có lợi cho họ). Chỉ dùng thông tin công khai. */
+function pushHarm(state: GameState, p: PlayerState, foe: string, tile: number): number {
+  const terr = state.territories.find((t) => t.tileIndex === tile);
+  if (terr) {
+    // Cấp 0 không thu phí và thắng là bị chiếm: đẩy họ vào chỉ có hại.
+    if (!terr.ownerId || terr.ownerId === foe || terr.level === 0) return -1;
+    return terr.ownerId === p.id ? 2 : 1;
+  }
+  return state.tiles[tile].type === 'rift' ? 3 : -1;
+}
+
 function mapSkillAction(state: GameState, p: PlayerState): GameAction | null {
   const shield = shieldTargets(state, p);
+  // Đặt lá chắn mới thì lá chắn cũ mất: chỉ đặt khi chưa có cái nào đang dùng được.
   // Đặt lá chắn mới thì lá chắn cũ mất: chỉ đặt khi chưa có cái nào đang dùng được.
   if (shield && !state.territories.some((t) => t.shield?.ownerId === p.id && t.ownerId === p.id)) {
     const slot = shield.slots.slice().sort((a, b) => state.territories.find((t) => t.regionSlot === b)!.level - state.territories.find((t) => t.regionSlot === a)!.level)[0];
@@ -255,8 +268,10 @@ function mapSkillAction(state: GameState, p: PlayerState): GameAction | null {
   const own = mapleTargets(state, p)?.tiles.find((i) => state.territories.some((t) => t.tileIndex === i && t.ownerId === p.id));
   if (own !== undefined) return { type: 'placeMaple', tile: own };
   if (state.phase === 'WAIT_ROLL') {
-    const pt = puppetTargets(state, p);
-    if (pt) return { type: 'puppetMove', targetId: pt.targets.slice().sort((a, b) => vpOf(state, b.id) - vpOf(state, a.id))[0].id, dir: -1 };
+    // Đợt 37: người bị đẩy phải xử lý ô mới -> chỉ đẩy khi ô đó bất lợi cho họ.
+    const pushes = (puppetTargets(state, p)?.targets ?? []).flatMap((t) => ([1, -1] as const).map((dir) => ({ id: t.id, dir, harm: pushHarm(state, p, t.id, t.tiles[dir === 1 ? 0 : 1]) })));
+    const best = pushes.filter((x) => x.harm > 0).sort((a, b) => b.harm - a.harm || vpOf(state, b.id) - vpOf(state, a.id))[0];
+    if (best) return { type: 'puppetMove', targetId: best.id, dir: best.dir };
   }
   return null;
 }

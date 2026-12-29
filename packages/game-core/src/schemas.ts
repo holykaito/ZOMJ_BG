@@ -116,14 +116,23 @@ export const RulesSchema = z.object({
       songChargeNeed: z.number().int().min(1).default(3),
       songBoost: z.number().int().nonnegative().default(3),
       puppetRange: z.number().int().min(1).default(3),
-      dreamNullifyChance: z.number().min(0).max(1).default(0.5),
+      dreamNullifyChance: z.number().min(0).max(1).default(0.7),
       /** Đợt 14b: 4 thức thần SSR (Ngọc Tảo Tiền, Lưỡng Diện Phật, Bì Sa Thiên Môn, Bất Tương Hồ Thiền). */
       dualityAmount: z.number().int().nonnegative().default(2),
       coinSealStep: z.number().int().min(1).default(200),
       coinSealNeed: z.number().int().min(1).default(3),
       coinSealVp: z.number().int().nonnegative().default(1),
-      diceFacePowerFaces: z.array(z.number().int().min(1)).default([1, 6]),
-      diceFacePower: z.number().int().nonnegative().default(3),
+      battleDiceFaces: z.array(z.number().int().min(1)).default([1, 6]),
+      battleDiceWeaken: z.number().int().nonnegative().default(3),
+      /** Đợt 37 (Toàn): Huy Dạ Cơ tối đa khi ít linh thạch nhất bàn; Truy Nguyệt Thần cộng chiến lực trận kế; Tọa Phu qua lãnh địa; Thanh Hành Đăng thắng trận; Nhất Mục Liên niêm phong; Ngọc Tảo Tiền cộng thêm ngoài phần chênh lệch; Yên Yên La trừ thẻ bị đổi chỗ trừ các hệ miễn. */
+      stepCoinMaxChance: z.number().min(0).max(1).default(1),
+      diceFaceBoost: z.number().int().nonnegative().default(2),
+      territoryPassCoins: z.number().int().nonnegative().default(75),
+      victoryIncomeCoins: z.number().int().nonnegative().default(50),
+      sealFoeTurns: z.number().int().min(1).default(2),
+      surplusBonus: z.number().int().nonnegative().default(2),
+      foeSwapWeaken: z.number().int().nonnegative().default(1),
+      foeSwapSafeElements: z.array(ElementSchema).default(['Quang', 'Hỏa']),
       /** Đợt 23: Bỉ Ngạn Hoa khóa kỹ năng từng thẻ ở trận kế; Hoa Điểu Quyển qua Suối Linh Tuyền. */
       markSkillLockChance: z.number().min(0).max(1).default(0.25),
       springPassBoost: z.number().int().nonnegative().default(2),
@@ -131,10 +140,10 @@ export const RulesSchema = z.object({
       springBloomTiles: z.number().int().nonnegative().default(2),
       merchantRarityBonus: z.object({ SR: z.number().int().nonnegative(), SSR: z.number().int().nonnegative() }).default({ SR: 15, SSR: 10 }),
     })
-    .default({ startIncomeCoins: 200, stepCoinChance: 0.25, stepCoinAmount: 10, diceFaceCoinFaces: [1, 6], diceFaceCoins: 80, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1, purchaseDiscount: 100, upgradeDiscount: 100, mapleRange: 3,
+    .default({ startIncomeCoins: 100, stepCoinChance: 0.25, stepCoinMaxChance: 1, stepCoinAmount: 30, diceFaceCoinFaces: [1, 6], diceFaceCoins: 100, diceFaceBoost: 2, territoryPassCoins: 75, victoryIncomeCoins: 50, sealFoeTurns: 2, surplusBonus: 2, foeSwapWeaken: 1, foeSwapSafeElements: ['Quang', 'Hỏa'], judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1, purchaseDiscount: 100, upgradeDiscount: 100, mapleRange: 3,
       summonStepPlus: 1, waterFoeGrowthMax: 3, lossGrowthTotal: 7, badEventDodgeChance: 0.5, passStealCoins: 25, passStopChance: 0.3, mirrorDebuffMax: 3, allyRetriggerChance: 0.4, woodWeakenAmount: 2,
-      foxChainChance: 0.5, foxChainMaxPower: 7, bambooGuardChance: 0.3, bambooWoodBonusChance: 0.1, bambooBoost: 3, diceStepFaces: [2, 4], diceStepPlus: 1, pveBoost: 2, poorPvpBoost: 3, songChargeNeed: 3, songBoost: 3, puppetRange: 3, dreamNullifyChance: 0.5,
-      dualityAmount: 2, coinSealStep: 200, coinSealNeed: 3, coinSealVp: 1, diceFacePowerFaces: [1, 6], diceFacePower: 3, markSkillLockChance: 0.25, springPassBoost: 2, springBloomTiles: 2, merchantRarityBonus: { SR: 15, SSR: 10 } }),
+      foxChainChance: 0.5, foxChainMaxPower: 7, bambooGuardChance: 0.3, bambooWoodBonusChance: 0.1, bambooBoost: 3, diceStepFaces: [2, 4], diceStepPlus: 1, pveBoost: 2, poorPvpBoost: 3, songChargeNeed: 3, songBoost: 3, puppetRange: 3, dreamNullifyChance: 0.7,
+      dualityAmount: 2, coinSealStep: 200, coinSealNeed: 3, coinSealVp: 1, battleDiceFaces: [1, 6], battleDiceWeaken: 3, markSkillLockChance: 0.25, springPassBoost: 2, springBloomTiles: 2, merchantRarityBonus: { SR: 15, SSR: 10 } }),
   /** Đợt 10 (Toàn): 6 ô mới — Điện Dung Hợp, Linh Khố, Thần Xã, Suối Linh Tuyền, Điện Hoán Linh, Khe Nứt Thời Không. */
   specialTiles: z
     .object({

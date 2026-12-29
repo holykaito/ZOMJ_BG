@@ -87,6 +87,12 @@ export function traceFromSkills(sides: [SSide, SSide], res: SResult, regionLabel
       const u = sides[s].units[i];
       if (u && u.runtime) steps.push({ stage: 'REGION', side: s, srcSlot: i, defId: u.defId, effectKey: 'RUNTIME', label: 'Tích lũy', amount: u.runtime, targetSide: s, targetSlot: i });
     }
+  // Đợt 37: Bất Tương Hồ Thiền lắc trượt -> vẫn hiện 1 bước (không cộng/trừ) để người chơi thấy kết quả.
+  for (const d of res.battleDice ?? []) {
+    if (d.hit) continue;
+    const u = sides[d.side].units[d.srcSlot]!;
+    steps.push({ stage: 'SKILL', side: d.side, srcSlot: d.srcSlot, defId: u.defId, effectKey: u.key, label: 'Xúc xắc', amount: 0, targetSide: d.side, targetSlot: d.srcSlot, blocked: `lắc ra ${d.face}, không kích hoạt` });
+  }
   // 3) Kỹ năng / sự kiện theo thứ tự resolver
   for (const m of res.mods) steps.push(stepOfMod(m));
   return { base, steps, finals: [res.finals[0].slice(), res.finals[1].slice()] };

@@ -21,11 +21,11 @@ export const COOLDOWNS: Record<string, number> = {
   reroll: 2, // Dĩ Tân Chân Thiên (đợt 29: 3 -> 2)
   dice_flip: 2, // Giác (đợt 12)
   maple_stop_mark: 3, // Quỷ Nữ Hồng Diệp (đợt 12)
-  territory_shield: 3, // Nhất Mục Liên (đợt 12)
+  territory_shield: 3, // Nhất Mục Liên (đợt 12; đợt 37 thêm niêm phong)
   summon_step_1: 0, // Cổ Lung Hỏa (đợt 13): không hồi chiêu, chỉ giới hạn 1 lần chỉnh xúc xắc mỗi lượt
   dice_24_step_1: 0, // Yêu Cầm Sư (đợt 14): như Cổ Lung Hỏa
   puppet_move_1: 2, // Khôi Lỗi Sư (đợt 14; đợt 28, Toàn: 3 -> 2)
-  foe_swap_2: 3, // Yên Yên La (đợt 14b)
+  foe_swap_2: 2, // Yên Yên La (đợt 14b; đợt 37, Toàn: 3 -> 2)
 };
 export const cdReady = (c: CardInstance, p: PlayerState) => (c.cooldowns[keyOf(c)] ?? 0) <= p.turnCount;
 export const startCooldown = (c: CardInstance, p: PlayerState) => {
@@ -82,36 +82,64 @@ export const EVENT_PICK_KEY = 'event_choose_2';
 export const SUMMON_PICK_KEY = 'summon_choose_2_protect';
 export const MOVE_KEY = 'pvp_move_2';
 
-/** Bất Tương Hồ Thiền (đợt 14b): lắc d6 trong lượt mình (cả gieo lại/gieo thêm) ra diceFacePowerFaces -> thẻ xuất chiến được "nạp" +3 cho trận kế (không cộng dồn). */
-export function dicePrime(state: GameState, p: PlayerState, face: number) {
-  if (!RULES.skills.diceFacePowerFaces.includes(face)) return;
-  for (const c of activeSkillCards(state, p, PRIME_KEY)) {
-    if (c.primed) continue;
-    c.primed = true;
-    log(state, `🐸 ${p.name} lắc ra ${face}: Bất Tương Hồ Thiền +${RULES.skills.diceFacePower} ở trận giao tranh kế tiếp.`, p.id);
-  }
-}
-export const PRIME_KEY = 'dice_face_power_3';
+/** Truy Nguyệt Thần: gieo ra 1/6 thì nhận linh thạch và được nạp cho trận kế (đợt 37). */
+export const MOON_KEY = 'dice_face_coins';
 /** Hoa Điểu Quyển (đợt 23): đi qua Suối Linh Tuyền hưởng hiệu ứng ô mà không cần dừng, bản thân được "nạp" +springPassBoost cho trận kế. */
 export const SPRING_PASS_KEY = 'spring_pass_boost_2';
 /** Kỹ năng có trạng thái "nạp" cho trận kế tiếp -> số chiến lực cộng thêm (client cũng đọc để hiện nhãn). */
-export const primeBoostOf = (key: string): number => (key === PRIME_KEY ? RULES.skills.diceFacePower : key === SPRING_PASS_KEY ? RULES.skills.springPassBoost : 0);
+export const primeBoostOf = (key: string): number => (key === MOON_KEY ? RULES.skills.diceFaceBoost : key === SPRING_PASS_KEY ? RULES.skills.springPassBoost : 0);
 
-/** Truy Nguyệt Thần (đợt 9): mỗi lần lắc d6 trong lượt mình ra mặt 1/6 -> +diceFaceCoins (nhiều bản không cộng dồn). */
+/** Truy Nguyệt Thần: mỗi lần lắc d6 trong lượt mình ra mặt 1/6 -> +diceFaceCoins (nhiều bản không cộng dồn) và bản thân +diceFaceBoost ở trận kế (đợt 37, không cộng dồn). */
 export function diceFaceCoins(state: GameState, p: PlayerState, face: number) {
-  if (!RULES.skills.diceFaceCoinFaces.includes(face) || !activeSkillCards(state, p, 'dice_face_coins').length) return;
+  const cards = RULES.skills.diceFaceCoinFaces.includes(face) ? activeSkillCards(state, p, MOON_KEY) : [];
+  if (!cards.length) return;
   const n = credit(state, p.id, RULES.skills.diceFaceCoins);
-  log(state, `${p.name} lắc ra ${face}: Truy Nguyệt Thần +${RULES.skills.diceFaceCoins} linh thạch${n < RULES.skills.diceFaceCoins ? ' (một phần trả nợ)' : ''}.`, p.id);
+  for (const c of cards) c.primed = true;
+  log(state, `${p.name} lắc ra ${face}: Truy Nguyệt Thần +${RULES.skills.diceFaceCoins} linh thạch${n < RULES.skills.diceFaceCoins ? ' (một phần trả nợ)' : ''}, +${RULES.skills.diceFaceBoost} chiến lực ở trận kế tiếp.`, p.id);
 }
 
-/** Huy Dạ Cơ (đợt 9b): chỉ khi trong đội xuất chiến; mỗi ô đi qua bằng xúc xắc có 25% nhận 10 (RNG server). */
+/**
+ * Huy Dạ Cơ (đợt 37): tỉ lệ mỗi ô theo hạng linh thạch hiện tại. Nhiều nhất bàn: stepCoinChance; ít nhất: stepCoinMaxChance; ở giữa chia đều.
+ * Hạng = số người có nhiều linh thạch hơn (bằng nhau thì cùng hạng tốt hơn).
+ */
+export function stepCoinChanceFor(state: GameState, p: PlayerState): number {
+  const { stepCoinChance: lo, stepCoinMaxChance: hi } = RULES.skills;
+  const richer = state.players.filter((x) => x.coins > p.coins).length;
+  return state.players.length < 2 ? lo : lo + ((hi - lo) * richer) / (state.players.length - 1);
+}
+
+/** Huy Dạ Cơ (đợt 9b): chỉ khi trong đội xuất chiến; mỗi ô đi qua bằng xúc xắc có cơ hội nhận stepCoinAmount (RNG server). */
 export function stepCoins(state: GameState, p: PlayerState, rng: Rng, steps: number) {
   if (!activeSkillCards(state, p, 'step_coin_chance').length) return;
+  const chance = stepCoinChanceFor(state, p);
   let hits = 0;
-  for (let i = 0; i < steps; i++) if (rng.next() < RULES.skills.stepCoinChance) hits++;
+  for (let i = 0; i < steps; i++) if (rng.next() < chance) hits++;
   if (!hits) return;
   credit(state, p.id, hits * RULES.skills.stepCoinAmount);
-  log(state, `${p.name}: Huy Dạ Cơ +${hits * RULES.skills.stepCoinAmount} linh thạch (${hits}/${steps} ô).`, p.id);
+  log(state, `${p.name}: Huy Dạ Cơ +${hits * RULES.skills.stepCoinAmount} linh thạch (${hits}/${steps} ô, tỉ lệ ${Math.round(chance * 100)}%).`, p.id);
+}
+
+/** Tọa Phu (đợt 37): đi bộ `steps` ô từ `from`, mỗi ô lãnh địa đi qua hoặc dừng lại (của bất kỳ ai) +territoryPassCoins. Nhiều bản không cộng dồn. */
+export function territoryPassCoins(state: GameState, p: PlayerState, from: number, steps: number) {
+  if (!activeSkillCards(state, p, 'start_income').length) return;
+  let n = 0;
+  for (let k = 1; k <= steps; k++) if (state.tiles[(from + k) % state.tiles.length].type === 'territory') n++;
+  if (!n) return;
+  credit(state, p.id, n * RULES.skills.territoryPassCoins);
+  log(state, `${p.name}: ${NAME_OF('start_income')} +${n * RULES.skills.territoryPassCoins} linh thạch khi đi qua lãnh địa.`, p.id);
+}
+
+const NAME_OF = (key: string) => [...CARD_BY_ID.values()].find((d) => d.effectKey === key)?.displayName ?? key;
+
+/** Thanh Hành Đăng (đợt 37): đội có thẻ (không bị phong ấn/ếch) thắng bất kỳ trận nào -> +victoryIncomeCoins, mỗi tên thẻ 1 lần. Trả về ghi chú nhật ký. */
+export function victoryIncome(state: GameState, p: PlayerState, order: (string | null)[], skip: (slot: number) => boolean): string | null {
+  const has = order.some((id, i) => {
+    const c = id && !skip(i) ? p.cards.find((x) => x.id === id) : undefined;
+    return !!c && keyOf(c) === 'weaken_income';
+  });
+  if (!has) return null;
+  credit(state, p.id, RULES.skills.victoryIncomeCoins);
+  return `Thanh Hành Đăng +${RULES.skills.victoryIncomeCoins}`;
 }
 
 /**
@@ -204,7 +232,7 @@ export const riftImmune = (state: GameState, p: PlayerState) => activeSkillCards
  * Chỉ chặn di chuyển bằng xúc xắc và bước tiến của Tu Tá Chi Nam (đi bộ); dịch chuyển/sự kiện nhảy ô không bị chặn.
  */
 export const MAPLE_KEY = 'maple_stop_mark';
-/** Nhất Mục Liên: đặt lá chắn cho 1 lãnh địa đang sở hữu; lần phòng thủ thất bại kế tiếp không bị chiếm/hạ cấp. */
+/** Nhất Mục Liên: đặt lá chắn cho 1 lãnh địa đang sở hữu; lần phòng thủ thất bại kế tiếp không bị chiếm/hạ cấp. Đợt 37: đồng thời niêm phong 1 thức thần địch. */
 export const SHIELD_KEY = 'territory_shield';
 
 const readyCard = (state: GameState, p: PlayerState, key: string) => activeSkillCards(state, p, key).find((c) => cdReady(c, p));
@@ -260,6 +288,7 @@ export const shieldOf = (state: GameState, regionSlot: number) => {
   return t?.shield && t.ownerId && t.shield.ownerId === t.ownerId ? t.shield : null;
 };
 
+/** Lãnh địa của mình chưa có lá chắn (đặt lại chỗ đang có thì chỉ phí hồi chiêu). */
 export function shieldTargets(state: GameState, p: PlayerState): { cardId: string; slots: number[] } | null {
   const c = readyCard(state, p, SHIELD_KEY);
   if (!c) return null;
@@ -278,6 +307,22 @@ export function doShieldTerritory(state: GameState, p: PlayerState, slot: number
   const terr = territoryOf(state, slot);
   terr.shield = { ownerId: p.id, cardId: c.id, definitionId: c.definitionId };
   log(state, `🛡️ ${p.name}: Nhất Mục Liên bảo vệ lãnh địa ô ${terr.tileIndex} cho lần phòng thủ thất bại kế tiếp.`, p.id);
+}
+
+export const SEAL_SOURCE = 'NHAT_MUC_LIEN';
+
+/**
+ * Đợt 37 (Toàn): chủ lãnh địa có Nhất Mục Liên xuất chiến -> khóa hẳn 1 thẻ ngẫu nhiên của đội tấn công (như Phong Ấn Linh Khế),
+ * từ trận này tới hết sealFoeTurns lượt cá nhân của bên tấn công. Đội chỉ có 1 thẻ thì không khóa (luôn còn thẻ để đánh).
+ */
+export function sealAttacker(state: GameState, attacker: PlayerState, defender: PlayerState, pool: CardInstance[], rand: () => number): CardInstance | null {
+  if (pool.length < 2 || !activeSkillCards(state, defender, SHIELD_KEY).length) return null;
+  const hit = pool[Math.floor(rand() * pool.length) % pool.length];
+  const turns = RULES.skills.sealFoeTurns;
+  // Đang trong lượt của bên tấn công thì lượt này là lượt thứ 1; bị Khôi Lỗi Sư đẩy vào lượt người khác thì tính từ lượt kế.
+  const own = state.turnOrder[state.currentTurnIndex] === attacker.id;
+  applyStatus(state, { statusKey: 'EVENT_CARD_LOCK', sourceEventId: SEAL_SOURCE, scope: 'CARD', targetId: hit.id, appliedTurnSerial: state.turnSerial, expiresAfterOwnTurn: attacker.turnCount + turns - (own ? 1 : 0) });
+  return hit;
 }
 
 // ---------------------------------------------------------------------------
@@ -404,10 +449,10 @@ export function puppetTargets(state: GameState, p: PlayerState): { cardId: strin
 }
 
 /**
- * Khôi Lỗi Sư: đẩy người chơi đã chọn tiến (+1) hoặc lùi (-1) 1 ô. Không xử lý ô đích, không thưởng Xuất phát
- * (di chuyển trực tiếp), không gặp mặt. Vẫn tính rời ô / tiến vào ô cho dấu Bỉ Ngạn Hoa (như mọi di chuyển khác).
+ * Khôi Lỗi Sư: đẩy người chơi đã chọn tiến (+1) hoặc lùi (-1) 1 ô. Trả về người bị đẩy: engine cho họ xử lý ô mới
+ * (đợt 37, engine.startGuest), không mở gặp mặt.
  */
-export function doPuppetMove(state: GameState, p: PlayerState, targetId: string, dir: 1 | -1) {
+export function doPuppetMove(state: GameState, p: PlayerState, targetId: string, dir: 1 | -1): PlayerState {
   const t = puppetTargets(state, p);
   if (!t) throw new GameError('SKILL_UNAVAILABLE', 'Không có Khôi Lỗi Sư sẵn sàng hoặc không có người chơi trong phạm vi');
   const tg = t.targets.find((x) => x.id === targetId);
@@ -418,15 +463,23 @@ export function doPuppetMove(state: GameState, p: PlayerState, targetId: string,
   const from = q.position;
   q.position = dir === 1 ? tg.tiles[0] : tg.tiles[1];
   leaveTile(state, q, from);
-  log(state, `🎎 ${p.name}: Khôi Lỗi Sư đẩy ${q.name} ${dir === 1 ? 'tiến' : 'lùi'} 1 ô (ô ${from} → ${q.position}), không kích hoạt ô.`, p.id);
-  triggerMarks(state, q);
+  log(state, `🎎 ${p.name}: Khôi Lỗi Sư đẩy ${q.name} ${dir === 1 ? 'tiến' : 'lùi'} 1 ô (ô ${from} → ${q.position}).`, p.id);
+  return q;
 }
 
 // ---------------------------------------------------------------------------
-// Đợt 14b (Toàn): Bất Tương Hồ Thiền dùng điểm nạp, Yên Yên La hoán đổi đội hình đối phương
+// Trạng thái nạp cho trận kế; đợt 14b (Toàn): Yên Yên La hoán đổi đội hình đối phương
 // ---------------------------------------------------------------------------
 
-/** Bất Tương Hồ Thiền / Hoa Điểu Quyển: sau mỗi trận, bản đã nạp có mặt và không bị phong ấn/ếch (đã nhận điểm cộng) mất trạng thái nạp. */
+/** Bất Tương Hồ Thiền (đợt 37): ghi mặt xúc xắc đầu trận vào nhật ký. `names` theo phe 0/1. */
+export function logBattleDice(state: GameState, dice: { side: 0 | 1; face: number; hit: boolean }[], owners: [PlayerState, PlayerState | null]) {
+  for (const d of dice) {
+    const o = owners[d.side];
+    log(state, `🎲 Bất Tương Hồ Thiền${o ? ` của ${o.name}` : ''} lắc ra ${d.face}${d.hit ? `: mọi đối thủ -${RULES.skills.battleDiceWeaken} chiến lực` : ', không kích hoạt'}.`, o?.id);
+  }
+}
+
+/** Truy Nguyệt Thần / Hoa Điểu Quyển: sau mỗi trận, bản đã nạp có mặt và không bị phong ấn/ếch (đã nhận điểm cộng) mất trạng thái nạp. */
 export function consumePrime(state: GameState, p: PlayerState, order: (string | null)[], skip: (slot: number) => boolean) {
   order.forEach((id, i) => {
     if (!id || skip(i)) return;
@@ -441,11 +494,12 @@ type SwapBattle = { battleId: string; lineups: Record<string, (string | null)[]>
 /**
  * Yên Yên La (PvP gặp mặt / EVT18 / tranh lãnh địa): ngay sau khi hai đội công khai, mỗi phe có Yên Yên La trong đội
  * (hết hồi chiêu) đổi chỗ ngẫu nhiên 2 thẻ có mặt bên kia (RNG server, muối theo battleId); cần đối phương có ≥ 2 thẻ.
- * Hai phe cùng có thì đều áp (theo đội đã công khai). Dùng thì hồi chiêu 3 lượt cá nhân của chủ. Trước phong ấn nên không bị chặn.
+ * Hai phe cùng có thì đều áp (theo đội đã công khai). Dùng thì hồi chiêu theo lượt cá nhân của chủ. Trước phong ấn nên không bị chặn.
+ * `cardId` = Yên Yên La đã phát: bộ giải kỹ năng trừ chiến lực các thẻ bị đổi (đợt 37).
  */
-export function foeSwap(state: GameState, b: SwapBattle, A: PlayerState, D: PlayerState): { side: 'A' | 'D'; slots: [number, number] }[] {
-  const out: { side: 'A' | 'D'; slots: [number, number] }[] = [];
-  const plans: { src: PlayerState; foe: PlayerState; side: 'A' | 'D'; slots: [number, number] }[] = [];
+export function foeSwap(state: GameState, b: SwapBattle, A: PlayerState, D: PlayerState): { side: 'A' | 'D'; slots: [number, number]; cardId: string }[] {
+  const out: { side: 'A' | 'D'; slots: [number, number]; cardId: string }[] = [];
+  const plans: { cardId: string; src: PlayerState; foe: PlayerState; side: 'A' | 'D'; slots: [number, number] }[] = [];
   for (const [src, foe, side] of [[A, D, 'D'], [D, A, 'A']] as const) {
     const ids = b.lineups[src.id] ?? [];
     const c = src.cards.find((x) => ids.includes(x.id) && keyOf(x) === FOE_SWAP_KEY && cdReady(x, src) && !skillLocked(state, src, x.id));
@@ -456,13 +510,13 @@ export function foeSwap(state: GameState, b: SwapBattle, A: PlayerState, D: Play
     const x = occ.splice(Math.floor(r() * occ.length), 1)[0];
     const y = occ[Math.floor(r() * occ.length)];
     startCooldown(c, src);
-    plans.push({ src, foe, side, slots: [Math.min(x, y), Math.max(x, y)] as [number, number] });
+    plans.push({ cardId: c.id, src, foe, side, slots: [Math.min(x, y), Math.max(x, y)] as [number, number] });
   }
   for (const pl of plans) {
     const l = b.lineups[pl.foe.id].slice();
     [l[pl.slots[0]], l[pl.slots[1]]] = [l[pl.slots[1]], l[pl.slots[0]]];
     b.lineups[pl.foe.id] = l;
-    out.push({ side: pl.side, slots: pl.slots });
+    out.push({ side: pl.side, slots: pl.slots, cardId: pl.cardId });
     log(state, `🌫️ ${pl.src.name}: Yên Yên La đổi chỗ vị trí ${pl.slots[0] + 1} và ${pl.slots[1] + 1} của ${pl.foe.name}.`, pl.src.id);
   }
   return out;
