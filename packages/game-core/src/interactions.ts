@@ -2,7 +2,7 @@ import { CARD_BY_ID, CARD_DEFINITIONS, EVENT_BY_ID, REGION_BY_ID, RULES } from '
 import { GameError, fxCard, getPlayer, log } from './ctx';
 import { TILE_META } from './board';
 import { newCardInstance } from './cards';
-import { battleLimitReached, canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUsable, justAcquired, markBattle, rarityWeightsAt, territoryOf, tollQuote, upgradeBlocked, upgradeCost, validDefinitions } from './economy';
+import { battleLimitReached, canGrant, chargeMandatory, consumeCharge, credit, findStatus, hasGlobal, isLocked, isUnderdog, isUsable, justAcquired, markBattle, rarityWeightsAt, territoryOf, tollQuote, upgradeBlocked, upgradeCost, validDefinitions } from './economy';
 import { consumePrime, consumeSong, songOnPveLoss, lossGrowth, mapleStop, assignmentsOf, leaveTile, markOnDeploy, triggerMarks, activeSkillCards, discountOptions, hasMerchantRefresh, pvePostBattle } from './mapskills';
 import { consumeBattleStatuses, drawAndResolveEvent, hasLossDraw } from './events';
 import { capturePriceOf, sideSetup, startBattle, usableActive } from './pvp';
@@ -58,13 +58,14 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
     case 'summon': {
       // Đợt 12: Hoa Điểu Quyển không còn "rút 2 giữ 1".
       // EVT35 Linh Khí Thịnh Thế: rút 1 + bonusChoices ứng viên khác tên (tối đa maxCandidates), giữ 1 (pending summonPick).
-      const extra = hasGlobal(state, 'SUMMON_EXTRA_CHOICE') ? summonCandidates(state, rng) : null;
+      const luck = isUnderdog(state, p) ? { SR: 0, SSR: RULES.underdog.summonSsrBonus } : undefined;
+      const extra = hasGlobal(state, 'SUMMON_EXTRA_CHOICE') ? summonCandidates(state, rng, luck) : null;
       if (extra && extra.length >= 2) {
         state.pending = { kind: 'summonPick', options: extra };
         log(state, `${p.name} triệu hồi (Linh Khí Thịnh Thế): chọn 1 trong ${extra.length} thức thần.`, p.id);
         break;
       }
-      const pick = extra ? (extra.length ? { id: extra[0], rarity: CARD_BY_ID.get(extra[0])!.rarity } : null) : pickDefinition(state, rng);
+      const pick = extra ? (extra.length ? { id: extra[0], rarity: CARD_BY_ID.get(extra[0])!.rarity } : null) : pickDefinition(state, rng, undefined, luck);
       if (!pick) {
         credit(state, p.id, 50);
         log(state, `${p.name} triệu hồi: hết thẻ hợp lệ, nhận 50 linh thạch.`, p.id);
@@ -129,14 +130,14 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
 }
 
 /** EVT35: k ứng viên khác definition, cùng RNG triệu hồi gốc (tier + x2 hệ vùng), không cấp thẻ. */
-function summonCandidates(state: GameState, rng: Rng): string[] {
+function summonCandidates(state: GameState, rng: Rng, bonus?: { SR: number; SSR: number }): string[] {
   const st = state.statuses.find((x) => x.statusKey === 'SUMMON_EXTRA_CHOICE' && x.scope === 'GLOBAL');
   const params = st ? EVENT_BY_ID.get(st.sourceEventId)?.params : undefined;
   const k = Math.min(Number(params?.maxCandidates ?? 3), 1 + Number(params?.bonusChoices ?? 1));
   const out: string[] = [];
   const ex = new Set<string>();
   for (let i = 0; i < k; i++) {
-    const pick = pickDefinition(state, rng, ex);
+    const pick = pickDefinition(state, rng, ex, bonus);
     if (!pick) break;
     ex.add(pick.id);
     out.push(pick.id);

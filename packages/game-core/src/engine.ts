@@ -7,7 +7,7 @@ import { drawStartingDefinitions, newCardInstance } from './cards';
 import { Rng } from './rng';
 import type { Rules } from './schemas';
 import { GameError, fxCard, getPlayer, log } from './ctx';
-import { battleLimitReached, credit, debitAvailable, grantCard, isUsable, markBattle, rollSkillsBlocked, territoryVP } from './economy';
+import { battleLimitReached, credit, debitAvailable, grantCard, isUnderdog, isUsable, markBattle, rollSkillsBlocked, territoryVP } from './economy';
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw, eventHooks, expireStatuses, initEventDeck, resolveEventChoice, resolveEventPick } from './events';
 import { activeSkillCards, consumePrime, dicePrime, consumeSong, diceOptions, diceFaceCoins, doPlaceMaple, doPuppetMove, doShieldTerritory, leaveTile, lossGrowth, mapleStop, passSteal, passStop, pvePostBattle, songOnPveLoss, startCooldown, stepCoins, runtimeOf } from './mapskills';
 import { lockSteps } from './trace';
@@ -221,9 +221,19 @@ function beginTurn(state: GameState, rng?: Rng) {
   state.phase = 'WAIT_ROLL';
 }
 
+/** Tung xúc xắc. Người yếu thế (`isUnderdog`) có mặt dẫn tới ô Triệu hồi nặng hơn; đang kẹt Khe Nứt thì tung đều. Luôn tốn đúng 1 lần RNG. */
+function rollFace(state: GameState, rules: Rules, rng: Rng, p: PlayerState): number {
+  const sides = rules.board.diceSides;
+  if (isStuck(state, p) || !isUnderdog(state, p)) return rng.die(sides);
+  const weights = Array.from({ length: sides }, (_, i) => (state.tiles[(p.position + i + 1) % state.tiles.length].type === 'summon' ? rules.underdog.summonFaceWeight : 1));
+  let r = rng.next() * weights.reduce((a, b) => a + b, 0);
+  const i = weights.findIndex((w) => (r -= w) < 0);
+  return i < 0 ? sides : i + 1;
+}
+
 function doRoll(state: GameState, rules: Rules, rng: Rng) {
   const p = player(state, currentPlayerId(state)!);
-  const value = rng.die(rules.board.diceSides);
+  const value = rollFace(state, rules, rng, p);
   diceFaceCoins(state, p, value);
   dicePrime(state, p, value);
   // Đợt 10: kẹt ở Khe Nứt Thời Không -> phải ra mặt thoát (1/6) mới đi được (không dùng kỹ năng xúc xắc khi trượt).
@@ -260,7 +270,7 @@ function doRollModify(state: GameState, rules: Rules, rng: Rng, a: Extract<GameA
     startCooldown(card, p);
     state.turnCtx.diceModUsed = true;
     if (opt.kind === 'reroll') {
-      value = rng.die(rules.board.diceSides);
+      value = rollFace(state, rules, rng, p);
       face = value;
       log(state, `${p.name} gieo lại: ${ctx.value} → ${value}.`, p.id);
       diceFaceCoins(state, p, value);

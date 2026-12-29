@@ -236,6 +236,20 @@ export const justAcquired = (state: Pick<GameState, 'turnSerial'>, t: TerritoryS
 
 export const upgradeCost = (level: number) => RULES.territory.upgradeCosts[String(level + 1)];
 
+/** VP hiện tại: thành tích + sở hữu lãnh địa. */
+const currentVP = (state: GameState, p: PlayerState) => p.achievementVP + state.territories.reduce((s, t) => s + (t.ownerId === p.id ? territoryVP(t.level) : 0), 0);
+
+/**
+ * Người yếu thế được hỗ trợ ngầm (`rules.underdog`): từ vòng `fromRound`, kém người dẫn đầu ít nhất `minVpGap` VP
+ * và có ít nhất nửa bàn đang hơn điểm. Không ghi log, không gửi cho client.
+ */
+export function isUnderdog(state: GameState, p: PlayerState): boolean {
+  if (state.tableRound < RULES.underdog.fromRound) return false;
+  const mine = currentVP(state, p);
+  const all = state.players.map((x) => currentVP(state, x));
+  return Math.max(...all) - mine >= RULES.underdog.minVpGap && all.filter((v) => v > mine).length >= state.players.length / 2;
+}
+
 /** Hệ số giảm tỉ lệ SSR ở các vòng đầu (`rules.ssrEarlyScale`); 1 = không giảm. */
 export const ssrScaleAt = (round: number): number => RULES.ssrEarlyScale.find((x) => round <= x.untilRound)?.scale ?? 1;
 

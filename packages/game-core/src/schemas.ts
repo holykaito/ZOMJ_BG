@@ -48,6 +48,11 @@ export const RulesSchema = z.object({
   rarityRoundBonus: z.object({ startRound: z.number().int(), maxRound: z.number().int(), perRound: z.object({ SR: z.number().nonnegative(), SSR: z.number().nonnegative() }) }),
   /** Các vòng đầu ra ít SSR: tới hết vòng `untilRound` thì tỉ lệ SSR nhân `scale` (xếp vòng tăng dần); sau mốc cuối giữ nguyên. */
   ssrEarlyScale: z.array(z.object({ untilRound: z.number().int().positive(), scale: z.number().positive().max(1) })),
+  /**
+   * Hỗ trợ ngầm người yếu thế (xem `isUnderdog`): từ vòng `fromRound`, kém người dẫn đầu ít nhất `minVpGap` VP.
+   * `summonFaceWeight`: trọng số của mặt xúc xắc đưa tới ô Triệu hồi (mặt khác = 1); `summonSsrBonus`: trọng số SSR cộng thêm ở ô Triệu hồi.
+   */
+  underdog: z.object({ fromRound: z.number().int().positive(), minVpGap: z.number().int().positive(), summonFaceWeight: z.number().min(1), summonSsrBonus: z.number().int().nonnegative() }),
   maxCopiesPerName: rarityRecord(z.number().int().nonnegative()),
   matchingRegionWeightMultiplier: z.number(),
   merchant: z.object({
