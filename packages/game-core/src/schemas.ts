@@ -9,7 +9,7 @@ export const RARITIES = ['R', 'SR', 'SSR', 'SP'] as const;
 export const RaritySchema = z.enum(RARITIES);
 export type Rarity = z.infer<typeof RaritySchema>;
 
-export const TILE_TYPES = ['start', 'summon', 'event', 'territory', 'monster', 'merchant', 'boss', 'teleport', 'fusion', 'vault', 'shrine', 'spring', 'exchange', 'rift'] as const;
+export const TILE_TYPES = ['start', 'summon', 'event', 'territory', 'monster', 'merchant', 'boss', 'teleport', 'fusion', 'vault', 'shrine', 'spring', 'arena', 'rift'] as const;
 export const TileTypeSchema = z.enum(TILE_TYPES);
 export type TileType = z.infer<typeof TileTypeSchema>;
 
@@ -73,7 +73,7 @@ export const RulesSchema = z.object({
     /** Đợt 7: lãnh địa cấp >= giá trị này thua tuyên chiến thì hạ 1 cấp, không bị tiếp quản (0 = tắt). Đợt 33: 1, chỉ lãnh địa cấp 0 mới bị chiếm. */
     warLossDowngradeFromLevel: z.number().int().nonnegative().default(1),
   }),
-  monster: z.object({ powers: z.array(z.number().int()), winCoins: z.number().int(), roundPowerBonus: z.array(z.object({ fromRound: z.number().int().positive(), bonus: z.number().int().nonnegative() })).default([]) }),
+  monster: z.object({ powers: z.array(z.number().int()), winCoins: z.number().int(), winCoinsPerRound: z.number().int().nonnegative().default(0), winCoinsMax: z.number().int().nonnegative().default(300), roundPowerBonus: z.array(z.object({ fromRound: z.number().int().positive(), bonus: z.number().int().nonnegative() })).default([]) }),
   roomModes: z.array(z.enum(['casual', 'challenge'])),
   defaultRoomMode: z.enum(['casual', 'challenge']),
   maxActionSeconds: z.number().int().positive(),
@@ -135,14 +135,13 @@ export const RulesSchema = z.object({
       summonStepPlus: 1, waterFoeGrowthMax: 3, lossGrowthTotal: 7, badEventDodgeChance: 0.5, passStealCoins: 25, passStopChance: 0.3, mirrorDebuffMax: 3, allyRetriggerChance: 0.4, woodWeakenAmount: 2,
       foxChainChance: 0.5, foxChainMaxPower: 7, bambooGuardChance: 0.3, bambooWoodBonusChance: 0.1, bambooBoost: 3, diceStepFaces: [2, 4], diceStepPlus: 1, pveBoost: 2, poorPvpBoost: 3, songChargeNeed: 3, songBoost: 3, puppetRange: 3, dreamNullifyChance: 0.5,
       dualityAmount: 2, coinSealStep: 200, coinSealNeed: 3, coinSealVp: 1, diceFacePowerFaces: [1, 6], diceFacePower: 3, markSkillLockChance: 0.25, springPassBoost: 2, springBloomTiles: 2, merchantRarityBonus: { SR: 15, SSR: 10 } }),
-  /** Đợt 10 (Toàn): 6 ô mới — Điện Dung Hợp, Linh Khố, Thần Xã, Suối Linh Tuyền, Điện Hoán Linh, Khe Nứt Thời Không. */
+  /** Đợt 10 (Toàn): 6 ô mới — Điện Dung Hợp, Linh Khố, Thần Xã, Suối Linh Tuyền, Đấu Linh Đài (đợt 35, thay Điện Hoán Linh, không có số liệu riêng), Khe Nứt Thời Không. */
   specialTiles: z
     .object({
       fusion: z.object({ inputCount: z.object({ R: z.number().int().min(2), SR: z.number().int().min(2) }), maxPerVisit: z.number().int().min(1) }),
       vault: z.object({ amounts: z.array(z.number().int().positive()).min(1), roundsToMature: z.number().int().min(1), interestRate: z.number().min(0), maxActiveDeposits: z.number().int().min(1) }),
       shrine: z.object({ weights: z.object({ coins: z.number().nonnegative(), card: z.number().nonnegative(), buff: z.number().nonnegative() }), coins: z.array(z.number().int().positive()).min(1), cardFallbackCoins: z.number().int().nonnegative() }),
       spring: z.object({ resetCooldowns: z.boolean(), cleanseStatuses: z.array(z.string()) }),
-      exchange: z.object({ maxPerVisit: z.number().int().min(1) }),
       rift: z.object({ escapeFaces: z.array(z.number().int().min(1)).min(1), escapeCost: z.number().int().nonnegative(), maxStuckTurns: z.number().int().min(1) }),
     })
     .default({
@@ -150,7 +149,6 @@ export const RulesSchema = z.object({
       vault: { amounts: [100, 200, 300, 500, 700, 1000], roundsToMature: 2, interestRate: 0.3, maxActiveDeposits: 2 },
       shrine: { weights: { coins: 40, card: 30, buff: 30 }, coins: [60, 100, 150], cardFallbackCoins: 50 },
       spring: { resetCooldowns: true, cleanseStatuses: ['SKIP_MOVE', 'NEXT_BATTLE_EVENT_WEAKEN', 'NEXT_BATTLE_EVENT_CURSE', 'EVENT_CARD_LOCK', 'BLOCK_ROLL_SKILLS', 'BLOCK_TERRITORY_UPGRADE', 'PVP_BOUNTY'] },
-      exchange: { maxPerVisit: 1 },
       rift: { escapeFaces: [1, 6], escapeCost: 150, maxStuckTurns: 3 },
     }),
 });

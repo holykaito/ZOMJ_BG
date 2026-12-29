@@ -182,13 +182,13 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
   const popup = flow.items.find((i) => i.kind === 'arrive' || i.kind === 'event');
   const it = game.interrupt?.kind;
   const bossOn = !!game.bossEncounter || it === 'bossRaid' || recapNew;
-  const fightOn = warPending || monNew || pvpNew || it === 'challenge' || it === 'arrange' || game.pending?.kind === 'monster';
+  const fightOn = warPending || monNew || pvpNew || it === 'challenge' || it === 'arrange' || game.pending?.kind === 'monster' || game.pending?.kind === 'arena';
   const music = battle
     ? battle.kind === 'boss' ? 'boss' : 'battle'
     : flowStage
       ? !popup
         ? null // giữa hai popup / quân đang đi: giữ nguyên bài đang phát, không báo trước
-        : bossOn && popup.tile === 'boss' ? 'boss' : fightOn && (popup.tile === 'territory' || popup.tile === 'monster') ? 'battle' : 'calm'
+        : bossOn && popup.tile === 'boss' ? 'boss' : fightOn && (popup.tile === 'territory' || popup.tile === 'monster' || popup.tile === 'arena') ? 'battle' : 'calm'
       : bossOn ? 'boss' : fightOn ? 'battle' : 'calm';
   useEffect(() => {
     if (music) setMusicMode(music);

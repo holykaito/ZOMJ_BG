@@ -224,6 +224,10 @@ describe('multiplayer (Socket.IO thật)', () => {
     await host.must('room:start');
     await host.waitFor((v) => v.status === 'playing');
     const game = host.state!.game!;
+    // Đợt 35: phòng lưu từ bản cũ còn ô 'exchange' (Điện Hoán Linh) -> nạp lại thành Đấu Linh Đài.
+    const mgr = s1.app.rooms as unknown as { rooms: Map<string, unknown>; getGame(c: string): { tiles: { type: string }[] }; changed(r: unknown): void };
+    mgr.getGame(code).tiles[16].type = 'exchange';
+    mgr.changed(mgr.rooms.get(code));
     clients.forEach((c) => c.close());
     await s1.app.close();
 
@@ -236,6 +240,7 @@ describe('multiplayer (Socket.IO thật)', () => {
     expect(v.code).toBe(code);
     expect(v.game!.regionIds).toEqual(game.regionIds);
     expect(v.game!.myCards).toEqual(game.myCards);
+    expect(v.game!.tiles[16].type).toBe('arena');
   });
 });
 

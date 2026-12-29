@@ -28,6 +28,17 @@ export interface GameUpdate {
 
 export const UPDATES: GameUpdate[] = [
   {
+    id: '2026-12-29',
+    date: '29/12/2026',
+    rules: [
+      { title: 'Đấu Linh Đài', tile: 'arena', change: ['Ô Điện Hoán Linh: đổi 1 thức thần lấy thẻ khác cùng độ hiếm.', 'Thay bằng Đấu Linh Đài: chọn 1 đối thủ ở bất kỳ đâu và ép họ giao tranh ngay, không được từ chối.'] },
+      { title: 'Thắng Boss', tile: 'boss', change: ['+2 VP.', '+1 VP.'] },
+      { title: 'Thắng Yêu quái', tile: 'monster', change: ['120 linh thạch ở mọi vòng.', '120 linh thạch ở vòng 1, mỗi vòng thêm 10, tối đa 300.'] },
+    ],
+    cards: [],
+    events: [],
+  },
+  {
     id: '2026-12-28',
     date: '28/12/2026',
     rules: [

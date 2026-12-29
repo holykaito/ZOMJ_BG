@@ -84,7 +84,7 @@
       },
       {
         "index": 16,
-        "type": "exchange"
+        "type": "arena"
       },
       {
         "index": 17,
@@ -157,7 +157,7 @@
     "maxTableRounds": 20,
     "targetVP": 20,
     "pvpWinVP": 1,
-    "bossWinVP": 2,
+    "bossWinVP": 1,
     "smallTable": {
       "maxPlayers": 3,
       "targetVP": 15
@@ -232,6 +232,8 @@
       4
     ],
     "winCoins": 120,
+    "winCoinsPerRound": 10,
+    "winCoinsMax": 300,
     "roundPowerBonus": [
       { "fromRound": 7, "bonus": 1 },
       { "fromRound": 14, "bonus": 2 }
@@ -351,9 +353,6 @@
         "BLOCK_TERRITORY_UPGRADE",
         "PVP_BOUNTY"
       ]
-    },
-    "exchange": {
-      "maxPerVisit": 1
     },
     "rift": {
       "escapeFaces": [

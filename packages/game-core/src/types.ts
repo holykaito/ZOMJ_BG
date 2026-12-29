@@ -222,7 +222,7 @@ export interface DiceOption {
   delta: number;
 }
 
-export type BattleSource = 'ENCOUNTER' | 'WAR' | 'EVT18';
+export type BattleSource = 'ENCOUNTER' | 'WAR' | 'EVT18' | 'ARENA';
 
 export interface BattleSetup {
   battleId: string;
@@ -404,7 +404,8 @@ export type PendingAction =
   | { kind: 'teleport' }
   /** Đợt 10: ô mới. used = số lần đã thực hiện trong lần ghé này. */
   | { kind: 'fusion'; used: number }
-  | { kind: 'exchange'; used: number }
+  /** Đợt 35: Đấu Linh Đài — đối thủ có thể ép giao tranh. */
+  | { kind: 'arena'; options: string[] }
   | { kind: 'vault' }
   | { kind: 'event'; eventId: string; choose: EventChoiceKind; options: (string | number)[] };
 
@@ -548,6 +549,8 @@ export interface PendingActionView {
   teleportSlots?: number[];
   /** Đợt 10: Điện Dung Hợp — số thẻ cần cho mỗi độ hiếm. */
   fusionInputs?: { R: number; SR: number };
+  /** Đợt 35: Đấu Linh Đài — id các đối thủ ép giao tranh được. */
+  arenaTargets?: string[];
   /** Đợt 10: Linh Khố — các mức gửi hợp lệ, lợi tức, số vòng. */
   vaultQuote?: { amounts: number[]; interestRate: number; rounds: number; slotsLeft: number };
 }

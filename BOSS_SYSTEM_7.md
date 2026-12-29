@@ -59,7 +59,7 @@ Thông số mặc định, đặt trong rules config:
 | Tổng số hộ vệ trước nội tại | 2 | 3 | 4 |
 | Bonus mỗi hộ vệ bổ sung trong nhóm | 1 | 1 | 1 |
 | Coins thưởng cơ bản | 100 | 150 | 200 |
-| VP thắng | 2 | 2 | 2 |
+| VP thắng (đợt 35: 1, trước 2) | 1 | 1 | 1 |
 | Card thắng | 1 SR | 1 SR | 1 SR |
 
 - Tier = tier có startRound lớn nhất mà startRound <= currentTableRound. Nếu phòng kết thúc sớm, không tự ép sang LATE. Nếu custom room dài hơn 20 vòng, giữ LATE từ vòng 13 trở đi; các ngưỡng là absolute, không scale tỷ lệ theo số vòng tối đa.

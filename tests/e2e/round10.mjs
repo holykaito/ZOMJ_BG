@@ -1,4 +1,4 @@
-// E2E đợt 10: 6 ô mới — Điện Dung Hợp, Linh Khố, Điện Hoán Linh, Khe Nứt Thời Không (kẹt + trả phí thoát).
+// E2E đợt 10: 6 ô mới — Điện Dung Hợp, Linh Khố, Đấu Linh Đài, Khe Nứt Thời Không (kẹt + trả phí thoát).
 // Server thật chạy trong tiến trình (tsx) để sắp xếp trạng thái (chỉ trong test). Chạy: npm run build && npx tsx tests/e2e/round10.mjs
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -106,17 +106,24 @@ try {
     await endTurn(page);
   }
 
-  step('Điện Hoán Linh: đổi 1 thẻ');
+  step('Đấu Linh Đài: ép đối thủ, cả hai vào màn xếp đội, đánh xong có kết quả');
   {
-    const { me } = turn();
-    const before = me.cards.map((c) => c.definitionId).sort().join();
     const page = await rollTo(16);
-    const dlg = page.getByRole('dialog', { name: /Điện Hoán Linh/ });
+    const other = page === A ? B : A;
+    const dlg = page.getByRole('dialog', { name: /Đấu Linh Đài/ });
     await dlg.waitFor({ timeout: 15000 });
-    await page.screenshot({ path: OUT + 'r10-exchange.png' });
-    await dlg.getByRole('button', { name: /^Đổi/ }).first().click();
+    await page.screenshot({ path: OUT + 'r35-arena.png' });
+    const n = g().nextBattleSeq;
+    await dlg.getByRole('button', { name: /^Ép .* giao tranh/ }).first().click();
     await dlg.waitFor({ state: 'detached', timeout: 10000 });
-    if (turn().me.cards.map((c) => c.definitionId).sort().join() === before) throw new Error('Hoán linh không đổi thẻ');
+    if (g().nextBattleSeq !== n + 1) throw new Error('Đấu Linh Đài không mở trận');
+    await other.waitForTimeout(1500);
+    await other.screenshot({ path: OUT + 'r35-arena-foe.png' });
+    for (const p of [page, other]) await p.getByRole('button', { name: /Khóa/ }).first().click({ timeout: 15000 });
+    await page.waitForTimeout(3000);
+    if (g().lastPvpBattle?.source !== 'ARENA') throw new Error('Không có kết quả trận Đấu Linh Đài');
+    await page.screenshot({ path: OUT + 'r35-arena-result.png' });
+    for (const p of [page, other]) await p.locator('.modal-backdrop').first().waitFor({ state: 'detached', timeout: 60000 }).catch(() => {});
     await endTurn(page);
   }
 

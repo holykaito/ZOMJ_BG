@@ -23,7 +23,7 @@ const TILE_LINE: Record<TileType, ReactNode> = {
   summon: 'Nhận miễn phí 1 thức thần',
   event: 'Rút 1 lá sự kiện',
   territory: 'Mua, thu phí, tranh giành',
-  monster: <>Đấu 3 thẻ ẩn, thắng: +{RULES.monster.winCoins} <Coin /></>,
+  monster: <>Đấu 3 thẻ ẩn, thắng: +{RULES.monster.winCoins} <Coin />, mỗi vòng thêm {RULES.monster.winCoinsPerRound}</>,
   merchant: <>Mua tối đa {RULES.merchant.maxPurchasesPerVisit} thẻ, bán lại nửa giá</>,
   boss: 'Bắt buộc, cả bàn cùng đánh Boss',
   teleport: 'Bay tới 1 lãnh địa',
@@ -31,7 +31,7 @@ const TILE_LINE: Record<TileType, ReactNode> = {
   vault: <>Gửi {ST.vault.roundsToMature} vòng, lãi {Math.round(ST.vault.interestRate * 100)}%</>,
   shrine: <>Phúc ngẫu nhiên: <Coin />, thẻ hoặc +1 lực</>,
   spring: 'Hồi kỹ năng, xóa hiệu ứng xấu',
-  exchange: 'Đổi 1 thẻ cùng độ hiếm',
+  arena: 'Ép 1 đối thủ giao tranh ngay',
   rift: <>Kẹt lại: gieo {ST.rift.escapeFaces.join('/')} hoặc trả {ST.rift.escapeCost} <Coin />. Lần gieo thứ {ST.rift.maxStuckTurns} luôn thoát</>,
 };
 
@@ -160,7 +160,7 @@ export function HelpModal({ onClose }: { onClose: () => void }) {
               <div className="hp-facts hp-pairs">
                 <Fact icon={<UiIcon name="battle" />} big="Người chơi">Dừng cùng ô thì được thách đấu. Thắng: lấy tối đa {RULES.combat.pvpDirectReward} <Coin /> của đối thủ, +{G.pvpWinVP} <VP /></Fact>
                 <Fact icon="🏳️" big="Không nhận đấu">Trả người thách {RULES.combat.declineFee} <Coin /></Fact>
-                <Fact icon={<TileImg t="monster" />} big="Yêu quái">Thắng: {RULES.monster.winCoins} <Coin />. Thua không mất gì</Fact>
+                <Fact icon={<TileImg t="monster" />} big="Yêu quái">Thắng: {RULES.monster.winCoins} <Coin />, mỗi vòng thêm {RULES.monster.winCoinsPerRound} (tối đa {RULES.monster.winCoinsMax}). Thua không mất gì</Fact>
                 <Fact icon={<UiIcon name="territory" />} big="Lãnh địa">Trấn thủ được giữ kín tới lúc đánh. Số cặp thắng ngang nhau thì chủ giữ đất</Fact>
               </div>
             </>

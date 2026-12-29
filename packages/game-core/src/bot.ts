@@ -1,8 +1,8 @@
 import { CARD_BY_ID, CARD_DEFINITIONS, EVENT_BY_ID, REGION_BY_ID, RULES } from './config';
 import { fusionNeed, isStuck, tradableCard } from './specialtiles';
 import { battleLimitReached, canGrant, findStatus, hasGlobal, isUsable, justAcquired, rarityWeightsAt, territoryVP, tollQuote, upgradeBlocked, upgradeCost } from './economy';
-import { merchantPrice, monsterRoundBonus } from './interactions';
-import { encounterTargets, sideSetup, usableActive } from './pvp';
+import { merchantPrice, monsterRoundBonus, monsterWinCoins } from './interactions';
+import { encounterTargets, forcedDuelTargets, sideSetup, usableActive } from './pvp';
 import { discountOptions, hasMerchantRefresh, mapleTargets, puppetTargets, runtimeOf, shieldTargets, SUMMON_STEP_KEY } from './mapskills';
 import { bossUnits, tierFor } from './boss';
 import { bossDefaultSupport, eligibleBossCards, type GameAction } from './engine';
@@ -31,6 +31,7 @@ export function botAction(state: GameState, playerId: string, def: GameAction, o
     case 'ROLL_MODIFIER':
       return diceAction(state, p) ?? def;
     case 'TILE_ACTION':
+      if (opts.away && state.pending?.kind === 'arena') return def; // không tự gây chiến thay người vắng mặt
       return tileAction(state, p, def) ?? def;
     case 'OPTIONAL_ENCOUNTER':
       return (state.pending ? tileAction(state, p, def) : challengeAction(state, p)) ?? def;
@@ -320,11 +321,17 @@ function interruptAction(state: GameState, p: PlayerState, def: GameAction, away
   return def;
 }
 
-function challengeAction(state: GameState, p: PlayerState): GameAction | null {
-  const targets = encounterTargets(state, p).filter((t) => t.canChallenge).map((t) => state.players.find((x) => x.id === t.id)!);
+/** Đối thủ đáng đánh nhất trong các id cho trước (cơ hội thắng từ 50%), null nếu không ai. */
+function duelPick(state: GameState, p: PlayerState, ids: string[]): string | null {
+  const targets = ids.map((id) => state.players.find((x) => x.id === id)!);
   const prize = (o: PlayerState) => vpOf(state, o.id) + (findStatus(state, 'PVP_BOUNTY', o.id) ? 10 : 0);
-  for (const o of targets.sort((a, b) => prize(b) - prize(a))) if (duelChance(state, p, o) >= 0.5) return { type: 'challenge', targetId: o.id };
+  for (const o of targets.sort((a, b) => prize(b) - prize(a))) if (duelChance(state, p, o) >= 0.5) return o.id;
   return null;
+}
+
+function challengeAction(state: GameState, p: PlayerState): GameAction | null {
+  const targetId = duelPick(state, p, encounterTargets(state, p).filter((t) => t.canChallenge).map((t) => t.id));
+  return targetId ? { type: 'challenge', targetId } : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -380,11 +387,12 @@ function tileValue(state: GameState, p: PlayerState, index: number): number {
     switch (tile.type) {
       case 'summon': return 90;
       case 'shrine': return 80;
-      case 'monster': return usableActive(state, p).length ? RULES.monster.winCoins * 0.6 : 0;
+      case 'monster': return usableActive(state, p).length ? monsterWinCoins(state.tableRound) * 0.6 : 0;
       case 'merchant': return p.coins >= 280 ? 60 : 15;
       case 'teleport': return 60;
       case 'vault': return p.coins >= 500 ? 45 : 5;
       case 'fusion': return 30;
+      case 'arena': return forcedDuelTargets(state, p).length ? 50 : 0;
       case 'event': return 30;
       case 'rift': return -90;
       case 'boss': {
@@ -474,11 +482,9 @@ function tileAction(state: GameState, p: PlayerState, def: GameAction): GameActi
       const ids = botFusionPick(state, p);
       return ids ? { type: 'fuse', cardIds: ids } : null;
     }
-    case 'exchange': {
-      // Đổi thẻ dự bị yếu nhất nếu nó yếu hơn hẳn thẻ tốt nhất cùng độ hiếm.
-      const weak = p.cards.filter((c) => c.assignment.kind === 'reserve' && tradableCard(state, c)).sort((a, b) => defOf(a).basePower - defOf(b).basePower)[0];
-      const best = weak ? Math.max(...CARD_DEFINITIONS.filter((d) => d.rarity === defOf(weak).rarity).map((d) => d.basePower)) : 0;
-      return weak && defOf(weak).basePower <= best - 2 ? { type: 'exchangeCard', cardId: weak.id } : null;
+    case 'arena': {
+      const targetId = duelPick(state, p, pd.options);
+      return targetId ? { type: 'arenaDuel', targetId } : null;
     }
     case 'vault': {
       const ST = RULES.specialTiles;

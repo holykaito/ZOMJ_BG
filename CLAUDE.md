@@ -99,7 +99,7 @@ LOBBY -> STARTING -> TURN_PREP -> WAIT_ROLL -> ROLL_MODIFIER
 - TILE_ACTION: xử lý đúng một tương tác của ô. Nếu đã có battle lãnh địa/PvE/boss thì bỏ OPTIONAL_ENCOUNTER để giới hạn tối đa 1 battle mỗi lượt. Nếu còn khả năng gặp mặt, chỉ khi cả hai ở cùng ô cuối cùng; đi ngang không tính.
 - TURN_MANAGE: đổi đội, phân bổ garrison, nâng cấp (CHỈ khi đang đứng tại lãnh địa của mình — xem Đổi luật đợt 3; tối đa 1 nâng cấp mỗi lượt); kết thúc. Không đợi vô hạn: timeout bỏ qua optional; hành động bắt buộc server xử lý theo mặc định. Disconnect có thể giữ vị trí và bot/pass tùy phòng.
 - ROUND_END: tính VP hiện tại, kiểm tra thắng. Không tính lãnh địa thành VP lũy tiến theo vòng.
-- Điểm thắng = VP thành tích (PvP trực tiếp +1 thắng, boss +2 thắng, sự kiện tùy cấu hình) + điểm sở hữu hiện tại (cấp lãnh địa 1/2/3 = 1/2/3 VP). Không ghi PvP VP nhiều hơn một lần cho cùng cặp trong cùng vòng bàn. Sau 20 vòng bàn, hoặc cuối vòng bàn có người đạt 30 VP: người điểm cao nhất thắng. Hòa: nhiều lãnh địa hơn, sau đó nhiều linh thạch hơn, cuối cùng đồng thắng. Hiển thị điểm tách hai thành phần cho dễ hiểu.
+- Điểm thắng = VP thành tích (PvP trực tiếp +1 thắng, boss +1 thắng (đợt 35), sự kiện tùy cấu hình) + điểm sở hữu hiện tại (cấp lãnh địa 1/2/3 = 1/2/3 VP). Không ghi PvP VP nhiều hơn một lần cho cùng cặp trong cùng vòng bàn. Sau 20 vòng bàn, hoặc cuối vòng bàn có người đạt 30 VP: người điểm cao nhất thắng. Hòa: nhiều lãnh địa hơn, sau đó nhiều linh thạch hơn, cuối cùng đồng thắng. Hiển thị điểm tách hai thành phần cho dễ hiểu.
 
 ## 6. Các loại ô
 
@@ -274,7 +274,7 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Linh Khố: "Linh Ngọc" hiểu là linh thạch (game chỉ có 1 loại tiền). Gửi 100/200/300; sau 3 vòng bàn nhận gốc + 30% (Toàn chốt) ở đầu lượt cá nhân (qua `credit`, trả nợ trước). Tối đa 2 khoản chưa đáo hạn; 1 khoản mỗi lần ghé; không rút sớm. Khoản chưa đáo hạn không tính khi xếp hạng/hòa; người bỏ cuộc mất khoản gửi.
 - Thần Xã: ngẫu nhiên (trọng số 40/30/30) 60/100/150 linh thạch, 1 thức thần (tỉ lệ như ô Triệu hồi; hết thẻ thì 50 linh thạch), hoặc cường hóa trận giao tranh kế tiếp +1 chiến lực mỗi thẻ (status `NEXT_BATTLE_EVENT_BUFF`, nguồn `SHRINE`, như EVT06).
 - Suối Linh Tuyền: tự động làm mới hồi chiêu kỹ năng của mọi thức thần của mình và xóa hiệu ứng sự kiện bất lợi của bản thân: `SKIP_MOVE`, `NEXT_BATTLE_EVENT_WEAKEN`, `NEXT_BATTLE_EVENT_CURSE` (của mình), `EVENT_CARD_LOCK` (trên thẻ của mình). Không xóa nợ, không đụng hiệu ứng toàn cục/của người khác.
-- Điện Hoán Linh: chọn 1 thẻ dự bị/xuất chiến, đổi lấy 1 thẻ KHÁC cùng độ hiếm (server chọn ngẫu nhiên trong thẻ còn bản hợp lệ), giữ nguyên vị trí. 1 lần mỗi lần ghé, có thể bỏ qua.
+- Điện Hoán Linh (đã bỏ, xem đợt 35): chọn 1 thẻ dự bị/xuất chiến, đổi lấy 1 thẻ KHÁC cùng độ hiếm (server chọn ngẫu nhiên trong thẻ còn bản hợp lệ), giữ nguyên vị trí. 1 lần mỗi lần ghé, có thể bỏ qua.
 - Khe Nứt Thời Không: dừng ở ô 14 (cả qua sự kiện) thì bị kẹt; lần gieo thêm (1/6) của lượt đó bị hủy. Các lượt sau: trước khi gieo có thể trả 150 linh thạch (Toàn chốt) để thoát rồi gieo bình thường; hoặc gieo: ra 1 hoặc 6 thì thoát và đi NGAY theo số đó trong cùng lượt (vẫn được gieo thêm như luật 9b), số khác thì đứng yên, hết phần di chuyển (vẫn đổi đội/kết thúc lượt). Lần gieo trượt thứ 3 thì được thả và đi luôn theo số vừa gieo (giới hạn tối đa 2 lượt mất). Bị hoán đổi/dịch chuyển khỏi ô 14 thì hết kẹt. Gặp mặt người khác tại ô 14 vẫn như thường.
 
 
@@ -436,3 +436,10 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - VP sở hữu theo cấp 0/1/2/3 = 0/1/3/5 (`vpByLevel`, hàm `territoryVP`): mỗi lần nâng cấp +2. Mốc thắng 15/20 giữ nguyên.
 - Cấp 0 có hai nghĩa: `ownerId` null là vô chủ, có `ownerId` là đã bị phá. Đừng suy ra "vô chủ" từ `level === 0`.
 - Claude đặt, chưa được Toàn xác nhận: cấp 0 không thu phí, không thưởng khi chủ ghé, 0 VP; chủ về ô dựng lại cấp 1 giá 100; giá tiếp quản 100, không đủ tiền thì thành vô chủ như cũ.
+
+## Đợt 35 — Boss, Yêu quái, Đấu Linh Đài (2026-12-29, theo yêu cầu của Toàn; chỉnh trong data/rules.json)
+- Thắng Boss chỉ +1 VP (`gameEnd.bossWinVP`, trước 2), áp dụng cho cả người bị ép đánh cùng. Linh thạch và thẻ SR giữ nguyên.
+- Ô 16 Điện Hoán Linh đổi thành Đấu Linh Đài (loại ô `arena`, action `arenaDuel`; bỏ `exchange`): người tới ô chọn 1 đối thủ ở bất kỳ đâu, đối thủ không được từ chối, vào thẳng màn xếp đội. Kết quả như giao tranh trực tiếp (tối đa 100 linh thạch, +1 VP, Truy Nã vẫn tính). Hình ô dùng tranh hai lá cờ có sẵn `assets/ui/tiles/pvp.webp`.
+- Thắng Yêu quái: 120 + 10 mỗi vòng bàn, tối đa 300 (`monster.winCoinsPerRound`/`winCoinsMax`, hàm `monsterWinCoins`).
+- Claude đặt, chưa được Toàn xác nhận: mức +10 và trần 300; người tới Đấu Linh Đài được bỏ qua (hết giờ = bỏ qua); cặp đã đấu trực tiếp trong vòng này thì không chọn được; Bình An Đình Chiến chặn cả Đấu Linh Đài.
+- Phòng đang chơi lưu trước đợt này: `RoomManager.upgradeGame` đổi ô cũ sang ô mới khi nạp lại.

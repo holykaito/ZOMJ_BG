@@ -5,7 +5,7 @@ import {
   type GameAction, type GameState, type RoomSettings,
 } from '@zomj/game-core';
 
-/** Đợt 10 (Toàn): 6 ô mới — Điện Dung Hợp, Linh Khố, Thần Xã, Suối Linh Tuyền, Điện Hoán Linh, Khe Nứt Thời Không. */
+/** Đợt 10 (Toàn): 6 ô mới — Điện Dung Hợp, Linh Khố, Thần Xã, Suối Linh Tuyền, Đấu Linh Đài (đợt 35), Khe Nứt Thời Không. */
 const settings: RoomSettings = { maxPlayers: 8, mode: 'casual', restEnabled: false, manualRegionIds: null };
 const mk = (n = 3, seed = 21) => createGame({ players: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `N${i}`, seat: i })), settings, seed });
 const cur = (s: GameState) => s.players.find((p) => p.id === s.turnOrder[s.currentTurnIndex])!;
@@ -39,7 +39,7 @@ describe('Đợt 10: bố trí bàn cờ', () => {
     expect(RULES.specialTiles.vault.amounts.map((a) => vaultPayout(a))).toEqual([130, 260, 390, 650, 910, 1300]);
     expect(RULES.specialTiles.rift.escapeCost).toBe(150);
     expect(RULES.specialTiles.rift.escapeFaces).toEqual([1, 6]);
-    for (const t of ['fusion', 'vault', 'shrine', 'spring', 'exchange', 'rift'] as const) {
+    for (const t of ['fusion', 'vault', 'shrine', 'spring', 'arena', 'rift'] as const) {
       expect(RULES.board.tiles.filter((x) => x.type === t)).toHaveLength(1);
       expect(TILE_META[t].label.length).toBeGreaterThan(0);
     }
@@ -95,23 +95,6 @@ describe('Điện Dung Hợp', () => {
     s = act(s, { type: 'fuse', cardIds: ids });
     const fresh = cur(s).cards[cur(s).cards.length - 1];
     expect(fresh.assignment).toEqual({ kind: 'active', slot: 1 });
-  });
-});
-
-describe('Điện Hoán Linh', () => {
-  it('đổi 1 thẻ lấy thẻ khác cùng độ hiếm, giữ nguyên vị trí', () => {
-    let s = mk();
-    s = landOn(s, tileOf('exchange'));
-    expect(s.pending).toMatchObject({ kind: 'exchange' });
-    const old = cur(s).cards.find((c) => c.assignment.kind === 'active' && c.assignment.slot === 0)!;
-    s = act(s, { type: 'exchangeCard', cardId: old.id });
-    const p = cur(s);
-    expect(p.cards.some((c) => c.id === old.id)).toBe(false);
-    const neu = p.cards.find((c) => c.assignment.kind === 'active' && c.assignment.slot === 0)!;
-    expect(neu.definitionId).not.toBe(old.definitionId);
-    expect(CARD_BY_ID.get(neu.definitionId)!.rarity).toBe(CARD_BY_ID.get(old.definitionId)!.rarity);
-    expect(s.pending).toBeNull();
-    expect(() => act(s, { type: 'exchangeCard', cardId: neu.id })).toThrow();
   });
 });
 

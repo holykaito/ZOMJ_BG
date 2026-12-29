@@ -19,7 +19,7 @@ describe('board', () => {
     expect(count('monster')).toBe(3);
     expect(count('merchant')).toBe(2);
     expect(count('boss')).toBe(1);
-    for (const t of ['fusion', 'vault', 'shrine', 'spring', 'exchange', 'rift']) expect(count(t), t).toBe(1);
+    for (const t of ['fusion', 'vault', 'shrine', 'spring', 'arena', 'rift']) expect(count(t), t).toBe(1);
     expect(tiles[14].type).toBe('rift');
     expect(tiles[21].type).toBe('teleport');
   });
