@@ -28,7 +28,7 @@ function sample(base: GameState, n = 6000) {
 }
 const is = (s: GameState, id = 'p0') => isUnderdog(s, s.players.find((p) => p.id === id)!);
 
-describe('Đợt 35 — hỗ trợ ngầm người yếu thế từ vòng 10', () => {
+describe('Đợt 36 — hỗ trợ ngầm người yếu thế từ vòng 10', () => {
   it('ai là người yếu thế: từ vòng 10, kém từ 4 VP, có ít nhất nửa bàn hơn điểm', () => {
     expect(is(setup([0, 9, 9, 9], 9))).toBe(false);
     expect(is(setup([0, 9, 9, 9], 10))).toBe(true);
