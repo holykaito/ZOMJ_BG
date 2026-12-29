@@ -56,7 +56,7 @@
       "Kinh tế"
     ],
     "effectKey": "start_income",
-    "effectText": "Khi xuất chiến: +200 linh thạch mỗi lần qua ô Xuất phát, +75 linh thạch mỗi lần đi qua một lãnh địa.",
+    "effectText": "Khi xuất chiến: +100 linh thạch mỗi lần qua ô Xuất phát, +75 linh thạch mỗi lần đi qua một lãnh địa.",
     "imageUrl": "assets/cards/toa-phu.webp"
   },
   {
@@ -485,7 +485,7 @@
       "Lãnh địa"
     ],
     "effectKey": "territory_shield",
-    "effectText": "Khi xuất chiến: đặt lá chắn lên 1 lãnh địa của mình; lần thủ thua kế tiếp không bị chiếm hay hạ cấp; đồng thời niêm phong 1 thức thần xuất chiến ngẫu nhiên của đối thủ đã chọn trong 2 lượt. Hồi chiêu 3 lượt.",
+    "effectText": "Khi xuất chiến: đặt lá chắn lên 1 lãnh địa của mình, lần thủ thua kế tiếp không bị chiếm hay hạ cấp (hồi chiêu 3 lượt); đối thủ tấn công lãnh địa của bạn bị khóa ngẫu nhiên 1 thức thần trong đội tấn công, kéo dài 2 lượt.",
     "imageUrl": "assets/cards/nhat-muc-lien.webp"
   },
   {

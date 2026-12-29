@@ -288,28 +288,18 @@ export const shieldOf = (state: GameState, regionSlot: number) => {
   return t?.shield && t.ownerId && t.shield.ownerId === t.ownerId ? t.shield : null;
 };
 
-/** Đối thủ có thể bị niêm phong: còn ít nhất 1 thẻ xuất chiến dùng được (đội hình là bí mật nên chỉ chọn người, server chọn thẻ). */
-const sealableCards = (state: GameState, q: PlayerState) => q.cards.filter((c) => c.assignment.kind === 'active' && isUsable(state, c));
-
-/**
- * Lãnh địa đặt được lá chắn và đối thủ niêm phong được. Lãnh địa đang có lá chắn chỉ chọn lại được khi còn đối thủ để niêm phong
- * (làm mới lá chắn), nếu không thì dùng chỉ phí hồi chiêu.
- */
-export function shieldTargets(state: GameState, p: PlayerState): { cardId: string; slots: number[]; foes: string[] } | null {
+/** Lãnh địa của mình chưa có lá chắn (đặt lại chỗ đang có thì chỉ phí hồi chiêu). */
+export function shieldTargets(state: GameState, p: PlayerState): { cardId: string; slots: number[] } | null {
   const c = readyCard(state, p, SHIELD_KEY);
   if (!c) return null;
-  const foes = state.players.filter((q) => q.id !== p.id && sealableCards(state, q).length > 0).map((q) => q.id);
-  const slots = state.territories.filter((t) => t.ownerId === p.id && (foes.length > 0 || !shieldOf(state, t.regionSlot))).map((t) => t.regionSlot);
-  return slots.length ? { cardId: c.id, slots, foes } : null;
+  const slots = state.territories.filter((t) => t.ownerId === p.id && !shieldOf(state, t.regionSlot)).map((t) => t.regionSlot);
+  return slots.length ? { cardId: c.id, slots } : null;
 }
 
-export const SEAL_SOURCE = 'NHAT_MUC_LIEN';
-
-export function doShieldTerritory(state: GameState, p: PlayerState, slot: number, targetId: string | undefined, rng: Rng) {
+export function doShieldTerritory(state: GameState, p: PlayerState, slot: number) {
   const t = shieldTargets(state, p);
   if (!t) throw new GameError('SKILL_UNAVAILABLE', 'Không có Nhất Mục Liên sẵn sàng hoặc không còn lãnh địa để bảo vệ');
-  if (!t.slots.includes(slot)) throw new GameError('BAD_TARGET', 'Chỉ bảo vệ lãnh địa của mình');
-  if (t.foes.length ? !targetId || !t.foes.includes(targetId) : targetId !== undefined) throw new GameError('BAD_TARGET', 'Cần chọn một đối thủ còn thức thần xuất chiến để niêm phong');
+  if (!t.slots.includes(slot)) throw new GameError('BAD_TARGET', 'Chỉ bảo vệ lãnh địa của mình chưa có lá chắn');
   const c = p.cards.find((x) => x.id === t.cardId)!;
   startCooldown(c, p);
   // Mỗi người tối đa 1 lá chắn: đặt mới thì lá chắn cũ (nếu có) mất.
@@ -317,15 +307,22 @@ export function doShieldTerritory(state: GameState, p: PlayerState, slot: number
   const terr = territoryOf(state, slot);
   terr.shield = { ownerId: p.id, cardId: c.id, definitionId: c.definitionId };
   log(state, `🛡️ ${p.name}: Nhất Mục Liên bảo vệ lãnh địa ô ${terr.tileIndex} cho lần phòng thủ thất bại kế tiếp.`, p.id);
-  if (!targetId) return;
-  // Đợt 37: khóa hẳn 1 thẻ xuất chiến ngẫu nhiên (như Phong Ấn Linh Khế) tới hết sealFoeTurns lượt cá nhân của đối thủ. Không nêu tên thẻ trong nhật ký chung.
-  const q = state.players.find((x) => x.id === targetId)!;
-  const pool = sealableCards(state, q);
-  const hit = pool[rng.int(pool.length)];
+}
+
+export const SEAL_SOURCE = 'NHAT_MUC_LIEN';
+
+/**
+ * Đợt 37 (Toàn): chủ lãnh địa có Nhất Mục Liên xuất chiến -> khóa hẳn 1 thẻ ngẫu nhiên của đội tấn công (như Phong Ấn Linh Khế),
+ * từ trận này tới hết sealFoeTurns lượt cá nhân của bên tấn công. Đội chỉ có 1 thẻ thì không khóa (luôn còn thẻ để đánh).
+ */
+export function sealAttacker(state: GameState, attacker: PlayerState, defender: PlayerState, pool: CardInstance[], rand: () => number): CardInstance | null {
+  if (pool.length < 2 || !activeSkillCards(state, defender, SHIELD_KEY).length) return null;
+  const hit = pool[Math.floor(rand() * pool.length) % pool.length];
   const turns = RULES.skills.sealFoeTurns;
-  applyStatus(state, { statusKey: 'EVENT_CARD_LOCK', sourceEventId: SEAL_SOURCE, scope: 'CARD', targetId: hit.id, appliedTurnSerial: state.turnSerial, expiresAfterOwnTurn: q.turnCount + turns });
-  log(state, `📿 ${p.name}: Nhất Mục Liên niêm phong 1 thức thần xuất chiến của ${q.name} trong ${turns} lượt.`, p.id);
-  log(state, `📿 Thức thần của bạn bị niêm phong: ${CARD_BY_ID.get(hit.definitionId)!.displayName}.`, q.id, true);
+  // Đang trong lượt của bên tấn công thì lượt này là lượt thứ 1; bị Khôi Lỗi Sư đẩy vào lượt người khác thì tính từ lượt kế.
+  const own = state.turnOrder[state.currentTurnIndex] === attacker.id;
+  applyStatus(state, { statusKey: 'EVENT_CARD_LOCK', sourceEventId: SEAL_SOURCE, scope: 'CARD', targetId: hit.id, appliedTurnSerial: state.turnSerial, expiresAfterOwnTurn: attacker.turnCount + turns - (own ? 1 : 0) });
+  return hit;
 }
 
 // ---------------------------------------------------------------------------

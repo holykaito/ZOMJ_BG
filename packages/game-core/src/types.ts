@@ -247,6 +247,8 @@ export interface BattleSetup {
   targets: Record<string, Record<string, number>>;
   /** EVT33: thẻ trấn thủ vắng mặt (không tham chiến) ở trận phòng thủ này. */
   absentCardId?: string;
+  /** Nhất Mục Liên (đợt 37): thẻ tấn công bị khóa, không ra trận. */
+  sealedCardId?: string;
 }
 
 export interface TradeOffer {
@@ -310,6 +312,8 @@ export interface PvpRecap {
   closeKept?: boolean;
   /** EVT33 Hộ Vệ Ly Tán: definition của thẻ trấn thủ vắng mặt (tính là ô trống). */
   absentDefinitionId?: string;
+  /** Nhất Mục Liên (đợt 37): thẻ tấn công bị khóa (tính là ô trống). */
+  sealedDefinitionId?: string;
   /** EVT32 Bách Quỷ Truy Nã: tiền thưởng truy nã người thắng nhận thêm. */
   bounty?: number;
   /** Đợt 14b: Yên Yên La hoán đổi 2 vị trí của phe kia (side = phe BỊ đổi). */
@@ -510,7 +514,7 @@ export interface GameView {
   /** Ô có lá phong Quỷ Nữ Hồng Diệp (công khai). */
   mapleMarks: TileMark[];
   /** Kỹ năng bản đồ chủ động người xem dùng được ngay lúc này (chỉ người đang lượt). */
-  mySkills?: { maple?: { cardId: string; tiles: number[] }; shield?: { cardId: string; slots: number[]; foes: string[] }; puppet?: { cardId: string; targets: { id: string; tiles: [number, number] }[] } };
+  mySkills?: { maple?: { cardId: string; tiles: number[] }; shield?: { cardId: string; slots: number[] }; puppet?: { cardId: string; targets: { id: string; tiles: [number, number] }[] } };
 }
 
 export interface InterruptView {

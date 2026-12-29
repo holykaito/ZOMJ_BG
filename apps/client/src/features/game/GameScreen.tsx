@@ -616,9 +616,6 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
 /** Đợt 12: kỹ năng bản đồ chủ động — Quỷ Nữ Hồng Diệp (lá phong), Nhất Mục Liên (lá chắn lãnh địa); đợt 14: Khôi Lỗi Sư (đẩy người chơi). */
 function MapSkillBar({ game, act }: { game: GameView; act: (a: unknown) => void }) {
   const sk = game.mySkills!;
-  const [foe, setFoe] = useState<string | null>(null);
-  const foes = sk.shield?.foes ?? [];
-  const sealed = foe && foes.includes(foe) ? foe : foes[0];
   const tileName = (i: number) => {
     const t = game.territories.find((x) => x.tileIndex === i);
     return t ? REGION_BY_ID.get(t.regionId)?.name ?? `Ô ${i}` : TILE_META[game.tiles[i].type].label;
@@ -655,24 +652,11 @@ function MapSkillBar({ game, act }: { game: GameView; act: (a: unknown) => void 
       )}
       {sk.shield && (
         <div className="ms-row">
-          {foes.length > 0 && (
-            <>
-              <span className="ms-title">📿 Niêm phong</span>
-              {foes.map((id) => {
-                const q = game.players.find((x) => x.id === id);
-                return (
-                  <button key={id} className="btn small ms-foe" style={{ ['--seat' as string]: q?.color }} aria-pressed={id === sealed} onClick={() => setFoe(id)} title={`Khóa 1 thức thần xuất chiến ngẫu nhiên của ${q?.name} trong ${RULES.skills.sealFoeTurns} lượt`}>
-                    {q?.name}
-                  </button>
-                );
-              })}
-            </>
-          )}
           <span className="ms-title">🛡️ Lá chắn</span>
           {sk.shield.slots.map((slot) => {
             const t = game.territories.find((x) => x.regionSlot === slot)!;
             return (
-              <button key={slot} className="btn small" onClick={() => act({ type: 'shieldTerritory', territorySlot: slot, ...(sealed ? { targetId: sealed } : {}) })} title="Lần phòng thủ thất bại kế tiếp không bị chiếm hay hạ cấp">
+              <button key={slot} className="btn small" onClick={() => act({ type: 'shieldTerritory', territorySlot: slot })} title="Lần phòng thủ thất bại kế tiếp không bị chiếm hay hạ cấp">
                 {REGION_BY_ID.get(t.regionId)?.name ?? `Vùng ${slot + 1}`}
               </button>
             );

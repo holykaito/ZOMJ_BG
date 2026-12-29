@@ -257,7 +257,7 @@
     { "untilRound": 9, "scale": 0.75 }
   ],
   "skills": {
-    "startIncomeCoins": 200,
+    "startIncomeCoins": 100,
     "stepCoinChance": 0.25,
     "stepCoinMaxChance": 1,
     "stepCoinAmount": 30,

@@ -59,8 +59,8 @@ describe('Huy Dạ Cơ, Truy Nguyệt Thần, Tọa Phu — linh thạch', () =>
     expect(card().primed).toBe(false);
   });
 
-  it('Tọa Phu: +75 mỗi lãnh địa đi qua hoặc dừng lại, vẫn +200 khi qua Xuất phát; không tính khi dự bị', () => {
-    for (const [from, roll, want] of [[2, 4, 75], [1, 2, 75], [5, 1, 0], [25, 6, 75 + 200 + RULES.starting.passStartReward]]) {
+  it('Tọa Phu: +75 mỗi lãnh địa đi qua hoặc dừng lại, +100 khi qua Xuất phát; không tính khi dự bị', () => {
+    for (const [from, roll, want] of [[2, 4, 75], [1, 2, 75], [5, 1, 0], [25, 6, 75 + 100 + RULES.starting.passStartReward]]) {
       const s = mk(2);
       const a = cur(s).id;
       team(s, a, ['toa-phu', FILL, FILL]);
@@ -200,56 +200,73 @@ describe('Thanh Hành Đăng — +50 khi thắng trận bất kỳ', () => {
   });
 });
 
-describe('Nhất Mục Liên — lá chắn + niêm phong', () => {
-  const setup = () => {
+describe('Nhất Mục Liên — khóa 1 thẻ của đội tấn công lãnh địa', () => {
+  /** b (đang lượt) sắp gieo 1 để vào lãnh địa ô 10 của a. */
+  const setup = (aTeam = ['nhat-muc-lien', FILL, FILL], bTeam = ['yeu-dao-co', 'hac-vo-thuong', 'bat-nha']) => {
     const s = mk(3);
-    const a = cur(s).id;
-    const [b, c] = s.players.filter((p) => p.id !== a).map((p) => p.id);
-    team(s, a, ['nhat-muc-lien', FILL, FILL]);
-    team(s, b, ['yeu-dao-co', 'hac-vo-thuong', 'bat-nha']);
+    const b = cur(s).id;
+    const [a, c] = s.players.filter((p) => p.id !== b).map((p) => p.id);
+    team(s, a, aTeam);
+    team(s, b, bTeam);
     team(s, c, []);
+    const guard = by(s, a).cards[2];
+    guard.assignment = { kind: 'garrison', territorySlot: 1, slot: 0 };
     Object.assign(s.territories[1], { ownerId: a, level: 1 });
+    by(s, b).position = 9;
+    by(s, a).position = by(s, c).position = 20;
+    s.rngState = seedFor(1);
     return { s, a, b, c };
   };
-  it('khóa 1 thẻ xuất chiến của đối thủ đã chọn trong đúng 2 lượt của họ; tên thẻ chỉ chính chủ thấy', () => {
+  const lockOf = (s: GameState) => s.statuses.find((x) => x.statusKey === 'EVENT_CARD_LOCK');
+  it('vắng mặt ngay trận đó, chỉ người tấn công thấy tên; khóa tới hết lượt kế tiếp của họ', () => {
     const { s: s0, a, b, c } = setup();
-    expect(toGameView(s0, a, new Set()).mySkills!.shield).toMatchObject({ slots: [1], foes: [b] }); // c không có thẻ
-    expect(() => act(s0, { type: 'shieldTerritory', territorySlot: 1 })).toThrow(/niêm phong/);
-    expect(() => act(s0, { type: 'shieldTerritory', territorySlot: 1, targetId: c })).toThrow();
-    expect(() => act(s0, { type: 'shieldTerritory', territorySlot: 0, targetId: b })).toThrow();
-    let s = act(s0, { type: 'shieldTerritory', territorySlot: 1, targetId: b });
-    expect(s.territories[1].shield?.ownerId).toBe(a);
-    const lock = () => s.statuses.find((x) => x.statusKey === 'EVENT_CARD_LOCK');
-    const id = lock()!.targetId!;
-    const card = by(s, b).cards.find((x) => x.id === id)!;
-    const name = CARD_BY_ID.get(card.definitionId)!.displayName;
-    const sees = (v: string) => JSON.stringify(toGameView(s, v, new Set()).log).includes(`bị niêm phong: ${name}`);
+    let s = act(s0, { type: 'roll' });
+    expect(s.interrupt?.kind).toBe('arrange');
+    const battle = (s.interrupt as Extract<GameState['interrupt'], { kind: 'arrange' }>).battle;
+    const id = lockOf(s)!.targetId!;
+    expect(battle.sealedCardId).toBe(id);
+    expect(battle.pools[b]).toHaveLength(2);
+    expect(battle.pools[b]).not.toContain(id);
+    expect(battle.lineups[b].filter((x) => x === null)).toHaveLength(1);
+    const name = CARD_BY_ID.get(by(s, b).cards.find((x) => x.id === id)!.definitionId)!.displayName;
+    const sees = (v: string) => JSON.stringify(toGameView(s, v, new Set())).includes(`bị khóa: ${name}`);
     expect([sees(b), sees(a), sees(c)]).toEqual([true, false, false]);
-    expect(() => act(s, { type: 'shieldTerritory', territorySlot: 1, targetId: b })).toThrow(); // hồi chiêu
-    // Đi hết 2 lượt cá nhân của b: vẫn khóa trong lượt 1 và 2, hết khi lượt 2 kết thúc.
+    s = act(s, { type: 'lockLineup', order: battle.lineups[b] }, b);
+    s = act(s, { type: 'lockLineup', order: battle.lineups[a] }, a);
+    expect(s.lastPvpBattle!.sealedDefinitionId).toBe(by(s, b).cards.find((x) => x.id === id)!.definitionId);
     const locked: boolean[] = [];
-    let mine = 0;
-    for (let k = 0; k < 30 && mine < 3; k++) {
+    for (let k = 0; k < 30 && locked.length < 2; k++) {
       s.phase = 'TURN_MANAGE'; s.pending = null; s.interrupt = null; s.bossEncounter = null;
       s = act(s, { type: 'endTurn' });
-      if (cur(s).id === b) { mine++; locked.push(!!lock()); }
+      if (cur(s).id === b) locked.push(!!lockOf(s));
     }
-    expect(locked).toEqual([true, true, false]);
+    expect(locked).toEqual([true, false]);
   });
-  it('không còn ai để niêm phong: vẫn đặt được lá chắn, không cần targetId', () => {
+  it('không khóa khi Nhất Mục Liên không xuất chiến, hoặc đội tấn công chỉ có 1 thẻ', () => {
+    for (const { s } of [setup([FILL, FILL, FILL]), setup(undefined, ['yeu-dao-co'])]) {
+      const r = act(s, { type: 'roll' });
+      expect(r.interrupt?.kind).toBe('arrange');
+      expect(lockOf(r)).toBeUndefined();
+    }
+  });
+  it('bị đẩy vào lãnh địa ngoài lượt mình: vẫn bị khóa đủ 2 lượt cá nhân sau đó', () => {
     const { s, a, b } = setup();
-    team(s, b, []);
-    const r = act(s, { type: 'shieldTerritory', territorySlot: 1 });
+    s.currentTurnIndex = s.turnOrder.indexOf(a);
+    team(s, a, ['nhat-muc-lien', 'khoi-loi-su', FILL]);
+    by(s, a).position = 11;
+    const r = act(s, { type: 'puppetMove', targetId: b, dir: 1 }, a);
+    expect(lockOf(r)!.expiresAfterOwnTurn).toBe(by(r, b).turnCount + 2);
+  });
+  it('lá chắn: chỉ chọn lãnh địa, không khóa ai; bot dùng được', () => {
+    const { s, a } = setup();
+    s.currentTurnIndex = s.turnOrder.indexOf(a);
+    team(s, a, ['nhat-muc-lien', FILL, FILL]);
+    expect(toGameView(s, a, new Set()).mySkills!.shield).toMatchObject({ slots: [1] });
+    expect(botAction(s, a, { type: 'roll' })).toEqual({ type: 'shieldTerritory', territorySlot: 1 });
+    const r = act(s, { type: 'shieldTerritory', territorySlot: 1 }, a);
     expect(r.territories[1].shield?.ownerId).toBe(a);
     expect(r.statuses).toHaveLength(0);
-  });
-  it('bot dùng được, niêm phong người nhiều VP nhất', () => {
-    const { s, b, c } = setup();
-    team(s, c, [FILL, FILL, FILL]);
-    by(s, b).achievementVP = 5;
-    const x = botAction(s, cur(s).id, { type: 'roll' });
-    expect(x).toEqual({ type: 'shieldTerritory', territorySlot: 1, targetId: b });
-    act(s, x);
+    expect(() => act(r, { type: 'shieldTerritory', territorySlot: 1 }, a)).toThrow();
   });
 });
 

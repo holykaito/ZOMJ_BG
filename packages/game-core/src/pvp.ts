@@ -5,7 +5,7 @@ import { CLOSE_LOSS_KEY, hasDrawWin, liveSlots, resolveSkills, reviveFirstLoss, 
 import { battleLimitReached, chargeMandatory, markBattle, consumeCharge, credit, debitAvailable, directPvpBlocked, findStatus, garrisonCards, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, transferAvailable } from './economy';
 
 import { battleEventEntries, consumeBattleStatuses, hasLossDraw } from './events';
-import { shieldOf, logBattleDice, lossGrowth, consumeSong, consumePrime, foeSwap, runtimeOf, skillLocked, victoryIncome } from './mapskills';
+import { shieldOf, logBattleDice, lossGrowth, consumeSong, consumePrime, foeSwap, runtimeOf, sealAttacker, skillLocked, victoryIncome } from './mapskills';
 import type { BattleSetup, BattleSource, CardInstance, EncounterBlock, GameState, Interrupt, InterruptView, PlayerState, PvpRecap, PvpSlotRecap, TradeOffer } from './types';
 
 /**
@@ -121,11 +121,14 @@ export function startBattle(state: GameState, source: BattleSource, attackerId: 
   const d = getPlayer(state, defenderId);
   markBattle(state);
   if (territorySlot === null) state.pairLog.push(pairKey(state, attackerId, defenderId));
-  const aPool = usableActive(state, a);
+  const squad = usableActive(state, a);
   const fullPool = territorySlot === null ? usableActive(state, d) : usableGarrison(state, territorySlot, defenderId);
   // EVT33 Hộ Vệ Ly Tán: 1 thẻ trấn thủ hợp lệ ngẫu nhiên vắng mặt (ô của nó tính là trống). Chỉ tiêu khi thực sự loại được 1 thẻ.
   const seq = state.nextBattleSeq;
   const absent = territorySlot !== null ? suppressGarrison(state, territorySlot, defenderId, fullPool, `pb${seq}`) : null;
+  // Nhất Mục Liên (đợt 37): đội tấn công lãnh địa bị khóa 1 thẻ ngẫu nhiên (ô của nó tính là trống).
+  const sealed = territorySlot !== null ? sealAttacker(state, a, d, squad, saltedRand(state.rngState, `pb${seq}:seal`)) : null;
+  const aPool = squad.filter((c) => c !== sealed);
   const dPool = absent ? fullPool.filter((c) => c !== absent) : fullPool;
   const battle: BattleSetup = {
     battleId: `pb${state.nextBattleSeq++}`,
@@ -133,15 +136,20 @@ export function startBattle(state: GameState, source: BattleSource, attackerId: 
     attackerId,
     defenderId,
     territorySlot,
-    lineups: { [attackerId]: lineupOf(aPool), [defenderId]: absent ? lineupOf(fullPool).map((id) => (id === absent.id ? null : id)) : lineupOf(dPool) },
+    lineups: { [attackerId]: lineupOf(squad).map((id) => (id === sealed?.id ? null : id)), [defenderId]: absent ? lineupOf(fullPool).map((id) => (id === absent.id ? null : id)) : lineupOf(dPool) },
     pools: { [attackerId]: aPool.map((c) => c.id), [defenderId]: dPool.map((c) => c.id) },
     locked: [],
     targets: {},
     ...(absent ? { absentCardId: absent.id } : {}),
+    ...(sealed ? { sealedCardId: sealed.id } : {}),
   };
   const what = territorySlot !== null ? `tuyên chiến lãnh địa ${REGION_BY_ID.get(territoryOf(state, territorySlot).regionId)!.name} của ${d.name}` : source === 'EVT18' ? `bị ép giao tranh với ${d.name}` : `giao tranh với ${d.name}`;
   log(state, `${a.name} ${what}.`, a.id);
   if (absent) log(state, `🌫️ Hộ Vệ Ly Tán: ${CARD_BY_ID.get(absent.definitionId)!.displayName} của ${d.name} vắng mặt trong trận phòng thủ này.`, d.id);
+  if (sealed) {
+    log(state, `📿 Nhất Mục Liên của ${d.name} khóa ngẫu nhiên 1 thức thần tấn công của ${a.name} trong ${RULES.skills.sealFoeTurns} lượt.`, d.id);
+    log(state, `📿 Thức thần của bạn bị khóa: ${CARD_BY_ID.get(sealed.definitionId)!.displayName}.`, a.id, true);
+  }
   if (dPool.length === 0) {
     // Garrison rỗng: attacker (có ≥1 thẻ) thắng, không cần animation.
     state.interrupt = { kind: 'arrange', battle };
@@ -283,7 +291,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   const aW = slots.filter((x) => x.result === 'A').length;
   const dW = slots.filter((x) => x.result === 'D').length;
   const outcome: PvpRecap['outcome'] = autoWin ? 'ATTACKER' : aW > dW ? 'ATTACKER' : dW > aW ? 'DEFENDER' : war ? 'DEFENDER' : 'DRAW';
-  const rec: PvpRecap = { trace: traceFromSkills([sa, sd], res, elem ? `Hệ ${elem} (lãnh địa)` : null), battleId: b.battleId, source: b.source, attackerId: A.id, defenderId: D.id, territorySlot: b.territorySlot, tableRound: state.tableRound, slots, attackerWins: aW, defenderWins: dW, outcome, coinsMoved: 0, vp: 0, tollPaid: 0, tollDebt: 0, autoWin, ...(swaps.length ? { swaps: swaps.map(({ side, slots: at }) => ({ side, slots: at })) } : {}), ...(b.absentCardId ? { absentDefinitionId: D.cards.find((c) => c.id === b.absentCardId)?.definitionId } : {}) };
+  const rec: PvpRecap = { trace: traceFromSkills([sa, sd], res, elem ? `Hệ ${elem} (lãnh địa)` : null), battleId: b.battleId, source: b.source, attackerId: A.id, defenderId: D.id, territorySlot: b.territorySlot, tableRound: state.tableRound, slots, attackerWins: aW, defenderWins: dW, outcome, coinsMoved: 0, vp: 0, tollPaid: 0, tollDebt: 0, autoWin, ...(swaps.length ? { swaps: swaps.map(({ side, slots: at }) => ({ side, slots: at })) } : {}), ...(b.absentCardId ? { absentDefinitionId: D.cards.find((c) => c.id === b.absentCardId)?.definitionId } : {}), ...(b.sealedCardId ? { sealedDefinitionId: A.cards.find((c) => c.id === b.sealedCardId)?.definitionId } : {}) };
   const winner = outcome === 'ATTACKER' ? A : outcome === 'DEFENDER' ? D : null;
   const loser = outcome === 'ATTACKER' ? D : outcome === 'DEFENDER' ? A : null;
   const ws: 0 | 1 = outcome === 'ATTACKER' ? 0 : 1;

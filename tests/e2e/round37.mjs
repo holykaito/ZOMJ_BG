@@ -1,4 +1,4 @@
-// E2E đợt 37: Nhất Mục Liên chọn đối thủ để niêm phong; Khôi Lỗi Sư đẩy người khác vào Thương hội và chính người đó mua.
+// E2E đợt 37: Nhất Mục Liên đặt lá chắn và khóa 1 thẻ của đội tấn công; Khôi Lỗi Sư đẩy người khác vào Thương hội và chính người đó mua.
 // Chạy: npm run build && npm run test:e2e:round37
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -44,6 +44,7 @@ try {
   const me = () => g().players.find((p) => p.id === curId);
   const foe = () => g().players.find((p) => p.id !== curId);
   me().cards.slice(0, 2).forEach((c, i) => Object.assign(c, { definitionId: ['nhat-muc-lien', 'khoi-loi-su'][i], cooldowns: {}, assignment: { kind: 'active', slot: i } }));
+  foe().cards.slice(0, 3).forEach((c, i) => Object.assign(c, { definitionId: ['ha-dong', 'co-doc-su', 'khieu-de'][i], assignment: { kind: 'active', slot: i } })); // cố định: Lý Ngư Tinh ngẫu nhiên sẽ miễn bị đẩy
   Object.assign(g().territories[0], { ownerId: curId, level: 1 });
   me().position = 4;
   Object.assign(foe(), { position: 5, coins: 900 });
@@ -51,19 +52,11 @@ try {
   app.rooms.changed(rec);
 
   const bar = cur.locator('.map-skills');
-  await bar.getByText('Niêm phong').waitFor({ timeout: 20000 });
-  const pick = bar.locator('.ms-foe');
-  assert((await pick.count()) === 1 && (await pick.getAttribute('aria-pressed')) === 'true', 'phải chọn sẵn đối thủ để niêm phong');
+  await bar.getByText('Lá chắn').waitFor({ timeout: 20000 });
   await cur.screenshot({ path: `${OUT}/r37-1-skills.png` });
-  await bar.locator('.ms-row', { hasText: 'Lá chắn' }).locator('button:not(.ms-foe)').first().click();
+  await bar.locator('.ms-row', { hasText: 'Lá chắn' }).locator('button').first().click();
   await cur.waitForFunction(() => !document.querySelector('.map-skills')?.textContent.includes('Lá chắn'));
-  assert(g().statuses.some((s) => s.sourceEventId === 'NHAT_MUC_LIEN'), 'server chưa ghi niêm phong');
-  await other.getByText('Thẻ bị khóa').first().waitFor({ timeout: 20000 });
-  await other.locator('.ev-open').click();
-  await other.locator('.ev-status', { hasText: 'Nhất Mục Liên' }).first().waitFor({ timeout: 10000 });
-  await other.screenshot({ path: `${OUT}/r37-2-sealed.png` });
-  await other.keyboard.press('Escape');
-  if (await other.locator('.modal-backdrop').count()) await other.getByRole('button', { name: /Đóng/ }).first().click();
+  assert(g().territories[0].shield?.ownerId === curId, 'server chưa ghi lá chắn');
 
   await bar.getByRole('button', { name: `${foe().name} ▶` }).click();
   const shop = other.getByRole('dialog').filter({ hasText: 'Thương hội' });
@@ -79,6 +72,21 @@ try {
   if (g().guest) await shop.getByRole('button', { name: /Rời/ }).click();
   await cur.getByText('Lượt của bạn').waitFor({ timeout: 20000 });
   assert(!g().guest && g().phase === 'WAIT_ROLL', 'lượt phải về người đẩy');
+
+  // Đẩy đối thủ vào lãnh địa có trấn thủ: đội tấn công bị khóa ngẫu nhiên 1 thẻ, chỉ người tấn công thấy tên trước trận.
+  me().cards.find((c) => c.definitionId === 'khoi-loi-su').cooldowns = {};
+  me().cards[2].assignment = { kind: 'garrison', territorySlot: 0, slot: 0 };
+  foe().position = 2;
+  g().version++;
+  app.rooms.changed(rec);
+  await bar.getByRole('button', { name: `${foe().name} ▶` }).click({ timeout: 20000 });
+  await other.getByRole('button', { name: /Khóa đội/ }).first().waitFor({ timeout: 40000 });
+  assert(g().statuses.some((x) => x.sourceEventId === 'NHAT_MUC_LIEN'), 'server chưa khóa thẻ tấn công');
+  await other.screenshot({ path: `${OUT}/r37-2-sealed.png` });
+  for (const p of [other, cur]) await p.getByRole('button', { name: /Khóa đội/ }).first().click({ timeout: 40000 });
+  await cur.getByText(/Nhất Mục Liên khóa/).first().waitFor({ timeout: 60000 });
+  await cur.screenshot({ path: `${OUT}/r37-5-result.png` });
+  await cur.getByText('Lượt của bạn').waitFor({ timeout: 60000 });
   const roll = cur.getByRole('button', { name: 'Gieo xúc xắc' });
   await roll.click({ timeout: 20000 });
   await cur.waitForTimeout(500);

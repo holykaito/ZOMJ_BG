@@ -438,9 +438,9 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Claude đặt, chưa được Toàn xác nhận: cấp 0 không thu phí, không thưởng khi chủ ghé, 0 VP; chủ về ô dựng lại cấp 1 giá 100; giá tiếp quản 100, không đủ tiền thì thành vô chủ như cũ.
 
 ## Đợt 37 — chỉnh 10 thức thần (2026-12-29, theo yêu cầu của Toàn; số ở data/rules.json `skills`, chi tiết ở SHIKIGAMI_SKILLS.md)
-- Huy Dạ Cơ 30 linh thạch mỗi ô, tỉ lệ 25% (nhiều linh thạch nhất) tới 100% (ít nhất). Tọa Phu thêm +75 mỗi lãnh địa đi qua (giữ +200 ở Xuất phát). Truy Nguyệt Thần +100 và +2 chiến lực trận kế, không cộng dồn. Thanh Hành Đăng +50 khi thắng mọi loại trận. Thực Mộng Mô bắt đầu 70%. Ngọc Tảo Tiền: chênh lệch +2.
+- Huy Dạ Cơ 30 linh thạch mỗi ô, tỉ lệ 25% (nhiều linh thạch nhất) tới 100% (ít nhất). Tọa Phu thêm +75 mỗi lãnh địa đi qua (Xuất phát +100, trước 200). Truy Nguyệt Thần +100 và +2 chiến lực trận kế, không cộng dồn. Thanh Hành Đăng +50 khi thắng mọi loại trận. Thực Mộng Mô bắt đầu 70%. Ngọc Tảo Tiền: chênh lệch +2.
 - Bất Tương Hồ Thiền (`battle_dice_weaken_3`): đầu trận lắc xúc xắc, ra 1/6 thì mọi đối thủ -3.
 - Yên Yên La: hồi chiêu 2; thẻ bị đổi chỗ không thuộc Quang/Hỏa -1.
-- Nhất Mục Liên: đặt lá chắn kèm khóa hẳn 1 thẻ xuất chiến ngẫu nhiên của đối thủ đã chọn trong 2 lượt của họ (đội hình bí mật nên không chọn được thẻ).
+- Nhất Mục Liên: lá chắn như cũ; thêm: khi xuất chiến, ai tấn công lãnh địa của chủ thẻ thì 1 thẻ ngẫu nhiên trong đội tấn công bị khóa hẳn, vắng mặt trận đó và tới hết lượt kế của họ (`sealAttacker`).
 - Khôi Lỗi Sư: người bị đẩy tự xử lý ô mới. Trong lúc đó `GameState.guest` có giá trị và "người đang phải hành động" là họ: dùng `activePlayerId`/`currentPlayerId`, không đọc thẳng `turnOrder[currentTurnIndex]` (đó là chủ lượt). Xong ô thì `endGuest` khôi phục phase + `turnCtx` của chủ lượt.
 - Claude đặt, chưa được Toàn xác nhận: Boss cũng tính cho Thanh Hành Đăng; ô dừng lại cũng tính cho Tọa Phu; người bị đẩy không mở gặp mặt; đẩy tới Xuất phát có thưởng.

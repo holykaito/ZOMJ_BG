@@ -381,6 +381,7 @@ export function PvpRecapModal({ game, onClose }: { game: GameView; onClose: () =
       {r.territorySlot !== null && r.outcome !== 'ATTACKER' && (r.tollPaid || r.tollDebt) ? `Người tấn công nộp thêm ${r.tollPaid}${r.tollDebt ? `, ghi nợ ${r.tollDebt}` : ''} (đã nộp phí lúc tới). ` : ''}
       {r.autoWin && '(Không có trấn thủ.)'}
           {r.absentDefinitionId && ` 🌫️ Hộ Vệ Ly Tán: ${CARD_BY_ID.get(r.absentDefinitionId)?.displayName ?? 'một thẻ trấn thủ'} vắng mặt (ô tính là trống).`}
+          {r.sealedDefinitionId && ` 📿 Nhất Mục Liên khóa ${CARD_BY_ID.get(r.sealedDefinitionId)?.displayName ?? 'một thẻ tấn công'} của bên tấn công (ô tính là trống).`}
           {r.bounty ? ` 🎯 Truy nã: người thắng nhận thêm ${r.bounty} linh thạch.` : ''}
       {r.swaps?.map((w, k) => <span key={k}> 🌫️ Yên Yên La đổi chỗ vị trí {w.slots[0] + 1} và {w.slots[1] + 1} của {w.side === 'A' ? 'bên tấn công' : 'bên phòng thủ'}.</span>)}
     </Rich></p>

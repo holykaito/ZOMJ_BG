@@ -35,7 +35,7 @@ describe('Đợt 9 — dữ liệu', () => {
       expect(effectStatus(k)).toBe('implemented');
     }
     for (const k of ['guard_toll_boost', 'encounter_steal_30', 'event_preview_1', 'preview_swap_steal', 'adjacency_self_boost']) expect(effectStatus(k)).toBe('missing');
-    expect(RULES.skills).toMatchObject({ startIncomeCoins: 200, stepCoinChance: 0.25, stepCoinAmount: 30, diceFaceCoins: 100, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1 });
+    expect(RULES.skills).toMatchObject({ startIncomeCoins: 100, stepCoinChance: 0.25, stepCoinAmount: 30, diceFaceCoins: 100, judgePenalty: 3, allySkillGrowthMax: 3, markTileVpLoss: 1 });
   });
 });
 
@@ -86,8 +86,8 @@ describe('Huy Dạ Cơ — linh thạch theo bước đi', () => {
   });
 });
 
-describe('Tọa Phu — +200 khi qua Xuất phát', () => {
-  it('chênh đúng 200 so với thẻ không kỹ năng (cùng RNG)', () => {
+describe('Tọa Phu — +100 khi qua Xuất phát', () => {
+  it('chênh đúng 100 so với thẻ không kỹ năng (cùng RNG)', () => {
     const base = mk(3, 9);
     const pid = cur(base).id;
     cur(base).position = 27;
@@ -98,7 +98,7 @@ describe('Tọa Phu — +200 khi qua Xuất phát', () => {
     const ra = act(a, { type: 'roll' });
     const rb = act(b, { type: 'roll' });
     expect(ra.lastRoll!.passedStart).toBe(true);
-    expect(by(ra, pid).coins - by(rb, pid).coins).toBe(200);
+    expect(by(ra, pid).coins - by(rb, pid).coins).toBe(100);
   });
 });
 

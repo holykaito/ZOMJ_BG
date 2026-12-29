@@ -88,11 +88,11 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 - ID: `toa-phu`
 - Registry key: `start_income`
 - Vai trò: Kinh tế
-- Mô tả trên thẻ: Khi xuất chiến: +200 linh thạch mỗi lần qua ô Xuất phát, +75 linh thạch mỗi lần đi qua một lãnh địa.
+- Mô tả trên thẻ: Khi xuất chiến: +100 linh thạch mỗi lần qua ô Xuất phát, +75 linh thạch mỗi lần đi qua một lãnh địa.
 - Stage: `PASS_START`
 - Điều kiện: Đội xuất chiến; di chuyển thường hoặc bước tiến hậu chiến của Tu Tá Chi Nam (đợt 9)
-- Logic (đợt 9: 40 -> 100; đợt 29: 200, `rules.skills.startIncomeCoins`): Sau khi nhận tiền xuất phát, cộng 200 linh thạch từ hệ thống. Một lần cho mỗi lần qua START, không cộng dồn nhiều bản Tọa Phu. Không nhận khi dịch chuyển.
-- Kiểm thử: Qua START cùng RNG, có Tọa Phu nhiều hơn không có đúng 200; teleport không +200.
+- Logic (đợt 9: 40 -> 100; đợt 29: 200; đợt 37: 100, `rules.skills.startIncomeCoins`): Sau khi nhận tiền xuất phát, cộng 100 linh thạch từ hệ thống. Một lần cho mỗi lần qua START, không cộng dồn nhiều bản Tọa Phu. Không nhận khi dịch chuyển.
+- Kiểm thử: Qua START cùng RNG, có Tọa Phu nhiều hơn không có đúng 100; teleport không +100.
 - Đợt 37 (Toàn): thêm +75 linh thạch (`territoryPassCoins`) mỗi ô lãnh địa đi bộ qua hoặc dừng lại, của bất kỳ ai, kể cả vô chủ; tính cả bước tiến của Tu Tá Chi Nam, không tính dịch chuyển, sự kiện đổi chỗ, bị đẩy. Vẫn giữ +200 khi qua Xuất phát. Handler `territoryPassCoins`.
 
 ### 05. Bạch Vô Thường — SR | Ám | Chiến lực 4
@@ -370,11 +370,11 @@ TURN_PREP_BEFORE_ROLL [Hoa Điểu Quyển hóa 2 ô thành Suối; ASSIGN; lá 
 - ID: `nhat-muc-lien`
 - Registry key: `territory_shield` (đợt 12; trước là `protect_adjacent` bảo hộ đồng minh liền kề trong trận)
 - Vai trò: Bảo hộ, Lãnh địa
-- Mô tả trên thẻ: Khi xuất chiến: đặt lá chắn lên 1 lãnh địa của mình; lần thủ thua kế tiếp không bị chiếm hay hạ cấp; đồng thời niêm phong 1 thức thần xuất chiến ngẫu nhiên của đối thủ đã chọn trong 2 lượt. Hồi chiêu 3 lượt.
+- Mô tả trên thẻ: Khi xuất chiến: đặt lá chắn lên 1 lãnh địa của mình, lần thủ thua kế tiếp không bị chiếm hay hạ cấp (hồi chiêu 3 lượt); đối thủ tấn công lãnh địa của bạn bị khóa ngẫu nhiên 1 thức thần trong đội tấn công, kéo dài 2 lượt.
 - Stage: `TURN_MANAGE` / trước khi gieo (action `shieldTerritory`), `POST_RESULT` (chiến tranh lãnh địa)
 - Điều kiện: Đội xuất chiến người đang lượt, hết hồi chiêu, có lãnh địa
 - Logic: Đặt lá chắn lên 1 lãnh địa của mình (`TerritoryState.shield`, công khai 🛡️). Mỗi người tối đa 1 lá chắn (đặt mới thì lá cũ mất). Lá chắn giữ tới lần phòng thủ thất bại kế tiếp (kể cả thua tự động vì trấn thủ rỗng), không hết hạn theo thời gian, vẫn giữ khi thẻ rời đội. Khi bên tấn công thắng: lá chắn tiêu hao, lãnh địa giữ nguyên chủ/cấp/trấn thủ (không có quyền tiếp quản, không hạ cấp); bên tấn công vẫn tính thắng trận và không phải nộp thêm phí (phí lúc tới đã nộp không hoàn). Lãnh địa đổi chủ thì lá chắn của chủ cũ vô hiệu. Hồi chiêu 3 tính từ lúc đặt.
-- Niêm phong (đợt 37, Toàn): cùng lúc đặt lá chắn phải chọn 1 đối thủ còn thẻ xuất chiến dùng được (`targetId`). Đội hình là bí mật nên server chọn ngẫu nhiên 1 thẻ xuất chiến của người đó và khóa hẳn như lá Phong Ấn Linh Khế (`EVENT_CARD_LOCK`, nguồn `NHAT_MUC_LIEN`): không ra trận, không dùng kỹ năng, không đổi vị trí tới hết 2 lượt cá nhân kế tiếp của họ (`sealFoeTurns`). Nhật ký chung không nêu tên thẻ, chủ thẻ thấy riêng. Không còn ai để niêm phong thì chỉ đặt lá chắn. Được chọn lại lãnh địa đang có lá chắn để dùng phần niêm phong.
+- Khóa đội tấn công (đợt 37, Toàn): Nhất Mục Liên đang xuất chiến (không cần lá chắn, không hồi chiêu) và có người tấn công BẤT KỲ lãnh địa nào của chủ thẻ -> server chọn ngẫu nhiên 1 thẻ trong đội tấn công và khóa hẳn (`EVENT_CARD_LOCK`, nguồn `NHAT_MUC_LIEN`; `mapskills.ts sealAttacker`): vắng mặt ngay trận đó (vị trí trống), không dùng kỹ năng, không đổi vị trí, tới hết lượt cá nhân kế tiếp của người tấn công (tổng `sealFoeTurns` = 2 lượt, tính cả lượt tấn công). Mỗi trận 1 thẻ, nhiều bản không cộng. Đội tấn công chỉ có 1 thẻ thì không khóa. Trấn thủ rỗng vẫn khóa. Người tấn công thấy tên thẻ ngay (nhật ký riêng) và xếp lại các thẻ còn lại; người khác chỉ thấy tên ở kết quả trận (`PvpRecap.sealedDefinitionId`).
 - Kiểm thử: Cấp 1 có lá chắn thua -> không có pending capture, lá chắn mất; cấp 2 thua -> không hạ cấp.
 
 ### 33. Huy Dạ Cơ — SSR | Quang | Chiến lực 5

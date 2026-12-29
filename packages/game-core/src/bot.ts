@@ -260,12 +260,10 @@ function pushHarm(state: GameState, p: PlayerState, foe: string, tile: number): 
 function mapSkillAction(state: GameState, p: PlayerState): GameAction | null {
   const shield = shieldTargets(state, p);
   // Đặt lá chắn mới thì lá chắn cũ mất: chỉ đặt khi chưa có cái nào đang dùng được.
-  const shielded = state.territories.find((t) => t.shield?.ownerId === p.id && t.ownerId === p.id);
-  if (shield && (shield.foes.length || !shielded)) {
-    // Còn lá chắn thì làm mới đúng chỗ đó, chỉ để niêm phong; niêm phong người nhiều VP nhất.
-    const targetId = shield.foes.slice().sort((a, b) => vpOf(state, b) - vpOf(state, a))[0];
-    const slot = shielded?.regionSlot ?? shield.slots.slice().sort((a, b) => state.territories.find((t) => t.regionSlot === b)!.level - state.territories.find((t) => t.regionSlot === a)!.level)[0];
-    return { type: 'shieldTerritory', territorySlot: slot, ...(targetId ? { targetId } : {}) };
+  // Đặt lá chắn mới thì lá chắn cũ mất: chỉ đặt khi chưa có cái nào đang dùng được.
+  if (shield && !state.territories.some((t) => t.shield?.ownerId === p.id && t.ownerId === p.id)) {
+    const slot = shield.slots.slice().sort((a, b) => state.territories.find((t) => t.regionSlot === b)!.level - state.territories.find((t) => t.regionSlot === a)!.level)[0];
+    return { type: 'shieldTerritory', territorySlot: slot };
   }
   const own = mapleTargets(state, p)?.tiles.find((i) => state.territories.some((t) => t.tileIndex === i && t.ownerId === p.id));
   if (own !== undefined) return { type: 'placeMaple', tile: own };

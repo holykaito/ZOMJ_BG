@@ -342,6 +342,4 @@
 .map-skills .ms-title { font-weight: 600; color: #f3d9a4; }
 .map-skills .ms-pair { display: inline-flex; gap: 4px; }
 .map-skills .btn.small { min-height: 36px; padding: 4px 10px; font-size: 0.85em; }
-.map-skills .ms-foe { border-left: 4px solid var(--seat, #888); }
-.map-skills .ms-foe[aria-pressed='true'] { background: #f3d9a4; color: #1c1a24; }
 @media (prefers-reduced-motion: reduce) { .tile .maple-leaf { animation: none; } }

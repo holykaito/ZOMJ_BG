@@ -37,7 +37,7 @@ export const GameActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rollModify'), kind: z.enum(['none', 'delta', 'reroll', 'flip']), cardId: z.string().max(40).optional(), delta: z.number().int().min(-2).max(2).optional() }).strict(),
   /** Đợt 12: kỹ năng bản đồ chủ động (Quỷ Nữ Hồng Diệp, Nhất Mục Liên) trước khi gieo hoặc ở bước quản lý. */
   z.object({ type: z.literal('placeMaple'), tile: z.number().int().min(0).max(63) }).strict(),
-  z.object({ type: z.literal('shieldTerritory'), territorySlot: z.number().int().min(0).max(7), targetId: z.string().min(1).max(64).optional() }).strict(),
+  z.object({ type: z.literal('shieldTerritory'), territorySlot: z.number().int().min(0).max(7) }).strict(),
   z.object({ type: z.literal('puppetMove'), targetId: z.string().min(1).max(64), dir: z.union([z.literal(1), z.literal(-1)]) }).strict(),
   z.object({ type: z.literal('summonChoose'), index: z.number().int().min(0).max(2) }).strict(),
   z.object({ type: z.literal('merchantRefresh') }).strict(),
@@ -530,7 +530,7 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
       break;
     case 'shieldTerritory':
       inManage();
-      doShieldTerritory(state, me(), a.territorySlot, a.targetId, rng);
+      doShieldTerritory(state, me(), a.territorySlot);
       break;
     case 'puppetMove':
       inManage();
