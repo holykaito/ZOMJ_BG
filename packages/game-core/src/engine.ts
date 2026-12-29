@@ -13,9 +13,9 @@ import { activeSkillCards, consumePrime, dicePrime, consumeSong, diceOptions, di
 import { lockSteps } from './trace';
 import { DRAW_WIN_KEY, resolveSkills, saltedRand, type SSide } from './skills';
 import { doMerchantRefresh, doPostMove, doSummonChoose, doBuyTerritory, doMerchantBuy, doMerchantSell, doMonsterFight, doPayToll, doSetGarrison, doSetTeam, doTeleport, doUpgrade, landOn } from './interactions';
-import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
+import { sideSetup, awaiting, defaultChallengeResponse, defaultLineup, doCapture, doChallenge, doChooseRest, doDeclareWar, doLockLineup, doProposeTrade, doRespondChallenge, doRespondTrade, encounterTargets, forcedDuelTargets, interruptSeconds, pairUsed, startBattle, usableActive } from './pvp';
 import type { GameState, Phase, PlayerState, RoomSettings } from './types';
-import { doExchange, doFuse, doRiftPay, doVaultDeposit, isStuck, payMaturedVault, refundVaultAtEnd, riftRollEscapes, springBloom, springPass } from './specialtiles';
+import { doArenaDuel, doFuse, doRiftPay, doVaultDeposit, isStuck, payMaturedVault, refundVaultAtEnd, riftRollEscapes, springBloom, springPass } from './specialtiles';
 
 export { GameError };
 
@@ -62,7 +62,7 @@ export const GameActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('bossRaidFight'), order: z.array(z.string().max(40).nullable()).length(3), support: z.string().max(40).nullable().optional() }).strict(),
   /** Đợt 10: ô mới. */
   z.object({ type: z.literal('fuse'), cardIds: z.array(z.string().max(40)).min(2).max(5) }).strict(),
-  z.object({ type: z.literal('exchangeCard'), cardId: z.string().max(40) }).strict(),
+  z.object({ type: z.literal('arenaDuel'), targetId: z.string().max(40) }).strict(),
   z.object({ type: z.literal('vaultDeposit'), amount: z.number().int().positive().max(100000) }).strict(),
   z.object({ type: z.literal('riftPay') }).strict(),
   z.object({ type: z.literal('bossFight'), bossInstanceId: z.string().max(40), order: z.array(z.string().max(40).nullable()).length(3), support: z.string().max(40).nullable().optional() }).strict(),
@@ -486,9 +486,9 @@ export function applyAction(prev: GameState, playerId: string, action: GameActio
       doFuse(state, me(), a.cardIds, rng);
       settle(state);
       break;
-    case 'exchangeCard':
+    case 'arenaDuel':
       inTile();
-      doExchange(state, me(), a.cardId, rng);
+      doArenaDuel(state, me(), a.targetId);
       settle(state);
       break;
     case 'vaultDeposit':
@@ -994,10 +994,7 @@ export function defaultTurnAction(state: GameState): { playerId: string; action:
 
 // Event EVT05 kích hoạt ô đích đúng một lần (không thưởng START).
 eventHooks.enterTile = (state, p, rng) => enterTile(state, p, rng, { viaEvent: true });
-eventHooks.forcedPvpTargets = (state, p) => {
-  if (battleLimitReached(state) || usableActive(state, p).length === 0) return [];
-  return state.players.filter((o) => o.id !== p.id && usableActive(state, o).length > 0 && !pairUsed(state, p.id, o.id)).sort((x, y) => x.seat - y.seat).map((o) => o.id);
-};
+eventHooks.forcedPvpTargets = forcedDuelTargets;
 eventHooks.startForcedPvp = (state, p, targetId) => startBattle(state, 'EVT18', p.id, targetId, null);
 
 /**

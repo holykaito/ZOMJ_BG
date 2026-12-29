@@ -11,7 +11,7 @@ export const TILE_META: Record<TileType, { label: string; icon: string; descript
   summon: { label: 'Triệu hồi', icon: '🔮', description: 'Dừng tại đây triệu hồi miễn phí 1 thức thần.' },
   event: { label: 'Sự kiện', icon: '📜', description: 'Rút 1 lá sự kiện từ chồng bài.' },
   territory: { label: 'Lãnh địa', icon: '🏯', description: 'Mua lãnh địa trống. Về lãnh địa của mình nhận linh thạch. Vào lãnh địa đối thủ: tự nộp phí rồi giao tranh.' },
-  monster: { label: 'Yêu quái', icon: '👹', description: 'Giao tranh với 3 thức thần ngẫu nhiên (chiến lực ẩn) để nhận linh thạch (có thể từ chối).' },
+  monster: { label: 'Yêu quái', icon: '👹', description: 'Giao tranh với 3 thức thần ngẫu nhiên (chiến lực ẩn) để nhận linh thạch, mỗi vòng thưởng nhiều hơn một chút (có thể từ chối).' },
   merchant: { label: 'Thương hội', icon: '🏮', description: `Mua tối đa ${RULES.merchant.maxPurchasesPerVisit} thẻ từ ${RULES.merchant.offerCount} thẻ chào bán; bán thẻ dự bị lấy nửa giá.` },
   boss: { label: 'Boss', icon: '🎭', description: 'Bắt buộc giao tranh với Boss; mọi người chơi khác cũng bị ép đánh cùng lúc. Thắng nhận linh thạch, VP và thẻ SR; thua mất một ít linh thạch.' },
   teleport: { label: 'Dịch chuyển', icon: '🌀', description: 'Dịch chuyển tới 1 trong 4 lãnh địa hoặc bỏ qua.' },
@@ -19,7 +19,7 @@ export const TILE_META: Record<TileType, { label: string; icon: string; descript
   vault: { label: 'Linh Khố', icon: '🏦', description: `Gửi ${ST.vault.amounts.join('/')} linh thạch vào kho; sau ${ST.vault.roundsToMature} vòng bàn nhận lại gốc + ${Math.round(ST.vault.interestRate * 100)}% lợi tức. Tối đa ${ST.vault.maxActiveDeposits} khoản cùng lúc.` },
   shrine: { label: 'Thần Xã', icon: '⛩️', description: 'Thần ban phúc ngẫu nhiên: linh thạch, 1 thức thần, hoặc cường hóa trận giao tranh kế tiếp (+1 chiến lực mỗi thẻ).' },
   spring: { label: 'Suối Linh Tuyền', icon: '💧', description: 'Làm mới hồi chiêu kỹ năng của mọi thức thần và xóa các hiệu ứng sự kiện bất lợi của bản thân.' },
-  exchange: { label: 'Điện Hoán Linh', icon: '🔁', description: 'Đổi 1 thức thần đang sở hữu lấy 1 thức thần khác cùng độ hiếm (ngẫu nhiên). Có thể bỏ qua.' },
+  arena: { label: 'Đấu Linh Đài', icon: '⚔️', description: `Chọn 1 đối thủ ở bất kỳ đâu và ép họ giao tranh ngay, không được từ chối. Thắng: lấy tối đa ${RULES.combat.pvpDirectReward} linh thạch của đối thủ và +${RULES.gameEnd.pvpWinVP} VP. Có thể bỏ qua.` },
   rift: { label: 'Khe Nứt Thời Không', icon: '🕳️', description: `Bị kẹt cho tới khi gieo ra ${ST.rift.escapeFaces.join(' hoặc ')}, hoặc trả ${ST.rift.escapeCost} linh thạch để thoát trước khi gieo. Kẹt ${ST.rift.maxStuckTurns} lượt thì được thả.` },
 };
 

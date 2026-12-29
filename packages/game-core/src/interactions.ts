@@ -116,7 +116,7 @@ export function landOn(state: GameState, p: PlayerState, rng: Rng, opts: { viaEv
       if (!opts.viaEvent) state.pending = { kind: 'teleport' };
       break;
     case 'fusion':
-    case 'exchange':
+    case 'arena':
     case 'vault':
     case 'shrine':
     case 'spring':
@@ -326,6 +326,12 @@ export function monsterRoundBonus(tableRound: number): number {
   return b;
 }
 
+/** Đợt 35: thưởng thắng Yêu quái tăng dần theo vòng bàn, có trần. */
+export function monsterWinCoins(tableRound: number): number {
+  const m = RULES.monster;
+  return Math.min(Math.max(m.winCoins, m.winCoinsMax), m.winCoins + m.winCoinsPerRound * Math.max(0, tableRound - 1));
+}
+
 export function doMonsterFight(state: GameState, p: PlayerState, order: (string | null)[]): MonsterResult {
   const pend = needPending(state, 'monster');
   if (battleLimitReached(state)) throw new GameError('BATTLE_USED', 'Đã giao tranh trong lượt này');
@@ -361,7 +367,7 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
   const won = wins > losses;
   const lost = losses > wins;
   if (won) {
-    coins = RULES.monster.winCoins;
+    coins = monsterWinCoins(state.tableRound);
     credit(state, p.id, coins);
   } else if (lost && state.settings.restEnabled) {
     const lostSlot = results.map((r, k) => (r === 'L' && order[k] ? k : -1)).find((k) => k >= 0);
@@ -502,8 +508,8 @@ export function pendingView(state: GameState, viewerId?: string | null): Pending
     case 'fusion':
       // EVT26: hiển thị số nguyên liệu thực tế (phiếu Linh Hợp Thiên Cơ).
       return { kind: 'fusion', fusionInputs: { R: fusionNeed(state, getPlayer(state, cur), 'R'), SR: fusionNeed(state, getPlayer(state, cur), 'SR') } };
-    case 'exchange':
-      return { kind: 'exchange' };
+    case 'arena':
+      return { kind: 'arena', arenaTargets: pd.options };
     case 'vault': {
       const v = RULES.specialTiles.vault;
       if (viewerId !== undefined && viewerId !== cur) return { kind: 'vault' }; // đợt 23: số khoản gửi/lãi riêng chỉ người đang gửi thấy

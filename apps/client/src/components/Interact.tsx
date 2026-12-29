@@ -5,7 +5,7 @@ import { DnDSlots } from './DnDSlots';
 import { cardUsage, cardUsageInfo } from './usage';
 import { useEffect, useMemo, useState } from 'react';
 import { BattleReplay } from './BattleReplay';
-import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, justAcquired, sellPrice, type CardView, type EventStatus, type GameView } from '@zomj/game-core';
+import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES, justAcquired, monsterWinCoins, sellPrice, type CardView, type EventStatus, type GameView } from '@zomj/game-core';
 import { Card } from './Card';
 import { ArtCard, CardBack } from './ArtCard';
 import { ElIcon, SCENE_ART, StatusIcon, TILE_ART, UiIcon, eventArt, regionArt } from '../assets/registry';
@@ -13,6 +13,7 @@ import { assetUrl } from './ui';
 import { SlotPicker } from './SlotPicker';
 import { Countdown } from './Pvp';
 import { faceOf } from './PlayerTag';
+import { PawnImg } from './Pawn';
 import { Rich } from './Rich';
 
 type Act = (a: Record<string, unknown>) => void;
@@ -101,23 +102,31 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
         </div>
       </>
     );
-  } else if (pd.kind === 'exchange') {
-    title = '🔁 Điện Hoán Linh';
+  } else if (pd.kind === 'arena') {
+    title = '⚔️ Đấu Linh Đài';
     body = (
       <>
         <p>
-          Chọn 1 thức thần để đổi lấy 1 thức thần <strong>khác, cùng độ hiếm</strong> (ngẫu nhiên). Thẻ mới giữ nguyên vị trí. 1 lần mỗi lần ghé. <Countdown deadline={game.deadline} />
+          Chọn 1 đối thủ để ép giao tranh ngay, họ <strong>không được từ chối</strong>. <Countdown deadline={game.deadline} />
         </p>
-        <div className="pick-grid">
-          {tradable.map((c) => (
-            <div key={c.id} className="sell-item">
-              <ArtCard definitionId={c.definitionId} card={c} className="pickable" usage={cardUsageInfo(game, c)} />
-              <button className="btn" onClick={() => act({ type: 'exchangeCard', cardId: c.id })}>
-                Đổi ({rarityOf(c)})
+        {pd.arenaTargets!.map((id) => {
+          const p = game.players.find((x) => x.id === id);
+          return p ? (
+            <div key={id} className="meet-row" style={{ ['--seat' as string]: p.color }}>
+              <PawnImg characterId={p.characterId} color={p.color} className="meet-av" />
+              <div className="meet-who">
+                <h3>{p.name}</h3>
+                <small className="hint">{p.totalVP} VP · {p.coins} linh thạch</small>
+              </div>
+              <button className="btn primary" aria-label={`Ép ${p.name} giao tranh`} onClick={() => act({ type: 'arenaDuel', targetId: id })}>
+                Giao tranh
               </button>
             </div>
-          ))}
-        </div>
+          ) : null;
+        })}
+        <p className="hint">
+          Thắng: +{RULES.combat.pvpDirectReward} linh thạch, +{RULES.gameEnd.pvpWinVP} VP · thua: −{RULES.combat.pvpDirectReward} linh thạch, đối thủ +{RULES.gameEnd.pvpWinVP} VP
+        </p>
         <div className="modal-actions">
           <button className="btn" onClick={skip}>
             Bỏ qua
@@ -168,7 +177,7 @@ export function PendingModal({ game, act }: { game: GameView; act: Act }) {
     body = (
       <>
         <p>
-          Đối thủ là <strong>3 thức thần ngẫu nhiên</strong> — chiến lực được giữ kín tới lúc giao tranh. Thắng nhiều vị trí hơn thua: +{RULES.monster.winCoins} linh thạch. Slot trống tự thua. <Countdown deadline={game.deadline} />
+          Đối thủ là <strong>3 thức thần ngẫu nhiên</strong> — chiến lực được giữ kín tới lúc giao tranh. Thắng nhiều vị trí hơn thua: +{monsterWinCoins(game.tableRound)} linh thạch. Slot trống tự thua. <Countdown deadline={game.deadline} />
         </p>
         <SlotPicker
           order={order}

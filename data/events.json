@@ -499,7 +499,7 @@
       "params": {
         "blockedBattleType": "DIRECT_PVP"
       },
-      "description": "Cấm PvP trực tiếp toàn bàn trong 1 vòng (kể cả Bách Quỷ Khiêu Chiến); tranh lãnh địa, Yêu quái và Boss vẫn diễn ra.",
+      "description": "Cấm PvP trực tiếp toàn bàn trong 1 vòng (kể cả Bách Quỷ Khiêu Chiến và Đấu Linh Đài); tranh lãnh địa, Yêu quái và Boss vẫn diễn ra.",
       "status": "implemented"
     },
     {

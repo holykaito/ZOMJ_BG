@@ -2,9 +2,10 @@ import { CARD_BY_ID, EVENT_BY_ID, RULES } from './config';
 import { GameError, fxCard, log } from './ctx';
 import { TILE_META } from './board';
 import { newCardInstance } from './cards';
-import { applyStatus, consumeCharge, credit, debitAvailable, findStatus, isUsable, settleVault, validDefinitions } from './economy';
+import { applyStatus, consumeCharge, credit, debitAvailable, directPvpBlocked, findStatus, isUsable, settleVault, validDefinitions } from './economy';
 import { assignmentsOf, markOnDeploy, riftImmune, SPRING_PASS_KEY, activeSkillCards } from './mapskills';
 import { pickDefinition } from './interactions';
+import { forcedDuelTargets, startBattle } from './pvp';
 import { saltedRand } from './skills';
 import type { Rng } from './rng';
 import type { Rarity } from './schemas';
@@ -16,7 +17,7 @@ import type { CardAssignment, CardInstance, EventStatusKey, GameState, PlayerSta
  * - Linh Khố (vault): gửi linh thạch, đáo hạn sau vài vòng bàn nhận gốc + lợi tức.
  * - Thần Xã (shrine): ngẫu nhiên linh thạch / thức thần / cường hóa trận kế tiếp.
  * - Suối Linh Tuyền (spring): làm mới hồi chiêu thức thần + xóa hiệu ứng sự kiện bất lợi của bản thân.
- * - Điện Hoán Linh (exchange): đổi 1 thẻ lấy 1 thẻ khác cùng độ hiếm (server chọn ngẫu nhiên).
+ * - Đấu Linh Đài (arena, đợt 35, thay Điện Hoán Linh): ép 1 đối thủ bất kỳ giao tranh trực tiếp ngay.
  * - Khe Nứt Thời Không (rift): bị kẹt tới khi gieo ra 1/6 hoặc trả linh thạch để thoát.
  * Mọi số liệu ở rules.specialTiles.
  */
@@ -27,7 +28,7 @@ const NEXT_RARITY: Partial<Record<Rarity, Rarity>> = { R: 'SR', SR: 'SSR' };
 /** Thẻ có thể đem ghép/đổi: dự bị hoặc xuất chiến, không trấn thủ, không nghỉ/khóa. */
 export const tradableCard = (state: GameState, c: CardInstance) => (c.assignment.kind === 'reserve' || c.assignment.kind === 'active') && isUsable(state, c);
 
-function needPending<K extends 'fusion' | 'exchange' | 'vault'>(state: GameState, kind: K) {
+function needPending<K extends 'fusion' | 'arena' | 'vault'>(state: GameState, kind: K) {
   if (!state.pending || state.pending.kind !== kind) throw new GameError('NO_PENDING', 'Không có tương tác này lúc này');
   return state.pending as Extract<NonNullable<GameState['pending']>, { kind: K }>;
 }
@@ -47,9 +48,12 @@ export function landSpecial(state: GameState, p: PlayerState, rng: Rng): void {
     case 'fusion':
       state.pending = { kind: 'fusion', used: 0 };
       break;
-    case 'exchange':
-      state.pending = { kind: 'exchange', used: 0 };
+    case 'arena': {
+      const options = forcedDuelTargets(state, p);
+      if (options.length) state.pending = { kind: 'arena', options };
+      else log(state, `${p.name} tới Đấu Linh Đài nhưng ${directPvpBlocked(state) ? 'Bình An Đình Chiến đang có hiệu lực' : 'không có đối thủ nào giao tranh được lúc này'}.`, p.id);
       break;
+    }
     case 'vault':
       if ((p.vault?.length ?? 0) >= ST().vault.maxActiveDeposits) log(state, `${p.name} tới Linh Khố nhưng đã có ${ST().vault.maxActiveDeposits} khoản gửi chưa đáo hạn.`, p.id, true);
       else if (p.coins < Math.min(...ST().vault.amounts)) log(state, `${p.name} tới Linh Khố nhưng không đủ linh thạch để gửi.`, p.id, true);
@@ -231,29 +235,12 @@ export function fusionNeed(state: GameState, p: PlayerState, rarity: 'R' | 'SR')
   return Math.max(2, Math.min(base, min));
 }
 
-export function doExchange(state: GameState, p: PlayerState, cardId: string, rng: Rng) {
-  const pend = needPending(state, 'exchange');
-  const cfg = ST().exchange;
-  if (pend.used >= cfg.maxPerVisit) throw new GameError('EXCHANGE_USED', 'Đã hoán linh ở lần ghé này');
-  const c = p.cards.find((x) => x.id === cardId);
-  if (!c) throw new GameError('BAD_CARD', 'Thẻ không thuộc về bạn');
-  if (!tradableCard(state, c)) throw new GameError('BAD_CARD', 'Chỉ dùng thẻ dự bị/xuất chiến, không trấn thủ hoặc bị khóa');
-  const old = CARD_BY_ID.get(c.definitionId)!;
-  const pool = validDefinitions(state, old.rarity).filter((d) => d.id !== old.id);
-  if (!pool.length) throw new GameError('SOLD_OUT', `Không còn thức thần ${old.rarity} khác để đổi`);
-  const def = pool[rng.int(pool.length)];
-  const before = assignmentsOf(p);
-  const assignment: CardAssignment = structuredClone(c.assignment);
-  p.cards = p.cards.filter((x) => x.id !== cardId);
-  dropMarks(state, [cardId]);
-  const inst = newCardInstance(state, def.id, p.id);
-  inst.assignment = assignment;
-  p.cards.push(inst);
-  markOnDeploy(state, p, before);
-  fxCard(state, 'trade', def.id, p.id);
-  pend.used += 1;
-  if (pend.used >= cfg.maxPerVisit) state.pending = null;
-  log(state, `🔁 ${p.name} hoán linh ${old.displayName} lấy ${def.displayName} (${def.rarity}).`, p.id);
+/** Đấu Linh Đài: đối thủ được chọn không thể từ chối; vào thẳng màn xếp đội, kết quả như PvP trực tiếp. */
+export function doArenaDuel(state: GameState, p: PlayerState, targetId: string) {
+  const pend = needPending(state, 'arena');
+  if (!pend.options.includes(targetId) || !forcedDuelTargets(state, p).includes(targetId)) throw new GameError('BAD_TARGET', 'Không thể ép người này giao tranh');
+  state.pending = null;
+  startBattle(state, 'ARENA', p.id, targetId, null);
 }
 
 export function vaultPayout(amount: number, rate = ST().vault.interestRate) {

@@ -62,6 +62,12 @@ export function encounterTargets(state: GameState, p: PlayerState): { id: string
     });
 }
 
+/** Đối thủ có thể bị ép giao tranh trực tiếp dù đứng ở đâu (EVT18, Đấu Linh Đài): có thẻ xuất chiến, chưa đấu với nhau vòng này. */
+export function forcedDuelTargets(state: GameState, p: PlayerState): string[] {
+  if (battleLimitReached(state) || directPvpBlocked(state) || usableActive(state, p).length === 0) return [];
+  return state.players.filter((o) => o.id !== p.id && usableActive(state, o).length > 0 && !pairUsed(state, p.id, o.id)).sort((x, y) => x.seat - y.seat).map((o) => o.id);
+}
+
 export function doChallenge(state: GameState, p: PlayerState, targetId: string) {
   const t = encounterTargets(state, p).find((x) => x.id === targetId);
   if (!t || !t.canChallenge) throw new GameError('BAD_TARGET', 'Không thể thách đấu người này');
@@ -139,7 +145,7 @@ export function startBattle(state: GameState, source: BattleSource, attackerId: 
     targets: {},
     ...(absent ? { absentCardId: absent.id } : {}),
   };
-  const what = territorySlot !== null ? `tuyên chiến lãnh địa ${REGION_BY_ID.get(territoryOf(state, territorySlot).regionId)!.name} của ${d.name}` : source === 'EVT18' ? `bị ép giao tranh với ${d.name}` : `giao tranh với ${d.name}`;
+  const what = territorySlot !== null ? `tuyên chiến lãnh địa ${REGION_BY_ID.get(territoryOf(state, territorySlot).regionId)!.name} của ${d.name}` : source === 'ARENA' ? `ép ${d.name} giao tranh ở Đấu Linh Đài` : source === 'EVT18' ? `bị ép giao tranh với ${d.name}` : `giao tranh với ${d.name}`;
   log(state, `${a.name} ${what}.`, a.id);
   if (absent) log(state, `🌫️ Hộ Vệ Ly Tán: ${CARD_BY_ID.get(absent.definitionId)!.displayName} của ${d.name} vắng mặt trong trận phòng thủ này.`, d.id);
   if (dPool.length === 0) {

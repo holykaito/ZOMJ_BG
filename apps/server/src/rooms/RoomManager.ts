@@ -61,6 +61,16 @@ export interface RoomManagerOptions {
 
 const MAX_PROCESSED = 300;
 
+/** Trận đang chơi lưu trước đợt 35 còn ô Điện Hoán Linh ('exchange'): đổi sang Đấu Linh Đài. */
+function upgradeGame(game: GameState | null | undefined) {
+  if (!game) return;
+  for (const t of game.tiles) {
+    if ((t.type as string) === 'exchange') t.type = 'arena';
+    if (t.bloom && (t.bloom.was as string) === 'exchange') t.bloom.was = 'arena';
+  }
+  if ((game.pending?.kind as string) === 'exchange') game.pending = { kind: 'arena', options: [] };
+}
+
 export class RoomManager {
   readonly rooms = new Map<string, RoomRecord>();
   /** code -> playerId -> số kết nối đang mở. */
@@ -101,6 +111,7 @@ export class RoomManager {
         console.warn(`[zomj] Bỏ qua phòng ${r.code}: snapshot phiên bản cũ`);
         continue;
       }
+      upgradeGame(r.game);
       restored++;
       r.seats.forEach((s) => (s.disconnectedAt = Date.now()));
       this.rooms.set(r.code, r);
@@ -548,6 +559,7 @@ export class RoomManager {
    * khác `restore` ở chỗ giữ nguyên hạn chọn nhân vật và đếm lại kết nối còn sống.
    */
   rehydrate(room: RoomRecord, online: Map<string, number>) {
+    upgradeGame(room.game);
     this.rooms.set(room.code, room);
     this.online.set(room.code, new Map(online));
     const now = Date.now();

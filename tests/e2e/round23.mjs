@@ -61,7 +61,7 @@ try {
 
   // 1. Mỗi loại ô: phần bên trong ảnh thay đổi giữa hai thời điểm, khung ngoài đứng yên.
   const grab = () => cur.evaluate(() => Object.fromEntries([...document.querySelectorAll('.tile canvas.live-art')].map((c) => {
-    const t = [...c.closest('.tile').classList].find((x) => /^tile-(start|summon|event|monster|merchant|teleport|fusion|vault|shrine|spring|exchange|rift|boss|territory)$/.test(x));
+    const t = [...c.closest('.tile').classList].find((x) => /^tile-(start|summon|event|monster|merchant|teleport|fusion|vault|shrine|spring|arena|rift|boss|territory)$/.test(x));
     return [t, { w: c.width, h: c.height, on: c.style.opacity, d: [...c.getContext('2d').getImageData(0, 0, c.width, c.height).data] }];
   })));
   await cur.waitForFunction(() => { const c = [...document.querySelectorAll('.tile canvas.live-art')]; return c.length === 28 && c.every((x) => x.style.opacity === '1'); }, null, { timeout: 20000 });

@@ -24,7 +24,7 @@ export const TILE_ART: Partial<Record<TileType, string>> = {
   vault: `${UI}/tiles/vault.webp`,
   shrine: `${UI}/tiles/shrine.webp`,
   spring: `${UI}/tiles/spring.webp`,
-  exchange: `${UI}/tiles/exchange.webp`,
+  arena: `${UI}/tiles/pvp.webp`,
   rift: `${UI}/tiles/rift.webp`,
 };
 /** Đợt 7f: tranh Boss dọc 5:7 của Toàn. full = 720×1008 (màn lớn), thumb = 300×420 (ô bàn cờ, chỗ nhỏ). Chưa có asset -> undefined, UI dùng hình chung của ô Boss. */
