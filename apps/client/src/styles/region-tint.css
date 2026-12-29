@@ -1,0 +1,19 @@
+/* Lớp phủ riêng cho 5 lãnh địa có tranh mới (2026-12-29): màu lấy theo tranh và phủ nhẹ hơn.
+   Chỉ đổi lớp phủ; khung, bảng tên và icon vẫn dùng màu vùng (--region). */
+[data-region='cao-thien-nguyen'] { --tint: #a8cdf0; }
+[data-region='linh-loc-son'] { --tint: #2b8f9a; }
+[data-region='nhat-luan-thanh'] { --tint: #e0bc45; }
+[data-region='song-hoang-xuyen'] { --tint: #33b5d5; }
+[data-region='binh-an-kinh'] { --tint: #eeaabb; }
+
+.zone:is([data-region='cao-thien-nguyen'], [data-region='linh-loc-son'], [data-region='nhat-luan-thanh'], [data-region='song-hoang-xuyen'], [data-region='binh-an-kinh']) .zone-art { filter: saturate(0.98) brightness(0.96); }
+.zone:is([data-region='cao-thien-nguyen'], [data-region='linh-loc-son'], [data-region='nhat-luan-thanh'], [data-region='song-hoang-xuyen'], [data-region='binh-an-kinh'])::after { opacity: 0.28; }
+.zone-top[data-region]::after { background: linear-gradient(to top, transparent 45%, color-mix(in srgb, var(--tint, var(--region)) 55%, transparent)); }
+.zone-bottom[data-region]::after { background: linear-gradient(to bottom, transparent 45%, color-mix(in srgb, var(--tint, var(--region)) 55%, transparent)); }
+.zone-left[data-region]::after { background: linear-gradient(to right, color-mix(in srgb, var(--tint, var(--region)) 55%, transparent), transparent 55%); }
+.zone-right[data-region]::after { background: linear-gradient(to left, color-mix(in srgb, var(--tint, var(--region)) 55%, transparent), transparent 55%); }
+
+.tile-territory[data-region]::before { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tint, var(--region)) 60%, transparent), transparent 70%); }
+.tile-territory[data-region] .tile-media::after { background: radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--tint, var(--region)) 55%, transparent), transparent 65%); }
+/* Linh Lộc Sơn: chớp xanh biển thay cho chớp tím. */
+.tile-territory.el-thunder[data-region='linh-loc-son']::before { background: radial-gradient(circle at 50% 30%, #eafdff, #5fd6e066 40%, transparent 70%) !important; }
