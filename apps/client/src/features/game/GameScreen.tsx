@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CARD_BY_ID, CHARACTER_BY_ID, REGION_BY_ID, RULES, TILE_META, lastWarLog, type CardView, type GameView, type RoomView } from '@zomj/game-core';
+import { CARD_BY_ID, CHARACTER_BY_ID, REGION_BY_ID, RULES, TILE_META, elementsOfRegion, lastWarLog, namedOutsideElement, type CardView, type GameView, type RoomView } from '@zomj/game-core';
 import type { GameClient } from '../../net/useGameClient';
 import { Board, LevelCrest } from '../../board/Board';
 import { ArtCard, CardBack } from '../../components/ArtCard';
@@ -380,7 +380,7 @@ export function GameScreen({ client, room, myId }: { client: GameClient; room: R
                     </div>
                     <div className="fav-row">
                       <dt>+{RULES.combat.regionPowerBonus} chiến lực cho</dt>
-                      <dd>{selRegion.favored.map((id) => CARD_BY_ID.get(id)!.displayName).join(', ')}</dd>
+                      <dd>{[`Mọi thẻ hệ ${elementsOfRegion(selRegion).join(', ')}`, ...namedOutsideElement(selRegion).map((d) => d.displayName)].join(', ')}</dd>
                     </div>
                     {!selOwner && (
                       <div>

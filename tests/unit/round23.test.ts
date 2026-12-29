@@ -27,7 +27,7 @@ const unit = (defId: string, extra: Partial<SUnit> = {}): SUnit => {
   return { cardId: `u-${defId}`, defId, key: d.effectKey, base: d.basePower, runtime: 0, elements: d.elements, ...extra };
 };
 const side = (units: (SUnit | null)[], extra: Partial<SSide> = {}): SSide => ({ units, role: 'DIRECT', targets: {}, ...extra });
-const info = { regionId: null, regionFavored: null, disableGuardBonus: false };
+const info = { regionId: null, regionBoosted: null, disableGuardBonus: false };
 
 describe('Boss cộng +1 cho hệ được ưu ái', () => {
   it('bảng hệ theo Toàn', () => {

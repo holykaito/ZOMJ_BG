@@ -2,7 +2,7 @@ import { CARD_BY_ID, CARD_DEFINITIONS, EVENT_BY_ID, REGION_BY_ID, RULES } from '
 import { fusionNeed, isStuck, tradableCard } from './specialtiles';
 import { battleLimitReached, canGrant, findStatus, hasGlobal, isUsable, justAcquired, rarityWeightsAt, territoryVP, tollQuote, upgradeBlocked, upgradeCost } from './economy';
 import { merchantPrice, monsterRoundBonus } from './interactions';
-import { elementsOfRegion, regionBonusOf } from './cards';
+import { boostedIn, elementsOfRegion, regionBonusOf } from './cards';
 import { encounterTargets, sideSetup, usableActive } from './pvp';
 import { discountOptions, hasMerchantRefresh, mapleTargets, puppetTargets, runtimeOf, shieldTargets, SUMMON_STEP_KEY } from './mapskills';
 import { bossUnits, tierFor } from './boss';
@@ -74,7 +74,7 @@ const definitionRating = (id: string) => {
   return d.basePower + (SKILL_POWER[d.effectKey] ?? 0);
 };
 const rating = (c: CardInstance) => definitionRating(c.definitionId) + runtimeOf(c);
-/** Sức thủ ở một lãnh địa: +2 nếu thuộc danh sách của lãnh địa, cộng kỹ năng trấn thủ. */
+/** Sức thủ ở một lãnh địa: +2 nếu cùng hệ hoặc có tên trong danh sách của lãnh địa, cộng kỹ năng trấn thủ. */
 const guardRating = (state: GameState, c: CardInstance, t: TerritoryState) =>
   rating(c) + (GUARD_POWER[defOf(c).effectKey] ?? 0) + regionBonusOf(REGION_BY_ID.get(t.regionId), c.definitionId);
 const strongest = (cards: CardInstance[]) => cards.slice().sort((a, b) => rating(b) - rating(a) || a.id.localeCompare(b.id));
@@ -141,8 +141,8 @@ function evaluate(state: GameState, p: PlayerState, order: (string | null)[], fo
   // Thẻ nào sẽ bị khóa kỹ năng ở trận tới là điều người chơi không biết trước.
   const mine: SSide = { ...sideSetup(state, p, order, set.role, {}), locked: undefined };
   if (supportPower) mine.extra = [...(mine.extra ?? []), { slot: 1, amount: supportPower, label: 'support' }];
-  const favored = set.region && !hasGlobal(state, 'DISABLE_REGION_BONUS') ? REGION_BY_ID.get(set.region.regionId)!.favored : null;
-  const info = { regionId: set.region?.regionId ?? null, regionFavored: favored, disableGuardBonus: hasGlobal(state, 'DISABLE_GUARD_COMBAT_BONUS') };
+  const boosted = set.region && !hasGlobal(state, 'DISABLE_REGION_BONUS') ? boostedIn(REGION_BY_ID.get(set.region.regionId)!) : null;
+  const info = { regionId: set.region?.regionId ?? null, regionBoosted: boosted, disableGuardBonus: hasGlobal(state, 'DISABLE_GUARD_COMBAT_BONUS') };
   let win = 0;
   let margin = 0;
   foes.forEach((foe, n) => {

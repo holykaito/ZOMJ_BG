@@ -1,5 +1,6 @@
 import { CARD_BY_ID, EVENT_BY_ID, REGION_BY_ID, RULES } from './config';
 import { GameError, fxCard, getPlayer, log } from './ctx';
+import { boostedIn } from './cards';
 import { traceFromSkills } from './trace';
 import { CLOSE_LOSS_KEY, hasDrawWin, liveSlots, resolveSkills, reviveFirstLoss, saltedRand, type SSide, type SUnit } from './skills';
 import { battleLimitReached, chargeMandatory, markBattle, consumeCharge, credit, debitAvailable, directPvpBlocked, findStatus, garrisonCards, hasGlobal, isLocked, isUsable, territoryOf, tollQuote, transferAvailable } from './economy';
@@ -229,7 +230,7 @@ function resolveBattle(state: GameState, autoWin: boolean) {
   const sd = sideSetup(state, D, b.lineups[D.id], war ? 'DEFEND' : 'DIRECT', b.targets[D.id] ?? {});
   if (autoWin) sa.locked = sd.locked = undefined; // không giao tranh thật: hiệu ứng "trận kế tiếp" giữ nguyên
   const regionId = war ? territoryOf(state, b.territorySlot!).regionId : null;
-  const res = resolveSkills([sa, sd], { regionId, regionFavored: bonusRegion?.favored ?? null, disableGuardBonus: hasGlobal(state, 'DISABLE_GUARD_COMBAT_BONUS'), rand: saltedRand(state.rngState, b.battleId) });
+  const res = resolveSkills([sa, sd], { regionId, regionBoosted: bonusRegion ? boostedIn(bonusRegion) : null, disableGuardBonus: hasGlobal(state, 'DISABLE_GUARD_COMBAT_BONUS'), rand: saltedRand(state.rngState, b.battleId) });
   // Thiên Chiếu (đợt 12): vị trí hòa chiến lực (hai bên đều có thẻ) tính thắng cho phe có Thiên Chiếu; cả hai cùng có thì như thường.
   const drawWin: [boolean, boolean] = [hasDrawWin(sa, res.sealed[0]), hasDrawWin(sd, res.sealed[1])];
   const lossDraw: [boolean, boolean] = [hasLossDraw(state, A.id), hasLossDraw(state, D.id)];

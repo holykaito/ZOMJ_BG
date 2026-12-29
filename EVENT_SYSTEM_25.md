@@ -134,7 +134,7 @@ interface EventDeckState {
 ### 4.3. Battle pipeline: ghép vào SHIKIGAMI_SKILLS.md
 1. Khóa đội, lọc card không eligible (nghỉ, event-lock, sai assignment), chốt snapshot status khi battle bắt đầu. Không tiêu effect nếu battle không thật.
 2. PREVIEW_REORDER -> SEAL đồng thời theo luật gốc. Seal vô hiệu nhánh battle của skill, không có tác dụng lên event status hay region buff.
-3. BASE/RUNTIME -> REGION (+2 thức thần thuộc lãnh địa, đợt 34, trừ khi EVT20 active) -> EVENT (+1 EVT06, -1 EVT10 hoặc -2 EVT15) -> PROTECT_AND_RESTRICT -> BASE_MODIFIERS.
+3. BASE/RUNTIME -> REGION (+2 thức thần cùng hệ hoặc có tên ở lãnh địa, đợt 34, trừ khi EVT20 active) -> EVENT (+1 EVT06, -1 EVT10 hoặc -2 EVT15) -> PROTECT_AND_RESTRICT -> BASE_MODIFIERS.
 4. EVT24 chỉ lọc modifier dương có conditionTag=GUARD_COMBAT_BONUS. Các skill phòng thủ âm/seal hoặc không phụ thuộc điều kiện phòng thủ vẫn chạy. Không đổi garrison eligibility, không tắt thu phí/discount, không tắt +2 buff hệ (trừ khi EVT20 đồng thời active).
 5. CLEANSE -> ANTI_BUFF -> PRELIMINARY_COMPARE -> PRELIMINARY_TRIGGER -> FINAL_COMPARE; mọi so sánh sơ bộ/cuối đều tính event modifier; max(0,base+runtime+region+event+skill hợp lệ), không clamp từng modifier. Điều kiện so sánh basePower nguyên gốc không bị ảnh hưởng.
 6. Kết quả, tiền/VP chuẩn (event không cấp VP trực tiếp) -> hậu chiến skill -> rest/revive -> post-move một lần -> persist. Dùng battleId idempotent. Không đảo ngược kết quả vì status vừa hết sau trận.

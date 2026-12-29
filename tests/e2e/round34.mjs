@@ -1,4 +1,4 @@
-// E2E đợt 34: lãnh địa cộng chiến lực theo danh sách thức thần (bảng thông tin ô, màn trấn thủ, Đồ giám).
+// E2E đợt 34: lãnh địa cộng chiến lực cho thẻ cùng hệ hoặc có tên (bảng thông tin ô, màn trấn thủ, Đồ giám).
 // Chạy: npm run build && npm run test:e2e:round34
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -33,7 +33,7 @@ try {
   g.version++;
   app.rooms.changed(rec);
   await p.waitForTimeout(1500);
-  for (const [tile, name, fav] of [[3, 'binh-an', 'Tọa Phu'], [10, 'nhat-luan', 'Lang Dạ Xoa Cơ']]) {
+  for (const [tile, name, fav] of [[3, 'binh-an', 'Tọa Phu'], [10, 'nhat-luan', 'Mọi thẻ hệ Kim, Quang']]) {
     await p.locator(`[data-tile="${tile}"]`).click();
     await p.locator('.fav-row').getByText(fav).waitFor();
     await p.waitForTimeout(500);

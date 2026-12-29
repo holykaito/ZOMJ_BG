@@ -438,8 +438,8 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - Claude đặt, chưa được Toàn xác nhận: cấp 0 không thu phí, không thưởng khi chủ ghé, 0 VP; chủ về ô dựng lại cấp 1 giá 100; giá tiếp quản 100, không đủ tiền thì thành vô chủ như cũ.
 
 ## Đợt 34 — lãnh địa cộng chiến lực cho thức thần riêng (2026-12-29, theo yêu cầu của Toàn; danh sách ở data/regions.json)
-- Mỗi lãnh địa có danh sách thức thần riêng (`favored`, id thẻ) được +2 (`combat.regionPowerBonus`) khi giao tranh tại đó, cả công lẫn thủ. Không xét hệ; vừa có tên vừa cùng hệ vẫn chỉ +2. Thay mọi dòng "+2 theo hệ" ở trên.
+- Thức thần cùng hệ với lãnh địa vẫn +2 (`combat.regionPowerBonus`) như cũ; khác hệ mà có tên trong danh sách riêng của lãnh địa (`favored`, id thẻ) thì cũng +2. Vừa cùng hệ vừa có tên vẫn chỉ +2, cả công lẫn thủ. Tra bằng `boostedIn`/`regionBonusOf` (Toàn chốt).
 - `favoredPlanned`: tên Toàn đã xếp vào lãnh địa nhưng game chưa có thẻ. Thêm thẻ mới thì chuyển id sang `favored` (`round34-region-buff.test.ts` báo lỗi nếu quên).
 - Nhật Luân Thành có hai hệ Kim và Quang (`element2`); màu và hoạt ảnh vẫn theo Kim. Lấy hệ của lãnh địa bằng `elementsOfRegion`, không đọc riêng `element`.
-- Hệ lãnh địa vẫn dùng cho: +10% phí mỗi thẻ trấn thủ cùng hệ, trọng số triệu hồi ×2, Thần Vực Triệu Linh. Thiên Địa Dị Biến tắt phần +2 mới.
-- Claude hiểu, chưa được Toàn xác nhận: danh sách THAY hẳn luật cùng hệ; phí qua đường giữ theo hệ.
+- Hệ lãnh địa còn dùng cho: +10% phí mỗi thẻ trấn thủ cùng hệ, trọng số triệu hồi ×2, Thần Vực Triệu Linh. Thiên Địa Dị Biến tắt mọi phần +2 này.
+- Claude hiểu, chưa được Toàn xác nhận: phí qua đường chỉ tính thẻ cùng hệ, không tính thẻ có tên.

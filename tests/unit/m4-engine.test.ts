@@ -149,7 +149,7 @@ describe('M4-H. Hậu chiến PvP', () => {
   });
   it('Anh Hoa: -1 đối diện và truyền +1 cho đồng minh yếu nhất', () => {
     const u = (key: string, base: number, id: string): SUnit => ({ cardId: id, defId: key, key, base, runtime: 0, elements: [] });
-    const info = { regionId: null, regionFavored: null, disableGuardBonus: false };
+    const info = { regionId: null, regionBoosted: null, disableGuardBonus: false };
     const side = (units: SUnit[]): SSide => ({ units, role: 'DIRECT', targets: {} });
     const r = resolveSkills([side([u('weaken_revive_reserve', 7, 'a'), u('', 3, 'b'), u('', 5, 'c')]), side([u('', 5, 'x'), u('', 5, 'y'), u('', 5, 'z')])], info);
     expect(r.finals[0]).toEqual([7, 4, 5]);
@@ -225,7 +225,7 @@ describe('M4-J. Boss + kỹ năng partial (BOSS_SYSTEM_7 §7)', () => {
   it('Bát Nhã/Diêm Ma vs Boss: miễn phong ấn, nhánh -2 liền kề của Diêm Ma vẫn chạy; Trậm/Tuyết Nữ không trừ gì', () => {
     const u = (key: string, base: number, id: string): SUnit => ({ cardId: id, defId: key, key, base, runtime: 0, elements: [] });
     const boss = (b: number[]): SSide => ({ units: b.map((x, i) => u('', x, `b${i}`)), role: 'PVE', targets: {}, sealImmune: true });
-    const r = resolveSkills([{ units: [u('seal_opposite', 3, 'a'), u('seal_weaken_adjacent_2', 5, 'b'), u('anti_buff_3', 4, 'c')], role: 'PVE', targets: {} }, boss([6, 8, 6])], { regionId: null, regionFavored: null, disableGuardBonus: false });
+    const r = resolveSkills([{ units: [u('seal_opposite', 3, 'a'), u('seal_weaken_adjacent_2', 5, 'b'), u('anti_buff_3', 4, 'c')], role: 'PVE', targets: {} }, boss([6, 8, 6])], { regionId: null, regionBoosted: null, disableGuardBonus: false });
     expect(r.sealed[1]).toEqual([false, false, false]);
     expect(r.finals[1]).toEqual([4, 8, 6]); // Diêm Ma -2 slot trái (fallback), slot 0 không bị coi là "đã phong ấn"
   });
@@ -234,7 +234,7 @@ describe('M4-J. Boss + kỹ năng partial (BOSS_SYSTEM_7 §7)', () => {
 describe('M4-K. Một stage: cùng definition + effectKey + target chỉ áp dụng 1 lần', () => {
   const u = (key: string, base: number, id: string): SUnit => ({ cardId: id, defId: key, key, base, runtime: 0, elements: [] });
   const sd = (units: (SUnit | null)[], targets: Record<string, number> = {}): SSide => ({ units, role: 'DIRECT', targets });
-  const info = { regionId: null, regionFavored: null, disableGuardBonus: false };
+  const info = { regionId: null, regionBoosted: null, disableGuardBonus: false };
   it('2 Đại Thiên Cẩu: mỗi đối thủ chỉ -1; 2 Huỳnh Thảo cùng buff slot giữa chỉ +2', () => {
     expect(resolveSkills([sd([u('weaken_all_1', 7, 'a'), u('weaken_all_1', 7, 'b'), null]), sd([u('', 5, 'x'), u('', 5, 'y'), u('', 5, 'z')])], info).finals[1]).toEqual([4, 4, 4]);
     const r = resolveSkills([sd([u('boost_ally_2', 2, 'h1'), u('', 4, 'm'), u('boost_ally_2', 2, 'h2')]), sd([u('', 1, 'x'), u('', 1, 'y'), u('', 1, 'z')])], info);

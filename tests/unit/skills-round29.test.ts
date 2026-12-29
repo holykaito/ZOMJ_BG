@@ -21,7 +21,7 @@ const unit = (defId: string, i = 0, extra: Partial<SUnit> = {}): SUnit => {
   return { cardId: `${defId}#${i}`, defId, key: d.effectKey, base: d.basePower, runtime: 0, elements: d.elements as string[], ...extra };
 };
 const side = (ids: (string | null)[], more: Partial<SSide> = {}): SSide => ({ units: ids.map((x, i) => (x ? unit(x, i) : null)), role: 'DIRECT' as Role, targets: {}, ...more });
-const info = { regionId: null, regionFavored: null, disableGuardBonus: false };
+const info = { regionId: null, regionBoosted: null, disableGuardBonus: false };
 
 describe('Đợt 29 — số liệu', () => {
   it('chiến lực gốc và hồi chiêu mới', () => {
@@ -43,7 +43,7 @@ describe('Bạch Vô Thường — chặn tăng chiến lực', () => {
     expect(late.finals[1]).toEqual([6, 0, 4]);
     const d = side([null, null, null], { extra: [{ slot: 0, amount: 1, label: 'x' }] });
     d.units[0] = unit('khieu-de', 0, { runtime: 5 });
-    const r = resolveSkills([side(['bach-vo-thuong', null, null]), d], { ...info, regionFavored: ['khieu-de'] });
+    const r = resolveSkills([side(['bach-vo-thuong', null, null]), d], { ...info, regionBoosted: ['khieu-de'] });
     expect(r.finals[1][0]).toBe(2 + 5 + 2 + 1 - 2);
   });
   it('bị phong ấn thì không giảm, không chặn', () => {

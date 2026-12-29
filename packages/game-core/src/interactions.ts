@@ -338,7 +338,7 @@ export function doMonsterFight(state: GameState, p: PlayerState, order: (string 
   const side = sideSetup(state, p, order, 'PVE', {});
   // Đợt 13: quái là thẻ R -> lộ hệ cho Hà Đồng (không có kỹ năng thẻ).
   const monster: SSide = { units: pend.powers.map((mp, k) => ({ cardId: `m${k}`, defId: '', key: '', base: mp, runtime: 0, elements: (CARD_BY_ID.get(pend.cardIds[k] ?? '')?.elements ?? []) as string[] })), role: 'PVE', targets: {}, sealImmune: true };
-  const res = resolveSkills([side, monster], { regionId: null, regionFavored: null, disableGuardBonus: false, rand: saltedRand(state.rngState, `mon${state.turnSerial}`) });
+  const res = resolveSkills([side, monster], { regionId: null, regionBoosted: null, disableGuardBonus: false, rand: saltedRand(state.rngState, `mon${state.turnSerial}`) });
   const drawWin = hasDrawWin(side, res.sealed[0]);
   const lossDraw = hasLossDraw(state, p.id);
   consumeBattleStatuses(state, p.id, side);

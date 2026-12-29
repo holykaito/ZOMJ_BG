@@ -33,7 +33,7 @@ const seq = (...xs: number[]) => {
   let k = 0;
   return () => xs[Math.min(k++, xs.length - 1)];
 };
-const run = (a: SSide, b: SSide, rand?: () => number, disableGuardBonus = false) => resolveSkills([a, b], { regionId: null, regionFavored: null, disableGuardBonus, rand });
+const run = (a: SSide, b: SSide, rand?: () => number, disableGuardBonus = false) => resolveSkills([a, b], { regionId: null, regionBoosted: null, disableGuardBonus, rand });
 
 const NEW = {
   'yeu-ho': ['Phong', 3, 'fox_chain_7'],

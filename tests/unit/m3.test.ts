@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CARD_BY_ID, CARD_DEFINITIONS, ENABLED_EVENT_IDS, RULES, Rng, REGION_BY_ID, applyAction, createGame, defaultTurnAction, toGameView,
   type GameAction, type GameState, type RoomSettings,
+  boostedIn,
 } from '@zomj/game-core';
 
 const settings = (mode: 'casual' | 'challenge' = 'casual', rest = true): RoomSettings => ({ maxPlayers: 8, mode, restEnabled: rest, manualRegionIds: null });
@@ -315,8 +316,8 @@ describe('M3-C. Tuyên chiến lãnh địa', () => {
     expect(s.lastPvpBattle!.slots.map((x) => x.result)).toEqual(['A', 'D', 'T']);
     expect(s.territories[0]).toMatchObject({ ownerId: 'p1', level: 2 });
   });
-  it('buff +2 của lãnh địa cho thẻ trong danh sách; EVT20 tắt buff', () => {
-    const { favored } = REGION_BY_ID.get(mk(3, 31).territories[0].regionId)!;
+  it('buff +2 của lãnh địa cho thẻ cùng hệ hoặc có tên; EVT20 tắt buff', () => {
+    const favored = boostedIn(REGION_BY_ID.get(mk(3, 31).territories[0].regionId)!);
     const match = CARD_DEFINITIONS.find((d) => d.basePower === 4 && favored.includes(d.id)) ?? CARD_DEFINITIONS.find((d) => favored.includes(d.id))!;
     const other = CARD_DEFINITIONS.find((d) => d.basePower === match.basePower && !favored.includes(d.id)) ?? CARD_DEFINITIONS.find((d) => !favored.includes(d.id))!;
     const run = (off: boolean) => {

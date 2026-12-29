@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { BOSS_CONFIG, CARD_BY_ID, CARD_DEFINITIONS, ELEMENTS, EVENT_CONFIG, REGIONS, RULES, elementsOfRegion, regionsFavoring, type Element, type Rarity } from '@zomj/game-core';
+import { BOSS_CONFIG, CARD_BY_ID, CARD_DEFINITIONS, ELEMENTS, EVENT_CONFIG, REGIONS, RULES, boostedIn, elementsOfRegion, regionsBoosting, type Element, type Rarity } from '@zomj/game-core';
 import { ArtCard } from '../../components/ArtCard';
 import { LiveArt } from '../../components/LiveArt';
 import { assetUrl } from '../../components/ui';
@@ -76,7 +76,7 @@ function Tile({ on, onClick, src, name, element, scene }: { on: boolean; onClick
 
 /** Đợt 34: lãnh địa cộng chiến lực cho thức thần này. */
 const FavoredBy = ({ id }: { id: string }) => {
-  const names = regionsFavoring(id).map((r) => r.name);
+  const names = regionsBoosting(id).map((r) => r.name);
   return names.length ? <p className="cx-line">Tại {names.join(', ')}: <b>+{RULES.combat.regionPowerBonus} chiến lực</b></p> : null;
 };
 
@@ -170,7 +170,7 @@ function BossDetail({ id }: { id: string }) {
 
 function RegionDetail({ id, onCard }: { id: string; onCard: (id: string) => void }) {
   const r = REGIONS.find((x) => x.id === id)!;
-  const fit = SORTED.filter((d) => r.favored.includes(d.id));
+  const fit = SORTED.filter((d) => boostedIn(r).includes(d.id));
   return (
     <>
       <Art src={regionArt(r.id, 'md')} element={r.element} scene />
@@ -179,7 +179,7 @@ function RegionDetail({ id, onCard }: { id: string; onCard: (id: string) => void
         Hệ <Els list={elementsOfRegion(r)} />
       </p>
       <p className="cx-line">
-        Các thức thần dưới đây giao tranh tại {r.name} được <b>+{RULES.combat.regionPowerBonus} chiến lực</b>, cả công lẫn thủ.
+        Thức thần cùng hệ, hoặc có tên riêng ở {r.name}, giao tranh tại đây được <b>+{RULES.combat.regionPowerBonus} chiến lực</b>, cả công lẫn thủ.
       </p>
       <h4>Thức thần được cộng ({fit.length})</h4>
       <div className="cx-fit">

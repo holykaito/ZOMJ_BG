@@ -32,7 +32,7 @@ const unit = (defId: string, i = 0): SUnit => {
   return { cardId: `${defId}#${i}`, defId, key: d.effectKey, base: d.basePower, runtime: 0, elements: d.elements as string[] };
 };
 const side = (ids: (string | null)[]): SSide => ({ units: ids.map((x, i) => (x ? unit(x, i) : null)), role: 'DIRECT', targets: {} });
-const run = (a: (string | null)[], b: (string | null)[], rand?: () => number) => resolveSkills([side(a), side(b)], { regionId: null, regionFavored: null, disableGuardBonus: false, rand });
+const run = (a: (string | null)[], b: (string | null)[], rand?: () => number) => resolveSkills([side(a), side(b)], { regionId: null, regionBoosted: null, disableGuardBonus: false, rand });
 
 /** Đợt 13b (Toàn): cả 10 thẻ là R. */
 const NEW = {

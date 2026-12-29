@@ -6,7 +6,7 @@ const u = (key: string, base: number, el: string[] = ['Hỏa'], id?: string): SU
 const plain = (base: number, i = 0): SUnit => u('', base, [], `x${i}-${base}`);
 const side = (units: (SUnit | null)[], role: SSide['role'] = 'DIRECT', targets: Record<string, number> = {}): SSide => ({ units, role, targets });
 const run = (a: (SUnit | null)[], b: (SUnit | null)[], ra: SSide['role'] = 'DIRECT', rb: SSide['role'] = 'DIRECT', info: Partial<Parameters<typeof resolveSkills>[1]> = {}, ta: Record<string, number> = {}, tb: Record<string, number> = {}) =>
-  resolveSkills([side(a, ra, ta), side(b, rb, tb)], { regionId: null, regionFavored: null, disableGuardBonus: false, ...info });
+  resolveSkills([side(a, ra, ta), side(b, rb, tb)], { regionId: null, regionBoosted: null, disableGuardBonus: false, ...info });
 const P = (a: number, b = 0, c = 0) => plain(a, 0) && [plain(a, 0), plain(b || 4, 1), plain(c || 4, 2)];
 
 describe('M4-A. Kỹ năng chiến đấu cơ bản (kích hoạt + không kích hoạt)', () => {
@@ -109,7 +109,7 @@ describe('M4-B. Phong ấn, bảo hộ, hạn chế, giải trừ, phản buff',
     expect(r.finals[0]).toEqual([5, 4, 0]);
   });
   it('anti_buff_3 (Trậm) trừ tối đa 3 buff đồng minh trên đối diện, không trừ +2 lãnh địa', () => {
-    const r = run([u('anti_buff_3', 5), null, null], [plain(4), u('middle_boost_2', 4), plain(4)].map((x, i) => (i === 1 ? u('boost_ally_2', 4) : x)), 'ATTACK', 'DEFEND', { regionFavored: ['anti_buff_3'] });
+    const r = run([u('anti_buff_3', 5), null, null], [plain(4), u('middle_boost_2', 4), plain(4)].map((x, i) => (i === 1 ? u('boost_ally_2', 4) : x)), 'ATTACK', 'DEFEND', { regionBoosted: ['anti_buff_3'] });
     // đối diện slot0 nhận +2 từ boost_ally_2 (bị trừ 2); hệ Hỏa +2 lãnh địa của phía có hệ vẫn giữ
     expect(r.finals[1][0]).toBe(4 + 2 - 2 + 0);
     expect(r.region[0][0]).toBe(2);

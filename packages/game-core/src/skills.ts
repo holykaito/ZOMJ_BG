@@ -38,7 +38,7 @@ export interface SSide {
 export interface SInfo {
   regionId: string | null;
   /** Id thức thần được lãnh địa cộng chiến lực (null nếu không phải trận lãnh địa hoặc EVT20). */
-  regionFavored: readonly string[] | null;
+  regionBoosted: readonly string[] | null;
   disableGuardBonus: boolean;
   /** RNG server [0,1) cho kỹ năng chọn ngẫu nhiên (Vũ Nữ). Không có -> chọn đồng minh slot nhỏ nhất. */
   rand?: () => number;
@@ -304,7 +304,7 @@ export function resolveSkills(sides: [SSide, SSide], info: SInfo): SResult {
   const region: [number[], number[]] = [[0, 0, 0], [0, 0, 0]];
   for (const s of [0, 1] as const) for (let i = 0; i < 3; i++) {
     const u = U(s, i);
-    if (u && info.regionFavored?.includes(u.defId)) region[s][i] = RULES.combat.regionPowerBonus;
+    if (u && info.regionBoosted?.includes(u.defId)) region[s][i] = RULES.combat.regionPowerBonus;
   }
   const totals = (): [number[], number[]] => {
     const r: [number[], number[]] = [[0, 0, 0], [0, 0, 0]];
