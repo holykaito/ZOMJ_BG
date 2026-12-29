@@ -436,3 +436,7 @@ Hãy đọc các file liên quan, lập plan tuần tự 5–7 bước ngắn. T
 - VP sở hữu theo cấp 0/1/2/3 = 0/1/3/5 (`vpByLevel`, hàm `territoryVP`): mỗi lần nâng cấp +2. Mốc thắng 15/20 giữ nguyên.
 - Cấp 0 có hai nghĩa: `ownerId` null là vô chủ, có `ownerId` là đã bị phá. Đừng suy ra "vô chủ" từ `level === 0`.
 - Claude đặt, chưa được Toàn xác nhận: cấp 0 không thu phí, không thưởng khi chủ ghé, 0 VP; chủ về ô dựng lại cấp 1 giá 100; giá tiếp quản 100, không đủ tiền thì thành vô chủ như cũ.
+
+## Ảnh lãnh địa mới (2026-12-29, theo yêu cầu của Toàn; không đổi luật)
+- Thay tranh Cao Thiên Nguyên, Linh Lộc Sơn, Nhật Luân Thành, Sông Hoang Xuyên, Bình An Kinh. Linh Lộc Sơn đổi hẳn cảnh: đảo thiêng giữa biển bão thay cho núi sấm tím.
+- Thay ảnh: `python -I scripts/region_art.py <thư mục ảnh>` (tên file chứa regionId), rồi chỉnh toạ độ của vùng đó trong `REGION_MOTION` (`tileMotion.ts`) vì chuyển động đo theo từng tranh.
